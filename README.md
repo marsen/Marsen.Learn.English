@@ -19,6 +19,15 @@ uv run pytest                                 # 測試
 uv run ruff check .                           # 靜態檢查
 ```
 
+### 開啟 notebook
+
+兩種方式，擇一：
+
+- **瀏覽器（JupyterLab）**：在終端機執行 `uv run jupyter lab notebooks/pipeline.ipynb`。
+- **VS Code**：安裝 Jupyter 外掛，開啟 `notebooks/pipeline.ipynb`，右上角選 Kernel → Python 環境 → 專案裡的 `.venv`（`uv sync` 之後就會出現），再按 Run All。
+
+第一次用要先 `uv sync`。程式改過之後，要重啟 kernel（Restart Kernel）才會用到新的。
+
 ### 用 notebook 出題
 
 `notebooks/pipeline.py` 是正本（jupytext 格式），`pipeline.ipynb` 由它產生：`uv run jupytext --to ipynb notebooks/pipeline.py`。
