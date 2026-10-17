@@ -1,7 +1,7 @@
 import test from "node:test";
 import { fieldsOf, fieldOrder } from "../src/core/lib/template.mjs";
 import assert from "node:assert/strict";
-import { draw, drawFromTopic, DrawError } from "../src/core/draw.mjs";
+import { draw, drawFromTopic, DrawError } from "../src/steps/draw.mjs";
 import { staleInputs } from "../src/core/artifact.mjs";
 import { content, topic } from "./helpers.mjs";
 

@@ -1,66 +1,45 @@
-// 流程中「文字生成」那幾步的共用邏輯：組 prompt、把回覆組回檔案並登記指紋。
-// CLI 與文字提供者（providers/text）都透過這裡，不直接碰檔案格式。
+// AI 步驟（plan、script、blind）的共用流程：組 prompt、把回覆組回檔案並登記指紋、用文字提供者跑一步。
+// 各步驟自己的 prompt 與組裝規則在 steps/<名稱>/ 底下；這裡只做通用的部分。
 import { readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
-import { buildPlanPrompt, buildScriptPrompt, buildBlindPrompt } from "./core/prompt.mjs";
-import { assemblePlan, assembleScript } from "./core/assemble.mjs";
+import { aiSteps } from "./steps/index.mjs";
+import { RetryLimitError } from "./core/errors.mjs";
 import { hasMeta, loadMeta, saveMeta, stamp, readSet, retryAllowed, MAX_RETRIES } from "./core/meta.mjs";
 
+export { RetryLimitError };
 const readJson = (p) => JSON.parse(readFileSync(p, "utf8"));
 
 // prompt 的種類（給 AI 的）與組回檔案的種類（盲答的回覆存成 check）
-export const PROMPT_KINDS = ["plan", "script", "blind"];
+export const PROMPT_KINDS = Object.keys(aiSteps);
 export const ASSEMBLE_KINDS = ["plan", "script", "check"];
 export const assembleKindOf = (promptKind) => (promptKind === "blind" ? "check" : promptKind);
-
-export class RetryLimitError extends Error {}
+const stepOfKind = (kind) => aiSteps[kind === "check" ? "blind" : kind];
 
 export function buildPrompt({ kind, dir, content }) {
-  const { topics, profile } = content;
+  const step = aiSteps[kind];
+  if (!step) throw new Error(`不認得的 prompt 種類：${kind}（可用：${PROMPT_KINDS.join("、")}）`);
   const load = (n) => readJson(join(dir, n));
-  const skeleton = load("skeleton.json");
-  const topic = topics.find((t) => t.id === skeleton.topic);
-  const builders = {
-    plan: () => buildPlanPrompt({ topic, skeleton, profile }),
-    script: () => buildScriptPrompt({ topic, plan: load("plan.json"), profile }),
-    blind: () => buildBlindPrompt({ paper: load("paper.json"), script: load("script.json") }),
-  };
-  if (!builders[kind]) throw new Error(`不認得的 prompt 種類：${kind}（可用：${PROMPT_KINDS.join("、")}）`);
-  return builders[kind]();
+  const topic = content.topics.find((t) => t.id === load("skeleton.json").topic);
+  return step.prompt({ load, topic, profile: content.profile });
 }
 
 // 把 AI 的回覆（已解析的 JSON）組成題組檔案並登記。kind：plan | script | check。回傳寫入的檔案路徑。
 export function applyResponse({ dir, kind, input, model = "unspecified", mode = "manual", force = false }) {
-  const setId = basename(dir);
-  const extra = { model, mode };
-  const record = (stage, extraStage = extra) => {
-    if (!hasMeta(dir)) return false;
-    const meta = loadMeta(dir); const set = readSet(dir);
-    stamp(meta, set, stage, extraStage); saveMeta(dir, meta, set);
-    return true;
-  };
-  if (hasMeta(dir) && (kind === "plan" || kind === "script") && !retryAllowed(loadMeta(dir), kind) && !force) {
+  const step = stepOfKind(kind);
+  if (!step) throw new Error(`不認得的種類：${kind}（可用：${ASSEMBLE_KINDS.join("、")}）`);
+  if (step.retries && hasMeta(dir) && !retryAllowed(loadMeta(dir), step.name) && !force) {
     throw new RetryLimitError(`已重寫 ${MAX_RETRIES} 次仍未通過驗證，請人工處理（或加 --force）`);
   }
-  if (kind === "plan") {
-    const file = join(dir, "plan.json");
-    writeFileSync(file, JSON.stringify(assemblePlan({ skeleton: readJson(join(dir, "skeleton.json")), values: input, setId }), null, 2) + "\n");
-    record("plan");
-    return file;
+  const load = (n) => readJson(join(dir, n));
+  const data = step.assemble({ load, input, setId: basename(dir) });
+  const file = join(dir, step.produces);
+  writeFileSync(file, JSON.stringify(data, null, 2) + "\n");
+  if (hasMeta(dir)) {
+    const meta = loadMeta(dir); const set = readSet(dir);
+    stamp(meta, set, step.stage, { model, mode, ...(step.stageExtra ?? {}) });
+    saveMeta(dir, meta, set);
   }
-  if (kind === "script") {
-    const file = join(dir, "script.json");
-    writeFileSync(file, JSON.stringify(assembleScript({ script: input, setId }), null, 2) + "\n");
-    record("script");
-    return file;
-  }
-  if (kind === "check") {
-    const file = join(dir, "check.json");
-    writeFileSync(file, JSON.stringify({ set_id: setId, ...input }, null, 2) + "\n");
-    record("blind", { ...extra, warnings: null });
-    return file;
-  }
-  throw new Error(`不認得的種類：${kind}（可用：${ASSEMBLE_KINDS.join("、")}）`);
+  return file;
 }
 
 // 用「文字提供者」跑一步：組 prompt → 交給提供者 → 有回覆就組回檔案；還在等（人工模式）就回報要做什麼。

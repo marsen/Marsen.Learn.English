@@ -43,13 +43,14 @@ out/<set_id>/set.json    schema_version, set_id, title, topic, question_count,
 out/<set_id>/audio.mp3
 ```
 
-下游（網站的發佈工具）用 `readBundle()`（`src/bundle.mjs`）讀取並檢查完整性。沒審稿的題組預設不能打包，要明確加 `--allow-unreviewed`。
+下游（網站的發佈工具）用 `readBundle()`（`src/steps/bundle.mjs`）讀取並檢查完整性。沒審稿的題組預設不能打包，要明確加 `--allow-unreviewed`。
 
 ## 目錄
 
-- `src/core/` 抽籤、驗證、盲答比對、指紋鏈（`meta.json`）等核心邏輯與 prompt
-- `src/pipeline.mjs` 文字生成步驟的共用邏輯
-- `data/` 主題與題型配方　`config/` 考試設定
+- `src/cli.mjs` 入口，只做指令分派
+- `src/steps/` 流程步驟，每步一個檔案（AI 步驟是資料夾：`prompt.md` ＋ `index.mjs`），順序見 `steps/index.mjs`
+- `src/commands/` 維護與 AI 操作指令；`src/core/` 多步共用的零件；`src/providers/` 可抽換的文字與語音提供者
+- `data/` 主題庫與題型配方　`config/` 考試設定
 - `speech/kokoro/` Kokoro（Python）語音合成
 - `sets/` 產出的題組（不進版控；內容放私有 repo）
 - `docs/` 規格與流程

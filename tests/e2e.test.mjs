@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, existsSync, cpSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { validate } from "../src/core/validate.mjs";
+import { validate } from "../src/steps/validate.mjs";
 import { fixture, rules } from "./helpers.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");

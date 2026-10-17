@@ -9,7 +9,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 export const MAX_RETRIES = 2;
 export const STATUS_ORDER = ["drawn", "planned", "scripted", "papered", "validated", "blind_passed", "reviewed", "voiced", "published"];
 
-export const promptHash = (name) => hashOf(readFileSync(join(here, "prompts", `${name}.md`), "utf8"));
+export const promptHash = (name) => hashOf(readFileSync(join(here, "..", "steps", name, "prompt.md"), "utf8"));
 const FILES = { skeleton: "skeleton.json", plan: "plan.json", script: "script.json", paper: "paper.json", check: "check.json" };
 
 export function readSet(dir) {

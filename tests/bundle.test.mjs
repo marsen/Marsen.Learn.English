@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { newMeta, stamp, saveMeta, readSet } from "../src/core/meta.mjs";
 import { makeArtifactInfo } from "../src/core/artifact.mjs";
-import { prepareBundle, writeBundle, readBundle } from "../src/bundle.mjs";
+import { prepareBundle, writeBundle, readBundle } from "../src/steps/bundle.mjs";
 import { runTextStep } from "../src/pipeline.mjs";
 import { getTextProvider } from "../src/providers/text/index.mjs";
 import { getSpeechProvider } from "../src/providers/speech/index.mjs";

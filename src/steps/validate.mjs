@@ -1,6 +1,12 @@
-import { findInText, findSpelled } from "./answer.mjs";
-import { normalize } from "./normalize.mjs";
-import { fieldOrder } from "./lib/template.mjs";
+// 步驟：validate（程式）— 驗證 V1–V15
+// 讀：skeleton、plan、script、paper、主題庫、配方、考試設定　寫：驗證結果登記進 meta.json
+// 「擋」級問題不通過，要帶原因讓 AI 重寫；「警示」級只提醒。規則內容見 docs/spec.md 附錄 K。
+import { readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+
+import { findInText, findSpelled } from "../core/answer.mjs";
+import { normalize } from "../core/normalize.mjs";
+import { fieldOrder } from "../core/lib/template.mjs";
 
 const TRAPS = ["self_correction", "spelling", "similar_numbers", "paraphrase", "distractor", "none"];
 const NUM_WORD_PAIRS = { thirteen: "13", fourteen: "14", fifteen: "15", sixteen: "16", seventeen: "17", eighteen: "18", nineteen: "19", thirty: "30", forty: "40", fifty: "50", sixty: "60", seventy: "70", eighty: "80", ninety: "90" };
@@ -228,3 +234,23 @@ export function validate({ skeleton, plan, script, paper, topic, recipes, profil
 function finish(issues) {
   return { ok: !issues.some((i) => i.level === "block"), issues };
 }
+
+export default {
+  name: "validate",
+  kind: "program",
+  needs: ["skeleton.json", "plan.json", "script.json", "paper.json"],
+  produces: [],
+  run({ args, content }) {
+    const dir = resolve(args[0] ?? ".");
+    const load = (n) => JSON.parse(readFileSync(join(dir, n), "utf8"));
+    const skeleton = load("skeleton.json");
+    const topic = content.topics.find((t) => t.id === skeleton.topic);
+    const result = validate({ skeleton, plan: load("plan.json"), script: load("script.json"), paper: load("paper.json"), topic, recipes: content.recipes, profile: content.profile });
+    const lines = result.issues.map((i) => `${i.level === "block" ? "擋" : "警示"}  ${i.rule}${i.question_id ? " " + i.question_id : ""}  ${i.message}`);
+    lines.push(result.ok ? "通過（沒有「擋」級問題）" : "未通過");
+    return {
+      dir, stdout: lines.join("\n"), exitCode: result.ok ? 0 : 1,
+      stamps: [{ stage: "validate", extra: { ok: result.ok, block: result.issues.filter((i) => i.level === "block").length, warn: result.issues.filter((i) => i.level !== "block").length } }],
+    };
+  },
+};

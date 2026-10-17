@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validate } from "../src/core/validate.mjs";
-import { buildPaper } from "../src/core/paper.mjs";
+import { validate } from "../src/steps/validate.mjs";
+import { buildPaper } from "../src/steps/paper.mjs";
 import { grade } from "../src/core/grade.mjs";
 import { matchesAnswer, findInText } from "../src/core/answer.mjs";
 import { fixture, rules, topic, content } from "./helpers.mjs";

@@ -5,9 +5,10 @@
 //       沒審稿預設不能打包，要明確加 allowUnreviewed。
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
-import { checkChain, hasMeta, loadMeta, readSet } from "./core/meta.mjs";
-import { GENERATOR_VERSION } from "./core/artifact.mjs";
+import { join, resolve } from "node:path";
+import { StepError } from "../core/errors.mjs";
+import { checkChain, hasMeta, loadMeta, readSet } from "../core/meta.mjs";
+import { GENERATOR_VERSION } from "../core/artifact.mjs";
 
 export const BUNDLE_SCHEMA_VERSION = 1;
 const readJson = (p) => JSON.parse(readFileSync(p, "utf8"));
@@ -94,3 +95,21 @@ export function readBundle(dir) {
   if (audio.length !== setJson.audio.bytes || createHash("sha256").update(audio).digest("hex") !== setJson.audio.sha256) throw new Error("錄音檔與 set.json 記載的不一致");
   return { setJson, audio };
 }
+
+export default {
+  name: "bundle",
+  kind: "program",
+  needs: ["meta.json", "paper.json", "plan.json", "script.json", "audio/full.mp3", "audio/timing.json"],
+  produces: ["<out>/<set_id>/set.json", "<out>/<set_id>/audio.mp3"],
+  run({ args, flags, content }) {
+    const dir = resolve(args[0] ?? ".");
+    if (!flags.out) throw new StepError("用法：bundle <set 資料夾> --out <輸出資料夾> [--allow-unreviewed]", 2);
+    const prep = prepareBundle({ dir, content, allowUnreviewed: flags["allow-unreviewed"] === true });
+    if (!prep.ok) throw new StepError([...prep.warnings.map((w) => `注意：${w}`), ...prep.problems.map((p) => `不能打包：${p}`)].join("\n"), 1);
+    const w = writeBundle({ prep, outDir: resolve(flags.out) });
+    return {
+      stderr: prep.warnings.map((x) => `注意：${x}`),
+      stdout: `${prep.setJson.set_id}「${prep.setJson.title}」${prep.setJson.question_count} 題，錄音 ${(prep.audio.length / 1e6).toFixed(1)} MB\n  ${w.setJson}\n  ${w.audio}`,
+    };
+  },
+};

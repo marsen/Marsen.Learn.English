@@ -50,7 +50,7 @@
 data/topics/<主題>.json        主題庫：通過驗證的主題檔，所有題組共用（見 §4.0）
 data/recipes/section1.json     陷阱配方（規則，屬於程式）
 config/exam-profile.json       考試設定（規則，屬於程式）
-src/                           程式（core、providers、pipeline、bundle、cli）
+src/                           程式（見下方「程式結構」）
 speech/<提供者>/               各語音提供者的實作（Kokoro 為 Python）
 results/sets/<set-id>/         製作中的題組，每套題一個資料夾（不進版控）
   skeleton.json  plan.json  paper.json  script.json  check.json
@@ -63,6 +63,25 @@ results/out/<set-id>/set.json  audio.mp3       打包輸出（不進版控）
 - `results/` 是產物，不進版控；其中 `sets/` 是**製作中的中繼物**，`out/` 是**最終產出**。
 - 目前程式使用的仍是根目錄的 `sets/`、`out/`（含 `retired/`）；改名為 `results/` 是目標，尚未實作。`retired/`（淘汰的題組）怎麼處理 <<TBD>>。
 - 題組內容由使用者另外管理（例如私有 repo 掛成 submodule）。
+
+### 程式結構
+
+```
+src/
+  cli.mjs            入口：只做「指令名稱 → 步驟或指令」的分派
+  runner.mjs         步驟的共通流程：寫檔、登記指紋鏈、輸出訊息
+  content.mjs        載入主題庫、配方、考試設定
+  pipeline.mjs       AI 步驟的共用流程（組 prompt、套用回覆、文字提供者）
+  steps/             每個流程步驟一個檔案（程式步驟）或一個資料夾（AI 步驟：prompt.md＋index.mjs）
+    index.mjs        步驟清單，流程順序只在這裡定義
+    draw.mjs  plan/  paper.mjs  script/  validate.mjs  blind/
+    blind-compare.mjs  review.mjs  speak.mjs  bundle.mjs
+  commands/          維護與 AI 操作指令（prompt、assemble、generate、preview、status、accept、stamp）
+  core/              多步共用的零件：指紋鏈（meta）、比對（answer、normalize、grade）、prompt 零件、錯誤型別
+  providers/         可抽換的文字與語音提供者
+```
+
+每個步驟檔案頂端的中文註解寫明「讀什麼、寫什麼、做什麼」，並宣告 `name`、`kind`（program／ai／human／provider）、`needs`、`produces`。指令 `blind` 是盲答**比對**（`blind-compare`）；叫 AI 做盲答用 `generate blind` 或 `prompt blind`。
 
 ### 題組的生命週期
 

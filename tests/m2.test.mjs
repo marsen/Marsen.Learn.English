@@ -1,9 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { fixture, content as contentData } from "./helpers.mjs";
-import { assemblePlan, assembleScript, AssembleError } from "../src/core/assemble.mjs";
-import { compareBlind } from "../src/core/blind.mjs";
-import { buildPlanPrompt, buildScriptPrompt, buildBlindPrompt } from "../src/core/prompt.mjs";
+import { assemblePlan } from "../src/steps/plan/index.mjs";
+import { assembleScript } from "../src/steps/script/index.mjs";
+import { AssembleError } from "../src/core/errors.mjs";
+import { compareBlind } from "../src/steps/blind-compare.mjs";
+import { buildPlanPrompt } from "../src/steps/plan/index.mjs";
+import { buildScriptPrompt } from "../src/steps/script/index.mjs";
+import { buildBlindPrompt } from "../src/steps/blind/index.mjs";
 
 const fx = () => fixture();
 const valuesFrom = (plan) => ({ scenario: plan.scenario, values: plan.answers.map(({ question_id, answer, accepted, wrong_value }) => ({ question_id, answer, accepted, wrong_value })) });

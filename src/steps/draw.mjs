@@ -1,6 +1,15 @@
-import { createRng } from "./lib/prng.mjs";
-import { makeArtifactInfo } from "./artifact.mjs";
-import { fieldOrder } from "./lib/template.mjs";
+// 步驟：draw（程式）— 抽籤
+// 讀：主題庫（data/topics）、陷阱配方、考試設定、種子　寫：skeleton.json、paper.json、preview.html、meta.json
+// 不用 AI。同樣的輸入與種子產生同樣的骨架。抽題的核心邏輯在本檔上半，檔案最下面是步驟本身。
+import { mkdirSync } from "node:fs";
+import { resolve } from "node:path";
+import { StepError } from "../core/errors.mjs";
+import { renderPreview } from "../core/preview.mjs";
+import { buildPaper } from "./paper.mjs";
+
+import { createRng } from "../core/lib/prng.mjs";
+import { makeArtifactInfo } from "../core/artifact.mjs";
+import { fieldOrder } from "../core/lib/template.mjs";
 
 export const NAME_TYPES = new Set(["name_spelled", "place"]);
 
@@ -96,3 +105,36 @@ export function draw({ seed, topics, recipes, profile, history = [], now = new D
   const skeleton = drawFromTopic({ seed: rng.int(2 ** 31), topic, recipes, profile, variantId, previousRecipe });
   return { ...skeleton, seed };
 }
+
+export default {
+  name: "draw",
+  kind: "program",
+  needs: [],
+  produces: ["skeleton.json", "paper.json", "preview.html", "meta.json"],
+  run({ flags, content }) {
+    const seed = Number(flags.seed ?? Date.now() % 2 ** 31);
+    const { recipes, profile } = content;
+    const topics = flags.topic ? content.topics.filter((t) => t.id === flags.topic) : content.topics;
+    if (!topics.length) throw new StepError(`沒有這個主題：${flags.topic}`, 2);
+    let skeleton;
+    try {
+      skeleton = draw({ seed, topics, recipes, profile, variantId: flags.variant, previousRecipe: flags["previous-recipe"] ?? null });
+    } catch (e) {
+      if (e instanceof DrawError) throw new StepError(`${e.code}: ${e.message}`, 2);
+      throw e;
+    }
+    const result = { stdout: JSON.stringify(skeleton, null, 2) };
+    if (flags.out) {
+      const topic = topics.find((t) => t.id === skeleton.topic);
+      const paper = buildPaper({ topic, skeleton });
+      mkdirSync(flags.out, { recursive: true });
+      Object.assign(result, {
+        dir: resolve(flags.out),
+        files: { "skeleton.json": skeleton, "paper.json": paper, "preview.html": renderPreview({ paper, skeleton }) },
+        createMeta: { skeleton, stages: ["skeleton", "paper"] },
+        stderr: [`已寫入 ${flags.out}/skeleton.json、paper.json、preview.html、meta.json`],
+      });
+    }
+    return result;
+  },
+};
