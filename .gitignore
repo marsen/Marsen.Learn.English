@@ -1,5 +1,4 @@
-sets/
-out/
+results/
 .venv/
 __pycache__/
 speech/kokoro/models/

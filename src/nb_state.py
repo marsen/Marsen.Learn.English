@@ -1,4 +1,4 @@
-"""notebook 的「目前題組」與「AI 回覆方式」：存在 sets/.ui.json（sets/ 已被 gitignore），不放在變數裡，
+"""notebook 的「目前題組」與「AI 回覆方式」：存在 results/sets/.ui.json（results/ 不進版控），不放在變數裡，
 所以重開 notebook、重啟 kernel、亂序執行都不會忘記你選了哪一題。
 也負責「抽新題」：隨機抽、自動取名（s1-<主題>-0001、0002…）、建立題組資料夾。"""
 import contextlib
@@ -6,8 +6,9 @@ import io
 import json
 import time
 
-from .content import ROOT, content_for, load_content
+from .content import content_for, load_content
 from .core.meta import check_chain, derive_status, has_meta, load_meta, read_set
+from .paths import out_dir, ref, resolve, sets_dir
 from .providers.text.claude_cli import available
 from .runner import run_step as run_command
 from .steps import step_by_name
@@ -17,8 +18,9 @@ STATUS_LABEL = {"none": "未開始", "drawn": "已抽籤", "planned": "plan 完�
                 "validated": "驗證通過", "blind_passed": "盲答通過", "reviewed": "已審稿", "voiced": "已錄音"}
 
 
-def sets_dir():
-    return ROOT / "sets"
+def set_ref(name):
+    """題組的記錄寫法（存在 .ui.json、放在下拉選單的值）：results/sets/<name>。"""
+    return ref(sets_dir() / name)
 
 
 def _state_file():
@@ -38,9 +40,9 @@ def save_state(**changes):
 
 
 def current_set():
-    """目前選的題組（相對專案根目錄的路徑，例如 sets/s1-x-0001）；沒選或資料夾不見了回傳 None。"""
+    """目前選的題組（相對專案根目錄的路徑，例如 results/sets/s1-x-0001）；沒選或資料夾不見了回傳 None。"""
     rel = load_state().get("current")
-    return rel if rel and (ROOT / rel / "skeleton.json").exists() else None
+    return rel if rel and (resolve(rel) / "skeleton.json").exists() else None
 
 
 def text_mode():
@@ -65,7 +67,7 @@ def describe_set(name):
         parts = [STATUS_LABEL.get(derive_status(check_chain(meta, read_set(d), content_for(d, load_content()))), "進行中")]
     if (d / "audio" / "full.mp3").exists():
         parts.append("有錄音")
-    if (ROOT / "out" / name / "set.json").exists():
+    if (out_dir() / name / "set.json").exists():
         parts.append("已打包")
     return " · ".join(parts)
 
@@ -93,5 +95,5 @@ def new_set(topic=None, seed=None, content=None):
         code = run_command(step_by_name("draw"), {"args": [], "flags": {"seed": str(seed), "topic": chosen, "out": str(sets_dir() / name)}, "content": content})
     if code != 0:
         raise RuntimeError(f"抽籤失敗（結束碼 {code}）")
-    save_state(current=f"sets/{name}")
+    save_state(current=set_ref(name))
     return name

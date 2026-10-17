@@ -6,15 +6,14 @@ import pytest
 
 pytest.importorskip("ipywidgets")
 
-from qgen import nb, nb_state  # noqa: E402
-from qgen.content import load_content  # noqa: E402
-from qgen.steps.draw import draw  # noqa: E402
+from src import nb, nb_state  # noqa: E402
+from src.content import load_content  # noqa: E402
+from src.steps.draw import draw  # noqa: E402
 
 
 @pytest.fixture
 def root(tmp_path, monkeypatch):
-    monkeypatch.setattr(nb_state, "ROOT", tmp_path)
-    monkeypatch.setattr(nb, "ROOT", tmp_path)
+    monkeypatch.setenv("QG_RESULTS", str(tmp_path / "results"))
     monkeypatch.setenv("QG_CLAUDE_BIN", "/bin/true")          # 假裝有 claude
     return tmp_path
 
@@ -31,15 +30,15 @@ def test_new_set_names_are_sequential_per_topic(root):
     b = nb_state.new_set(topic="airport-customs", seed=2)
     c = nb_state.new_set(topic="gym-membership", seed=3)
     assert (a, b, c) == ("s1-airport-0001", "s1-airport-0002", "s1-gym-0001")
-    assert all((root / "sets" / n / "skeleton.json").exists() and (root / "sets" / n / "meta.json").exists() for n in (a, b, c))
-    assert nb_state.current_set() == "sets/s1-gym-0001"           # 最後抽的就是目前題組
+    assert all((root / "results" / "sets" / n / "skeleton.json").exists() and (root / "results" / "sets" / n / "meta.json").exists() for n in (a, b, c))
+    assert nb_state.current_set() == nb_state.set_ref("s1-gym-0001")           # 最後抽的就是目前題組
 
 
 def test_random_draw_picks_a_topic_and_matches_plain_draw(root):
     c = load_content()
     for seed in (5, 17, 99):
         name = nb_state.new_set(seed=seed)
-        sk = json.loads((root / "sets" / name / "skeleton.json").read_text())
+        sk = json.loads((root / "results" / "sets" / name / "skeleton.json").read_text())
         expected = draw(seed, c["topics"], c["recipes"], c["profile"])
         assert sk["topic"] == expected["topic"] and sk["slots"] == expected["slots"]      # 和命令列不指定主題時抽出的一樣
         assert name.startswith("s1-" + sk["topic"].split("-")[0])
@@ -53,8 +52,8 @@ def test_unknown_topic_is_an_error(root):
 def test_current_set_is_remembered_and_forgotten_when_folder_gone(root):
     assert nb_state.current_set() is None
     name = nb_state.new_set(seed=1)
-    assert nb_state.current_set() == f"sets/{name}"
-    shutil.rmtree(root / "sets" / name)
+    assert nb_state.current_set() == nb_state.set_ref(name)
+    shutil.rmtree(root / "results" / "sets" / name)
     assert nb_state.current_set() is None
 
 
@@ -78,8 +77,8 @@ def test_step_needs_a_current_set_and_uses_saved_mode(root, monkeypatch):
     nb_state.save_state(text="manual")
     nb.step("bundle", out="out")
     nb.step("script", text="claude")                              # 明確指定的優先
-    assert seen == [(f"sets/{name}", "plan", {"text": "claude"}), (f"sets/{name}", "bundle", {"out": "out", "text": "manual"}),
-                    (f"sets/{name}", "script", {"text": "claude"})]
+    assert seen == [(nb_state.set_ref(name), "plan", {"text": "claude"}), (nb_state.set_ref(name), "bundle", {"out": "out", "text": "manual"}),
+                    (nb_state.set_ref(name), "script", {"text": "claude"})]
 
 
 def test_show_result_and_status_use_current_set(root, shown, capsys):
@@ -104,18 +103,18 @@ def test_picker_panel_new_button_creates_selects_and_remembers(root, shown):
     new_btn.click()
     names = nb_state.list_sets()
     assert len(names) == 1 and names[0].startswith("s1-library-")
-    assert dd.value == f"sets/{names[0]}" and "已抽籤" in dd.options[0][0]          # 下拉選單選到新題組並顯示進度
-    assert nb_state.current_set() == f"sets/{names[0]}" and names[0] in info.value
+    assert dd.value == nb_state.set_ref(names[0]) and "已抽籤" in dd.options[0][0]          # 下拉選單選到新題組並顯示進度
+    assert nb_state.current_set() == nb_state.set_ref(names[0]) and names[0] in info.value
     topic.value = None                                                              # 🎲 隨機
     new_btn.click()
-    assert len(nb_state.list_sets()) == 2 and nb_state.current_set() != f"sets/{names[0]}"
-    dd.value = f"sets/{names[0]}"                                                   # 切回舊題組 → 存起來
-    assert nb_state.current_set() == f"sets/{names[0]}"
+    assert len(nb_state.list_sets()) == 2 and nb_state.current_set() != nb_state.set_ref(names[0])
+    dd.value = nb_state.set_ref(names[0])                                                   # 切回舊題組 → 存起來
+    assert nb_state.current_set() == nb_state.set_ref(names[0])
     mode.value = "manual"
     assert nb_state.text_mode() == "manual"
     # 重開 notebook（重建畫面）後仍記得
     nb.picker()
-    assert shown[-1].children[0].children[0].value == f"sets/{names[0]}" and shown[-1].children[2].value == "manual"
+    assert shown[-1].children[0].children[0].value == nb_state.set_ref(names[0]) and shown[-1].children[2].value == "manual"
 
 
 def test_picker_without_claude_only_offers_manual(root, shown, monkeypatch):

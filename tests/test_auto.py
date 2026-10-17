@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from qgen.errors import ProviderError
-from qgen.providers.text import get_text_provider
-from qgen.providers.text.claude_cli import extract_json
+from src.errors import ProviderError
+from src.providers.text import get_text_provider
+from src.providers.text.claude_cli import extract_json
 from tests.test_run import FIX, ROOT, plan_response
 
 FAKE = Path(__file__).resolve().parent / "fake_claude.py"
@@ -39,7 +39,7 @@ def fake(tmp_path, monkeypatch):
 
 
 def cli(*args):
-    p = subprocess.run([sys.executable, "-m", "qgen", *map(str, args)], cwd=ROOT, capture_output=True, text=True, env=os.environ.copy())
+    p = subprocess.run([sys.executable, "-m", "src", *map(str, args)], cwd=ROOT, capture_output=True, text=True, env=os.environ.copy())
     return p.returncode, p.stdout, p.stderr
 
 

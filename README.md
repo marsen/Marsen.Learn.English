@@ -14,7 +14,7 @@
 ```bash
 uv sync                                       # 第一次：建立 .venv 並照 uv.lock 安裝
 uv run jupyter lab notebooks/pipeline.ipynb   # 用 notebook 出題（建議）
-uv run python -m qgen doctor                  # 檢查這台機器能做什麼（ffmpeg、Kokoro、claude 指令…）
+uv run python -m src doctor                  # 檢查這台機器能做什麼（ffmpeg、Kokoro、claude 指令…）
 uv run pytest                                 # 測試
 uv run ruff check .                           # 靜態檢查
 ```
@@ -23,7 +23,7 @@ uv run ruff check .                           # 靜態檢查
 
 `notebooks/pipeline.py` 是正本（jupytext 格式），`pipeline.ipynb` 由它產生：`uv run jupytext --to ipynb notebooks/pipeline.py`。
 
-1. 最上面的控制區按「🎲 抽新題」（可先選主題），題組自動命名為 `s1-<主題簡稱>-0001`（例如 `s1-airport-0001`） 並設為目前題組；也可以從下拉選單選舊的題組。選擇存在 `sets/.ui.json`，重開也記得。
+1. 最上面的控制區按「🎲 抽新題」（可先選主題），題組自動命名為 `s1-<主題簡稱>-0001`（例如 `s1-airport-0001`） 並設為目前題組；也可以從下拉選單選舊的題組。選擇存在 `results/sets/.ui.json`，重開也記得。
 2. 控制區選 AI 回覆方式：**自動**（呼叫 `claude -p`）或**手動**（停下來，在格子裡貼回覆）。
 3. 按工具列的 ▶▶ 全部執行，或一格一格跑。每格對應流程的一步，標頭顯示輸入檔、輸出檔、執行前狀態與執行秒數。
 4. 審稿那一格顯示題目卷與逐字稿，輸入姓名按「通過並繼續」。**程式不會替你蓋審稿章。**
@@ -34,24 +34,24 @@ uv run ruff check .                           # 靜態檢查
 ## 命令列
 
 ```bash
-uv run python -m qgen run sets/<id> --seed 42 --text claude --out out   # 抽籤並一路跑到審稿；--text claude 自動呼叫 claude -p
-uv run python -m qgen run sets/<id> --from script --until validate      # 只跑一段
-uv run python -m qgen run sets/<id> --dry-run                           # 只列出每一步會怎麼處理
-uv run python -m qgen run sets/<id> --by 你的名字 --out out              # 審稿並繼續到打包；略過審稿用 --allow-unreviewed
+uv run python -m src run results/sets/<id> --seed 42 --text claude   # 抽籤並一路跑到審稿；--text claude 自動呼叫 claude -p
+uv run python -m src run results/sets/<id> --from script --until validate      # 只跑一段
+uv run python -m src run results/sets/<id> --dry-run                           # 只列出每一步會怎麼處理
+uv run python -m src run results/sets/<id> --by 你的名字                    # 審稿並繼續到打包；略過審稿用 --allow-unreviewed
 ```
 
 `run` 只靠檔案與指紋鏈判斷：已是最新的步驟略過；要 AI 回覆（手動）或審稿時停下來，結束碼 3，補完再跑同一行會接著往下；上游改過、被手動改過或驗證沒過時停下來說明，不會自己重做（`--force` 才重做）。結束碼：0 完成、1 失敗或卡住、2 用法錯誤、3 等人。
 
-單步指令（`python -m qgen` 不加參數會顯示完整用法）：
+單步指令（`python -m src` 不加參數會顯示完整用法）：
 
 | 指令 | 做什麼 |
 |---|---|
-| `draw --seed N [--topic …] [--variant …] --out <資料夾>` | 抽籤，產生骨架與題目卷；同一個 seed 抽出同樣的題 |
+| `draw --seed N [--topic …] [--variant …] --out results/sets/<id>` | 抽籤，產生骨架與題目卷；同一個 seed 抽出同樣的題 |
 | `generate plan／script／blind <資料夾> [--text manual／claude]` | 透過文字提供者跑一步 |
 | `prompt`、`assemble` | 手動版：印出給 AI 的 prompt；把 AI 的回覆組回題組檔案 |
 | `paper`、`preview`、`validate`、`blind` | 題目卷、預覽頁、驗證、盲答與標準答案比對 |
 | `review <資料夾> --by 姓名` | 人工審稿放行 |
-| `speak`、`bundle <資料夾> --out <資料夾>` | 錄音與時間軸；輸出 `set.json` ＋ `audio.mp3` |
+| `speak`、`bundle <資料夾> [--out <資料夾>]` | 錄音與時間軸；輸出 `set.json` ＋ `audio.mp3` |
 | `status`、`accept`、`stamp` | 看指紋鏈、手改後重新認可、替舊題組補登記 |
 | `snapshot <資料夾>` | 替舊題組補內容快照（見下方〈指紋鏈與過期〉） |
 | `stats [sets 資料夾]` | 統計：逐字稿重寫次數、盲答警示率、各步驟次數與平均耗時、驗證最常觸發的規則 |
@@ -59,7 +59,7 @@ uv run python -m qgen run sets/<id> --by 你的名字 --out out              # �
 
 ## AI 回覆：自動或手動
 
-- **手動**（預設）：停下來，把 `sets/<id>/prompts/<步驟>.md` 交給任何 AI，回覆的 JSON 存成 `responses/<步驟>.json`，再跑一次。盲答要用**全新的對話**，且不能附上答案。
+- **手動**（預設）：停下來，把 `results/sets/<id>/prompts/<步驟>.md` 交給任何 AI，回覆的 JSON 存成 `responses/<步驟>.json`，再跑一次。盲答要用**全新的對話**，且不能附上答案。
 - **自動**（`--text claude`）：呼叫 Claude Code 的 `claude -p`，不需要 API key，走你的訂閱。每次都是全新的對話、在空的暫存資料夾執行（看不到專案檔案），所以盲答看不到答案。驗證沒過時，把問題清單附在 prompt 後面自動重寫逐字稿，最多 2 次，還不過就停下來。沒有 `claude` 指令就只能手動。
 
 指紋鏈會誠實記錄每一步的 `mode`（manual／claude）與 `model`。
@@ -67,8 +67,9 @@ uv run python -m qgen run sets/<id> --by 你的名字 --out out              # �
 ## 資料夾
 
 ```
-qgen/               程式（Python 套件）
+src/                程式（Python 套件，指令是 python -m src）
   cli.py            入口：指令名稱 → 步驟或指令
+  paths.py          所有路徑只在這裡定義（content/、results/，可用 QG_RESULTS 換位置）
   orchestrator.py   run：照順序跑一段、略過最新的、遇到要人做的就停
   steps/            流程步驟，順序在 steps/__init__.py；AI 步驟是資料夾（prompt.md ＋ __init__.py）
   commands.py       prompt、assemble、generate、preview、status、accept、stamp、snapshot、stats、doctor
@@ -77,18 +78,20 @@ qgen/               程式（Python 套件）
   providers/text/   文字提供者：manual、claude（claude -p）
   providers/speech/ 語音提供者：kokoro
   nb.py nb_ui.py nb_state.py   notebook 的介面
-data/topics/        主題庫（每個主題一個 JSON，所有題組共用）
-data/recipes/       陷阱配方（拼字、相近數字、自我更正、干擾項、換句話說）
-config/             考試設定（題數、字數、停頓秒數等）
+content/            原料與規則（你維護，進版控）
+  topics/           主題庫（每個主題一個 JSON）
+  recipes/          陷阱配方（拼字、相近數字、自我更正、干擾項、換句話說）
+  exam-profile.json 考試設定（題數、字數、停頓秒數等）
+results/            產物（整個不進版控）
+  sets/             製作中的題組
+  out/              打包輸出
 schema/             set.json 的 JSON Schema（和網站那端的契約）
 speech/kokoro/      Kokoro 語音合成（Python 腳本與模型）
 notebooks/          pipeline.py／.ipynb
-tests/                      測試（fixtures 測試資料、golden 回歸基準）
-sets/               製作中的題組（不進版控）
-out/                打包輸出（不進版控）
+tests/              測試（fixtures 測試資料、golden 回歸基準）
 ```
 
-每套題一個資料夾 `sets/<id>/`：`skeleton.json`、`plan.json`、`paper.json`、`script.json`、`check.json`、`content.json`（抽題當時的主題、配方、設定快照）、`meta.json`、`events.jsonl`（每次執行的記錄）、`preview.html`、`prompts/`、`responses/`、`audio/`。
+每套題一個資料夾 `results/sets/<id>/`：`skeleton.json`、`plan.json`、`paper.json`、`script.json`、`check.json`、`content.json`（抽題當時的主題、配方、設定快照）、`meta.json`、`events.jsonl`（每次執行的記錄）、`preview.html`、`prompts/`、`responses/`、`audio/`。
 
 ### 指紋鏈與過期
 
@@ -99,14 +102,14 @@ out/                打包輸出（不進版控）
 ## 打包格式
 
 ```
-out/<set_id>/set.json    schema_version, set_id, title, topic, question_count,
+results/out/<set_id>/set.json    schema_version, set_id, title, topic, question_count,
                          paper, answers, timing, audio{file,bytes,sha256,seconds}, provenance
-out/<set_id>/audio.mp3
+results/out/<set_id>/audio.mp3
 ```
 
 格式的正式規格是 `schema/set.schema.json`（JSON Schema，`tests/test_schema.py` 用真實打包結果驗證）；改格式要同時升 `schema_version`。
 
-沒審稿的題組預設不能打包，要明確加 `--allow-unreviewed`（來源紀錄的 `review` 會是 `null`）。下游讀取用 `qgen/steps/bundle.py` 的 `read_bundle()`，會檢查兩個檔案都在、錄音的雜湊與大小對得上。
+沒審稿的題組預設不能打包，要明確加 `--allow-unreviewed`（來源紀錄的 `review` 會是 `null`）。下游讀取用 `src/steps/bundle.py` 的 `read_bundle()`，會檢查兩個檔案都在、錄音的雜湊與大小對得上。
 
 ## 錄音（Kokoro）
 
@@ -116,13 +119,14 @@ out/<set_id>/audio.mp3
 
 ## 新增或替換
 
-- **新主題**：複製 `data/topics/` 裡一個既有檔案改寫（說話者、表單、情境、欄位池），之後抽籤會自動納入。
-- **新的文字提供者**：在 `qgen/providers/text/` 新增一個檔案，介面是 `generate(kind, prompt, dir)` → `{"status": "done", "data": …}` 或 `{"status": "pending", "instructions": …}`，登記在該資料夾的 `__init__.py`，用 `--text <名>` 選用。
-- **新的語音提供者**：`qgen/providers/speech/`，輸出 `audio/full.mp3` 與 `audio/timing.json`。時間必須取自實際合成的音檔，不能用文字長度估算。
+- **新主題**：複製 `content/topics/` 裡一個既有檔案改寫（說話者、表單、情境、欄位池），之後抽籤會自動納入。
+- **新的文字提供者**：在 `src/providers/text/` 新增一個檔案，介面是 `generate(kind, prompt, dir)` → `{"status": "done", "data": …}` 或 `{"status": "pending", "instructions": …}`，登記在該資料夾的 `__init__.py`，用 `--text <名>` 選用。
+- **新的語音提供者**：`src/providers/speech/`，輸出 `audio/full.mp3` 與 `audio/timing.json`。時間必須取自實際合成的音檔，不能用文字長度估算。
 
 ## 環境變數
 
 | 變數 | 用途 |
 |---|---|
 | `QG_PYTHON` | 指定呼叫 Kokoro 用的 Python |
+| `QG_RESULTS` | 把 `results/`（題組與輸出）放到別的位置，例如雲端硬碟或私有 repo |
 | `QG_CLAUDE_BIN` | 指定 `claude` 指令的位置（測試或自訂安裝） |

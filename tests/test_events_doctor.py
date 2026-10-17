@@ -1,9 +1,9 @@
 """事件記錄、統計、doctor。"""
 import shutil
 
-from qgen import doctor
-from qgen.core.events import format_summary, log_event, read_events, summarize
-from qgen.nb_ui import review_table_html
+from src import doctor
+from src.core.events import format_summary, log_event, read_events, summarize
+from src.nb_ui import review_table_html
 
 from .test_run import qgen, stamped_fixture
 
@@ -57,7 +57,7 @@ def test_summary(tmp_path):
 def test_doctor_reports_missing_optional_tools_as_warnings(tmp_path):
     rows = doctor.checks(lambda: {"topics": [1], "recipes": [1, 2]}, tmp_path / "sets", which=lambda n: None, run=lambda *a, **k: (_ for _ in ()).throw(OSError("no python")))
     levels = {label: lv for lv, label, _ in rows}
-    assert levels["題庫"] == doctor.OK and levels["sets/"] == doctor.OK
+    assert levels["題庫"] == doctor.OK and levels["results/sets"] == doctor.OK
     assert levels["claude 指令"] == doctor.WARN and levels["ffmpeg"] == doctor.WARN and levels["Kokoro 套件"] == doctor.WARN
     assert doctor.FAIL not in levels.values()
 
@@ -81,7 +81,7 @@ def test_review_table_flags_questions_that_need_attention():
     script = {"evidence": [{"question_id": "q01", "turn": "t8", "quote": "It is Wrennall."}]}
     blind = {"answers": [{"question_id": "q01", "answer": "Wrennall", "alternatives": [], "confidence": "high"},
                          {"question_id": "q02", "answer": "17", "alternatives": [], "confidence": "high"}]}
-    from qgen.core.answer import matches_answer
+    from src.core.answer import matches_answer
     html = review_table_html(plan, script, blind, matches_answer)
     assert "It is Wrennall." in html and "t8" in html
     assert "1 題需要特別看" in html and "盲答對不上" in html and "逐字稿沒登記證據句" in html

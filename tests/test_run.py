@@ -10,7 +10,7 @@ FIX = ROOT / "tests" / "fixtures"
 
 
 def qgen(*args):
-    p = subprocess.run([sys.executable, "-m", "qgen", *map(str, args)], cwd=ROOT, capture_output=True, text=True)
+    p = subprocess.run([sys.executable, "-m", "src", *map(str, args)], cwd=ROOT, capture_output=True, text=True)
     return p.returncode, p.stdout, p.stderr
 
 
@@ -78,8 +78,8 @@ def stamped_fixture(tmp_path):
     """一套所有階段都最新、有假錄音、只差審稿的題組。"""
     d = tmp_path / "s1-fix-0001"
     shutil.copytree(FIX / "set-sample", d)
-    from qgen.content import load_content
-    from qgen.core.meta import _current_inputs, new_meta, read_set, save_meta, stamp
+    from src.content import load_content
+    from src.core.meta import _current_inputs, new_meta, read_set, save_meta, stamp
     content, set_ = load_content(), read_set(d)
     meta = new_meta(d, set_["skeleton"])
     meta["inputs"] = _current_inputs(set_, content)           # 題庫現況當作抽籤當時的輸入

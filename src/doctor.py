@@ -26,15 +26,15 @@ def checks(content_loader, sets_dir, which=shutil.which, run=subprocess.run, env
         c = content_loader()
         add(OK, "題庫", f"{len(c['topics'])} 個主題、{len(c['recipes'])} 組配方")
     except Exception as e:      # noqa: BLE001 — 任何讀不到都要如實回報，不能讓 doctor 自己崩潰
-        add(FAIL, "題庫", f"讀不到 data/ 或 config/：{e}")
+        add(FAIL, "題庫", f"讀不到 content/：{e}")
     try:
         sets_dir.mkdir(parents=True, exist_ok=True)
         probe = sets_dir / ".doctor-probe"
         probe.write_text("x")
         probe.unlink()
-        add(OK, "sets/", "可寫入")
+        add(OK, "results/sets", "可寫入")
     except OSError as e:
-        add(FAIL, "sets/", f"不能寫入：{e}")
+        add(FAIL, "results/sets", f"不能寫入：{e}")
 
     claude = env.get("QG_CLAUDE_BIN") or "claude"
     add(OK if which(claude) else WARN, "claude 指令", "找到了（可用 --text claude 自動模式）" if which(claude) else "找不到；只能用手動模式（貼 AI 回覆）。自動模式需要先安裝並登入 Claude Code")

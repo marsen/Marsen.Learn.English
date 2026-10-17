@@ -1,5 +1,5 @@
 """入口：只做「指令名稱 → 步驟或指令」的分派，不放任何步驟的邏輯。
-步驟在 qgen/steps/（順序見 steps/__init__.py）；維護與 AI 操作指令在 qgen/commands.py。"""
+步驟在 src/steps/（順序見 steps/__init__.py）；維護與 AI 操作指令在 src/commands.py。"""
 import sys
 
 from .commands import accept, assemble, doctor, generate, preview, prompt, snapshot, stamp_cmd, stats, status
@@ -22,24 +22,24 @@ COMMANDS = {
 }
 
 USAGE = """用法：
-  python -m qgen run <set 資料夾> [--from 步驟] [--until 步驟] [--dry-run] [--force]   照順序跑一段流程（沒做的才做）
-  python -m qgen draw --seed 42 [--topic library-card] [--variant student] [--out sets/<id>]
-  python -m qgen paper <set 資料夾>
-  python -m qgen preview <set 資料夾>   產生 preview.html
-  python -m qgen prompt plan|script|blind <set 資料夾>   印出給 AI 的 prompt
-  python -m qgen assemble plan|script|check <set 資料夾> <AI 回覆.json>
-  python -m qgen generate plan|script|blind <set 資料夾> [--text manual]   透過文字提供者跑一步
-  python -m qgen speak <set 資料夾> [--speech kokoro] [--pause 20]   產生 audio/full.mp3 與 timing.json
-  python -m qgen bundle <set 資料夾> --out <資料夾> [--allow-unreviewed]   輸出 set.json + audio.mp3
-  python -m qgen blind <set 資料夾>   盲答與標準答案比對
-  python -m qgen validate <set 資料夾>
-  python -m qgen status <set 資料夾>   看整條指紋鏈哪裡過期
-  python -m qgen accept <set 資料夾> skeleton|plan|script --note "改了什麼"   手動改檔後重新認可
-  python -m qgen review <set 資料夾> --by 姓名   人工審核
-  python -m qgen snapshot <set 資料夾>   給舊題組補內容快照（之後改題庫不影響它）
-  python -m qgen doctor   檢查這台機器的環境（ffmpeg、Kokoro、claude 指令…）
-  python -m qgen stats [sets 資料夾]   統計：重寫率、盲答警示率、各步耗時
-  python -m qgen stamp <set 資料夾> [--model 名稱]   給舊題組補 meta.json"""
+  python -m src run <set 資料夾> [--from 步驟] [--until 步驟] [--dry-run] [--force]   照順序跑一段流程（沒做的才做）
+  python -m src draw --seed 42 [--topic library-card] [--variant student] [--out results/sets/<id>]
+  python -m src paper <set 資料夾>
+  python -m src preview <set 資料夾>   產生 preview.html
+  python -m src prompt plan|script|blind <set 資料夾>   印出給 AI 的 prompt
+  python -m src assemble plan|script|check <set 資料夾> <AI 回覆.json>
+  python -m src generate plan|script|blind <set 資料夾> [--text manual]   透過文字提供者跑一步
+  python -m src speak <set 資料夾> [--speech kokoro] [--pause 20]   產生 audio/full.mp3 與 timing.json
+  python -m src bundle <set 資料夾> [--out <資料夾>] [--allow-unreviewed]   輸出 set.json + audio.mp3
+  python -m src blind <set 資料夾>   盲答與標準答案比對
+  python -m src validate <set 資料夾>
+  python -m src status <set 資料夾>   看整條指紋鏈哪裡過期
+  python -m src accept <set 資料夾> skeleton|plan|script --note "改了什麼"   手動改檔後重新認可
+  python -m src review <set 資料夾> --by 姓名   人工審核
+  python -m src snapshot <set 資料夾>   給舊題組補內容快照（之後改題庫不影響它）
+  python -m src doctor   檢查這台機器的環境（ffmpeg、Kokoro、claude 指令…）
+  python -m src stats [題組資料夾]   統計：重寫率、盲答警示率、各步耗時
+  python -m src stamp <set 資料夾> [--model 名稱]   給舊題組補 meta.json"""
 
 
 def parse_args(argv):

@@ -1,5 +1,5 @@
 """步驟：draw（程式）— 抽籤
-讀：主題庫（data/topics）、陷阱配方、考試設定、種子　寫：skeleton.json、paper.json、preview.html、meta.json
+讀：主題庫（content/topics）、陷阱配方、考試設定、種子　寫：skeleton.json、paper.json、preview.html、meta.json
 不用 AI。同樣的輸入與種子產生同樣的骨架。抽題的核心邏輯在本檔上半，檔案最下面是步驟本身。
 """
 import time

@@ -1,4 +1,4 @@
-"""命令列（python -m qgen）的逐指令流程：結束碼、關鍵訊息、產生的檔案。
+"""命令列（python -m src）的逐指令流程：結束碼、關鍵訊息、產生的檔案。
 （原本是和 Node 版逐字對照的測試；Node 版移除後，改成只檢查 Python 版自己的行為。）"""
 import json
 import os
@@ -16,8 +16,11 @@ FIXTURES = ROOT / "tests" / "fixtures"
 TS = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z")
 
 
-def qgen(*args):
-    p = subprocess.run([sys.executable, "-m", "qgen", *map(str, args)], cwd=ROOT, capture_output=True, text=True, env=os.environ.copy())
+def qgen(*args, env_results=None):
+    env = os.environ.copy()
+    if env_results:
+        env["QG_RESULTS"] = str(env_results)          # 不給 --out 時成品放這裡，不要寫進真正的 results/
+    p = subprocess.run([sys.executable, "-m", "src", *map(str, args)], cwd=ROOT, capture_output=True, text=True, env=env)
     return p.returncode, p.stdout, p.stderr
 
 
@@ -79,6 +82,7 @@ def test_valid_set_to_bundle(tmp_path):
     assert json.loads((tmp_path / "out" / d.name / "set.json").read_text())["provenance"]    # 來源紀錄在
     assert qgen("review", d, "--by", "Marsen")[0] == 0
     assert qgen("bundle", d, "--out", tmp_path / "out2")[0] == 0
-    assert qgen("bundle", d)[0] == 2                                   # 沒給 --out
+    code, out, _ = qgen("bundle", d, "--allow-unreviewed", env_results=tmp_path / "res")   # 沒給 --out → 放 QG_RESULTS/out
+    assert code == 0 and (tmp_path / "res" / "out" / d.name / "set.json").exists()
     code, out, _ = qgen("status", d)
     assert code == 0 and "Marsen" in out

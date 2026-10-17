@@ -154,7 +154,7 @@ status = Step(name="status", kind="command", needs=[], produces=[], run=_status)
 accept = Step(name="accept", kind="command", needs=[], produces=[], run=_accept)
 def _stats(ctx):
     from .core.events import format_summary, summarize
-    from .nb_state import sets_dir
+    from .paths import sets_dir
     d = ctx["args"][0] if ctx["args"] else sets_dir()
     return {"stdout": format_summary(summarize(d))}
 
@@ -186,7 +186,7 @@ snapshot = Step(name="snapshot", kind="command", needs=[], produces=["content.js
 def _doctor(ctx):
     from .content import load_content
     from .doctor import FAIL, checks, format_rows
-    from .nb_state import sets_dir
+    from .paths import sets_dir
     rows = checks(load_content, sets_dir())
     return {"stdout": format_rows(rows), "exit_code": 1 if any(r[0] == FAIL for r in rows) else 0}
 

@@ -2,8 +2,8 @@
 import copy
 import json
 
-from qgen.content import content_for, load_content
-from qgen.core.meta import check_chain, load_meta, read_set
+from src.content import content_for, load_content
+from src.core.meta import check_chain, load_meta, read_set
 
 from .test_run import qgen, stamped_fixture
 

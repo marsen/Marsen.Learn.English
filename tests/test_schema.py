@@ -4,7 +4,7 @@ import json
 import jsonschema
 import pytest
 
-from qgen.steps.bundle import prepare_bundle
+from src.steps.bundle import prepare_bundle
 
 from .test_run import ROOT, stamped_fixture
 
@@ -13,7 +13,7 @@ V = jsonschema.Draft202012Validator(SCHEMA)
 
 
 def bundle_of(tmp_path):
-    from qgen.content import load_content
+    from src.content import load_content
     d = stamped_fixture(tmp_path)
     prep = prepare_bundle(d, load_content(), allow_unreviewed=True)
     assert prep["ok"], prep["problems"]
@@ -29,7 +29,7 @@ def test_real_bundle_matches_the_schema(tmp_path):
 
 
 def test_schema_version_matches_the_code():
-    from qgen.steps.bundle import BUNDLE_SCHEMA_VERSION
+    from src.steps.bundle import BUNDLE_SCHEMA_VERSION
     assert SCHEMA["properties"]["schema_version"]["const"] == BUNDLE_SCHEMA_VERSION
 
 

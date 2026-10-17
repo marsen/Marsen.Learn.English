@@ -11,6 +11,7 @@ from ..core.artifact import GENERATOR_VERSION
 from ..core.jsonio import dumps, read_json
 from ..core.meta import check_chain, load_meta, read_set
 from ..errors import StepError
+from ..paths import out_dir
 from .base import Step
 
 BUNDLE_SCHEMA_VERSION = 1
@@ -120,12 +121,11 @@ def read_bundle(d):
 def _run(ctx):
     flags = ctx["flags"]
     d = Path(ctx["args"][0] if ctx["args"] else ".").resolve()
-    if not flags.get("out") or flags.get("out") is True:
-        raise StepError("用法：bundle <set 資料夾> --out <輸出資料夾> [--allow-unreviewed]", 2)
+    out = flags["out"] if isinstance(flags.get("out"), str) else out_dir()      # 不給 --out 就放 results/out
     prep = prepare_bundle(d, ctx["content"], allow_unreviewed=flags.get("allow-unreviewed") is True)
     if not prep["ok"]:
         raise StepError("\n".join([*[f"注意：{w}" for w in prep["warnings"]], *[f"不能打包：{p}" for p in prep["problems"]]]), 1)
-    w = write_bundle(prep, Path(flags["out"]).resolve())
+    w = write_bundle(prep, Path(out).resolve())
     sj = prep["set_json"]
     return {
         "stderr": [f"注意：{x}" for x in prep["warnings"]],

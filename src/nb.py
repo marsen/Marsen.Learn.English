@@ -1,10 +1,10 @@
 """給 notebook 用的薄薄一層：每個儲存格只呼叫 run_step(...)，狀態都在檔案裡（由指紋鏈判斷），
 不在變數裡傳東西，所以儲存格可以亂序重跑、只跑一格、從某格往下跑，結果都不會和檔案對不上。
 
-  run_step("sets/s1-x-0001", "plan")                         只跑 plan 這一步
-  run_step("sets/s1-x-0001", frm="script", until="validate") 跑一段
-  run_step("sets/s1-x-0001")                                 全部（沒做的才做；遇到要人做的就停）
-  旗標用關鍵字傳：seed=42、topic="airport-customs"、by="姓名"、allow_unreviewed=True、out="out"、force=True、dry_run=True
+  run_step("results/sets/s1-x-0001", "plan")                         只跑 plan 這一步
+  run_step("results/sets/s1-x-0001", frm="script", until="validate") 跑一段
+  run_step("results/sets/s1-x-0001")                                 全部（沒做的才做；遇到要人做的就停）
+  旗標用關鍵字傳：seed=42、topic="airport-customs"、by="姓名"、allow_unreviewed=True、out="results/out"（不給就用 results/out）、force=True、dry_run=True
 
 停下來等 AI 回覆或審稿時，儲存格底下會出現貼上框／審稿畫面，按鈕按下去會繼續往下跑。
 其他停下來的原因（過期、驗證沒過、失敗）只顯示說明。停下來時一律丟 StopRun，Run All 會在這一格停住。
@@ -17,7 +17,8 @@ from pathlib import Path
 from . import nb_state
 from .commands import preview as preview_cmd
 from .commands import status as status_cmd
-from .content import ROOT, content_for, load_content
+from .content import content_for, load_content
+from .paths import resolve
 from .orchestrator import NAMES, STAGES, decide, run_stages
 from .steps import step_by_name
 from .runner import run_step as _run_cmd
@@ -34,7 +35,7 @@ class StopRun(Exception):
 
 def _path(set_dir):
     p = Path(set_dir)
-    return p if p.is_absolute() else ROOT / p
+    return resolve(p)
 
 
 def _clean_flags(flags):

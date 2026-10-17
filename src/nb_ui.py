@@ -353,7 +353,7 @@ def picker_panel(state, content):
     busy = {"on": False}
 
     def labels():
-        return [(f"{n}　［{state.describe_set(n)}］", f"sets/{n}") for n in state.list_sets()]
+        return [(f"{n}　［{state.describe_set(n)}］", state.set_ref(n)) for n in state.list_sets()]
 
     def refresh(select=None):
         busy["on"] = True
@@ -378,7 +378,7 @@ def picker_panel(state, content):
         out.clear_output()
         try:
             name = state.new_set(topic=topic.value)
-            refresh(select=f"sets/{name}")
+            refresh(select=state.set_ref(name))
             with out:
                 print(f"已抽出新題組 {name}，往下按 ▶▶ Run All，或一格一格跑。")
         except Exception as e:  # 讓畫面顯示原因，不吃掉

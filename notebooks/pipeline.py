@@ -18,7 +18,7 @@
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path.cwd().parent if Path.cwd().name == "notebooks" else Path.cwd()))   # 從 notebooks/ 或專案根目錄開都行
-from qgen.nb import step, picker, status, show_result
+from src.nb import step, picker, status, show_result
 picker()                         # 選題組／🎲 抽新題／AI 回覆方式
 
 # %% [markdown]
@@ -88,10 +88,10 @@ step("speak")
 
 # %% [markdown]
 # ## 10. bundle — 打包
-# 輸出 `out/<題組>/set.json` 與 `audio.mp3`。沒審稿就要打包，加 `allow_unreviewed=True`，成品會標「未審」。
+# 輸出 `results/out/<題組>/set.json` 與 `audio.mp3`。沒審稿就要打包，加 `allow_unreviewed=True`，成品會標「未審」。
 
 # %%
-step("bundle", out="out")
+step("bundle")
 
 # %% [markdown]
 # ## 11. 試做／檢查

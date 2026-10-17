@@ -7,22 +7,22 @@ from pathlib import Path
 
 import pytest
 
-from qgen.content import load_content
-from qgen.core import answer as A
-from qgen.core.artifact import hash_of, make_artifact_info
-from qgen.core.grade import grade, grade_answers
-from qgen.core.meta import check_chain, derive_status, prompt_hash
-from qgen.core.normalize import normalize
-from qgen.core.preview import render_preview
-from qgen.core.prng import create_rng
-from qgen.steps.blind import build_blind_prompt
-from qgen.steps.blind_compare import compare_blind
-from qgen.steps.bundle import sanitize_timing
-from qgen.steps.draw import draw, draw_from_topic
-from qgen.steps.paper import build_paper
-from qgen.steps.plan import assemble_plan, build_plan_prompt
-from qgen.steps.script import assemble_script, build_script_prompt
-from qgen.steps.validate import validate
+from src.content import load_content
+from src.core import answer as A
+from src.core.artifact import hash_of, make_artifact_info
+from src.core.grade import grade, grade_answers
+from src.core.meta import check_chain, derive_status, prompt_hash
+from src.core.normalize import normalize
+from src.core.preview import render_preview
+from src.core.prng import create_rng
+from src.steps.blind import build_blind_prompt
+from src.steps.blind_compare import compare_blind
+from src.steps.bundle import sanitize_timing
+from src.steps.draw import draw, draw_from_topic
+from src.steps.paper import build_paper
+from src.steps.plan import assemble_plan, build_plan_prompt
+from src.steps.script import assemble_script, build_script_prompt
+from src.steps.validate import validate
 
 HERE = Path(__file__).resolve().parent
 CONTENT = load_content()

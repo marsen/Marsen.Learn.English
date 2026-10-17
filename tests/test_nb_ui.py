@@ -6,7 +6,7 @@ import pytest
 
 pytest.importorskip("ipywidgets")
 
-from qgen import nb, nb_ui  # noqa: E402
+from src import nb, nb_ui  # noqa: E402
 from tests.test_run import plan_response, stamped_fixture  # noqa: E402
 
 
@@ -159,7 +159,7 @@ def test_status_before_draw_is_friendly(tmp_path, capsys):
 
 
 def test_relative_out_is_resolved_from_project_root_and_no_stray_result(tmp_path, monkeypatch, capsys):
-    from qgen.content import ROOT
+    from src.content import ROOT
     seen = {}
     monkeypatch.setattr(nb, "_execute", lambda s, f, u, flags: (seen.update(flags) or (0, {})))
     monkeypatch.chdir(tmp_path)                           # 模擬 notebook 在別的資料夾執行

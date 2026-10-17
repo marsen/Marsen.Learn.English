@@ -34,9 +34,9 @@ LABEL = {"skip": "略過", "run": "要跑", "apply": "要套用", "stale": "過�
 
 USAGE = f"""用法：run <set 資料夾> [--from 步驟] [--until 步驟] [--dry-run] [--force]
   步驟順序：{' → '.join(NAMES)}
-  第一次要抽籤：run sets/<id> --seed 42 [--topic 主題] [--variant 情境]
+  第一次要抽籤：run results/sets/<id> --seed 42 [--topic 主題] [--variant 情境]
   AI 回覆：預設手動（停下來等你放 responses/*.json）；--text claude 自動呼叫 claude -p（--model 指定模型），驗證沒過自動重寫最多 2 次
-  審稿：--by 姓名；略過審稿（成品標未審）：--allow-unreviewed；打包：--out <資料夾>
+  審稿：--by 姓名；略過審稿（成品標未審）：--allow-unreviewed；打包：預設放 results/out，--out 指定別處
   --dry-run 只列出每一步會怎麼處理，不執行；--force 重做範圍內的步驟（AI 的舊回覆改名保留）"""
 
 
@@ -216,7 +216,7 @@ def run_stages(set_dir, content, frm=None, until=None, flags=None, dry_run=False
             out(f"  {name.ljust(9)} {LABEL[action]}  {reason}")
             info.update(kind=action, stage=name, reason=reason)
             if action == "stale":
-                out(f"    要重做：python -m qgen run {d} --from {name} --until {name} --force")
+                out(f"    要重做：python -m src run {d} --from {name} --until {name} --force")
             return 3 if action == "human" else 1
         out(f"▶ {name}  {reason}")
         if stage["kind"] == "ai":
