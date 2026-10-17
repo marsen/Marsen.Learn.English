@@ -94,7 +94,7 @@ def stamped_fixture(tmp_path):
     for turn in script["turns"]:
         events.append({"type": "turn", "id": turn["id"], "start": t, "end": t + 2, "text": turn["text"], "speaker": turn["speaker"]})
         t += 2
-    events.append({"type": "pause", "id": "p1", "start": t, "end": t + 20, "seconds": 20, "questions": ["q01"], "group": 1})
+    events.append({"type": "pause", "id": "p1", "start": t, "end": t + 20, "seconds": 20, "questions": [1], "group": 1})
     (d / "audio").mkdir(exist_ok=True)
     (d / "audio" / "timing.json").write_text(json.dumps({"set_id": d.name, "total_seconds": t + 20, "events": events}))
     (d / "audio" / "full.mp3").write_bytes(bytes(range(256)) * 80)
