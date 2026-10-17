@@ -23,7 +23,7 @@ def build_blind_prompt(paper, script):
 
 
 STEP = Step(
-    name="blind", kind="ai", needs=["paper.json", "script.json"], produces="check.json", stage="blind",
+    name="blind", kind="ai", needs=["paper.json", "script.json"], produces="check.json", stage="blind", chain="blind", response="blind",
     stage_extra={"warnings": None},     # 還沒比對，警示數先留空
     retries=False,
     prompt=lambda load, topic, profile: build_blind_prompt(load("paper.json"), load("script.json")),

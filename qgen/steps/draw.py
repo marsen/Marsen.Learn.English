@@ -158,4 +158,4 @@ def _run(ctx):
     return result
 
 
-STEP = Step(name="draw", kind="program", needs=[], produces=["skeleton.json", "paper.json", "preview.html", "meta.json"], run=_run)
+STEP = Step(name="draw", kind="program", needs=[], produces=["skeleton.json", "paper.json", "preview.html", "meta.json"], chain="skeleton", run=_run)

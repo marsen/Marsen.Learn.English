@@ -1,5 +1,6 @@
 """每套題一個 meta.json：狀態、輸入雜湊、各階段產物的指紋、重寫次數。
 規格第 12.1 節：上游改了，下游自動標為過期。"""
+import hashlib
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -22,9 +23,19 @@ def prompt_hash(name):
     return hash_of(read_text(STEPS_DIR / name / "prompt.md"))
 
 
+def audio_fingerprint(d):
+    """錄音（full.mp3）與時間軸（timing.json）的指紋；少一個就是 None。用內容算，不看修改時間。"""
+    mp3, timing = Path(d) / "audio" / "full.mp3", Path(d) / "audio" / "timing.json"
+    if not (mp3.exists() and timing.exists()):
+        return None
+    return hash_of({"mp3": hashlib.sha256(mp3.read_bytes()).hexdigest()[:16], "timing": hash_of(read_json(timing))})
+
+
 def read_set(d):
     d = Path(d)
-    return {k: (read_json(d / f) if (d / f).exists() else None) for k, f in FILES.items()}
+    s = {k: (read_json(d / f) if (d / f).exists() else None) for k, f in FILES.items()}
+    s["audio"] = audio_fingerprint(d)
+    return s
 
 
 def _h(obj):
@@ -32,7 +43,7 @@ def _h(obj):
 
 
 def current_hashes(set_):
-    return {k: _h(set_.get(k)) for k in FILES}
+    return {**{k: _h(set_.get(k)) for k in FILES}, "audio": set_.get("audio")}
 
 
 def meta_path(d):
@@ -79,6 +90,7 @@ def stamp(meta, set_, stage, extra=None, now=None):
         "validate": lambda: {"from": {"plan": c["plan"], "script": c["script"], "paper": c["paper"]}},
         "blind": lambda: {"from": {"plan": c["plan"], "script": c["script"], "paper": c["paper"], "check": c["check"]}, "prompt": prompt_hash("blind")},
         "review": lambda: {"from": {"script": c["script"]}},
+        "speak": lambda: {"from": {"script": c["script"], "paper": c["paper"]}, "audio": c["audio"]},
     }[stage]()
     v = meta["stages"].get("validate")
     # 驗證沒過、而被換掉的正是失敗當時的產物，才算一次「重寫」
@@ -198,9 +210,19 @@ def check_chain(meta, set_, content):
     else:
         add("review", "ok", f"審核人 {r['by']}" if r.get("by") else "")
 
+    sp = S.get("speak")
+    if not sp:
+        add("speak", "missing", "有錄音但沒登記（舊題組，重錄即可）" if c["audio"] else "")
+    elif diff(sp.get("from"), c):
+        add("speak", "stale", f"上游已變：{'、'.join(diff(sp.get('from'), c))}")
+    elif c["audio"] is None or sp.get("audio") != c["audio"]:
+        add("speak", "stale", "錄音檔被改過或不見了")
+    else:
+        add("speak", "ok")
+
     # 上游不是 ok，下游即使指紋對得上也要標「上游過期」
     by_stage = {o["stage"]: o for o in out}
-    deps = {"plan": ["skeleton"], "script": ["plan"], "paper": ["skeleton"], "validate": ["plan", "script", "paper"], "blind": ["validate"], "review": ["validate"]}
+    deps = {"plan": ["skeleton"], "script": ["plan"], "paper": ["skeleton"], "validate": ["plan", "script", "paper"], "blind": ["validate"], "review": ["validate"], "speak": ["script", "paper"]}
     for o in out:
         if o["state"] not in ("ok", "warned"):
             continue
@@ -224,4 +246,6 @@ def derive_status(chain):
         status = "blind_passed"
     if st.get("review") == "ok" and st.get("blind") in ("ok", "warned"):
         status = "reviewed"
+        if st.get("speak") == "ok":
+            status = "voiced"
     return status

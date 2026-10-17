@@ -14,7 +14,7 @@ from .steps import step_by_name
 from .steps.draw import draw
 
 STATUS_LABEL = {"none": "未開始", "drawn": "已抽籤", "planned": "plan 完成", "scripted": "逐字稿完成", "papered": "題目卷完成",
-                "validated": "驗證通過", "blind_passed": "盲答通過", "reviewed": "已審稿"}
+                "validated": "驗證通過", "blind_passed": "盲答通過", "reviewed": "已審稿", "voiced": "已錄音"}
 
 
 def sets_dir():

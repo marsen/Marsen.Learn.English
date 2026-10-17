@@ -17,7 +17,7 @@ def _run(ctx):
         pause_seconds=float(flags.get("pause", 20)), check_seconds=float(flags.get("check", 30)),
         scenario=flags.get("scenario"), asr=flags.get("asr") is True,
     )
-    return {"dir": d, "stdout": f"已寫入 {out['audio_path']}、{out['timing_path']}"}
+    return {"dir": d, "stamps": [{"stage": "speak"}], "stdout": f"已寫入 {out['audio_path']}、{out['timing_path']}"}
 
 
-STEP = Step(name="speak", kind="provider", needs=["script.json", "paper.json"], produces=["audio/full.mp3", "audio/timing.json"], run=_run)
+STEP = Step(name="speak", kind="provider", needs=["script.json", "paper.json"], produces=["audio/full.mp3", "audio/timing.json"], chain="speak", run=_run)

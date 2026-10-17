@@ -354,4 +354,4 @@ def _run(ctx):
     }
 
 
-STEP = Step(name="validate", kind="program", needs=["skeleton.json", "plan.json", "script.json", "paper.json"], produces=[], run=_run)
+STEP = Step(name="validate", kind="program", needs=["skeleton.json", "plan.json", "script.json", "paper.json"], produces=[], chain="validate", run=_run)

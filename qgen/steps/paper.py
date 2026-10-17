@@ -60,4 +60,4 @@ def _run(ctx):
     return {"dir": d, "files": {"paper.json": paper}, "stamps": [{"stage": "paper"}], "stdout": dumps(paper)}
 
 
-STEP = Step(name="paper", kind="program", needs=["plan.json"], produces=["paper.json"], run=_run)
+STEP = Step(name="paper", kind="program", needs=["plan.json"], produces=["paper.json"], chain="paper", run=_run)

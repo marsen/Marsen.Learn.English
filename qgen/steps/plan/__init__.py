@@ -75,7 +75,7 @@ def assemble_plan(skeleton, values, set_id):
 
 
 STEP = Step(
-    name="plan", kind="ai", needs=["skeleton.json"], produces="plan.json", stage="plan", retries=True,
+    name="plan", kind="ai", needs=["skeleton.json"], produces="plan.json", stage="plan", chain="plan", response="plan", retries=True,
     prompt=lambda load, topic, profile: build_plan_prompt(topic, load("skeleton.json"), profile),
     assemble=lambda load, input, set_id: assemble_plan(load("skeleton.json"), input, set_id),
 )

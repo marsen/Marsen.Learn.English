@@ -144,6 +144,7 @@ def run_chain(c):
     import copy
     inp = c["input"]
     chain = check_chain(copy.deepcopy(inp["meta"]), inp["set"], CONTENT)
+    chain = [o for o in chain if o["stage"] != "speak"]   # 錄音進指紋鏈是後來新增的，不在舊基準裡
     return {"chain": chain, "status": derive_status(chain)}
 
 

@@ -84,7 +84,7 @@ def _banner(set_dir, frm, until, flags):
     from . import nb_ui
     if frm and frm == until:
         stage = next(st for st in STAGES if st["name"] == frm)
-        step = step_by_name(stage.get("step", frm))
+        step = step_by_name(stage["step"])
         produces = [step.produces] if isinstance(step.produces, str) else list(step.produces)
         action, reason = decide(_path(set_dir), stage, load_content(), flags)
         note = {"skip": "已是最新", "run": "還沒做", "apply": "有新的回覆檔", "stale": "過期", "blocked": "卡住", "human": "等人"}[action] + (f"（{reason}）" if reason and action not in ("skip",) else "")

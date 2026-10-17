@@ -20,4 +20,4 @@ def _run(ctx):
     return {"dir": d, "stamps": [{"stage": "review", "extra": {"by": by}}], "stdout": f"已登記 {by} 審核"}
 
 
-STEP = Step(name="review", kind="human", needs=["meta.json"], produces=[], run=_run)
+STEP = Step(name="review", kind="human", needs=["meta.json"], produces=[], chain="review", run=_run)

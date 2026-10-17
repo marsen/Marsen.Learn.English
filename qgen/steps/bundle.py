@@ -43,6 +43,8 @@ def prepare_bundle(d, content, allow_unreviewed=False):
     st = {o["stage"]: o for o in chain}
     if st["validate"]["state"] != "ok":
         problems.append(f"驗證不是最新且通過（{st['validate']['state']}{'：' + st['validate']['reason'] if st['validate']['reason'] else ''}）")
+    if "speak" in meta["stages"] and st["speak"]["state"] != "ok":
+        problems.append(f"錄音不是最新（{st['speak']['reason']}），重新跑 speak")
     if st["review"]["state"] != "ok":
         if allow_unreviewed:
             warnings.append(f"還沒審稿（{st['review']['state']}），依 allowUnreviewed 繼續")

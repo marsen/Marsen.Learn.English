@@ -50,4 +50,4 @@ def _run(ctx):
     return {"dir": d, "stdout": "\n".join(lines), "patch": patch}
 
 
-STEP = Step(name="blind-compare", kind="program", needs=["plan.json", "check.json"], produces=[], run=_run)
+STEP = Step(name="blind-compare", kind="program", needs=["plan.json", "check.json"], produces=[], alias="compare", chain="blind", run=_run)

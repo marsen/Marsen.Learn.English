@@ -20,6 +20,10 @@ class Step:
     needs: list
     produces: Any
     run: Optional[Callable] = None
+    # 流程（run／notebook）怎麼稱呼與判斷這一步
+    alias: Optional[str] = None            # run 與 notebook 用的短名（預設同 name）
+    chain: Optional[str] = None            # 用 meta.json 的哪個階段判斷是不是最新（沒有就是每次都做）
+    response: Optional[str] = None         # AI 步驟：回覆檔叫什麼（responses/<response>.json）
     # 以下只有 AI 步驟用
     stage: Optional[str] = None            # 登記到 meta.json 的階段名
     retries: bool = False                  # 驗證沒過時可重寫，有次數上限

@@ -76,7 +76,7 @@ def assemble_script(script, set_id):
 
 
 STEP = Step(
-    name="script", kind="ai", needs=["plan.json"], produces="script.json", stage="script", retries=True,
+    name="script", kind="ai", needs=["plan.json"], produces="script.json", stage="script", chain="script", response="script", retries=True,
     prompt=lambda load, topic, profile: build_script_prompt(topic, load("plan.json"), profile),
     assemble=lambda load, input, set_id: assemble_script(input, set_id),
 )

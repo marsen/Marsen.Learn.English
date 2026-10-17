@@ -6,7 +6,7 @@
   - 過期（上游變了、檔案被手動改過、prompt 改了）→ 停下來說明，不自動重做；要重做加 --force
   - 要人做的（AI 回覆、審稿）→ 停下來，結束碼 3，補完再跑同一行會接著往下
 
-順序只在這裡一份：STAGES。每一段對應流程中的一個步驟。
+順序只在 steps/__init__.py 的 STEPS 定義，STAGES 由它衍生。
 """
 import contextlib
 import io
@@ -21,22 +21,11 @@ from .core.meta import MAX_RETRIES, check_chain, has_meta, load_meta, read_set, 
 from .errors import StepError
 from .pipeline import applied_marker
 from .runner import run_step
-from .steps import step_by_name
+from .steps import STEPS, step_by_name
 from .steps.base import Step
 
-# 流程順序。kind：program 程式、ai 要 AI 回覆、human 要人做
-STAGES = [
-    {"name": "draw", "kind": "program", "chain": "skeleton"},
-    {"name": "plan", "kind": "ai", "chain": "plan", "response": "plan"},
-    {"name": "paper", "kind": "program", "chain": "paper"},
-    {"name": "script", "kind": "ai", "chain": "script", "response": "script"},
-    {"name": "validate", "kind": "program", "chain": "validate"},
-    {"name": "blind", "kind": "ai", "chain": "blind", "response": "blind"},
-    {"name": "compare", "kind": "program", "chain": "blind", "step": "blind-compare"},
-    {"name": "review", "kind": "human", "chain": "review"},
-    {"name": "speak", "kind": "provider"},
-    {"name": "bundle", "kind": "program"},
-]
+# 流程順序來自 steps.STEPS（順序只在那裡定義）；run 不在流程裡，bundle 以外的指令也不是。
+STAGES = [{"name": s.alias or s.name, "kind": s.kind, "chain": s.chain, "response": s.response, "step": s.name} for s in STEPS]
 NAMES = [s["name"] for s in STAGES]
 QUIET = {"draw", "paper"}
 SPEAK_FLAGS = ["speech", "pause", "check", "scenario", "asr"]
@@ -103,9 +92,11 @@ def decide(d, stage, content, flags):
             return "skip", "已審核"
         return "human", "需要人工審稿：加 --by 姓名，或用 --allow-unreviewed 略過（成品會標未審）"
     if name == "speak":
-        mp3, script = d / "audio" / "full.mp3", d / "script.json"
-        fresh = mp3.exists() and (d / "audio" / "timing.json").exists() and mp3.stat().st_mtime >= script.stat().st_mtime
-        return ("skip", "錄音已是最新") if fresh and not force else ("run", "還沒錄音" if not mp3.exists() else "重做")
+        if force:
+            return "run", "--force"
+        if state == "ok":
+            return "skip", "錄音已是最新"
+        return "run", reason or "還沒錄音"
     if name == "bundle":
         return "run", "打包"
     if force:
@@ -236,7 +227,7 @@ def run_stages(set_dir, content, frm=None, until=None, flags=None, dry_run=False
             args, f = _step_ctx(name, d, flags)
             quiet = contextlib.redirect_stdout(io.StringIO()) if name in QUIET else contextlib.nullcontext()   # 這幾步會把整份 JSON 印出來，run 不需要
             with quiet:
-                code = _run_capturing(step_by_name(stage.get("step", name)), {"args": args, "flags": f, "content": content}, captured)
+                code = _run_capturing(step_by_name(stage["step"]), {"args": args, "flags": f, "content": content}, captured)
             if name == "validate" and code == 1 and is_auto(flags):
                 code = _auto_rewrite(d, content, flags, out, captured[-1])
         if code == 3 and stage["kind"] == "ai":

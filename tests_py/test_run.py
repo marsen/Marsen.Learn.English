@@ -98,6 +98,9 @@ def stamped_fixture(tmp_path):
     (d / "audio").mkdir(exist_ok=True)
     (d / "audio" / "timing.json").write_text(json.dumps({"set_id": d.name, "total_seconds": t + 20, "events": events}))
     (d / "audio" / "full.mp3").write_bytes(bytes(range(256)) * 80)
+    set_ = read_set(d)                                         # 錄音寫好之後才登記，指紋才對得上
+    stamp(meta, set_, "speak")
+    save_meta(d, meta, set_, None, content)
     return d
 
 
@@ -113,10 +116,14 @@ def test_fixture_to_bundle(tmp_path):
     # 人工審稿 → 蓋章後正常打包
     code, _, err = qgen("run", d, "--out", tmp_path / "out2", "--by", "Marsen")
     assert code == 0 and "▶ review" in err and (tmp_path / "out2" / d.name / "set.json").exists()
-    # 錄音比逐字稿舊 → 要重錄（這裡只看判斷，不真的合成）
-    time.sleep(0.05)
-    (d / "script.json").write_bytes((d / "script.json").read_bytes())
+    # 已登記的錄音 → 略過；錄音檔被換掉（內容變了）→ 要重錄（這裡只看判斷，不真的合成）
     code, _, err = qgen("run", d, "--from", "speak", "--until", "speak", "--dry-run")
-    assert "speak     要跑" in err
+    assert "speak     略過" in err
+    (d / "audio" / "full.mp3").write_bytes(b"changed")
+    code, _, err = qgen("run", d, "--from", "speak", "--until", "speak", "--dry-run")
+    assert "speak     要跑" in err and "錄音檔被改過" in err
     code, _, err = qgen("run", d, "--from", "speak", "--until", "speak", "--dry-run", "--force")
     assert "speak     要跑" in err
+    # 錄音不是最新就不能打包
+    code, _, err = qgen("bundle", d, "--out", tmp_path / "out3", "--allow-unreviewed")
+    assert code == 1 and "錄音不是最新" in err

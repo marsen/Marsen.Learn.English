@@ -21,4 +21,5 @@ AI_STEPS = {s.name: s for s in STEPS if s.kind == "ai"}
 
 
 def step_by_name(name):
-    return next((s for s in STEPS if s.name == name), None)
+    """用 name 或 alias 找步驟。"""
+    return next((s for s in STEPS if s.name == name or s.alias == name), None)
