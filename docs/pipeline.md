@@ -25,7 +25,7 @@
 ## 2. 流程總表
 
 | # | 步驟 | 誰做 | 輸入 → 輸出 | 狀態 |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | 0 | **topic** | AI | 一句短語 → `topic.json` | 手動呼叫 AI |
 | 0b | **validate topic** | 程式 | `topic.json` → 通過／問題清單 | 手動呼叫 AI |
 | 1 | **draw** | 程式 | `topic.json`＋配方＋考試設定＋種子 → `skeleton.json`、`paper.json` | 已實作（目前主題讀自 `data/topics`） |
@@ -85,6 +85,7 @@ out/<set-id>/set.json  audio.mp3               打包輸出（不進版控）
 **可編輯，且有記錄。** 例如在 AI 產生的「健身房入會」上手動加一個「上班族」變體：直接改檔，再執行 `accept topic --note "加上班族變體"`，`meta.json` 的 `edits[]` 會記下階段、說明、時間；`status` 顯示「手動修改 N 次」。
 
 **改動的影響：**
+
 - 在 `draw` 之前改：沒有成本，改完再抽。
 - 在 `draw` 之後改：`skeleton` 以後全部標「過期」（因為抽籤結果出自主題檔），需決定是否重抽、重做。已完成的題組不會自動壞掉，只是 `status` 顯示過期。
 
@@ -93,7 +94,7 @@ out/<set-id>/set.json  audio.mp3               打包輸出（不進版控）
 AI 產的主題檔必須先通過結構檢查才能進 `draw`。規則（「擋」＝失敗就不能往下）：
 
 | 規則 | 檢查 | 等級 |
-|---|---|---|
+| --- | --- | --- |
 | T1 | 必要節點齊全，型別正確（附錄 D） | 擋 |
 | T2 | `speakers` 至少 2 位，id 不重複 | 擋 |
 | T3 | `variants` 至少 2 個，id 不重複 | 擋 |
@@ -137,6 +138,7 @@ AI 產的主題檔必須先通過結構檢查才能進 `draw`。規則（「擋�
 **AI。** 以 `plan.json` 為唯一依據寫對話逐字稿，並為每個答案標出證據（`evidence`：第幾輪、原文引句）。
 
 規則（驗證會檢查，見 §4.5）：
+
 - 約 650–800 英文單字（±15%，只出警示）。
 - 第 1 題前至少 3 輪不含答案；題與題之間至少隔 25 字。
 - 口語自然，有停頓與重複。
@@ -254,7 +256,7 @@ provider.synthesize({ setDir, outDir, pauseSeconds, checkSeconds, scenario, asr 
 ## 8. 規則與設定
 
 | 檔案 | 內容 |
-|---|---|
+| --- | --- |
 | `config/exam-profile.json` | 考試規格（題數、看題與檢查秒數、只播一次）、逐字稿規則（字數、名字題上限、題間距、暖身輪數）、抽籤設定、虛構資料規則（電話前綴、email 網域、人名黑名單）；每項標來源（idp／third_party／product） |
 | `data/recipes/section1.json` | 陷阱配方：每種配方各種陷阱各幾題，加起來等於題數 |
 
@@ -267,7 +269,7 @@ provider.synthesize({ setDir, outDir, pauseSeconds, checkSeconds, scenario, asr 
 ## 9. 指令
 
 | 指令 | 做什麼 | 狀態 |
-|---|---|---|
+| --- | --- | --- |
 | `generate topic "<短語>" --out sets/<id>` | 由短語產生 `topic.json`（文字提供者） | 設計中 |
 | `validate-topic <資料夾>` | 主題檔驗證 | 設計中 |
 | `draw --seed N [--topic …] [--variant …] --out <資料夾>` | 抽籤 | 已實作（`--topic` 目前選 `data/topics` 的 id） |
@@ -283,7 +285,7 @@ provider.synthesize({ setDir, outDir, pauseSeconds, checkSeconds, scenario, asr 
 ## 10. 待決事項
 
 | # | 事項 | 狀態 |
-|---|---|---|
+| --- | --- | --- |
 | 1 | 主題改為每套題一份、AI 產生，含驗證與 `accept topic` | 方向已定；格式與規則 T1–T11 待你確認後實作 |
 | 2 | 現有 6 套題補上 `topic.json`（由 `data/topics` 複製）並補登記 | 實作主題功能時一併做 |
 | 3 | 三個手寫主題檔（`data/topics`）的去留 | 建議留作範例與測試資料 |
