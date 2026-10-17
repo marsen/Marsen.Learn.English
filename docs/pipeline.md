@@ -26,8 +26,8 @@
 
 | # | 步驟 | 誰做 | 輸入 → 輸出 | 狀態 |
 |---|---|---|---|---|
-| 0 | **topic** | AI | 一句短語 → `topic.json` | 設計中 |
-| 0b | **validate topic** | 程式 | `topic.json` → 通過／問題清單 | 設計中 |
+| 0 | **topic** | AI | 一句短語 → `topic.json` | 手動呼叫 AI |
+| 0b | **validate topic** | 程式 | `topic.json` → 通過／問題清單 | 手動呼叫 AI |
 | 1 | **draw** | 程式 | `topic.json`＋配方＋考試設定＋種子 → `skeleton.json`、`paper.json` | 已實作（目前主題讀自 `data/topics`） |
 | 2 | **plan** | AI | `skeleton.json` → `plan.json` | 已實作 |
 | 3 | **paper** | 程式 | `skeleton`＋`plan` → `paper.json` | 已實作 |
