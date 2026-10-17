@@ -1,0 +1,8 @@
+node_modules/
+sets/
+out/
+.venv/
+__pycache__/
+speech/kokoro/models/
+speech/kokoro/slice_cache/
+.DS_Store

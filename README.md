@@ -1,0 +1,57 @@
+# Question.Generator
+
+雅思聽力 Section 1 填空題的產題工具。輸出一套題的 **兩個檔案**：
+
+- `set.json` — 題目卷、標準答案、時間軸（不含逐字稿）、來源紀錄
+- `audio.mp3` — 錄音
+
+流程：`draw` → `generate plan` → `paper` → `generate script` → `validate` → `generate blind` → `blind` → `review` → `speak` → `bundle`
+
+## 快速開始
+
+```bash
+node src/cli.mjs draw --seed 42 --out sets/s1-demo-0001
+node src/cli.mjs generate plan sets/s1-demo-0001      # 寫出 prompt，交給 AI，回覆存到 responses/plan.json 後再跑一次
+node src/cli.mjs paper sets/s1-demo-0001
+node src/cli.mjs generate script sets/s1-demo-0001
+node src/cli.mjs validate sets/s1-demo-0001
+node src/cli.mjs generate blind sets/s1-demo-0001 && node src/cli.mjs blind sets/s1-demo-0001
+node src/cli.mjs review sets/s1-demo-0001 --by 你的名字   # 人工審稿
+node src/cli.mjs speak sets/s1-demo-0001                 # 需要 Python 與 Kokoro，見 speech/kokoro/
+node src/cli.mjs bundle sets/s1-demo-0001 --out out
+node src/cli.mjs status sets/s1-demo-0001                # 看指紋鏈哪裡過期
+```
+
+`npm test` 跑全部測試（不需要 Python、網路或錄音檔）。
+
+## 可抽換的部分
+
+| 要換的 | 位置 | 介面 |
+|---|---|---|
+| 文字生成（出題、逐字稿、盲答） | `src/providers/text/` | `generate({kind, prompt, dir}) → {status:"done", data, model?} \| {status:"pending", instructions}` |
+| 語音合成 | `src/providers/speech/` | `synthesize({setDir, outDir, ...}) → {audioPath, timingPath}` |
+
+新增提供者：加一個檔案，登記在該資料夾的 `index.mjs`，用 `--text <名>` / `--speech <名>` 選用。預設文字是 `manual`（人工把 prompt 交給 AI），語音是 `kokoro`。`timing.json` 的格式是語音提供者的共同契約，見 `docs/spec.md`。
+
+## 打包格式（`bundle` 輸出）
+
+```
+out/<set_id>/set.json    schema_version, set_id, title, topic, question_count,
+                         paper, answers, timing, audio{file,bytes,sha256,seconds}, provenance
+out/<set_id>/audio.mp3
+```
+
+下游（網站的發佈工具）用 `readBundle()`（`src/bundle.mjs`）讀取並檢查完整性。沒審稿的題組預設不能打包，要明確加 `--allow-unreviewed`。
+
+## 目錄
+
+- `src/core/` 抽籤、驗證、盲答比對、指紋鏈（`meta.json`）等核心邏輯與 prompt
+- `src/pipeline.mjs` 文字生成步驟的共用邏輯
+- `data/` 主題與題型配方　`config/` 考試設定
+- `speech/kokoro/` Kokoro（Python）語音合成
+- `sets/` 產出的題組（不進版控；內容放私有 repo）
+- `docs/` 規格與流程
+
+## 環境
+
+Node ≥ 20。語音合成另需 Python 與 Kokoro 模型；Python 路徑用環境變數 `QG_PYTHON` 指定。
