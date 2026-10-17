@@ -11,7 +11,7 @@ import pytest
 from qgen.errors import ProviderError
 from qgen.providers.text import get_text_provider
 from qgen.providers.text.claude_cli import extract_json
-from tests_py.test_run import FIX, ROOT, plan_response
+from tests.test_run import FIX, ROOT, plan_response
 
 FAKE = Path(__file__).resolve().parent / "fake_claude.py"
 

@@ -6,7 +6,7 @@ import pytest
 
 pytest.importorskip("ipywidgets")
 
-from qgen import nb, nb_state, nb_ui  # noqa: E402
+from qgen import nb, nb_state  # noqa: E402
 from qgen.content import load_content  # noqa: E402
 from qgen.steps.draw import draw  # noqa: E402
 
@@ -95,7 +95,6 @@ def test_show_result_and_status_use_current_set(root, shown, capsys):
 
 
 def test_picker_panel_new_button_creates_selects_and_remembers(root, shown):
-    import ipywidgets as w
     nb.picker()
     panel = shown[-1]
     row, topic, mode, info, out = panel.children

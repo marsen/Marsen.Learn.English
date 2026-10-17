@@ -6,7 +6,7 @@ requires-python = ">=3.10"
 dependencies = []          # 產生流程本身只用標準函式庫
 
 [dependency-groups]
-dev = ["pytest", "jupytext", "jupyterlab", "ipywidgets", "jsonschema"]
+dev = ["pytest", "jupytext", "jupyterlab", "ipywidgets", "jsonschema", "ruff"]
 speech = ["kokoro-onnx", "soundfile", "numpy"]   # speak 合成錄音才需要
 
 [tool.uv]
@@ -14,5 +14,13 @@ package = false            # 這是應用程式，不是要發佈的套件
 default-groups = ["dev", "speech"]   # 單純 uv sync 就全部裝好；只要核心可用 uv sync --no-dev --no-group speech
 
 [tool.pytest.ini_options]
-testpaths = ["tests_py"]
+testpaths = ["tests"]
 pythonpath = ["."]
+
+[tool.ruff]
+line-length = 200            # 這個專案的註解與訊息多是中文，長行不算問題
+target-version = "py310"
+exclude = ["speech/kokoro", "notebooks"]
+
+[tool.ruff.lint]
+select = ["E9", "F", "B006", "B008", "E711", "E712", "E722", "W6"]   # 只抓真的會出錯的：語法、未定義／未使用、可變預設值、裸 except

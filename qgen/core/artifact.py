@@ -1,14 +1,27 @@
 import hashlib
 import json
+import re
+from pathlib import Path
 
 from .jsonio import jn
 
 SCHEMA_VERSION = 1
-GENERATOR_VERSION = "0.1.0"
+
+
+def _project_version():
+    """版本號只在 pyproject.toml 寫一次。"""
+    text = (Path(__file__).resolve().parents[2] / "pyproject.toml").read_text(encoding="utf-8")
+    m = re.search(r'^version\s*=\s*"([^"]+)"', text, re.M)
+    if not m:
+        raise RuntimeError("pyproject.toml 找不到 version")
+    return m.group(1)
+
+
+GENERATOR_VERSION = _project_version()
 
 
 def canonical(value):
-    """鍵排序的 JSON 字串，格式與 Node 版相同，雜湊才會一致。"""
+    """鍵排序的 JSON 字串，格式固定，雜湊才會一致。"""
     if isinstance(value, list):
         return "[" + ",".join(canonical(v) for v in value) + "]"
     if isinstance(value, dict):

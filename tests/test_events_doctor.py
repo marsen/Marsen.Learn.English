@@ -1,13 +1,11 @@
 """事件記錄、統計、doctor。"""
-import json
 import shutil
-from pathlib import Path
 
 from qgen import doctor
 from qgen.core.events import format_summary, log_event, read_events, summarize
 from qgen.nb_ui import review_table_html
 
-from .test_run import FIX, qgen, stamped_fixture
+from .test_run import qgen, stamped_fixture
 
 
 def test_every_step_run_is_logged(tmp_path):

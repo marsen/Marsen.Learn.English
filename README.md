@@ -14,7 +14,9 @@
 ```bash
 uv sync                                       # 第一次：建立 .venv 並照 uv.lock 安裝
 uv run jupyter lab notebooks/pipeline.ipynb   # 用 notebook 出題（建議）
+uv run python -m qgen doctor                  # 檢查這台機器能做什麼（ffmpeg、Kokoro、claude 指令…）
 uv run pytest                                 # 測試
+uv run ruff check .                           # 靜態檢查
 ```
 
 ### 用 notebook 出題
@@ -51,6 +53,9 @@ uv run python -m qgen run sets/<id> --by 你的名字 --out out              # �
 | `review <資料夾> --by 姓名` | 人工審稿放行 |
 | `speak`、`bundle <資料夾> --out <資料夾>` | 錄音與時間軸；輸出 `set.json` ＋ `audio.mp3` |
 | `status`、`accept`、`stamp` | 看指紋鏈、手改後重新認可、替舊題組補登記 |
+| `snapshot <資料夾>` | 替舊題組補內容快照（見下方〈指紋鏈與過期〉） |
+| `stats [sets 資料夾]` | 統計：逐字稿重寫次數、盲答警示率、各步驟次數與平均耗時、驗證最常觸發的規則 |
+| `doctor` | 檢查環境：Python、題庫、ffmpeg、Kokoro 模型與套件、`claude` 指令、notebook 套件 |
 
 ## AI 回覆：自動或手動
 
@@ -66,26 +71,30 @@ qgen/               程式（Python 套件）
   cli.py            入口：指令名稱 → 步驟或指令
   orchestrator.py   run：照順序跑一段、略過最新的、遇到要人做的就停
   steps/            流程步驟，順序在 steps/__init__.py；AI 步驟是資料夾（prompt.md ＋ __init__.py）
-  commands.py       prompt、assemble、generate、preview、status、accept、stamp
-  core/             共用零件：指紋鏈（meta）、答案比對、題目卷、預覽、亂數
+  commands.py       prompt、assemble、generate、preview、status、accept、stamp、snapshot、stats、doctor
+  core/             共用零件：指紋鏈（meta）、事件記錄（events）、答案比對、題目卷、預覽、亂數
+  doctor.py         環境檢查
   providers/text/   文字提供者：manual、claude（claude -p）
   providers/speech/ 語音提供者：kokoro
   nb.py nb_ui.py nb_state.py   notebook 的介面
 data/topics/        主題庫（每個主題一個 JSON，所有題組共用）
 data/recipes/       陷阱配方（拼字、相近數字、自我更正、干擾項、換句話說）
 config/             考試設定（題數、字數、停頓秒數等）
+schema/             set.json 的 JSON Schema（和網站那端的契約）
 speech/kokoro/      Kokoro 語音合成（Python 腳本與模型）
 notebooks/          pipeline.py／.ipynb
-tests_py/、tests/fixtures/   測試與測試資料
+tests/                      測試（fixtures 測試資料、golden 回歸基準）
 sets/               製作中的題組（不進版控）
 out/                打包輸出（不進版控）
 ```
 
-每套題一個資料夾 `sets/<id>/`：`skeleton.json`、`plan.json`、`paper.json`、`script.json`、`check.json`、`meta.json`、`preview.html`、`prompts/`、`responses/`、`audio/`。
+每套題一個資料夾 `sets/<id>/`：`skeleton.json`、`plan.json`、`paper.json`、`script.json`、`check.json`、`content.json`（抽題當時的主題、配方、設定快照）、`meta.json`、`events.jsonl`（每次執行的記錄）、`preview.html`、`prompts/`、`responses/`、`audio/`。
 
 ### 指紋鏈與過期
 
-`meta.json` 記錄每個階段產物的指紋（雜湊）與它依據的上游指紋。上游改了，下游自動標為過期；用 `status` 看，手動改檔後用 `accept --note "改了什麼"` 重新認可並留下記錄。主題庫、配方、考試設定改了，進行中的題組也會標過期。
+`meta.json` 記錄每個階段產物的指紋（雜湊）與它依據的上游指紋。上游改了，下游自動標為過期；用 `status` 看，手動改檔後用 `accept --note "改了什麼"` 重新認可並留下記錄。錄音也在鏈裡：記的是 `full.mp3` 與 `timing.json` 的內容指紋（不看修改時間），逐字稿或題目卷改了、錄音檔被換掉，都會標過期。
+
+抽題時主題、配方、考試設定會複製進題組的 `content.json`，之後改題庫**不會**影響進行中的題組，只影響之後抽的題。沒有快照的舊題組仍跟著題庫走（改了會標過期）；用 `snapshot <資料夾>` 補快照，前提是題庫還和抽題當時一樣。
 
 ## 打包格式
 
@@ -94,6 +103,8 @@ out/<set_id>/set.json    schema_version, set_id, title, topic, question_count,
                          paper, answers, timing, audio{file,bytes,sha256,seconds}, provenance
 out/<set_id>/audio.mp3
 ```
+
+格式的正式規格是 `schema/set.schema.json`（JSON Schema，`tests/test_schema.py` 用真實打包結果驗證）；改格式要同時升 `schema_version`。
 
 沒審稿的題組預設不能打包，要明確加 `--allow-unreviewed`（來源紀錄的 `review` 會是 `null`）。下游讀取用 `qgen/steps/bundle.py` 的 `read_bundle()`，會檢查兩個檔案都在、錄音的雜湊與大小對得上。
 

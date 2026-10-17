@@ -7,7 +7,7 @@ import pytest
 pytest.importorskip("ipywidgets")
 
 from qgen import nb, nb_ui  # noqa: E402
-from tests_py.test_run import plan_response, stamped_fixture  # noqa: E402
+from tests.test_run import plan_response, stamped_fixture  # noqa: E402
 
 
 @pytest.fixture

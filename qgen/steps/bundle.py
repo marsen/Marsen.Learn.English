@@ -8,7 +8,7 @@ import hashlib
 from pathlib import Path
 
 from ..core.artifact import GENERATOR_VERSION
-from ..core.jsonio import dumps, jn, read_json
+from ..core.jsonio import dumps, read_json
 from ..core.meta import check_chain, load_meta, read_set
 from ..errors import StepError
 from .base import Step

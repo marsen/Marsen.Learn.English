@@ -6,11 +6,26 @@ run 回傳一個結果 dict（全部欄位都可省略）：
   create_meta  { skeleton, stages }  新建 meta.json 並登記這些階段（只有 draw 用）
   stamps       [{ stage, extra }]    登記到 meta.json 的階段
   patch        (meta, set) -> None   登記之後對 meta 做額外修改
+  event        併進事件記錄的額外欄位（例如驗證觸發的規則）
   stdout／stderr  要印出的訊息；exit_code  結束碼（預設 0）
 預期內的失敗丟 StepError（訊息印到 stderr，以它的 exit_code 結束）。
 """
 from dataclasses import dataclass, field
-from typing import Any, Callable, Optional
+from pathlib import Path
+from typing import Any, Callable, Optional, TypedDict
+
+
+class StepResult(TypedDict, total=False):
+    """步驟 run 回傳的結果（欄位全部可省略）。runner 依這些欄位統一寫檔、登記、輸出。"""
+    dir: Path
+    files: dict
+    create_meta: dict
+    stamps: list
+    patch: Callable
+    event: dict            # 併進事件記錄（events.jsonl）的額外欄位
+    stdout: str
+    stderr: list
+    exit_code: int
 
 
 @dataclass

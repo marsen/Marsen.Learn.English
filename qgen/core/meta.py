@@ -14,7 +14,7 @@ FILES = {"skeleton": "skeleton.json", "plan": "plan.json", "script": "script.jso
 
 
 def iso(now=None):
-    """等同 JavaScript 的 Date.toISOString()。"""
+    """ISO 8601 UTC，毫秒三位，結尾 Z。"""
     now = now or datetime.now(timezone.utc)
     return now.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.") + f"{now.microsecond // 1000:03d}Z"
 

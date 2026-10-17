@@ -19,7 +19,7 @@ def esc(s):
 
 
 def _js_replace_first(text, pattern, replacement):
-    """等同 JavaScript 的 text.replace(字串, 字串)：只換第一個，且替換字串裡的 $& $` $' $$ 有特殊意義。"""
+    """只換第一個符合的字串；替換字串裡的 $& $` $' $$ 有特殊意義（網頁範本沿用的規則，已有基準資料鎖住）。"""
     i = text.find(pattern)
     if i < 0:
         return text

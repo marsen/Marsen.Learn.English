@@ -1,6 +1,5 @@
 """set.json 的契約：schema/set.schema.json 是給網站那端的規格，打包出來的東西必須符合它。"""
 import json
-from pathlib import Path
 
 import jsonschema
 import pytest

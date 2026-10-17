@@ -20,7 +20,7 @@ DATE_MD = re.compile(rf"\b({_MONTH_RE})\s+([0-9]{{1,2}})(?:st|nd|rd|th)?\b(?:,?\
 _SPELLED = re.compile(r"\b(?:[A-Za-z]-){2,}[A-Za-z]\b", re.ASCII)
 _DIGIT_RUN = re.compile(r"[0-9](?:[0-9\s-]*[0-9])?")
 _NUM_WORD_RE = re.compile(rf"\b([0-9]+|{'|'.join(NUMBER_WORDS)})\b", _F)
-# JS 的 \p{L}\p{N}：字母或數字（Python 的 \w 去掉底線）
+# 字母或數字（\w 去掉底線）
 _NOT_WORDCHAR_BEFORE = r"(?<![^\W_])"
 _NOT_WORDCHAR_AFTER = r"(?![^\W_])"
 

@@ -188,7 +188,7 @@ class StepBanner:
         self.t0 = time.time()
         self._stop = threading.Event()
         self._thread = None
-        self._render(f"<span style='color:#b36b00'>⏳ 執行中　已 0 秒</span>")
+        self._render("<span style='color:#b36b00'>⏳ 執行中　已 0 秒</span>")
 
     def _render(self, status):
         tag = f" <span style='opacity:.6'>· {html.escape(self.set_name)}</span>" if self.set_name else ""
