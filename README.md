@@ -7,6 +7,8 @@
 
 流程：`draw` → `generate plan` → `paper` → `generate script` → `validate` → `generate blind` → `blind` → `review` → `speak` → `bundle`
 
+完整流程與各步驟規格見 [`docs/pipeline.md`](docs/pipeline.md)。
+
 ## 快速開始
 
 ```bash
