@@ -47,7 +47,7 @@ def _run(ctx):
         frm = meta["stages"]["blind"].get("from") or {}
         meta["stages"]["blind"]["from"] = {**frm, "check": frm.get("check") if read_set(d)["check"] else None}
 
-    return {"dir": d, "stdout": "\n".join(lines), "patch": patch}
+    return {"dir": d, "stdout": "\n".join(lines), "patch": patch, "event": {"warnings": len(result["issues"])}}
 
 
 STEP = Step(name="blind-compare", kind="program", needs=["plan.json", "check.json"], produces=[], alias="compare", chain="blind", run=_run)

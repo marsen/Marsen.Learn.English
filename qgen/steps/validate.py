@@ -351,6 +351,7 @@ def _run(ctx):
             "block": sum(1 for i in result["issues"] if i["level"] == "block"),
             "warn": sum(1 for i in result["issues"] if i["level"] != "block"),
         }}],
+        "event": {"rules": sorted({i["rule"] for i in result["issues"]})} if result["issues"] else {},
     }
 
 

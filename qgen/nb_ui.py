@@ -104,11 +104,47 @@ def preview_html(d, render):
     return f"<iframe srcdoc=\"{html.escape(f.read_text(encoding='utf-8'), quote=True)}\" style='width:100%;height:560px;border:1px solid #ccc'></iframe>"
 
 
+def review_table_html(plan, script, blind, matches):
+    """審稿用的逐題核對表：標準答案、逐字稿裡的證據句（哪一輪）、盲答寫了什麼；盲答對不上的整列標色，先看那幾題。"""
+    ev = {e["question_id"]: e for e in (script or {}).get("evidence", [])}
+    by_blind = {b["question_id"]: b for b in (blind or {}).get("answers", [])}
+    rows, bad = [], 0
+    for a in plan["answers"]:
+        q = a["question_id"]
+        e, b = ev.get(q), by_blind.get(q)
+        given = (b or {}).get("answer") or ""
+        ok = None if b is None else bool(matches(a["answer_policy"], given, a))
+        flag = [] if ok else ["盲答對不上" if b else "沒有盲答"]
+        if b and b.get("confidence") == "low":
+            flag.append("盲答信心低")
+        if not e:
+            flag.append("逐字稿沒登記證據句")
+        bad += 1 if flag else 0
+        style = " style='background:#fff0f0'" if flag else ""
+        evid = f"<small>{html.escape(e['turn'])}</small> {html.escape(e['quote'])}" if e else "—"
+        rows.append(f"<tr{style}><td>{_qno(q)}</td><td><b>{html.escape(a['answer'])}</b><br><small>{html.escape(a['trap'])}</small></td>"
+                    f"<td>{evid}</td><td>{html.escape(given) or '—'}</td><td style='color:crimson'>{html.escape('、'.join(flag))}</td></tr>")
+    head = "".join(f"<th style='text-align:left;border-bottom:2px solid #999;padding:2px 8px'>{h}</th>" for h in ["題", "標準答案／陷阱", "逐字稿證據句", "盲答", "要注意"])
+    summary = f"<b>逐題核對</b>：{bad} 題需要特別看（標色）" if bad else "<b>逐題核對</b>：每題都有證據句，盲答也都對得上"
+    return f"<div style='font-family:sans-serif;font-size:13px'>{summary}<table style='border-collapse:collapse;margin-top:4px'><tr>{head}</tr>{''.join(rows)}</table></div>"
+
+
+def _review_table(d):
+    from .core.answer import matches_answer
+    from .core.jsonio import read_json
+    d = Path(d)
+    if not (d / "plan.json").exists():
+        return ""
+    load = lambda n: read_json(d / n) if (d / n).exists() else None   # noqa: E731
+    return review_table_html(load("plan.json"), load("script.json"), load("check.json"), matches_answer)
+
+
 def review_panel(d, render, rerun_with):
     """審稿：看題目卷與逐字稿，輸入姓名按「通過」才會登記審核；也可以明確選擇略過（成品標未審）。"""
     w = _widgets()
     title = w.HTML("<b>⏸ 等人工審稿</b><br>讀完題目卷與逐字稿再按「通過」。沒審就別按；要略過請按右邊的按鈕，成品會標「未審」。")
     view = w.HTML(preview_html(d, render))
+    table = w.HTML(_review_table(d))
     name = w.Text(placeholder="審稿人姓名", description="姓名")
     ok_btn = w.Button(description="通過並繼續", icon="check", button_style="primary")
     skip_btn = w.Button(description="略過審稿（成品標未審）", icon="forward")
@@ -129,7 +165,7 @@ def review_panel(d, render, rerun_with):
 
     ok_btn.on_click(on_ok)
     skip_btn.on_click(lambda _: go(allow_unreviewed=True))
-    return w.VBox([title, view, w.HBox([name, ok_btn, skip_btn]), msg, out])
+    return w.VBox([title, table, view, w.HBox([name, ok_btn, skip_btn]), msg, out])
 
 
 KIND_LABEL = {"program": "程式", "ai": "AI", "human": "人工", "provider": "語音提供者", "command": "指令"}

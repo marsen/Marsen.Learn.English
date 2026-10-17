@@ -81,12 +81,13 @@ def test_review_panel_requires_name_and_never_stamps_by_itself(tmp_path, shown):
     with pytest.raises(nb.StopRun):
         nb.run_step(d, "review", ui=True)
     panel = shown[-1]
-    assert "等人工審稿" in panel.children[0].value and "<iframe" in panel.children[1].value
+    assert "等人工審稿" in panel.children[0].value and "<iframe" in panel.children[2].value
+    assert "逐題核對" in panel.children[1].value and "逐字稿證據句" in panel.children[1].value     # 審稿時看得到每題的證據句
     ok = buttons(panel)["通過並繼續"]
     ok.click()                                       # 沒填姓名
-    assert "請先輸入姓名" in panel.children[3].value
+    assert "請先輸入姓名" in panel.children[4].value
     assert "review" not in json.loads((d / "meta.json").read_text())["stages"]
-    panel.children[2].children[0].value = "Marsen"
+    panel.children[3].children[0].value = "Marsen"
     ok.click()
     assert json.loads((d / "meta.json").read_text())["stages"]["review"]["by"] == "Marsen"
 

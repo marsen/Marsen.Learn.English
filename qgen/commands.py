@@ -152,4 +152,21 @@ generate = Step(name="generate", kind="command", needs=[], produces=[], run=_gen
 preview = Step(name="preview", kind="command", needs=[], produces=[], run=_preview)
 status = Step(name="status", kind="command", needs=[], produces=[], run=_status)
 accept = Step(name="accept", kind="command", needs=[], produces=[], run=_accept)
+def _stats(ctx):
+    from .core.events import format_summary, summarize
+    from .nb_state import sets_dir
+    d = ctx["args"][0] if ctx["args"] else sets_dir()
+    return {"stdout": format_summary(summarize(d))}
+
+
+def _doctor(ctx):
+    from .content import load_content
+    from .doctor import FAIL, checks, format_rows
+    from .nb_state import sets_dir
+    rows = checks(load_content, sets_dir())
+    return {"stdout": format_rows(rows), "exit_code": 1 if any(r[0] == FAIL for r in rows) else 0}
+
+
+doctor = Step(name="doctor", kind="command", needs=[], produces=[], run=_doctor)
+stats = Step(name="stats", kind="command", needs=[], produces=[], run=_stats)
 stamp_cmd = Step(name="stamp", kind="command", needs=[], produces=[], run=_stamp)
