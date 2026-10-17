@@ -1,6 +1,6 @@
 """步驟：validate（程式）— 驗證 V1–V15
 讀：skeleton、plan、script、paper、主題庫、配方、考試設定　寫：驗證結果登記進 meta.json
-「擋」級問題不通過，要帶原因讓 AI 重寫；「警示」級只提醒。規則內容見 docs/spec.md 附錄 K。
+「擋」級問題不通過，要帶原因讓 AI 重寫；「警示」級只提醒。每條規則（V1–V15）在下面各函式的註解與訊息裡說明。
 """
 import re
 from pathlib import Path
