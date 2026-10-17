@@ -5,7 +5,7 @@
 - `set.json` — 題目卷、標準答案、時間軸（不含逐字稿）、來源紀錄
 - `audio.mp3` — 錄音
 
-流程：抽籤 → plan（AI）→ 題目卷 → script（AI）→ 驗證 → 盲答（AI）→ 比對 → 審稿（人）→ 錄音 → 打包。
+流程：抽籤 → plan（AI）→ 題目卷 → script（AI）→ 驗證 → 盲答（AI）→ 比對 → （AI 審稿，選用）→ 審稿 → 錄音 → 打包。
 
 ## 快速開始
 
@@ -59,7 +59,9 @@ uv run python -m src run results/sets/<id> --by 你的名字                    
 | `generate plan／script／blind <資料夾> [--text manual／claude]` | 透過文字提供者跑一步 |
 | `prompt`、`assemble` | 手動版：印出給 AI 的 prompt；把 AI 的回覆組回題組檔案 |
 | `paper`、`preview`、`validate`、`blind` | 題目卷、預覽頁、驗證、盲答與標準答案比對 |
+| `report <資料夾>` | 產出審稿報告 `review-report.md`（程式示警＋AI 審稿結果） |
 | `review <資料夾> --by 姓名` | 人工審稿放行 |
+| `review <資料夾> --accept-ai-review` | AI 審稿經程式判定「通過」才能用；成品標 `kind: ai` |
 | `speak`、`bundle <資料夾> [--out <資料夾>]` | 錄音與時間軸；輸出 `set.json` ＋ `audio.mp3` |
 | `status`、`accept`、`stamp` | 看指紋鏈、手改後重新認可、替舊題組補登記 |
 | `snapshot <資料夾>` | 替舊題組補內容快照（見下方〈指紋鏈與過期〉） |
@@ -73,6 +75,18 @@ uv run python -m src run results/sets/<id> --by 你的名字                    
 
 指紋鏈會誠實記錄每一步的 `mode`（manual／claude）與 `model`。
 
+## 審稿報告與 AI 審稿（選用）
+
+審稿前 `run` 一定先產出 `results/sets/<id>/review-report.md`，把**程式所有示警**（驗證的 warn 級規則、盲答比對 B1–B3，每條有編號 w01、w02…）列在一起，不會再只躺在輸出裡沒人看。也可以單獨跑 `python -m src report <資料夾>`。
+
+加 `--ai-review`（notebook 最上面選「AI 審稿」則自動）會多一步 `ai_review`：用全新的 AI 對話扮演沒看過這題的審稿人，**逐條裁決每個示警是誤報（ok）還是真問題（problem）**，並找其他問題（歧義、證據句、陷阱、自然度、前後矛盾）。結果寫進 `ai_review.json`，也進報告。
+
+放不放行**由程式判定，不採信 AI 自己說的**，要全部符合才算「通過」：驗證是最新且通過、AI 審稿是最新的（上游改過就過期）、每條示警都被裁決為 ok 且附理由、沒有 warn／block 級的 AI 發現。通過時 `--accept-ai-review` 才會蓋章，章是 `kind: ai`（`by: ai:<模型>`），**不會冒充人工審核**；沒通過就停下來等人看報告。人工審稿（`--by`）永遠可用，蓋的是 `kind: human`。
+
+```bash
+uv run python -m src run results/sets/<id> --text claude --ai-review --accept-ai-review   # AI 審稿，通過就放行並打包，否則停在審稿等你
+```
+
 ## 資料夾
 
 ```
@@ -81,7 +95,7 @@ src/                程式（Python 套件，指令是 python -m src）
   paths.py          所有路徑只在這裡定義（content/、results/，可用 QG_RESULTS 換位置）
   orchestrator.py   run：照順序跑一段、略過最新的、遇到要人做的就停
   steps/            流程步驟，順序在 steps/__init__.py；AI 步驟是資料夾（prompt.md ＋ __init__.py）
-  commands.py       prompt、assemble、generate、preview、status、accept、stamp、snapshot、stats、doctor
+  commands.py       prompt、assemble、generate、preview、status、accept、stamp、snapshot、report、stats、doctor
   core/             共用零件：指紋鏈（meta）、事件記錄（events）、答案比對、題目卷、預覽、亂數
   doctor.py         環境檢查
   providers/text/   文字提供者：manual、claude（claude -p）
@@ -117,6 +131,8 @@ results/out/<set_id>/audio.mp3
 ```
 
 格式的正式規格是 `schema/set.schema.json`（JSON Schema，`tests/test_schema.py` 用真實打包結果驗證）；改格式要同時升 `schema_version`。
+
+成品的 `provenance.review` 有 `kind`：`human`（人工）或 `ai`（AI 放行，程式判定通過）；AI 審稿的模型與時間在 `provenance.ai_review`。
 
 沒審稿的題組預設不能打包，要明確加 `--allow-unreviewed`（來源紀錄的 `review` 會是 `null`）。下游讀取用 `src/steps/bundle.py` 的 `read_bundle()`，會檢查兩個檔案都在、錄音的雜湊與大小對得上。
 

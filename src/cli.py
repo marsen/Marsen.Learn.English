@@ -2,7 +2,7 @@
 步驟在 src/steps/（順序見 steps/__init__.py）；維護與 AI 操作指令在 src/commands.py。"""
 import sys
 
-from .commands import accept, assemble, doctor, generate, preview, prompt, snapshot, stamp_cmd, stats, status
+from .commands import accept, assemble, doctor, generate, preview, prompt, report, snapshot, stamp_cmd, stats, status
 from .content import load_content
 from .orchestrator import run
 from .runner import run_step
@@ -18,7 +18,7 @@ COMMANDS = {
     "speak": step_by_name("speak"),
     "bundle": step_by_name("bundle"),
     "run": run,
-    "prompt": prompt, "assemble": assemble, "generate": generate, "preview": preview, "status": status, "accept": accept, "stamp": stamp_cmd, "stats": stats, "doctor": doctor, "snapshot": snapshot,
+    "prompt": prompt, "assemble": assemble, "generate": generate, "preview": preview, "status": status, "accept": accept, "stamp": stamp_cmd, "stats": stats, "doctor": doctor, "snapshot": snapshot, "report": report,
 }
 
 USAGE = """用法：
@@ -27,8 +27,8 @@ USAGE = """用法：
   python -m src paper <set 資料夾>
   python -m src preview <set 資料夾>   產生 preview.html
   python -m src prompt plan|script|blind <set 資料夾>   印出給 AI 的 prompt
-  python -m src assemble plan|script|check <set 資料夾> <AI 回覆.json>
-  python -m src generate plan|script|blind <set 資料夾> [--text manual]   透過文字提供者跑一步
+  python -m src assemble plan|script|check|ai_review <set 資料夾> <AI 回覆.json>
+  python -m src generate plan|script|blind|ai_review <set 資料夾> [--text manual]   透過文字提供者跑一步
   python -m src speak <set 資料夾> [--speech kokoro] [--pause 20]   產生 audio/full.mp3 與 timing.json
   python -m src bundle <set 資料夾> [--out <資料夾>] [--allow-unreviewed]   輸出 set.json + audio.mp3
   python -m src blind <set 資料夾>   盲答與標準答案比對
@@ -36,6 +36,7 @@ USAGE = """用法：
   python -m src status <set 資料夾>   看整條指紋鏈哪裡過期
   python -m src accept <set 資料夾> skeleton|plan|script --note "改了什麼"   手動改檔後重新認可
   python -m src review <set 資料夾> --by 姓名   人工審核
+  python -m src report <set 資料夾>     產出審稿報告 review-report.md（程式示警＋AI 審稿結果）
   python -m src snapshot <set 資料夾>   給舊題組補內容快照（之後改題庫不影響它）
   python -m src doctor   檢查這台機器的環境（ffmpeg、Kokoro、claude 指令…）
   python -m src stats [題組資料夾]   統計：重寫率、盲答警示率、各步耗時

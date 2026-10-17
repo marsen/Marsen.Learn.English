@@ -43,5 +43,6 @@ class Step:
     stage: Optional[str] = None            # 登記到 meta.json 的階段名
     retries: bool = False                  # 驗證沒過時可重寫，有次數上限
     stage_extra: dict = field(default_factory=dict)
-    prompt: Optional[Callable] = None      # (load, topic, profile) -> str
+    prompt: Optional[Callable] = None      # (load, topic, profile) -> str；with_content 時多收 content、d
+    with_content: bool = False             # prompt 需要整份內容（例如要算驗證示警）
     assemble: Optional[Callable] = None    # (load, input, set_id) -> dict

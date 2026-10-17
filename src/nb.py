@@ -175,6 +175,9 @@ def step(name, **flags):
     if not cur:
         raise StopRun("還沒有選題組：按最上面的「🎲 抽新題」，或從下拉選單選一個")
     flags.setdefault("text", nb_state.text_mode())
+    if nb_state.review_mode() == "ai":
+        flags.setdefault("ai_review", True)
+        flags.setdefault("accept_ai_review", True)
     return run_step(cur, name, **flags)
 
 

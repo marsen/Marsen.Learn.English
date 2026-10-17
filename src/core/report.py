@@ -1,0 +1,114 @@
+"""審稿報告：把「程式的示警」與「AI 審稿的發現」放在同一份，給人看，也給 AI 放行用。
+
+報告只讀檔案現算（不另存狀態）：
+  warnings  程式找到的示警（驗證規則 warn 級、盲答比對 B1–B3），每條有固定編號 w01、w02…
+  ai        AI 審稿的結果（ai_review.json）：逐條裁決示警、另外發現的問題
+  verdict   由「程式」判定，不採信 AI 自己說的：
+              pass          AI 審稿是最新的，每條示警都裁決為沒問題，且沒有 warn／block 級的發現
+              needs_human   其他情況（有未裁決或有問題的示警、有發現、驗證沒過…），要人看
+              not_run       還沒做 AI 審稿，或 AI 審稿已過期
+"""
+from pathlib import Path
+
+from .jsonio import read_json
+from .meta import check_chain, has_meta, load_meta, read_set
+
+SEVERITIES = ("info", "warn", "block")
+RULINGS = ("ok", "problem")
+
+
+def collect_warnings(d, content):
+    """程式找到的示警，依固定順序編號。回傳 list of {id, source, rule, level, question_id, message}。"""
+    from ..steps.blind_compare import compare_blind          # 延後載入：steps 套件會反過來用到這裡
+    from ..steps.validate import validate
+    d = Path(d)
+    s = read_set(d)
+    items = []
+    if all(s.get(k) for k in ("skeleton", "plan", "script", "paper")):
+        topic = next((t for t in content["topics"] if t["id"] == s["skeleton"]["topic"]), None)
+        r = validate(s["skeleton"], s["plan"], s["script"], s["paper"], topic, content["recipes"], content["profile"])
+        items += [("validate", i) for i in r["issues"] if i["level"] != "block"]
+    if s.get("plan") and s.get("check"):
+        items += [("blind", i) for i in compare_blind(s["plan"], s["check"])["issues"]]
+    return [{"id": f"w{n:02d}", "source": src, "rule": i["rule"], "level": i["level"], "question_id": i.get("question_id"), "message": i["message"]}
+            for n, (src, i) in enumerate(items, 1)]
+
+
+def judge(ai, warnings, chain_state):
+    """放行判定。回傳 (verdict, reasons)。ai 是 ai_review.json 的內容或 None；chain_state 是 {階段: 狀態}。"""
+    if chain_state.get("validate") != "ok":
+        return "needs_human", [f"驗證不是最新且通過（{chain_state.get('validate')}）"]
+    st = chain_state.get("ai_review")
+    if ai is None or st in (None, "missing"):
+        return "not_run", ["還沒有做 AI 審稿"]
+    if st != "ok":
+        return "not_run", ["AI 審稿已過期（上游改過），要重做"]
+    reasons = []
+    rulings = {r.get("id"): r for r in ai.get("warning_resolutions", [])}
+    for w in warnings:
+        r = rulings.get(w["id"])
+        if not r:
+            reasons.append(f"示警 {w['id']} 沒有被逐條裁決：{w['message']}")
+        elif r.get("ruling") != "ok":
+            reasons.append(f"示警 {w['id']}，AI 認為是真的問題：{r.get('reason', '')}")
+        elif not str(r.get("reason", "")).strip():
+            reasons.append(f"示警 {w['id']} 裁決沒有附理由")
+    for f in ai.get("findings", []):
+        if f.get("severity") in ("warn", "block"):
+            where = f"{f['question_id']} " if f.get("question_id") else ""
+            reasons.append(f"AI 發現（{f['severity']}）{where}：{f.get('message', '')}")
+    return ("pass" if not reasons else "needs_human"), reasons
+
+
+def build_report(d, content):
+    d = Path(d)
+    if not has_meta(d):
+        return None
+    meta = load_meta(d)
+    chain = check_chain(meta, read_set(d), content)
+    state = {o["stage"]: o["state"] for o in chain}
+    warnings = collect_warnings(d, content)
+    ai_file = d / "ai_review.json"
+    ai = read_json(ai_file) if ai_file.exists() else None
+    verdict, reasons = judge(ai, warnings, state)
+    record = (meta.get("stages") or {}).get("ai_review") or {}
+    return {"set_id": meta["set_id"], "verdict": verdict, "reasons": reasons, "warnings": warnings, "ai": ai,
+            "ai_meta": {k: record.get(k) for k in ("model", "mode", "at")} if record else None, "chain": {o["stage"]: o["state"] for o in chain}}
+
+
+VERDICT_LABEL = {"pass": "通過（AI 可放行）", "needs_human": "需要人工看", "not_run": "還沒有有效的 AI 審稿"}
+
+
+def to_markdown(r):
+    lines = [f"# 審稿報告：{r['set_id']}", "", f"**結論：{VERDICT_LABEL[r['verdict']]}**", ""]
+    if r["reasons"]:
+        lines += ["## 需要你看的原因", *[f"- {x}" for x in r["reasons"]], ""]
+    rulings = {x.get("id"): x for x in (r["ai"] or {}).get("warning_resolutions", [])}
+    lines += [f"## 程式示警（{len(r['warnings'])} 條）"]
+    if not r["warnings"]:
+        lines += ["（沒有）"]
+    for w in r["warnings"]:
+        q = f" {w['question_id']}" if w.get("question_id") else ""
+        ru = rulings.get(w["id"])
+        verdict = f"　→ AI 裁決：{'沒問題' if ru['ruling'] == 'ok' else '有問題'}，{ru.get('reason', '')}" if ru else "　→ AI 還沒裁決"
+        lines.append(f"- **{w['id']}** [{w['source']} {w['rule']}]{q}　{w['message']}{verdict}")
+    lines += ["", "## AI 發現"]
+    findings = (r["ai"] or {}).get("findings", [])
+    if not findings:
+        lines += ["（沒有）" if r["ai"] else "（AI 審稿還沒做）"]
+    for f in findings:
+        q = f" {f['question_id']}" if f.get("question_id") else ""
+        lines.append(f"- [{f.get('severity')}] {f.get('category', '')}{q}：{f.get('message', '')}" + (f"　建議：{f['suggestion']}" if f.get("suggestion") else ""))
+    if r["ai"] and r["ai"].get("summary"):
+        lines += ["", "## AI 摘要", r["ai"]["summary"]]
+    if r.get("ai_meta"):
+        lines += ["", f"（AI 審稿：{r['ai_meta'].get('mode')} / {r['ai_meta'].get('model')} / {r['ai_meta'].get('at')}）"]
+    return "\n".join(lines) + "\n"
+
+
+def write_report(d, content):
+    """把報告寫成 <set>/review-report.md；回傳報告。"""
+    r = build_report(d, content)
+    if r:
+        (Path(d) / "review-report.md").write_text(to_markdown(r), encoding="utf-8")
+    return r

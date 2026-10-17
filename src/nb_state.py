@@ -51,6 +51,11 @@ def text_mode():
     return mode if mode == "manual" or available() else "manual"
 
 
+def review_mode():
+    """審稿方式：human（人工看，預設）或 ai（先做 AI 審稿，程式判定通過才由 AI 放行，否則停下來等人）。"""
+    return "ai" if load_state().get("review") == "ai" else "human"
+
+
 def list_sets():
     """所有題組，最近動過的在前。"""
     d = sets_dir()

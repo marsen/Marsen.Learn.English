@@ -96,7 +96,7 @@ def test_show_result_and_status_use_current_set(root, shown, capsys):
 def test_picker_panel_new_button_creates_selects_and_remembers(root, shown):
     nb.picker()
     panel = shown[-1]
-    row, topic, mode, info, out = panel.children
+    row, topic, mode, review, info, out = panel.children
     dd, new_btn = row.children
     assert "還沒有題組" in dd.options[0][0] and "還沒有題組" in info.value
     topic.value = "library-card"

@@ -49,7 +49,7 @@ def _assemble(ctx):
     args, flags = ctx["args"], ctx["flags"]
     kind, d, file = (args + [None, None, None])[:3]
     if kind not in ASSEMBLE_KINDS or not d or not file:
-        raise StepError("用法：assemble plan|script|check <set 資料夾> <AI 回覆.json> [--model 名稱] [--force]", 2)
+        raise StepError("用法：assemble plan|script|check|ai_review <set 資料夾> <AI 回覆.json> [--model 名稱] [--force]", 2)
     out = apply_response(Path(d).resolve(), kind, read_json(Path(file).resolve()), model=flags.get("model", "unspecified"), mode="manual", force=flags.get("force") is True)
     return {"stdout": f"已寫入 {out}"}
 
@@ -60,7 +60,7 @@ def _generate(ctx):
     kind = args[0] if args else None
     d = args[1] if len(args) > 1 else None
     if kind not in PROMPT_KINDS or not d:
-        raise StepError("用法：generate plan|script|blind <set 資料夾> [--text manual] [--model 名稱] [--force]", 2)
+        raise StepError("用法：generate plan|script|blind|ai_review <set 資料夾> [--text manual] [--model 名稱] [--force]", 2)
     try:
         provider = get_text_provider(flags.get("text", "manual"), model=flags.get("model"))
     except ValueError as e:
@@ -180,6 +180,19 @@ def _snapshot(ctx):
     return {"stdout": f"已補 {d / SNAPSHOT}"}
 
 
+def _report(ctx):
+    """產出審稿報告 review-report.md（程式示警＋AI 審稿結果），並印出來。"""
+    from .core.report import to_markdown, write_report
+    if not ctx["args"]:
+        raise StepError("用法：report <set 資料夾>", 2)
+    d = Path(ctx["args"][0]).resolve()
+    r = write_report(d, ctx["content"])
+    if not r:
+        raise StepError("沒有 meta.json", 2)
+    return {"stdout": to_markdown(r) + f"\n已寫入 {d / 'review-report.md'}"}
+
+
+report = Step(name="report", kind="command", needs=[], produces=["review-report.md"], run=_report)
 snapshot = Step(name="snapshot", kind="command", needs=[], produces=["content.json"], run=_snapshot)
 
 

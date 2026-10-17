@@ -3,6 +3,7 @@
 每個步驟都有：name（名稱）、kind（program 程式／ai AI／human 人／provider 提供者）、
 needs（需要哪些檔案）、produces（產出哪些檔案）。
 """
+from .ai_review import STEP as ai_review
 from .blind import STEP as blind
 from .blind_compare import STEP as blind_compare
 from .bundle import STEP as bundle
@@ -14,7 +15,7 @@ from .script import STEP as script
 from .speak import STEP as speak
 from .validate import STEP as validate
 
-STEPS = [draw, plan, paper, script, validate, blind, blind_compare, review, speak, bundle]
+STEPS = [draw, plan, paper, script, validate, blind, blind_compare, ai_review, review, speak, bundle]
 
 # AI 步驟（用 prompt 種類 plan | script | blind 找）
 AI_STEPS = {s.name: s for s in STEPS if s.kind == "ai"}

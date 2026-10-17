@@ -18,6 +18,7 @@ from .commands import generate as generate_cmd
 from .content import content_for
 from .core.artifact import hash_of
 from .core.jsonio import read_json
+from .core.report import VERDICT_LABEL, write_report
 from .core.meta import MAX_RETRIES, check_chain, has_meta, load_meta, read_set, retry_allowed
 from .errors import StepError
 from .runner import run_step
@@ -35,6 +36,7 @@ USAGE = f"""用法：run <set 資料夾> [--from 步驟] [--until 步驟] [--dry
   步驟順序：{' → '.join(NAMES)}
   第一次要抽籤：run results/sets/<id> --seed 42 [--topic 主題] [--variant 情境]
   AI 回覆：預設手動（停下來等你放 responses/*.json）；--text claude 自動呼叫 claude -p（--model 指定模型），驗證沒過自動重寫最多 2 次
+  AI 審稿（選用）：--ai-review 做獨立 AI 審稿；--accept-ai-review 在程式判定「通過」時由 AI 放行（成品標 kind: ai，不是人工審核）；審稿前一定會產出 review-report.md
   審稿：--by 姓名；略過審稿（成品標未審）：--allow-unreviewed；打包：預設放 results/out，--out 指定別處
   --dry-run 只列出每一步會怎麼處理，不執行；--force 重做範圍內的步驟（AI 的舊回覆改名保留）"""
 
@@ -74,6 +76,8 @@ def decide(d, stage, content, flags):
     if stage["kind"] == "ai":
         if _unapplied_response(d, stage, meta):
             return "apply", "有新的回覆檔"
+        if name == "ai_review" and not (flags.get("ai-review") is True or flags.get("accept-ai-review") is True):
+            return "skip", "選用：加 --ai-review 才做 AI 審稿"
         if force:
             return "run", "--force"
         if name == "blind":
@@ -90,6 +94,11 @@ def decide(d, stage, content, flags):
             return "run", "--by"
         if state == "ok":
             return "skip", "已審核"
+        if flags.get("accept-ai-review") is True:
+            r = write_report(d, content)
+            if r and r["verdict"] == "pass":
+                return "run", "AI 審稿通過，由 AI 放行（kind: ai）"
+            return "human", "AI 審稿沒有通過，要人看 review-report.md：" + "；".join((r or {"reasons": ["沒有報告"]})["reasons"][:3])
         return "human", "需要人工審稿：加 --by 姓名，或用 --allow-unreviewed 略過（成品會標未審）"
     if name == "speak":
         if force:
@@ -113,7 +122,7 @@ def _step_ctx(name, d, flags):
     if name == "speak":
         return [str(d)], {k: flags[k] for k in SPEAK_FLAGS if k in flags}
     if name == "review":
-        return [str(d)], {"by": flags["by"]}
+        return [str(d)], {k: flags[k] for k in ("by", "accept-ai-review") if k in flags}
     if name == "bundle":
         return [str(d)], {k: flags[k] for k in ("out", "allow-unreviewed") if k in flags}
     return [str(d)], {}
@@ -186,6 +195,13 @@ def _auto_rewrite(d, content, flags, out, validate_text):
         validate_text = captured[-1]
 
 
+def _announce_report(d, content, out):
+    """審稿前一定先產出報告，並把示警數講出來（示警不能只躺在 validate／compare 的輸出裡沒人看）。"""
+    r = write_report(d, content)
+    if r:
+        out(f"  審稿報告：{d / 'review-report.md'}　示警 {len(r['warnings'])} 條　結論：{VERDICT_LABEL[r['verdict']]}")
+
+
 def run_stages(set_dir, content, frm=None, until=None, flags=None, dry_run=False, out=print, info=None):
     """回傳結束碼：0 跑完；1 某步失敗或卡住；2 用法錯誤；3 停下來等人（AI 回覆或審稿）。
     info（可選的 dict）：停下來時填入原因，給 notebook 畫面用。
@@ -208,6 +224,8 @@ def run_stages(set_dir, content, frm=None, until=None, flags=None, dry_run=False
         if dry_run:
             out(f"  {name.ljust(9)} {LABEL[action]}  {reason}")
             continue
+        if name == "review" and action != "skip":
+            _announce_report(d, content, out)
         if action == "skip":
             out(f"  {name.ljust(9)} 略過  {reason}")
             continue

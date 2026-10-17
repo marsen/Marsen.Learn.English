@@ -139,12 +139,38 @@ def _review_table(d):
     return review_table_html(load("plan.json"), load("script.json"), load("check.json"), matches_answer)
 
 
+def report_html(d):
+    """審稿報告（程式示警＋AI 審稿結果）；示警一定列出來，不管有沒有做 AI 審稿。"""
+    from .content import content_for, load_content
+    from .core.report import VERDICT_LABEL, build_report
+    d = Path(d)
+    try:
+        r = build_report(d, content_for(d, load_content()))
+    except Exception as e:      # 報告只是輔助畫面，出錯不能擋住審稿
+        return f"<small>（報告產生失敗：{html.escape(str(e))}）</small>"
+    if not r:
+        return ""
+    color = {"pass": "green", "needs_human": "crimson", "not_run": "#b36b00"}[r["verdict"]]
+    rulings = {x.get("id"): x for x in (r["ai"] or {}).get("warning_resolutions", [])}
+    rows = []
+    for w_ in r["warnings"]:
+        ru = rulings.get(w_["id"])
+        ai = "AI 還沒裁決" if not ru else f"AI：{'沒問題' if ru['ruling'] == 'ok' else '<b style=color:crimson>有問題</b>'}，{html.escape(str(ru.get('reason', '')))}"
+        rows.append(f"<tr><td>{w_['id']}</td><td>{html.escape(w_['rule'])}</td><td>{html.escape(w_.get('question_id') or '')}</td><td>{html.escape(w_['message'])}</td><td>{ai}</td></tr>")
+    table = f"<table style='border-collapse:collapse'>{''.join(rows)}</table>" if rows else "（沒有示警）"
+    finds = "".join(f"<li>[{html.escape(str(f.get('severity')))}] {html.escape(str(f.get('question_id') or ''))} {html.escape(str(f.get('message', '')))}</li>" for f in (r["ai"] or {}).get("findings", []))
+    why = "".join(f"<li>{html.escape(x)}</li>" for x in r["reasons"])
+    return (f"<div style='font-family:sans-serif;font-size:13px'><b>審稿報告</b>　結論：<b style='color:{color}'>{VERDICT_LABEL[r['verdict']]}</b>"
+            f"{'<ul>' + why + '</ul>' if why else ''}<b>程式示警 {len(r['warnings'])} 條</b>{table}"
+            f"{'<b>AI 發現</b><ul>' + finds + '</ul>' if finds else ''}<small>完整報告：{html.escape(str(d / 'review-report.md'))}</small></div>")
+
+
 def review_panel(d, render, rerun_with):
     """審稿：看題目卷與逐字稿，輸入姓名按「通過」才會登記審核；也可以明確選擇略過（成品標未審）。"""
     w = _widgets()
     title = w.HTML("<b>⏸ 等人工審稿</b><br>讀完題目卷與逐字稿再按「通過」。沒審就別按；要略過請按右邊的按鈕，成品會標「未審」。")
     view = w.HTML(preview_html(d, render))
-    table = w.HTML(_review_table(d))
+    table = w.HTML(report_html(d) + _review_table(d))
     name = w.Text(placeholder="審稿人姓名", description="姓名")
     ok_btn = w.Button(description="通過並繼續", icon="check", button_style="primary")
     skip_btn = w.Button(description="略過審稿（成品標未審）", icon="forward")
@@ -345,6 +371,8 @@ def picker_panel(state, content):
     topic = w.Dropdown(options=topics, description="主題", layout=w.Layout(width="320px"))
     new_btn = w.Button(description="🎲 抽新題", button_style="primary")
     mode = w.RadioButtons(options=[("自動（claude -p，不用貼）", "claude"), ("手動（停下來貼 AI 回覆）", "manual")], value=state.text_mode(), description="AI 回覆", layout=w.Layout(width="auto"))
+    review = w.RadioButtons(options=[("人工審稿（預設）", "human"), ("AI 審稿：通過才由 AI 放行，否則停下來等我", "ai")], value=state.review_mode(), description="審稿", layout=w.Layout(width="auto"))
+    review.observe(lambda c: state.save_state(review=c["new"]), names="value")
     if not available():
         mode.options = [("手動（停下來貼 AI 回覆）", "manual")]
         mode.value = "manual"
@@ -391,4 +419,4 @@ def picker_panel(state, content):
     mode.observe(lambda c: state.save_state(text=c["new"]), names="value")
     new_btn.on_click(on_new)
     refresh()
-    return w.VBox([w.HBox([dd, new_btn]), topic, mode, info, out])
+    return w.VBox([w.HBox([dd, new_btn]), topic, mode, review, info, out])

@@ -10,7 +10,7 @@ from .jsonio import dumps, read_json, read_text
 MAX_RETRIES = 2
 STATUS_ORDER = ["drawn", "planned", "scripted", "papered", "validated", "blind_passed", "reviewed", "voiced", "published"]
 STEPS_DIR = Path(__file__).resolve().parent.parent / "steps"
-FILES = {"skeleton": "skeleton.json", "plan": "plan.json", "script": "script.json", "paper": "paper.json", "check": "check.json"}
+FILES = {"skeleton": "skeleton.json", "plan": "plan.json", "script": "script.json", "paper": "paper.json", "check": "check.json", "ai_review": "ai_review.json"}
 
 
 def iso(now=None):
@@ -89,6 +89,7 @@ def stamp(meta, set_, stage, extra=None, now=None):
         "paper": lambda: {"hash": c["paper"], "from": {"skeleton": c["skeleton"]}},
         "validate": lambda: {"from": {"plan": c["plan"], "script": c["script"], "paper": c["paper"]}},
         "blind": lambda: {"from": {"plan": c["plan"], "script": c["script"], "paper": c["paper"], "check": c["check"]}, "prompt": prompt_hash("blind")},
+        "ai_review": lambda: {"hash": c["ai_review"], "from": {"plan": c["plan"], "script": c["script"], "paper": c["paper"], "check": c["check"]}, "prompt": prompt_hash("ai_review")},
         "review": lambda: {"from": {"script": c["script"]}},
         "speak": lambda: {"from": {"script": c["script"], "paper": c["paper"]}, "audio": c["audio"]},
     }[stage]()
@@ -202,13 +203,25 @@ def check_chain(meta, set_, content):
     else:
         add("blind", "ok")
 
+    a = S.get("ai_review")
+    if not a or c["ai_review"] is None:
+        add("ai_review", "missing")
+    elif a.get("hash") != c["ai_review"]:
+        add("ai_review", "stale", "檔案被改過")
+    elif diff(a.get("from"), c):
+        add("ai_review", "stale", f"上游已變：{'、'.join(diff(a.get('from'), c))}")
+    elif a.get("prompt") and a["prompt"] != prompt_hash("ai_review"):
+        add("ai_review", "stale", "ai_review prompt 已改")
+    else:
+        add("ai_review", "ok")
+
     r = S.get("review")
     if not r:
         add("review", "missing")
     elif diff(r.get("from"), c):
         add("review", "stale", "逐字稿在審核後改過")
     else:
-        add("review", "ok", f"審核人 {r['by']}" if r.get("by") else "")
+        add("review", "ok", (f"審核人 {r['by']}" + ("（AI 放行）" if r.get("kind") == "ai" else "")) if r.get("by") else "")
 
     sp = S.get("speak")
     if not sp:
@@ -222,7 +235,7 @@ def check_chain(meta, set_, content):
 
     # 上游不是 ok，下游即使指紋對得上也要標「上游過期」
     by_stage = {o["stage"]: o for o in out}
-    deps = {"plan": ["skeleton"], "script": ["plan"], "paper": ["skeleton"], "validate": ["plan", "script", "paper"], "blind": ["validate"], "review": ["validate"], "speak": ["script", "paper"]}
+    deps = {"plan": ["skeleton"], "script": ["plan"], "paper": ["skeleton"], "validate": ["plan", "script", "paper"], "blind": ["validate"], "ai_review": ["validate"], "review": ["validate"], "speak": ["script", "paper"]}
     for o in out:
         if o["state"] not in ("ok", "warned"):
             continue

@@ -86,7 +86,8 @@ def prepare_bundle(d, content, allow_unreviewed=False):
             "script": _pick(stages.get("script"), ["model", "mode", "at"]),
             "blind": _pick(stages.get("blind"), ["model", "mode", "warnings", "at"]),
             "validate": _pick(stages.get("validate"), ["ok", "block", "warn", "at"]),
-            "review": _pick(stages["review"], ["by", "at"]) if stages.get("review") else None,
+            "review": ({"kind": "human", **_pick(stages["review"], ["by", "kind", "at"])}) if stages.get("review") else None,
+            "ai_review": _pick(stages.get("ai_review"), ["model", "mode", "at"]) if stages.get("ai_review") else None,
         },
     }
     return {"ok": True, "problems": problems, "warnings": warnings, "set_json": set_json, "audio": audio}

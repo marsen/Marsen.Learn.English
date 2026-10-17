@@ -10,7 +10,7 @@ from .steps import AI_STEPS
 
 # prompt 的種類（給 AI 的）與組回檔案的種類（盲答的回覆存成 check）
 PROMPT_KINDS = list(AI_STEPS)
-ASSEMBLE_KINDS = ["plan", "script", "check"]
+ASSEMBLE_KINDS = ["plan", "script", "check", "ai_review"]
 
 
 def assemble_kind_of(prompt_kind):
@@ -31,6 +31,8 @@ def build_prompt(kind, d, content):
         return read_json(d / n)
 
     topic = next((t for t in content["topics"] if t["id"] == load("skeleton.json")["topic"]), None)
+    if step.with_content:
+        return step.prompt(load, topic, content["profile"], content=content, d=d)
     return step.prompt(load, topic, content["profile"])
 
 
