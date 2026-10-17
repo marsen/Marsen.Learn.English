@@ -2175,6 +2175,7 @@ default-groups = ["dev", "speech"]
 [package.dev-dependencies]
 dev = [
     { name = "ipywidgets" },
+    { name = "jsonschema" },
     { name = "jupyterlab" },
     { name = "jupytext" },
     { name = "pytest" },
@@ -2192,6 +2193,7 @@ speech = [
 [package.metadata.requires-dev]
 dev = [
     { name = "ipywidgets" },
+    { name = "jsonschema" },
     { name = "jupyterlab" },
     { name = "jupytext" },
     { name = "pytest" },
