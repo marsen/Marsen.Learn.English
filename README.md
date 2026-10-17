@@ -54,7 +54,7 @@ uv run python -m src run results/sets/<id> --by 你的名字                    
 單步指令（`python -m src` 不加參數會顯示完整用法）：
 
 | 指令 | 做什麼 |
-|---|---|
+| --- | --- |
 | `draw --seed N [--topic …] [--variant …] --out results/sets/<id>` | 抽籤，產生骨架與題目卷；同一個 seed 抽出同樣的題 |
 | `generate plan／script／blind <資料夾> [--text manual／claude]` | 透過文字提供者跑一步 |
 | `prompt`、`assemble` | 手動版：印出給 AI 的 prompt；把 AI 的回覆組回題組檔案 |
@@ -135,7 +135,7 @@ results/out/<set_id>/audio.mp3
 ## 環境變數
 
 | 變數 | 用途 |
-|---|---|
+| --- | --- |
 | `QG_PYTHON` | 指定呼叫 Kokoro 用的 Python |
 | `QG_RESULTS` | 把 `results/`（題組與輸出）放到別的位置，例如雲端硬碟或私有 repo |
 | `QG_CLAUDE_BIN` | 指定 `claude` 指令的位置（測試或自訂安裝） |

@@ -12,7 +12,9 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
+import time
 from pathlib import Path
 
 from ...core.jsonio import dumps, read_json
@@ -62,6 +64,8 @@ def create_claude_provider(model=None):
         feedback = d / "prompts" / f"{kind}.feedback.md"
         full = prompt + ("\n\n" + feedback.read_text(encoding="utf-8") if feedback.exists() else "")
         cmd = [exe, "-p"] + (["--model", str(model)] if model and model is not True else [])
+        print(f"    呼叫 claude -p（{kind}），等它回覆，通常 1～2 分鐘…", file=sys.stderr, flush=True)
+        t0 = time.time()
         with tempfile.TemporaryDirectory(prefix="qgen-claude-") as cwd:   # 空資料夾：什麼檔案都看不到
             try:
                 p = subprocess.run(cmd, input=full, capture_output=True, text=True, cwd=cwd, timeout=TIMEOUT_SECONDS)
@@ -69,6 +73,7 @@ def create_claude_provider(model=None):
                 raise ProviderError(f"claude 超過 {TIMEOUT_SECONDS} 秒沒回應")
         if p.returncode != 0:
             raise ProviderError(f"claude 執行失敗（結束碼 {p.returncode}）：{(p.stderr or p.stdout).strip()[:500]}")
+        print(f"    claude 回覆了（{time.time() - t0:.0f} 秒），檢查格式…", file=sys.stderr, flush=True)
         data = extract_json(p.stdout)
         if data is None:
             failed = d / "responses" / f"{kind}.failed.txt"

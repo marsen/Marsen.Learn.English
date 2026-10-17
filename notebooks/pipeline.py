@@ -81,7 +81,7 @@ step("review")
 
 # %% [markdown]
 # ## 9. speak — 合成錄音
-# 需要 Kokoro 與 ffmpeg，會跑一陣子。
+# 需要 Kokoro 與 ffmpeg，會跑一陣子（第一次比較久，有快取之後很快）。執行時標頭有秒數，下面會一句一句顯示「[第幾句/共幾句]」。
 
 # %%
 step("speak")
