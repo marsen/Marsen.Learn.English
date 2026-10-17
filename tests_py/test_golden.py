@@ -1,6 +1,7 @@
-"""對照測試：Python 版對同一批輸入，輸出必須和 Node 版產生的基準資料（golden）一致。
-基準資料由 tests_py/golden/make_golden.mjs 產生。tests_py/golden_local/（不進版控）若存在，會一併檢查，
-裡面包含本機 sets/ 的題組。"""
+"""回歸測試：Python 版對一批固定輸入，輸出必須和 tests_py/golden/*.json 的基準資料一致。
+基準資料是 Node 版當時的輸出（凍結快照），用來確保改寫後行為不變（亂數序列、雜湊、答案比對、驗證規則、預覽、指紋鏈）。
+產生它的 Node 版已移除，可在 git tag node-final 找回（tests_py/golden/make_golden.mjs）。
+tests_py/golden_local/（不進版控）若存在，會一併檢查，內容是當時本機 sets/ 的題組。"""
 import json
 from pathlib import Path
 
