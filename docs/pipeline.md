@@ -25,10 +25,9 @@
 ## 2. 流程總表
 
 | # | 步驟 | 誰做 | 輸入 → 輸出 | 狀態 |
-|---|---|---|---|---|
-| 0 | **topic** | AI | 一句短語 → `topic.json` | 設計中 |
-| 0b | **validate topic** | 程式 | `topic.json` → 通過／問題清單 | 設計中 |
-| 1 | **draw** | 程式 | `topic.json`＋配方＋考試設定＋種子 → `skeleton.json`、`paper.json` | 已實作（目前主題讀自 `data/topics`） |
+| --- | --- | --- | --- | --- |
+| 0 | **topic**（產生＋驗證） | AI 產生、程式驗證 | 一句短語 → 通過驗證的主題檔，寫入主題庫 `data/topics/` | 手動呼叫 AI；驗證目前只有測試，沒有指令 |
+| 1 | **draw** | 程式 | 主題庫的主題＋配方＋考試設定＋種子 → `skeleton.json`、`paper.json` | 已實作 |
 | 2 | **plan** | AI | `skeleton.json` → `plan.json` | 已實作 |
 | 3 | **paper** | 程式 | `skeleton`＋`plan` → `paper.json` | 已實作 |
 | 4 | **script** | AI | `plan.json` → `script.json` | 已實作 |
@@ -41,56 +40,58 @@
 
 貫穿全程的是 `meta.json`（指紋鏈，見 §5）。
 
-**步驟間的依賴：** topic → skeleton → plan → script → validate → blind／review → speak → bundle。上游變了，下游標「過期」。
+**步驟間的依賴：** 主題庫的主題 → skeleton → plan → script → validate → blind／review → speak → bundle。上游變了，下游標「過期」。
 
 ---
 
 ## 3. 資料夾與檔案
 
 ```
+data/topics/<主題>.json        主題庫：通過驗證的主題檔，所有題組共用（見 §4.0）
 data/recipes/section1.json     陷阱配方（規則，屬於程式）
 config/exam-profile.json       考試設定（規則，屬於程式）
 src/                           程式（core、providers、pipeline、bundle、cli）
 speech/<提供者>/               各語音提供者的實作（Kokoro 為 Python）
-sets/<set-id>/                 每套題一個資料夾（不進版控）
-  topic.json  skeleton.json  plan.json  paper.json  script.json  check.json
+results/sets/<set-id>/         製作中的題組，每套題一個資料夾（不進版控）
+  skeleton.json  plan.json  paper.json  script.json  check.json
   meta.json   preview.html
   prompts/<kind>.md  responses/<kind>.json     （人工模式用）
   audio/full.mp3  audio/timing.json
-out/<set-id>/set.json  audio.mp3               打包輸出（不進版控）
+results/out/<set-id>/set.json  audio.mp3       打包輸出（不進版控）
 ```
 
-`sets/` 與 `out/` 是產物，不進版控；題組內容由使用者另外管理（例如私有 repo 掛成 submodule）。
+- `results/` 是產物，不進版控；其中 `sets/` 是**製作中的中繼物**，`out/` 是**最終產出**。
+- 目前程式使用的仍是根目錄的 `sets/`、`out/`（含 `retired/`）；改名為 `results/` 是目標，尚未實作。`retired/`（淘汰的題組）怎麼處理 <<TBD>>。
+- 題組內容由使用者另外管理（例如私有 repo 掛成 submodule）。
+
+### 題組的生命週期
+
+1. **製作中**：題組在 `results/sets/<id>/`，走完步驟 1–10。
+2. **驗收**：你審稿（步驟 8），並把 `out/` 的檔案部署到網站或資料庫後，在實際環境確認。
+3. **清除**：確認通過後，才清掉 `results/sets/<id>/`。部署後若發現問題，要改就需要資料夾裡的 `plan`、`script`、`meta`，所以清除在「網站上驗收完」之後，不是部署之後。
+4. 清除目前沒有指令 <<TBD>>。
+
+主題庫的修改只影響之後抽的題；製作中的題組若主題檔被改過，指紋鏈會標「過期」，由你決定要不要重抽。已部署並清除的題組不再依賴主題庫。
 
 ---
 
 ## 4. 各步驟
 
-### 4.0 topic（設計中）
+### 4.0 topic（產生＋驗證）
 
-**目的：** 由一句短語產生這套題專用的主題檔。主題檔描述「這套題講什麼」：情境、說話者、表單長相、可抽的欄位、變體。
+**目的：** 由一句短語產生主題檔，驗證通過後才寫入主題庫 `data/topics/`。主題檔描述「這套題講什麼」：情境、說話者、表單長相、可抽的欄位、變體。
 
-**輸入：** 短語（例如「機場出辦」「辦理住宿」）。可選：口音、情境偏好。
-**輸出：** `sets/<set-id>/topic.json`。
-**誰做：** AI（文字提供者，`generate topic`）。
+**輸入：** 短語（例如「機場出辦」「辦理住宿」）。
+**輸出：** `data/topics/<主題>.json`，**只有通過驗證才寫入**。
+**目前狀態：** 手動呼叫 AI 產生；驗證只有 `tests/draw.test.mjs` 對現有三個主題檔跑的測試，沒有可對任意主題檔執行的指令。
 
-**格式：** 沿用 `spec.md` 附錄 D（`id`、`title`、`section`、`speakers[]`、`form{title,instruction,rows[],section_styles?}`、`variants[]`、`fields_pool[]`），另加：
+**循環：** AI 產生 → 程式驗證 → 不通過就帶原因重寫（上限比照 plan、script：2 次）→ 通過才寫入主題庫。
 
-| 節點 | 說明 |
-|---|---|
-| origin | `{ phrase, model, mode, at }`：原始短語與產生方式；`meta.json` 另存指紋 |
+**主題庫是共用的。** 所有題組從同一份主題檔抽題。主題生成後預期的修改多半是擴充（例如加上班族或學生的角色），不會大改。修改記錄的方式 <<TBD>>。
 
-**一套題一份。** 同一個短語要出多套題，就各自產生各自的 `topic.json`；不共用。
+**格式：** 沿用 `spec.md` 附錄 D（`id`、`title`、`section`、`speakers[]`、`form{title,instruction,rows[],section_styles?}`、`variants[]`、`fields_pool[]`）。
 
-**可編輯，且有記錄。** 例如在 AI 產生的「健身房入會」上手動加一個「上班族」變體：直接改檔，再執行 `accept topic --note "加上班族變體"`，`meta.json` 的 `edits[]` 會記下階段、說明、時間；`status` 顯示「手動修改 N 次」。
-
-**改動的影響：**
-- 在 `draw` 之前改：沒有成本，改完再抽。
-- 在 `draw` 之後改：`skeleton` 以後全部標「過期」（因為抽籤結果出自主題檔），需決定是否重抽、重做。已完成的題組不會自動壞掉，只是 `status` 顯示過期。
-
-### 4.0b validate topic（設計中）
-
-AI 產的主題檔必須先通過結構檢查才能進 `draw`。規則（「擋」＝失敗就不能往下）：
+**驗證規則（設計草案，待你確認）：**
 
 | 規則 | 檢查 | 等級 |
 |---|---|---|
@@ -102,11 +103,11 @@ AI 產的主題檔必須先通過結構檢查才能進 `draw`。規則（「擋�
 | T6 | `template` 恰好含一個 `{}`；`{其他欄位}` 必須存在 | 擋 |
 | T7 | 同一 `section` 的列連續 | 擋 |
 | T8 | 每個變體可用欄位至少 18 個 | 擋 |
-| T9 | 試抽：對每個變體、每種配方各 dry-run 一次 `draw`，必須排得出來（避免欄位池太偏，例如沒有任何欄位允許拼字） | 擋 |
+| T9 | 試抽：對每個變體、每種配方各 dry-run 一次 `draw`，必須排得出來 | 擋 |
 | T10 | 固定列（`printed`）內容與 `says` 不含真實人名、真實電話（沿用 V12 的虛構規則） | 擋 |
 | T11 | 欄位數與型別分布合理（例如 `name_spelled` 與 `place` 的欄位不能多到無法滿足 `max_name_questions`） | 警示 |
 
-規則細節與門檻是設計草案，實作時以測試固定；<<TBD>> 由你確認。
+其中 T2、T3、T5、T8，以及 T9 的一部分（用多個種子抽得出合法骨架），現有測試已經檢查；其餘是新增。
 
 ### 4.1 draw
 
@@ -137,6 +138,7 @@ AI 產的主題檔必須先通過結構檢查才能進 `draw`。規則（「擋�
 **AI。** 以 `plan.json` 為唯一依據寫對話逐字稿，並為每個答案標出證據（`evidence`：第幾輪、原文引句）。
 
 規則（驗證會檢查，見 §4.5）：
+
 - 約 650–800 英文單字（±15%，只出警示）。
 - 第 1 題前至少 3 輪不含答案；題與題之間至少隔 25 字。
 - 口語自然，有停頓與重複。
@@ -190,7 +192,7 @@ AI 產的主題檔必須先通過結構檢查才能進 `draw`。規則（「擋�
 - 階段狀態：`ok`、`stale`、`missing`、`failed`、`warned`。
 - 題組狀態（由階段推導）：drawn → planned → scripted → papered → validated → blind_passed → reviewed → voiced → published。
 - 人工改了某階段的檔案，用 `accept <階段> --note "改了什麼"` 重新認可，留下修改記錄；下游仍標過期，需重跑。
-- 設計中：`topic` 成為最上游階段（`skeleton` 依據它）。
+- `skeleton` 記錄抽題當時的主題檔、配方、考試設定的指紋；之後主題庫改了，製作中的題組會標「過期」。
 
 ---
 
@@ -247,14 +249,14 @@ provider.synthesize({ setDir, outDir, pauseSeconds, checkSeconds, scenario, asr 
 
 - 結構檔不含逐字稿。
 - 讀取端應檢查 `schema_version`，並以 `audio.bytes`、`audio.sha256` 驗證錄音完整（`readBundle()` 已做這件事）。
-- 設計中：`provenance` 加入 `topic`（短語、模型、手動修改次數）；改為獨立的 JSON Schema 檔，並在測試裡驗證輸出符合它。
+- 設計中：改為獨立的 JSON Schema 檔，並在測試裡驗證輸出符合它。
 
 ---
 
 ## 8. 規則與設定
 
 | 檔案 | 內容 |
-|---|---|
+| --- | --- |
 | `config/exam-profile.json` | 考試規格（題數、看題與檢查秒數、只播一次）、逐字稿規則（字數、名字題上限、題間距、暖身輪數）、抽籤設定、虛構資料規則（電話前綴、email 網域、人名黑名單）；每項標來源（idp／third_party／product） |
 | `data/recipes/section1.json` | 陷阱配方：每種配方各種陷阱各幾題，加起來等於題數 |
 
@@ -267,14 +269,13 @@ provider.synthesize({ setDir, outDir, pauseSeconds, checkSeconds, scenario, asr 
 ## 9. 指令
 
 | 指令 | 做什麼 | 狀態 |
-|---|---|---|
-| `generate topic "<短語>" --out sets/<id>` | 由短語產生 `topic.json`（文字提供者） | 設計中 |
-| `validate-topic <資料夾>` | 主題檔驗證 | 設計中 |
-| `draw --seed N [--topic …] [--variant …] --out <資料夾>` | 抽籤 | 已實作（`--topic` 目前選 `data/topics` 的 id） |
+| --- | --- | --- |
+| `generate topic "<短語>"` | 產生並驗證主題檔，通過才寫入 `data/topics/`（文字提供者） | 設計中；目前手動呼叫 AI |
+| `draw --seed N [--topic …] [--variant …] --out <資料夾>` | 抽籤 | 已實作（`--topic` 選 `data/topics` 的 id） |
 | `generate plan／script／blind <資料夾> [--text manual]` | 透過文字提供者跑一步 | 已實作 |
 | `prompt`、`assemble` | 手動版：印出 prompt；合併 AI 回覆 | 已實作 |
 | `paper`、`preview`、`validate`、`blind` | 題目卷、預覽頁、驗證、盲答比對 | 已實作 |
-| `status`、`accept`、`review`、`stamp` | 看指紋鏈、手改後認可、人工放行、補登舊題組 | 已實作（`accept` 之後支援 `topic`） |
+| `status`、`accept`、`review`、`stamp` | 看指紋鏈、手改後認可、人工放行、補登舊題組 | 已實作 |
 | `speak <資料夾> [--speech kokoro] [--pause 20] [--check 30]` | 產生錄音與時間軸 | 已實作 |
 | `bundle <資料夾> --out <資料夾> [--allow-unreviewed]` | 輸出 `set.json`＋`audio.mp3` | 已實作 |
 
@@ -283,12 +284,12 @@ provider.synthesize({ setDir, outDir, pauseSeconds, checkSeconds, scenario, asr 
 ## 10. 待決事項
 
 | # | 事項 | 狀態 |
-|---|---|---|
-| 1 | 主題改為每套題一份、AI 產生，含驗證與 `accept topic` | 方向已定；格式與規則 T1–T11 待你確認後實作 |
-| 2 | 現有 6 套題補上 `topic.json`（由 `data/topics` 複製）並補登記 | 實作主題功能時一併做 |
-| 3 | 三個手寫主題檔（`data/topics`）的去留 | 建議留作範例與測試資料 |
-| 4 | `src/core` 與檔案存取分離（`src/io/`） | 與主題功能一起做 |
-| 5 | `set.json` 的 JSON Schema | 主題功能之後 |
+| --- | --- | --- |
+| 1 | 主題的產生與驗證合併成一步，通過才寫入 `data/topics/`；驗證做成可對任意主題檔執行的指令（規則 T1–T11 待你確認） | 目前手動呼叫 AI，之後再做 |
+| 2 | 主題庫的修改記錄方式（例如加角色） | <<TBD>> |
+| 3 | 題組清除的指令（驗收完成後清掉 `results/sets/<id>/`） | <<TBD>> |
+| 4 | 資料夾重整：根目錄的 `sets/`、`out/` 改為 `results/`；入口、出口與文件的整理 | 討論中 |
+| 5 | `set.json` 的 JSON Schema | 資料夾重整之後 |
 | 6 | CLI 改為「指令 → handler」並統一退出碼 | 之後 |
 | 7 | Python 固定環境（`requirements.txt`、模型路徑改成參數） | 之後 |
 | 8 | 接 API 的文字提供者 | <<TBD>> |
