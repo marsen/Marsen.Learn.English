@@ -6,3 +6,4 @@ __pycache__/
 speech/kokoro/models/
 speech/kokoro/slice_cache/
 .DS_Store
+retired/
