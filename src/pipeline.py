@@ -57,15 +57,13 @@ def apply_response(d, kind, input, model="unspecified", mode="manual", force=Fal
     return file
 
 
-def applied_marker(d, kind):
-    return Path(d) / ".qgen" / f"applied-{kind}"
-
-
 def mark_applied(d, kind, data):
-    """記下「這份回覆已經套用過了」（回覆內容的雜湊），run 用它判斷回覆檔是不是新放進來的。"""
-    m = applied_marker(d, kind)
-    m.parent.mkdir(parents=True, exist_ok=True)
-    m.write_text(hash_of(data) + "\n", encoding="utf-8")
+    """記下「這份回覆已經套用過了」（回覆內容的雜湊，存在 meta.json 的 applied），run 用它判斷回覆檔是不是新放進來的。"""
+    if not has_meta(d):
+        return
+    meta = load_meta(d)
+    meta.setdefault("applied", {})[kind] = hash_of(data)
+    save_meta(d, meta, read_set(d))
 
 
 def run_text_step(provider, kind, d, content, model=None, force=False):

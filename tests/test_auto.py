@@ -113,6 +113,7 @@ def test_run_auto_plan_then_script_retries_then_stops(tmp_path, fake):
     assert meta["retries"]["script"] == 2
     assert meta["stages"]["plan"]["mode"] == "claude" and meta["stages"]["plan"]["model"].startswith("claude-cli")
     assert len(list((d / "responses").glob("script.*.bak.json"))) == 2
+    assert set(meta["applied"]) == {"plan", "script"} and not (d / ".qgen").exists()      # 「已套用」記在 meta.json，不另開隱藏資料夾
     # 再跑一次不會繼續燒額度
     n = len(fake.calls())
     code, _, err = cli("run", d, "--text", "claude", "--until", "validate")

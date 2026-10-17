@@ -20,7 +20,6 @@ from .core.artifact import hash_of
 from .core.jsonio import read_json
 from .core.meta import MAX_RETRIES, check_chain, has_meta, load_meta, read_set, retry_allowed
 from .errors import StepError
-from .pipeline import applied_marker
 from .runner import run_step
 from .steps import STEPS, step_by_name
 from .steps.base import Step
@@ -52,13 +51,13 @@ def _state(d, content):
 
 
 def _unapplied_response(d, stage, meta):
-    """回覆檔是不是還沒套用？有記錄就比內容（.qgen/applied-*）；沒記錄（舊題組）就看這階段登記過沒有。"""
+    """回覆檔是不是還沒套用？有記錄就比內容（meta.json 的 applied）；沒記錄（舊題組）就看這階段登記過沒有。"""
     f = d / "responses" / f"{stage['response']}.json"
     if not f.exists():
         return False
-    marker = applied_marker(d, stage["response"])
-    if marker.exists():
-        return marker.read_text(encoding="utf-8").strip() != hash_of(read_json(f))
+    applied = ((meta or {}).get("applied") or {}).get(stage["response"])
+    if applied:
+        return applied != hash_of(read_json(f))
     return stage["chain"] not in (meta or {}).get("stages", {})
 
 
