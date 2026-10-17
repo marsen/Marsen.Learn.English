@@ -7,3 +7,5 @@ speech/kokoro/models/
 speech/kokoro/slice_cache/
 .DS_Store
 retired/
+tests_py/golden_local/
+.pytest_cache/

@@ -1,0 +1,28 @@
+"""步驟的共通定義。每個步驟有：name、kind（program 程式／ai AI／human 人／provider 提供者）、needs、produces、run(ctx)。
+
+run 回傳一個結果 dict（全部欄位都可省略）：
+  dir          要寫入的題組資料夾（Path）
+  files        { 檔名: 物件或字串 }，物件會存成 JSON
+  create_meta  { skeleton, stages }  新建 meta.json 並登記這些階段（只有 draw 用）
+  stamps       [{ stage, extra }]    登記到 meta.json 的階段
+  patch        (meta, set) -> None   登記之後對 meta 做額外修改
+  stdout／stderr  要印出的訊息；exit_code  結束碼（預設 0）
+預期內的失敗丟 StepError（訊息印到 stderr，以它的 exit_code 結束）。
+"""
+from dataclasses import dataclass, field
+from typing import Any, Callable, Optional
+
+
+@dataclass
+class Step:
+    name: str
+    kind: str
+    needs: list
+    produces: Any
+    run: Optional[Callable] = None
+    # 以下只有 AI 步驟用
+    stage: Optional[str] = None            # 登記到 meta.json 的階段名
+    retries: bool = False                  # 驗證沒過時可重寫，有次數上限
+    stage_extra: dict = field(default_factory=dict)
+    prompt: Optional[Callable] = None      # (load, topic, profile) -> str
+    assemble: Optional[Callable] = None    # (load, input, set_id) -> dict

@@ -1,0 +1,18 @@
+[project]
+name = "question-generator"
+version = "0.1.0"
+description = "IELTS 聽力 Section 1 題組產生器：抽題 → plan → script → 驗證 → 盲答 → 審稿 → 錄音 → 打包"
+requires-python = ">=3.10"
+dependencies = []          # 產生流程本身只用標準函式庫
+
+[dependency-groups]
+dev = ["pytest", "jupytext", "jupyterlab", "ipywidgets"]
+speech = ["kokoro-onnx", "soundfile", "numpy"]   # speak 合成錄音才需要
+
+[tool.uv]
+package = false            # 這是應用程式，不是要發佈的套件
+default-groups = ["dev", "speech"]   # 單純 uv sync 就全部裝好；只要核心可用 uv sync --no-dev --no-group speech
+
+[tool.pytest.ini_options]
+testpaths = ["tests_py"]
+pythonpath = ["."]

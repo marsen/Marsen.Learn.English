@@ -1,0 +1,155 @@
+"""指令：prompt、assemble、generate、preview、status、accept、stamp — 查看與維護題組，不屬於流程步驟。
+指令和步驟用同一種介面（name、kind、run(ctx)），所以由同一個 runner 執行。"""
+import sys
+from pathlib import Path
+
+from .core.jsonio import read_json
+from .core.meta import accept as accept_stage
+from .core.meta import check_chain, has_meta, load_meta, new_meta, read_set, save_meta, stamp
+from .core.preview import render_preview
+from .errors import AssembleError, ProviderError, RetryLimitError, StepError
+from .pipeline import ASSEMBLE_KINDS, PROMPT_KINDS, apply_response, build_prompt, run_text_step
+from .providers.text import get_text_provider
+from .steps.base import Step
+from .steps.blind_compare import compare_blind
+from .steps.paper import build_paper
+from .steps.validate import validate
+
+
+def _guard(fn):
+    def wrapped(ctx):
+        try:
+            return fn(ctx)
+        except RetryLimitError as e:
+            raise StepError(str(e), 1)
+        except AssembleError as e:
+            raise StepError(f"組裝失敗：{e}", 1)
+        except ProviderError as e:
+            raise StepError(str(e), 1)
+
+    return wrapped
+
+
+def _prompt(ctx):
+    args, flags = ctx["args"], ctx["flags"]
+    kind = args[0] if args else None
+    d = args[1] if len(args) > 1 else None
+    if kind not in PROMPT_KINDS or not d:
+        raise StepError("用法：prompt plan|script|blind <set 資料夾> [--out 檔案]", 2)
+    text = build_prompt(kind, Path(d).resolve(), ctx["content"])
+    if flags.get("out"):
+        Path(flags["out"]).write_text(text, encoding="utf-8")
+        return {"stderr": [f"已寫入 {flags['out']}"]}
+    sys.stdout.write(text)
+    return {}
+
+
+@_guard
+def _assemble(ctx):
+    args, flags = ctx["args"], ctx["flags"]
+    kind, d, file = (args + [None, None, None])[:3]
+    if kind not in ASSEMBLE_KINDS or not d or not file:
+        raise StepError("用法：assemble plan|script|check <set 資料夾> <AI 回覆.json> [--model 名稱] [--force]", 2)
+    out = apply_response(Path(d).resolve(), kind, read_json(Path(file).resolve()), model=flags.get("model", "unspecified"), mode="manual", force=flags.get("force") is True)
+    return {"stdout": f"已寫入 {out}"}
+
+
+@_guard
+def _generate(ctx):
+    args, flags = ctx["args"], ctx["flags"]
+    kind = args[0] if args else None
+    d = args[1] if len(args) > 1 else None
+    if kind not in PROMPT_KINDS or not d:
+        raise StepError("用法：generate plan|script|blind <set 資料夾> [--text manual] [--model 名稱] [--force]", 2)
+    try:
+        provider = get_text_provider(flags.get("text", "manual"), model=flags.get("model"))
+    except ValueError as e:
+        raise StepError(str(e), 2)
+    out = run_text_step(provider, kind, Path(d).resolve(), ctx["content"], model=flags.get("model"), force=flags.get("force") is True)
+    # 等人貼回覆時以結束碼 3 結束，方便腳本判斷「還沒做完」
+    if out["status"] == "pending":
+        return {"stdout": out["instructions"], "exit_code": 3}
+    return {"stdout": f"已寫入 {out['file']}（{out['provider']}）"}
+
+
+def _preview(ctx):
+    """產生 preview.html：把目前有的檔案畫成一頁，隨時可以看中間產出。"""
+    d = Path(ctx["args"][0]).resolve()
+
+    def load(n):
+        return read_json(d / n) if (d / n).exists() else None
+
+    skeleton = load("skeleton.json")
+    paper = load("paper.json") or build_paper(topic=next(t for t in ctx["content"]["topics"] if t["id"] == skeleton["topic"]), skeleton=skeleton)
+    (d / "preview.html").write_text(render_preview(paper, skeleton, load("plan.json"), load("script.json")), encoding="utf-8")
+    return {"stdout": f"已寫入 {d / 'preview.html'}"}
+
+
+def _status(ctx):
+    """看整條指紋鏈：哪個階段最新、過期、缺少、有警示。"""
+    d = Path(ctx["args"][0]).resolve()
+    if not has_meta(d):
+        raise StepError("沒有 meta.json（用 stamp 補登記）", 2)
+    meta = load_meta(d)
+    chain = check_chain(meta, read_set(d), ctx["content"])
+    mark = {"ok": "最新", "stale": "過期", "missing": "尚無", "failed": "未過", "warned": "有警示"}
+    state = save_meta(d, meta, read_set(d), None, ctx["content"])["status"]
+    lines = [f"{meta['set_id']}  狀態：{state}  重寫次數 plan {meta['retries']['plan']} / script {meta['retries']['script']}"]
+    for o in chain:
+        s = meta["stages"].get(o["stage"])
+        model = f"  [{s['model']}]" if s and s.get("model") else ""
+        edits = f"  手動修改 {len(s['edits'])} 次" if s and s.get("edits") else ""
+        lines.append(f"  {o['stage'].ljust(9)} {mark[o['state']].ljust(4)} {o['reason']}{model}{edits}")
+    return {"stdout": "\n".join(lines)}
+
+
+def _accept(ctx):
+    """手動改了某階段的檔案後，用 accept 重新認可並留下修改記錄；下游階段會標過期。"""
+    args, flags = ctx["args"], ctx["flags"]
+    d = args[0] if args else None
+    stage = args[1] if len(args) > 1 else None
+    note = flags["note"] if isinstance(flags.get("note"), str) else ""
+    if not d or not stage or not note:
+        raise StepError('用法：accept <set 資料夾> skeleton|plan|script --note "改了什麼"', 2)
+    d = Path(d).resolve()
+    meta = load_meta(d)
+    set_ = read_set(d)
+    accept_stage(meta, set_, stage, note, None, ctx["content"])
+    save_meta(d, meta, set_)
+    return {"stdout": f"已重新認可 {stage}，下游階段會標為過期，需要重跑"}
+
+
+def _stamp(ctx):
+    """給沒有 meta.json 的舊題組補登記。prompt 版本記為「未記錄」，因為當時用的版本已無從考證。"""
+    args, flags = ctx["args"], ctx["flags"]
+    d = Path(args[0]).resolve()
+    model = flags["model"] if isinstance(flags.get("model"), str) else "unspecified"
+    content = ctx["content"]
+    set_ = read_set(d)
+    meta = new_meta(d, set_["skeleton"])
+    extra = {"model": model, "mode": "backfilled"}
+    stamp(meta, set_, "skeleton")
+    stamp(meta, set_, "paper")
+    for st in ("plan", "script"):
+        if set_.get(st):
+            stamp(meta, set_, st, extra)
+            meta["stages"][st]["prompt"] = None
+    if set_.get("plan") and set_.get("script"):
+        topic = next((t for t in content["topics"] if t["id"] == set_["skeleton"]["topic"]), None)
+        r = validate(set_["skeleton"], set_["plan"], set_["script"], set_["paper"], topic, content["recipes"], content["profile"])
+        stamp(meta, set_, "validate", {"ok": r["ok"], "block": sum(1 for i in r["issues"] if i["level"] == "block"), "warn": sum(1 for i in r["issues"] if i["level"] != "block")})
+        if set_.get("check"):
+            b = compare_blind(set_["plan"], set_["check"])
+            stamp(meta, set_, "blind", {**extra, "warnings": len(b["issues"])})
+            meta["stages"]["blind"]["prompt"] = None
+    save_meta(d, meta, set_)
+    return {"stdout": f"已補登記 {d}/meta.json"}
+
+
+prompt = Step(name="prompt", kind="command", needs=[], produces=[], run=_prompt)
+assemble = Step(name="assemble", kind="command", needs=[], produces=[], run=_assemble)
+generate = Step(name="generate", kind="command", needs=[], produces=[], run=_generate)
+preview = Step(name="preview", kind="command", needs=[], produces=[], run=_preview)
+status = Step(name="status", kind="command", needs=[], produces=[], run=_status)
+accept = Step(name="accept", kind="command", needs=[], produces=[], run=_accept)
+stamp_cmd = Step(name="stamp", kind="command", needs=[], produces=[], run=_stamp)

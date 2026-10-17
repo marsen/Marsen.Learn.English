@@ -1,0 +1,70 @@
+"""入口：只做「指令名稱 → 步驟或指令」的分派，不放任何步驟的邏輯。
+步驟在 qgen/steps/（順序見 steps/__init__.py）；維護與 AI 操作指令在 qgen/commands.py。"""
+import sys
+
+from .commands import accept, assemble, generate, preview, prompt, stamp_cmd, status
+from .content import load_content
+from .orchestrator import run
+from .runner import run_step
+from .steps import step_by_name
+
+# 指令名稱 → 步驟（注意：指令 blind 是「盲答比對」；叫 AI 做盲答用 generate blind／prompt blind）
+COMMANDS = {
+    "draw": step_by_name("draw"),
+    "paper": step_by_name("paper"),
+    "validate": step_by_name("validate"),
+    "blind": step_by_name("blind-compare"),
+    "review": step_by_name("review"),
+    "speak": step_by_name("speak"),
+    "bundle": step_by_name("bundle"),
+    "run": run,
+    "prompt": prompt, "assemble": assemble, "generate": generate, "preview": preview, "status": status, "accept": accept, "stamp": stamp_cmd,
+}
+
+USAGE = """用法：
+  python -m qgen run <set 資料夾> [--from 步驟] [--until 步驟] [--dry-run] [--force]   照順序跑一段流程（沒做的才做）
+  python -m qgen draw --seed 42 [--topic library-card] [--variant student] [--out sets/<id>]
+  python -m qgen paper <set 資料夾>
+  python -m qgen preview <set 資料夾>   產生 preview.html
+  python -m qgen prompt plan|script|blind <set 資料夾>   印出給 AI 的 prompt
+  python -m qgen assemble plan|script|check <set 資料夾> <AI 回覆.json>
+  python -m qgen generate plan|script|blind <set 資料夾> [--text manual]   透過文字提供者跑一步
+  python -m qgen speak <set 資料夾> [--speech kokoro] [--pause 20]   產生 audio/full.mp3 與 timing.json
+  python -m qgen bundle <set 資料夾> --out <資料夾> [--allow-unreviewed]   輸出 set.json + audio.mp3
+  python -m qgen blind <set 資料夾>   盲答與標準答案比對
+  python -m qgen validate <set 資料夾>
+  python -m qgen status <set 資料夾>   看整條指紋鏈哪裡過期
+  python -m qgen accept <set 資料夾> skeleton|plan|script --note "改了什麼"   手動改檔後重新認可
+  python -m qgen review <set 資料夾> --by 姓名   人工審核
+  python -m qgen stamp <set 資料夾> [--model 名稱]   給舊題組補 meta.json"""
+
+
+def parse_args(argv):
+    """把參數分成位置參數與旗標：--名稱 值　或單獨的 --名稱（布林）。"""
+    args, flags = [], {}
+    i = 0
+    while i < len(argv):
+        t = argv[i]
+        if not t.startswith("--"):
+            args.append(t)
+            i += 1
+            continue
+        nxt = argv[i + 1] if i + 1 < len(argv) else None
+        if nxt is not None and not nxt.startswith("--"):
+            flags[t[2:]] = nxt
+            i += 2
+        else:
+            flags[t[2:]] = True
+            i += 1
+    return args, flags
+
+
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    command, rest = (argv[0], argv[1:]) if argv else (None, [])
+    step = COMMANDS.get(command)
+    if not step:
+        print(USAGE)
+        return 0
+    args, flags = parse_args(rest)
+    return run_step(step, {"args": args, "flags": flags, "content": load_content()})

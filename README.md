@@ -58,3 +58,24 @@ out/<set_id>/audio.mp3
 ## 環境
 
 Node ≥ 20。語音合成另需 Python 與 Kokoro 模型；Python 路徑用環境變數 `QG_PYTHON` 指定。
+
+## Python 版：run 與 notebook
+
+環境用 [uv](https://docs.astral.sh/uv/) 管理（`brew install uv`）。第一次 `uv sync` 會在專案內建 `.venv/` 並照 `uv.lock` 裝好；
+想清掉就刪 `.venv/`，要重建再 `uv sync`。只要核心（不錄音、不開 notebook）：`uv sync --no-dev --no-group speech`。
+
+```
+uv run python -m qgen run sets/<id> --seed 42            # 照順序跑，沒做的才做；遇到要 AI 回覆或審稿就停（結束碼 3）
+uv run python -m qgen run sets/<id> --from script --until validate
+uv run python -m qgen run sets/<id> --dry-run            # 只看每一步會怎麼處理
+uv run python -m qgen run sets/<id> --from script --until script --force   # 重做一步（舊回覆改名 .bak.json 保留）
+uv run python -m qgen run sets/<id> --seed 42 --text claude --out out   # 自動：plan、script、盲答都呼叫 claude -p，一路跑到審稿
+uv run pytest                                            # 測試
+```
+
+Notebook：`notebooks/pipeline.py` 是正本（jupytext percent 格式），`uv run jupytext --to ipynb notebooks/pipeline.py` 產生 .ipynb，
+`uv run jupyter lab` 從專案根目錄開。每一格只呼叫 `run_step(...)`，狀態都在檔案與指紋鏈裡，可以全跑、單格跑、亂序跑。
+
+AI 回覆有兩種方式：預設**手動**（停下來，把 `prompts/*.md` 給任何 AI，回覆存成 `responses/*.json`；notebook 裡有貼上畫面），
+或 `--text claude` **自動**（用 Claude Code 的 `claude -p`，不需要 API key，走你的訂閱；每次都是全新的對話、在空資料夾執行，
+所以盲答看不到答案）。沒有 `claude` 指令就只能手動。要接別的 AI，在 `qgen/providers/text/` 新增一個提供者並登記即可。
