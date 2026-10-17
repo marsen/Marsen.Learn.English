@@ -6,7 +6,7 @@ import io
 import json
 import time
 
-from .content import ROOT, load_content
+from .content import ROOT, content_for, load_content
 from .core.meta import check_chain, derive_status, has_meta, load_meta, read_set
 from .providers.text.claude_cli import available
 from .runner import run_step as run_command
@@ -62,7 +62,7 @@ def describe_set(name):
     parts = ["未登記"]
     if has_meta(d):
         meta = load_meta(d)
-        parts = [STATUS_LABEL.get(derive_status(check_chain(meta, read_set(d), load_content())), "進行中")]
+        parts = [STATUS_LABEL.get(derive_status(check_chain(meta, read_set(d), content_for(d, load_content()))), "進行中")]
     if (d / "audio" / "full.mp3").exists():
         parts.append("有錄音")
     if (ROOT / "out" / name / "set.json").exists():

@@ -3,6 +3,7 @@ import sys
 import time
 from pathlib import Path
 
+from .content import content_for
 from .core.events import SKIP, log_event
 from .core.jsonio import dumps
 from .core.meta import has_meta, load_meta, new_meta, read_set, save_meta, stamp
@@ -40,6 +41,9 @@ def _record(step, ctx, r, code, t0):
 def run_step(step, ctx):
     """執行一個步驟，回傳結束碼。"""
     t0 = time.time()
+    d0 = _set_dir({}, ctx)
+    if d0 and ctx.get("content") is not None:
+        ctx = {**ctx, "content": content_for(d0, ctx["content"])}       # 用題組自己的快照
     try:
         r = step.run(ctx) or {}
     except StepError as e:

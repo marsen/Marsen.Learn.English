@@ -2,7 +2,7 @@
 步驟在 qgen/steps/（順序見 steps/__init__.py）；維護與 AI 操作指令在 qgen/commands.py。"""
 import sys
 
-from .commands import accept, assemble, doctor, generate, preview, prompt, stamp_cmd, stats, status
+from .commands import accept, assemble, doctor, generate, preview, prompt, snapshot, stamp_cmd, stats, status
 from .content import load_content
 from .orchestrator import run
 from .runner import run_step
@@ -18,7 +18,7 @@ COMMANDS = {
     "speak": step_by_name("speak"),
     "bundle": step_by_name("bundle"),
     "run": run,
-    "prompt": prompt, "assemble": assemble, "generate": generate, "preview": preview, "status": status, "accept": accept, "stamp": stamp_cmd, "stats": stats, "doctor": doctor,
+    "prompt": prompt, "assemble": assemble, "generate": generate, "preview": preview, "status": status, "accept": accept, "stamp": stamp_cmd, "stats": stats, "doctor": doctor, "snapshot": snapshot,
 }
 
 USAGE = """用法：
@@ -36,6 +36,7 @@ USAGE = """用法：
   python -m qgen status <set 資料夾>   看整條指紋鏈哪裡過期
   python -m qgen accept <set 資料夾> skeleton|plan|script --note "改了什麼"   手動改檔後重新認可
   python -m qgen review <set 資料夾> --by 姓名   人工審核
+  python -m qgen snapshot <set 資料夾>   給舊題組補內容快照（之後改題庫不影響它）
   python -m qgen doctor   檢查這台機器的環境（ffmpeg、Kokoro、claude 指令…）
   python -m qgen stats [sets 資料夾]   統計：重寫率、盲答警示率、各步耗時
   python -m qgen stamp <set 資料夾> [--model 名稱]   給舊題組補 meta.json"""

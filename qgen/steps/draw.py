@@ -6,6 +6,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+from ..content import SNAPSHOT, snapshot_of
 from ..core.artifact import make_artifact_info
 from ..core.jsonio import dumps
 from ..core.preview import render_preview
@@ -151,11 +152,12 @@ def _run(ctx):
         Path(flags["out"]).mkdir(parents=True, exist_ok=True)
         result.update({
             "dir": Path(flags["out"]).resolve(),
-            "files": {"skeleton.json": skeleton, "paper.json": paper, "preview.html": render_preview(paper, skeleton)},
+            "files": {"skeleton.json": skeleton, "paper.json": paper, "preview.html": render_preview(paper, skeleton),
+                      SNAPSHOT: snapshot_of(topic, recipes, profile)},
             "create_meta": {"skeleton": skeleton, "stages": ["skeleton", "paper"]},
-            "stderr": [f"已寫入 {flags['out']}/skeleton.json、paper.json、preview.html、meta.json"],
+            "stderr": [f"已寫入 {flags['out']}/skeleton.json、paper.json、preview.html、content.json、meta.json"],
         })
     return result
 
 
-STEP = Step(name="draw", kind="program", needs=[], produces=["skeleton.json", "paper.json", "preview.html", "meta.json"], chain="skeleton", run=_run)
+STEP = Step(name="draw", kind="program", needs=[], produces=["skeleton.json", "paper.json", "preview.html", "content.json", "meta.json"], chain="skeleton", run=_run)

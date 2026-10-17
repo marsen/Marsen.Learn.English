@@ -17,7 +17,7 @@ from pathlib import Path
 from . import nb_state
 from .commands import preview as preview_cmd
 from .commands import status as status_cmd
-from .content import ROOT, load_content
+from .content import ROOT, content_for, load_content
 from .orchestrator import NAMES, STAGES, decide, run_stages
 from .steps import step_by_name
 from .runner import run_step as _run_cmd
@@ -86,7 +86,7 @@ def _banner(set_dir, frm, until, flags):
         stage = next(st for st in STAGES if st["name"] == frm)
         step = step_by_name(stage["step"])
         produces = [step.produces] if isinstance(step.produces, str) else list(step.produces)
-        action, reason = decide(_path(set_dir), stage, load_content(), flags)
+        action, reason = decide(_path(set_dir), stage, content_for(_path(set_dir), load_content()), flags)
         note = {"skip": "已是最新", "run": "還沒做", "apply": "有新的回覆檔", "stale": "過期", "blocked": "卡住", "human": "等人"}[action] + (f"（{reason}）" if reason and action not in ("skip",) else "")
         return nb_ui.StepBanner(frm, stage["kind"], list(step.needs), produces, note, set_name=_path(set_dir).name), action == "skip"
     title = f"{frm or NAMES[0]} → {until or NAMES[-1]}"

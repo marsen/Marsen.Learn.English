@@ -3,7 +3,7 @@
 import sys
 from pathlib import Path
 
-from .core.jsonio import read_json
+from .core.jsonio import dumps, read_json
 from .core.meta import accept as accept_stage
 from .core.meta import check_chain, has_meta, load_meta, new_meta, read_set, save_meta, stamp
 from .core.preview import render_preview
@@ -157,6 +157,30 @@ def _stats(ctx):
     from .nb_state import sets_dir
     d = ctx["args"][0] if ctx["args"] else sets_dir()
     return {"stdout": format_summary(summarize(d))}
+
+
+def _snapshot(ctx):
+    """給舊題組補快照：只有「目前題庫」的指紋與抽題當時登記的相同時才補（不然快照就不是當時用的內容）。"""
+    from .content import SNAPSHOT, snapshot_of
+    from .core.artifact import make_artifact_info
+    if not ctx["args"]:
+        raise StepError("用法：snapshot <set 資料夾>", 2)
+    d = Path(ctx["args"][0]).resolve()
+    if not has_meta(d):
+        raise StepError("沒有 meta.json", 2)
+    if (d / SNAPSHOT).exists():
+        return {"stdout": f"{d.name} 已經有 {SNAPSHOT}"}
+    meta, set_, content = load_meta(d), read_set(d), ctx["content"]
+    topic = next((t for t in content["topics"] if t["id"] == set_["skeleton"]["topic"]), None)
+    now = make_artifact_info(topic, content["recipes"], content["profile"])["inputs"]
+    changed = [k for k in now if (meta.get("inputs") or {}).get(k) != now[k]]
+    if changed:
+        raise StepError(f"目前題庫的 {'、'.join(changed)} 已和抽題當時不同，補快照會記錄錯的內容；這套題請重抽，或用 accept skeleton 認可目前題庫", 1)
+    (d / SNAPSHOT).write_text(dumps(snapshot_of(topic, content["recipes"], content["profile"])) + "\n", encoding="utf-8")
+    return {"stdout": f"已補 {d / SNAPSHOT}"}
+
+
+snapshot = Step(name="snapshot", kind="command", needs=[], produces=["content.json"], run=_snapshot)
 
 
 def _doctor(ctx):

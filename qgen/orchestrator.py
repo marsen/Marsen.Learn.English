@@ -15,6 +15,7 @@ from datetime import datetime
 from pathlib import Path
 
 from .commands import generate as generate_cmd
+from .content import content_for
 from .core.artifact import hash_of
 from .core.jsonio import read_json
 from .core.meta import MAX_RETRIES, check_chain, has_meta, load_meta, read_set, retry_allowed
@@ -193,6 +194,7 @@ def run_stages(set_dir, content, frm=None, until=None, flags=None, dry_run=False
     flags = flags or {}
     info = info if info is not None else {}
     d = Path(set_dir).resolve()
+    content = content_for(d, content)
     frm, until = frm or NAMES[0], until or NAMES[-1]
     for n in (frm, until):
         if n not in NAMES:
