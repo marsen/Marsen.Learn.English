@@ -9,7 +9,7 @@ const readJson = (p) => JSON.parse(readFileSync(p, "utf8"));
 export function loadContent() {
   const dir = join(root, "data/topics");
   return {
-    topics: readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => readJson(join(dir, f))),
+    topics: readdirSync(dir).filter((f) => f.endsWith(".json")).sort().map((f) => readJson(join(dir, f))),
     recipes: readJson(join(root, "data/recipes/section1.json")),
     profile: readJson(join(root, "config/exam-profile.json")),
   };
