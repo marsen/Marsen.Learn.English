@@ -28,7 +28,14 @@ uv run ruff check .                           # 靜態檢查
 - **瀏覽器（JupyterLab）**：在終端機執行 `uv run jupyter lab notebooks/pipeline.ipynb`。
 - **VS Code**：安裝 Jupyter 外掛，開啟 `notebooks/pipeline.ipynb`，右上角選 Kernel → Python 環境 → 專案裡的 `.venv`（`uv sync` 之後就會出現），再按 Run All。
 
-第一次用要先 `uv sync`。另外跑一次 `git config filter.nbstripout.clean "uv run nbstripout"` 與 `git config filter.nbstripout.smudge cat`（每台機器各一次），commit notebook 時就會自動去掉執行輸出（輸出裡會有本機路徑）。程式改過之後，要重啟 kernel（Restart Kernel）才會用到新的。
+第一次用要先 `uv sync`。程式改過之後，要重啟 kernel（Restart Kernel）才會用到新的。
+
+notebook 的執行輸出裡會有本機路徑，所以 commit 前要去掉。每台機器跑一次下面兩行，之後 commit 會自動去掉（設定檔是 `.gitattributes`）：
+
+```bash
+git config filter.nbstripout.clean "uv run nbstripout"
+git config filter.nbstripout.smudge cat
+```
 
 ### 用 notebook 出題
 
@@ -37,7 +44,7 @@ uv run ruff check .                           # 靜態檢查
 1. 最上面的控制區按「🎲 抽新題」（可先選主題），題組自動命名為 `s1-<主題簡稱>-0001`（例如 `s1-airport-0001`） 並設為目前題組；也可以從下拉選單選舊的題組。選擇存在 `results/sets/.ui.json`，重開也記得。
 2. 控制區選 AI 回覆方式：**自動**（呼叫 `claude -p`）或**手動**（停下來，在格子裡貼回覆）。
 3. 按工具列的 ▶▶ 全部執行，或一格一格跑。每格對應流程的一步，標頭顯示輸入檔、輸出檔、執行前狀態與執行秒數。
-5. 最後一格「試做／檢查」：題目卷（雅思答題卷樣式）、錄音播放器、答案、盲答核對、逐字稿放在同一個畫面。
+4. 最後一格「試做／檢查」：題目卷（雅思答題卷樣式）、錄音播放器、答案、盲答核對、逐字稿放在同一個畫面。
 
 某一步要重做，在那一格加 `force=True`（舊的 AI 回覆會改名成 `*.bak.json` 保留）。
 
@@ -61,7 +68,7 @@ uv run python -m src run results/sets/<id> --dry-run                           #
 | `paper`、`preview`、`validate`、`blind` | 題目卷、預覽頁、驗證、盲答與標準答案比對 |
 | `report <資料夾>` | 產出審稿報告 `review-report.md`（程式示警＋AI 審稿結果） |
 | `speak`、`bundle <資料夾> [--out <資料夾>]` | 錄音與時間軸；輸出 `set.json` ＋ `audio.mp3` |
-| `status`、`accept`、`stamp` | 看指紋鏈、手改後重新認可、替舊題組補登記 |
+| `status`、`accept`、`stamp` | 看進度與指紋鏈、手改後重新認可、替舊題組補登記 |
 | `snapshot <資料夾>` | 替舊題組補內容快照（見下方〈指紋鏈與過期〉） |
 | `stats [sets 資料夾]` | 統計：逐字稿重寫次數、盲答警示率、各步驟次數與平均耗時、驗證最常觸發的規則 |
 | `doctor` | 檢查環境：Python、題庫、ffmpeg、Kokoro 模型與套件、`claude` 指令、notebook 套件 |
@@ -110,7 +117,11 @@ notebooks/          pipeline.py／.ipynb
 tests/              測試（fixtures 測試資料、golden 回歸基準）
 ```
 
-每套題一個資料夾 `results/sets/<id>/`：`skeleton.json`、`plan.json`、`paper.json`、`script.json`、`check.json`、`content.json`（抽題當時的主題、配方、設定快照）、`meta.json`、`events.jsonl`（每次執行的記錄）、`preview.html`、`prompts/`、`responses/`、`audio/`。
+每套題一個資料夾 `results/sets/<id>/`：`skeleton.json`、`plan.json`、`paper.json`、`script.json`、`check.json`（盲答比對結果）、`ai_review.json`（AI 審稿）、`review-report.md`（審稿報告）、`content.json`（抽題當時的主題、配方、設定快照，較舊的題組沒有）、`meta.json`、`events.jsonl`（每次執行的記錄）、`preview.html`、`prompts/`、`responses/`、`audio/`。
+
+### 進度
+
+每套題只有一個進度，說的是「走到第幾步」：已抽籤 → plan 完成 → 逐字稿完成 → 題目卷完成 → 驗證通過 → 盲答完成 → AI 審稿完成 → 已錄音 → 已打包。依序往下，停在第一個還沒完成的階段之前（盲答有警示仍算完成）。`status` 與 notebook 的題組下拉選單都顯示這一個值；審稿結論（通過／有疑慮）和示警不在進度裡，看 `review-report.md`。
 
 ### 指紋鏈與過期
 
