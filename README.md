@@ -28,7 +28,7 @@ uv run ruff check .                           # 靜態檢查
 - **瀏覽器（JupyterLab）**：在終端機執行 `uv run jupyter lab notebooks/pipeline.ipynb`。
 - **VS Code**：安裝 Jupyter 外掛，開啟 `notebooks/pipeline.ipynb`，右上角選 Kernel → Python 環境 → 專案裡的 `.venv`（`uv sync` 之後就會出現），再按 Run All。
 
-第一次用要先 `uv sync`。程式改過之後，要重啟 kernel（Restart Kernel）才會用到新的。
+第一次用要先 `uv sync`。另外跑一次 `git config filter.nbstripout.clean "uv run nbstripout"` 與 `git config filter.nbstripout.smudge cat`（每台機器各一次），commit notebook 時就會自動去掉執行輸出（輸出裡會有本機路徑）。程式改過之後，要重啟 kernel（Restart Kernel）才會用到新的。
 
 ### 用 notebook 出題
 
