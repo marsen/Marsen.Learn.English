@@ -144,7 +144,7 @@ def run_chain(c):
     import copy
     inp = c["input"]
     chain = check_chain(copy.deepcopy(inp["meta"]), inp["set"], CONTENT)
-    chain = [o for o in chain if o["stage"] not in ("speak", "ai_review")]   # 錄音、AI 審稿進指紋鏈是後來新增的，不在舊基準裡
+    chain = [o for o in chain if o["stage"] not in ("speak", "ai_review", "review")]   # 錄音、AI 審稿進指紋鏈是後來新增的，不在舊基準裡
     return {"chain": chain, "status": derive_status(chain)}
 
 
@@ -180,6 +180,8 @@ def test_golden(folder, name):
     failures = []
     for c in data["cases"]:
         expected = c["output"]
+        if name == "chain":      # 舊基準還有人工審稿階段，這個專案已經沒有了
+            expected = {**expected, "chain": [o for o in expected["chain"] if o["stage"] != "review"]}
         actual = run(c)
         if not same(expected, actual):
             failures.append((c["id"], expected, actual))

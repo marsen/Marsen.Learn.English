@@ -15,7 +15,7 @@ from .steps import step_by_name
 from .steps.draw import draw
 
 STATUS_LABEL = {"none": "未開始", "drawn": "已抽籤", "planned": "plan 完成", "scripted": "逐字稿完成", "papered": "題目卷完成",
-                "validated": "驗證通過", "blind_passed": "盲答通過", "reviewed": "已審稿", "voiced": "已錄音"}
+                "validated": "驗證通過", "blind_passed": "盲答通過", "voiced": "已錄音"}
 
 
 def set_ref(name):
@@ -49,11 +49,6 @@ def text_mode():
     """AI 回覆方式：claude（自動）或 manual（手動）。沒有 claude 指令時一律手動。"""
     mode = load_state().get("text") or "claude"
     return mode if mode == "manual" or available() else "manual"
-
-
-def review_mode():
-    """審稿方式：human（人工看，預設）或 ai（先做 AI 審稿，程式判定通過才由 AI 放行，否則停下來等人）。"""
-    return "ai" if load_state().get("review") == "ai" else "human"
 
 
 def list_sets():

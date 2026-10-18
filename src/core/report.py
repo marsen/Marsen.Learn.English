@@ -5,7 +5,7 @@
   ai        AI 審稿的結果（ai_review.json）：逐條裁決示警、另外發現的問題
   verdict   由「程式」判定，不採信 AI 自己說的：
               pass          AI 審稿是最新的，每條示警都裁決為沒問題，且沒有 warn／block 級的發現
-              needs_human   其他情況（有未裁決或有問題的示警、有發現、驗證沒過…），要人看
+              needs_human   其他情況（有未裁決或有問題的示警、有發現、驗證沒過…），有疑慮，下游要留意
               not_run       還沒做 AI 審稿，或 AI 審稿已過期
 """
 from pathlib import Path
@@ -76,13 +76,13 @@ def build_report(d, content):
             "ai_meta": {k: record.get(k) for k in ("model", "mode", "at")} if record else None, "chain": {o["stage"]: o["state"] for o in chain}}
 
 
-VERDICT_LABEL = {"pass": "通過（AI 可放行）", "needs_human": "需要人工看", "not_run": "還沒有有效的 AI 審稿"}
+VERDICT_LABEL = {"pass": "通過", "needs_human": "有疑慮（照常打包，由下游決定）", "not_run": "還沒有有效的 AI 審稿"}
 
 
 def to_markdown(r):
     lines = [f"# 審稿報告：{r['set_id']}", "", f"**結論：{VERDICT_LABEL[r['verdict']]}**", ""]
     if r["reasons"]:
-        lines += ["## 需要你看的原因", *[f"- {x}" for x in r["reasons"]], ""]
+        lines += ["## 疑慮的原因", *[f"- {x}" for x in r["reasons"]], ""]
     rulings = {x.get("id"): x for x in (r["ai"] or {}).get("warning_resolutions", [])}
     lines += [f"## 程式示警（{len(r['warnings'])} 條）"]
     if not r["warnings"]:

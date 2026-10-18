@@ -2,7 +2,7 @@
   <out>/<set_id>/set.json    結構檔：題目卷、標準答案、時間軸（不含逐字稿）、來源紀錄
   <out>/<set_id>/audio.mp3   錄音
 規則：驗證要是最新且通過；有 audio/full.mp3 與 timing.json，且時間軸的每一輪都對得上逐字稿；
-      人工審稿延後到下游：沒審稿照樣打包，來源紀錄的 review 是 null（待審）；程式的示警與 AI 審稿結果（warnings、ai_review）隨成品帶走。
+      不經人工審稿：AI 審稿的結論（provenance.ai_review.verdict）與程式的所有示警（provenance.warnings，附 AI 的裁決）隨成品帶走，有疑慮的題組照樣打包，由下游決定。
 """
 import hashlib
 from pathlib import Path
@@ -55,9 +55,6 @@ def prepare_bundle(d, content):
         problems.append(f"驗證不是最新且通過（{st['validate']['state']}{'：' + st['validate']['reason'] if st['validate']['reason'] else ''}）")
     if "speak" in meta["stages"] and st["speak"]["state"] != "ok":
         problems.append(f"錄音不是最新（{st['speak']['reason']}），重新跑 speak")
-    reviewed = st["review"]["state"] == "ok"      # 人工審稿延後到下游：沒審稿照樣打包，provenance.review 是 null（待審）
-    if not reviewed and st["review"]["state"] == "stale":
-        warnings.append(f"審稿已過期（{st['review']['reason']}），成品標為待審")
 
     script = read_json(d / "script.json")
     timing = read_json(d / "audio/timing.json")
@@ -93,7 +90,6 @@ def prepare_bundle(d, content):
             "script": _pick(stages.get("script"), ["model", "mode", "at"]),
             "blind": _pick(stages.get("blind"), ["model", "mode", "warnings", "at"]),
             "validate": _pick(stages.get("validate"), ["ok", "block", "warn", "at"]),
-            "review": ({"kind": "human", **_pick(stages["review"], ["by", "kind", "at"])}) if reviewed else None,
             "ai_review": ({**_pick(stages.get("ai_review"), ["model", "mode", "at"]), "verdict": report["verdict"]}) if st["ai_review"]["state"] == "ok" else None,
             "warnings": [{**_pick(w, ["id", "source", "rule", "question_id", "message"]), "ai_ruling": _ruling(report, w["id"])} for w in report["warnings"]],
         },

@@ -76,28 +76,6 @@ def test_continue_hits_next_pending_with_new_panel(tmp_path, shown):
     assert "等 script" in shown[-1].children[0].value    # 接著停在 script，出現新的貼上畫面
 
 
-def test_review_panel_requires_name_and_never_stamps_by_itself(tmp_path, shown):
-    d = stamped_fixture(tmp_path)
-    with pytest.raises(nb.StopRun):
-        nb.run_step(d, "review", ui=True, human_review=True)
-    panel = shown[-1]
-    assert "等人工審稿" in panel.children[0].value and "<iframe" in panel.children[2].value
-    assert "逐題核對" in panel.children[1].value and "逐字稿證據句" in panel.children[1].value     # 審稿時看得到每題的證據句
-    ok = buttons(panel)["通過並繼續"]
-    ok.click()                                       # 沒填姓名
-    assert "請先輸入姓名" in panel.children[4].value
-    assert "review" not in json.loads((d / "meta.json").read_text())["stages"]
-    panel.children[3].children[0].value = "Marsen"
-    ok.click()
-    assert json.loads((d / "meta.json").read_text())["stages"]["review"]["by"] == "Marsen"
-
-
-def test_review_is_deferred_by_default(tmp_path, shown):
-    d = stamped_fixture(tmp_path)
-    nb.run_step(d, "review", ui=True)                # 人工審稿延後：不停下來、不蓋章
-    assert "review" not in json.loads((d / "meta.json").read_text())["stages"]
-
-
 def test_no_ui_when_not_requested(tmp_path, shown):
     with pytest.raises(nb.StopRun):
         nb.run_step(tmp_path / "s1-ui-0003", until="plan", seed=7, ui=False)

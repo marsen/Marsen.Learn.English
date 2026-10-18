@@ -97,101 +97,6 @@ def ai_panel(info, rerun):
     return w.VBox([title, show, w.HBox([copy_btn, copy_msg]), paste, w.HBox([apply_btn, msg]), out])
 
 
-def preview_html(d, render):
-    """審稿用：把 preview.html 放進一個 iframe（render 負責產生最新的 preview.html）。"""
-    render()
-    f = Path(d) / "preview.html"
-    return f"<iframe srcdoc=\"{html.escape(f.read_text(encoding='utf-8'), quote=True)}\" style='width:100%;height:560px;border:1px solid #ccc'></iframe>"
-
-
-def review_table_html(plan, script, blind, matches):
-    """審稿用的逐題核對表：標準答案、逐字稿裡的證據句（哪一輪）、盲答寫了什麼；盲答對不上的整列標色，先看那幾題。"""
-    ev = {e["question_id"]: e for e in (script or {}).get("evidence", [])}
-    by_blind = {b["question_id"]: b for b in (blind or {}).get("answers", [])}
-    rows, bad = [], 0
-    for a in plan["answers"]:
-        q = a["question_id"]
-        e, b = ev.get(q), by_blind.get(q)
-        given = (b or {}).get("answer") or ""
-        ok = None if b is None else bool(matches(a["answer_policy"], given, a))
-        flag = [] if ok else ["盲答對不上" if b else "沒有盲答"]
-        if b and b.get("confidence") == "low":
-            flag.append("盲答信心低")
-        if not e:
-            flag.append("逐字稿沒登記證據句")
-        bad += 1 if flag else 0
-        style = " style='background:#fff0f0'" if flag else ""
-        evid = f"<small>{html.escape(e['turn'])}</small> {html.escape(e['quote'])}" if e else "—"
-        rows.append(f"<tr{style}><td>{_qno(q)}</td><td><b>{html.escape(a['answer'])}</b><br><small>{html.escape(a['trap'])}</small></td>"
-                    f"<td>{evid}</td><td>{html.escape(given) or '—'}</td><td style='color:crimson'>{html.escape('、'.join(flag))}</td></tr>")
-    head = "".join(f"<th style='text-align:left;border-bottom:2px solid #999;padding:2px 8px'>{h}</th>" for h in ["題", "標準答案／陷阱", "逐字稿證據句", "盲答", "要注意"])
-    summary = f"<b>逐題核對</b>：{bad} 題需要特別看（標色）" if bad else "<b>逐題核對</b>：每題都有證據句，盲答也都對得上"
-    return f"<div style='font-family:sans-serif;font-size:13px'>{summary}<table style='border-collapse:collapse;margin-top:4px'><tr>{head}</tr>{''.join(rows)}</table></div>"
-
-
-def _review_table(d):
-    from .core.answer import matches_answer
-    from .core.jsonio import read_json
-    d = Path(d)
-    if not (d / "plan.json").exists():
-        return ""
-    load = lambda n: read_json(d / n) if (d / n).exists() else None   # noqa: E731
-    return review_table_html(load("plan.json"), load("script.json"), load("check.json"), matches_answer)
-
-
-def report_html(d):
-    """審稿報告（程式示警＋AI 審稿結果）；示警一定列出來，不管有沒有做 AI 審稿。"""
-    from .content import content_for, load_content
-    from .core.report import VERDICT_LABEL, build_report
-    d = Path(d)
-    try:
-        r = build_report(d, content_for(d, load_content()))
-    except Exception as e:      # 報告只是輔助畫面，出錯不能擋住審稿
-        return f"<small>（報告產生失敗：{html.escape(str(e))}）</small>"
-    if not r:
-        return ""
-    color = {"pass": "green", "needs_human": "crimson", "not_run": "#b36b00"}[r["verdict"]]
-    rulings = {x.get("id"): x for x in (r["ai"] or {}).get("warning_resolutions", [])}
-    rows = []
-    for w_ in r["warnings"]:
-        ru = rulings.get(w_["id"])
-        ai = "AI 還沒裁決" if not ru else f"AI：{'沒問題' if ru['ruling'] == 'ok' else '<b style=color:crimson>有問題</b>'}，{html.escape(str(ru.get('reason', '')))}"
-        rows.append(f"<tr><td>{w_['id']}</td><td>{html.escape(w_['rule'])}</td><td>{html.escape(w_.get('question_id') or '')}</td><td>{html.escape(w_['message'])}</td><td>{ai}</td></tr>")
-    table = f"<table style='border-collapse:collapse'>{''.join(rows)}</table>" if rows else "（沒有示警）"
-    finds = "".join(f"<li>[{html.escape(str(f.get('severity')))}] {html.escape(str(f.get('question_id') or ''))} {html.escape(str(f.get('message', '')))}</li>" for f in (r["ai"] or {}).get("findings", []))
-    why = "".join(f"<li>{html.escape(x)}</li>" for x in r["reasons"])
-    return (f"<div style='font-family:sans-serif;font-size:13px'><b>審稿報告</b>　結論：<b style='color:{color}'>{VERDICT_LABEL[r['verdict']]}</b>"
-            f"{'<ul>' + why + '</ul>' if why else ''}<b>程式示警 {len(r['warnings'])} 條</b>{table}"
-            f"{'<b>AI 發現</b><ul>' + finds + '</ul>' if finds else ''}<small>完整報告：{html.escape(str(d / 'review-report.md'))}</small></div>")
-
-
-def review_panel(d, render, rerun_with):
-    """審稿：看題目卷與逐字稿，輸入姓名按「通過」才會登記審核；也可以明確選擇略過（成品標未審）。"""
-    w = _widgets()
-    title = w.HTML("<b>⏸ 等人工審稿</b><br>讀完題目卷與逐字稿再按「通過」。人工審稿已延後到下游，不審也能打包（成品標待審）。")
-    view = w.HTML(preview_html(d, render))
-    table = w.HTML(report_html(d) + _review_table(d))
-    name = w.Text(placeholder="審稿人姓名", description="姓名")
-    ok_btn = w.Button(description="通過並繼續", icon="check", button_style="primary")
-    msg = w.HTML("")
-    out = w.Output()
-
-    def go(**flags):
-        ok_btn.disabled = name.disabled = True
-        out.clear_output()
-        with out:
-            rerun_with(**flags)
-
-    def on_ok(_):
-        if not name.value.strip():
-            msg.value = "<span style='color:crimson'>請先輸入姓名</span>"
-            return
-        go(by=name.value.strip())
-
-    ok_btn.on_click(on_ok)
-    return w.VBox([title, table, view, w.HBox([name, ok_btn]), msg, out])
-
-
 KIND_LABEL = {"program": "程式", "ai": "AI", "human": "人工", "provider": "語音提供者", "command": "指令"}
 
 
@@ -369,8 +274,6 @@ def picker_panel(state, content):
     topic = w.Dropdown(options=topics, description="主題", layout=w.Layout(width="320px"))
     new_btn = w.Button(description="🎲 抽新題", button_style="primary")
     mode = w.RadioButtons(options=[("自動（claude -p，不用貼）", "claude"), ("手動（停下來貼 AI 回覆）", "manual")], value=state.text_mode(), description="AI 回覆", layout=w.Layout(width="auto"))
-    review = w.RadioButtons(options=[("人工審稿（預設）", "human"), ("AI 審稿：通過才由 AI 放行，否則停下來等我", "ai")], value=state.review_mode(), description="審稿", layout=w.Layout(width="auto"))
-    review.observe(lambda c: state.save_state(review=c["new"]), names="value")
     if not available():
         mode.options = [("手動（停下來貼 AI 回覆）", "manual")]
         mode.value = "manual"
@@ -417,4 +320,4 @@ def picker_panel(state, content):
     mode.observe(lambda c: state.save_state(text=c["new"]), names="value")
     new_btn.on_click(on_new)
     refresh()
-    return w.VBox([w.HBox([dd, new_btn]), topic, mode, review, info, out])
+    return w.VBox([w.HBox([dd, new_btn]), topic, mode, info, out])

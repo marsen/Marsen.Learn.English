@@ -66,23 +66,20 @@ def test_fresh_flow_exit_codes_and_files(tmp_path):
     assert code == 0 and "警示" in out
     code, out, _ = qgen("status", d)
     assert code == 0 and "skeleton" in out and "blind" in out
-    assert qgen("review", d, "--by", "Me")[0] == 1                    # 驗證沒過 → 不能審稿
-    assert qgen("review", d)[0] == 2                                  # 沒給姓名
     assert qgen("accept", d, "plan", "--note", "手動改")[0] == 0
     assert qgen("accept", d, "plan")[0] == 2                          # 沒寫原因
     assert qgen("status", tmp_path / "nowhere")[0] != 0
 
 
 def test_valid_set_to_bundle(tmp_path):
-    """合格題組：人工審稿延後，沒審稿照樣打包（review 是 null，示警帶走）；審稿後 review 有人名。"""
+    """合格題組：沒有人工審稿，照樣打包；示警與 AI 審稿結果（沒做就是 null）帶走。"""
     d = stamped_fixture(tmp_path)
     code, out, _ = qgen("bundle", d, "--out", tmp_path / "out")
     assert code == 0 and (tmp_path / "out" / d.name / "set.json").exists() and (tmp_path / "out" / d.name / "audio.mp3").exists()
     prov = json.loads((tmp_path / "out" / d.name / "set.json").read_text())["provenance"]
-    assert prov["review"] is None and prov["ai_review"] is None and isinstance(prov["warnings"], list)
-    assert qgen("review", d, "--by", "Marsen")[0] == 0
+    assert "review" not in prov and prov["ai_review"] is None and isinstance(prov["warnings"], list)
     assert qgen("bundle", d, "--out", tmp_path / "out2")[0] == 0
     code, out, _ = qgen("bundle", d, env_results=tmp_path / "res")   # 沒給 --out → 放 QG_RESULTS/out
     assert code == 0 and (tmp_path / "res" / "out" / d.name / "set.json").exists()
     code, out, _ = qgen("status", d)
-    assert code == 0 and "Marsen" in out
+    assert code == 0

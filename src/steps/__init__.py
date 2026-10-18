@@ -10,12 +10,11 @@ from .bundle import STEP as bundle
 from .draw import STEP as draw
 from .paper import STEP as paper
 from .plan import STEP as plan
-from .review import STEP as review
 from .script import STEP as script
 from .speak import STEP as speak
 from .validate import STEP as validate
 
-STEPS = [draw, plan, paper, script, validate, blind, blind_compare, ai_review, review, speak, bundle]
+STEPS = [draw, plan, paper, script, validate, blind, blind_compare, ai_review, speak, bundle]
 
 # AI 步驟（用 prompt 種類 plan | script | blind 找）
 AI_STEPS = {s.name: s for s in STEPS if s.kind == "ai"}

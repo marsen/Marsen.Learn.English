@@ -36,9 +36,8 @@ USAGE = f"""用法：run <set 資料夾> [--from 步驟] [--until 步驟] [--dry
   步驟順序：{' → '.join(NAMES)}
   第一次要抽籤：run results/sets/<id> --seed 42 [--topic 主題] [--variant 情境]
   AI 回覆：預設手動（停下來等你放 responses/*.json）；--text claude 自動呼叫 claude -p（--model 指定模型），驗證沒過自動重寫最多 2 次
-  AI 審稿（選用）：--ai-review 做獨立 AI 審稿；--accept-ai-review 在程式判定「通過」時由 AI 放行（成品標 kind: ai，不是人工審核）；審稿前一定會產出 review-report.md
-  人工審稿延後到下游：run 預設不審稿，成品的 review 是 null（待審），示警與 AI 審稿結果隨成品帶走；要在這裡審才加 --by 姓名
-  AI 審稿：--text claude 時預設會做（--no-ai-review 關掉）；打包：預設放 results/out，--out 指定別處
+  沒有人工審稿：AI 審稿（--text claude 時預設會做，--no-ai-review 關掉）的結論與所有示警隨成品帶走，有疑慮的題組照樣打包，由下游決定
+  打包：預設放 results/out，--out 指定別處
   --dry-run 只列出每一步會怎麼處理，不執行；--force 重做範圍內的步驟（AI 的舊回覆改名保留）"""
 
 
@@ -77,7 +76,7 @@ def decide(d, stage, content, flags):
     if stage["kind"] == "ai":
         if _unapplied_response(d, stage, meta):
             return "apply", "有新的回覆檔"
-        if name == "ai_review" and not (flags.get("ai-review") is True or flags.get("accept-ai-review") is True or (is_auto(flags) and flags.get("no-ai-review") is not True)):
+        if name == "ai_review" and not (flags.get("ai-review") is True or (is_auto(flags) and flags.get("no-ai-review") is not True)):
             return "skip", "手動模式不做 AI 審稿（用 --text claude 預設會做；或加 --ai-review）"
         if force:
             return "run", "--force"
@@ -88,19 +87,6 @@ def decide(d, stage, content, flags):
         return {"ok": ("skip", "已是最新"), "stale": ("stale", reason)}.get(state, ("run", "還沒做"))
     if name == "validate" and state == "failed" and not force:
         return "blocked", f"驗證沒過（{reason}）：重寫 script，或手動修改後 accept"
-    if name == "review":
-        if isinstance(flags.get("by"), str):
-            return "run", "--by"
-        if state == "ok":
-            return "skip", "已審核"
-        if flags.get("accept-ai-review") is True:
-            r = write_report(d, content)
-            if r and r["verdict"] == "pass":
-                return "run", "AI 審稿通過，由 AI 放行（kind: ai）"
-            return "human", "AI 審稿沒有通過，要人看 review-report.md：" + "；".join((r or {"reasons": ["沒有報告"]})["reasons"][:3])
-        if flags.get("human-review") is True:
-            return "human", "需要人工審稿：加 --by 姓名"
-        return "skip", "人工審稿延後，由下游處理（成品標待審）；要在這裡審：加 --by 姓名"
     if name == "speak":
         if force:
             return "run", "--force"
@@ -122,8 +108,6 @@ def _step_ctx(name, d, flags):
         return [], {**f, "out": str(d)}
     if name == "speak":
         return [str(d)], {k: flags[k] for k in SPEAK_FLAGS if k in flags}
-    if name == "review":
-        return [str(d)], {k: flags[k] for k in ("by", "accept-ai-review") if k in flags}
     if name == "bundle":
         return [str(d)], {k: flags[k] for k in ("out",) if k in flags}
     return [str(d)], {}
@@ -206,7 +190,7 @@ def _announce_report(d, content, out):
 def run_stages(set_dir, content, frm=None, until=None, flags=None, dry_run=False, out=print, info=None):
     """回傳結束碼：0 跑完；1 某步失敗或卡住；2 用法錯誤；3 停下來等人（AI 回覆或審稿）。
     info（可選的 dict）：停下來時填入原因，給 notebook 畫面用。
-      {"kind": "ai", "stage", "response", "prompt_file", "response_file"}｜{"kind": "human", "stage": "review"}｜{"kind": "blocked"|"stale", "stage", "reason"}"""
+      {"kind": "ai", "stage", "response", "prompt_file", "response_file"}｜{"kind": "blocked"|"stale", "stage", "reason"}"""
     flags = flags or {}
     info = info if info is not None else {}
     d = Path(set_dir).resolve()
@@ -225,7 +209,7 @@ def run_stages(set_dir, content, frm=None, until=None, flags=None, dry_run=False
         if dry_run:
             out(f"  {name.ljust(9)} {LABEL[action]}  {reason}")
             continue
-        if name == "review":
+        if name == "bundle":
             _announce_report(d, content, out)
         if action == "skip":
             out(f"  {name.ljust(9)} 略過  {reason}")

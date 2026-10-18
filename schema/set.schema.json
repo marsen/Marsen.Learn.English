@@ -134,15 +134,14 @@
     },
     "provenance": {
       "type": "object",
-      "required": ["generator_version", "plan", "script", "blind", "validate", "review", "warnings"],
+      "required": ["generator_version", "plan", "script", "blind", "validate", "ai_review", "warnings"],
       "properties": {
         "generator_version": { "type": "string" },
         "plan": { "$ref": "#/$defs/stage_record" },
         "script": { "$ref": "#/$defs/stage_record" },
         "blind": { "$ref": "#/$defs/stage_record" },
         "validate": { "type": "object", "required": ["ok"], "properties": { "ok": { "type": "boolean" }, "block": { "type": "integer" }, "warn": { "type": "integer" }, "at": { "type": "string" } } },
-        "review": { "description": "null means human review is still pending (it is done downstream, not by this generator). kind 'ai' means released by an AI review whose verdict was computed as pass; it is not a human review.", "oneOf": [{ "type": "null" }, { "type": "object", "required": ["by", "at", "kind"], "properties": { "by": { "type": "string" }, "at": { "type": "string" }, "kind": { "enum": ["human", "ai"] } } }] },
-        "ai_review": { "description": "null when no up-to-date AI review exists. verdict is computed by the program (pass | needs_human), never taken from the AI.", "oneOf": [{ "type": "null" }, { "type": "object", "required": ["verdict"], "properties": { "model": { "type": "string" }, "mode": { "type": "string" }, "at": { "type": "string" }, "verdict": { "enum": ["pass", "needs_human", "not_run"] } } }] },
+        "ai_review": { "description": "There is no human review in this generator; this is the only review. null when no up-to-date AI review exists. verdict is computed by the program (pass | needs_human), never taken from the AI.", "oneOf": [{ "type": "null" }, { "type": "object", "required": ["verdict"], "properties": { "model": { "type": "string" }, "mode": { "type": "string" }, "at": { "type": "string" }, "verdict": { "enum": ["pass", "needs_human", "not_run"] } } }] },
         "warnings": { "description": "Every automatic warning (validation warn-level rules, blind-compare B1-B3) so a downstream human reviewer sees them. ai_ruling is the AI reviewer's call on that warning, or null.", "type": "array", "items": { "type": "object", "required": ["id", "rule", "message"], "properties": { "id": { "type": "string" }, "source": { "type": "string" }, "rule": { "type": "string" }, "question_id": { "type": ["string", "null"] }, "message": { "type": "string" }, "ai_ruling": { "enum": ["ok", "problem", null] } } } }
       },
       "additionalProperties": false

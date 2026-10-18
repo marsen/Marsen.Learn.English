@@ -7,7 +7,7 @@
 
 流程：抽籤 → plan（AI）→ 題目卷 → script（AI）→ 驗證 → 盲答（AI）→ 比對 → AI 審稿 → 錄音 → 打包。
 
-**這個 repo 只負責生成。人工審稿延後到下游**：打包不要求審稿，成品的 `provenance.review` 是 `null`（待審），程式的所有示警（`provenance.warnings`）與 AI 審稿結果（`provenance.ai_review`）隨成品帶走，讓下游審稿的人看得到疑點。
+**這個 repo 只負責生成，沒有人工審稿。** AI 審稿（獨立的新對話）的結論 `provenance.ai_review.verdict`（`pass`／`needs_human`，由程式依規則判定）與程式的所有示警 `provenance.warnings`（附 AI 對每條的裁決）隨成品帶走；有疑慮（`needs_human`）的題組照樣打包，由下游決定要不要採用。
 
 ## 快速開始
 
@@ -37,7 +37,6 @@ uv run ruff check .                           # 靜態檢查
 1. 最上面的控制區按「🎲 抽新題」（可先選主題），題組自動命名為 `s1-<主題簡稱>-0001`（例如 `s1-airport-0001`） 並設為目前題組；也可以從下拉選單選舊的題組。選擇存在 `results/sets/.ui.json`，重開也記得。
 2. 控制區選 AI 回覆方式：**自動**（呼叫 `claude -p`）或**手動**（停下來，在格子裡貼回覆）。
 3. 按工具列的 ▶▶ 全部執行，或一格一格跑。每格對應流程的一步，標頭顯示輸入檔、輸出檔、執行前狀態與執行秒數。
-4. 審稿那一格（選用）顯示審稿報告、題目卷與逐字稿，輸入姓名按「通過並繼續」才會登記人工審核。**程式不會替你蓋審稿章。**不審也能打包。
 5. 最後一格「試做／檢查」：題目卷（雅思答題卷樣式）、錄音播放器、答案、盲答核對、逐字稿放在同一個畫面。
 
 某一步要重做，在那一格加 `force=True`（舊的 AI 回覆會改名成 `*.bak.json` 保留）。
@@ -45,13 +44,12 @@ uv run ruff check .                           # 靜態檢查
 ## 命令列
 
 ```bash
-uv run python -m src run results/sets/<id> --seed 42 --text claude   # 抽籤並一路跑到審稿；--text claude 自動呼叫 claude -p
+uv run python -m src run results/sets/<id> --seed 42 --text claude   # 抽籤並一路跑到打包；--text claude 自動呼叫 claude -p
 uv run python -m src run results/sets/<id> --from script --until validate      # 只跑一段
 uv run python -m src run results/sets/<id> --dry-run                           # 只列出每一步會怎麼處理
-uv run python -m src run results/sets/<id> --by 你的名字                    # 在這裡人工審稿（選用）；不加 --by 就不審，成品標待審
 ```
 
-`run` 只靠檔案與指紋鏈判斷：已是最新的步驟略過；要 AI 回覆（手動）或審稿時停下來，結束碼 3，補完再跑同一行會接著往下；上游改過、被手動改過或驗證沒過時停下來說明，不會自己重做（`--force` 才重做）。結束碼：0 完成、1 失敗或卡住、2 用法錯誤、3 等人。
+`run` 只靠檔案與指紋鏈判斷：已是最新的步驟略過；要 AI 回覆（手動）時停下來，結束碼 3，補完再跑同一行會接著往下；上游改過、被手動改過或驗證沒過時停下來說明，不會自己重做（`--force` 才重做）。結束碼：0 完成、1 失敗或卡住、2 用法錯誤、3 等人。
 
 單步指令（`python -m src` 不加參數會顯示完整用法）：
 
@@ -62,8 +60,6 @@ uv run python -m src run results/sets/<id> --by 你的名字                    
 | `prompt`、`assemble` | 手動版：印出給 AI 的 prompt；把 AI 的回覆組回題組檔案 |
 | `paper`、`preview`、`validate`、`blind` | 題目卷、預覽頁、驗證、盲答與標準答案比對 |
 | `report <資料夾>` | 產出審稿報告 `review-report.md`（程式示警＋AI 審稿結果） |
-| `review <資料夾> --by 姓名` | 人工審稿放行 |
-| `review <資料夾> --accept-ai-review` | AI 審稿經程式判定「通過」才能用；成品標 `kind: ai` |
 | `speak`、`bundle <資料夾> [--out <資料夾>]` | 錄音與時間軸；輸出 `set.json` ＋ `audio.mp3` |
 | `status`、`accept`、`stamp` | 看指紋鏈、手改後重新認可、替舊題組補登記 |
 | `snapshot <資料夾>` | 替舊題組補內容快照（見下方〈指紋鏈與過期〉） |
@@ -77,17 +73,15 @@ uv run python -m src run results/sets/<id> --by 你的名字                    
 
 指紋鏈會誠實記錄每一步的 `mode`（manual／claude）與 `model`。
 
-## 審稿報告與 AI 審稿（選用）
+## AI 審稿與審稿報告
 
-`run` 跑到審稿這一步時（就算人工審稿被略過）一定會產出 `results/sets/<id>/review-report.md`，把**程式所有示警**（驗證的 warn 級規則、盲答比對 B1–B3，每條有編號 w01、w02…）列在一起，不會再只躺在輸出裡沒人看。也可以單獨跑 `python -m src report <資料夾>`。
+這個 repo 沒有人工審稿，AI 審稿是唯一的把關。
+
+`run` 跑到打包前，一定會產出 `results/sets/<id>/review-report.md`，把**程式所有示警**（驗證的 warn 級規則、盲答比對 B1–B3，每條有編號 w01、w02…）列在一起。也可以單獨跑 `python -m src report <資料夾>`。
 
 `ai_review` 這一步：用 `--text claude`（自動模式）時**預設會做**（`--no-ai-review` 關掉）；手動模式不做，要做加 `--ai-review`。它用全新的 AI 對話扮演沒看過這題的審稿人，**逐條裁決每個示警是誤報（ok）還是真問題（problem）**，並找其他問題（歧義、證據句、陷阱、自然度、前後矛盾）。結果寫進 `ai_review.json`，也進報告。
 
-放不放行**由程式判定，不採信 AI 自己說的**，要全部符合才算「通過」：驗證是最新且通過、AI 審稿是最新的（上游改過就過期）、每條示警都被裁決為 ok 且附理由、沒有 warn／block 級的 AI 發現。通過時 `--accept-ai-review` 才會蓋章，章是 `kind: ai`（`by: ai:<模型>`），**不會冒充人工審核**；沒通過就停下來等人看報告。人工審稿（`--by`）永遠可用，蓋的是 `kind: human`。
-
-```bash
-uv run python -m src run results/sets/<id> --text claude --ai-review --accept-ai-review   # 通過就由 AI 放行（kind: ai），否則停在審稿等人
-```
+結論 `verdict` **由程式依規則判定，不採信 AI 自己說的**。要全部符合才是 `pass`：驗證是最新且通過、AI 審稿是最新的（上游改過就過期）、每條示警都被裁決為 ok 且附理由、沒有 warn／block 級的 AI 發現；否則是 `needs_human`（有疑慮）。有疑慮的題組照樣打包，結論與示警隨成品帶走，由下游決定。
 
 ## 資料夾
 
@@ -134,9 +128,9 @@ results/out/<set_id>/audio.mp3
 
 格式的正式規格是 `schema/set.schema.json`（JSON Schema，`tests/test_schema.py` 用真實打包結果驗證）；改格式要同時升 `schema_version`。
 
-成品的 `provenance.review` 有 `kind`：`human`（人工）或 `ai`（AI 放行，程式判定通過）；AI 審稿的模型與時間在 `provenance.ai_review`。
+成品的 `provenance.ai_review` 記錄 AI 審稿的模型、時間與結論 `verdict`。
 
-沒審稿的題組照樣打包（`review` 是 `null`＝待審）；示警與 AI 審稿結果在 `provenance.warnings`、`provenance.ai_review`，AI 的裁決（`ai_ruling`）附在每條示警上。下游讀取用 `src/steps/bundle.py` 的 `read_bundle()`，會檢查兩個檔案都在、錄音的雜湊與大小對得上。
+有疑慮（`ai_review.verdict` 是 `needs_human`）的題組照樣打包；示警與 AI 審稿結果在 `provenance.warnings`、`provenance.ai_review`，AI 的裁決（`ai_ruling`）附在每條示警上。下游讀取用 `src/steps/bundle.py` 的 `read_bundle()`，會檢查兩個檔案都在、錄音的雜湊與大小對得上。
 
 ## 錄音（Kokoro）
 

@@ -3,7 +3,6 @@ import shutil
 
 from src import doctor
 from src.core.events import format_summary, log_event, read_events, summarize
-from src.nb_ui import review_table_html
 
 from .test_run import qgen, stamped_fixture
 
@@ -12,11 +11,9 @@ def test_every_step_run_is_logged(tmp_path):
     d = stamped_fixture(tmp_path)
     qgen("validate", d)
     qgen("blind", d)
-    qgen("review", d, "--by", "Marsen")
     ev = read_events(d)
-    assert [e["step"] for e in ev] == ["validate", "blind-compare", "review"]
+    assert [e["step"] for e in ev] == ["validate", "blind-compare"]
     assert ev[0]["code"] == (0 if ev[0]["ok"] else 1) and "block" in ev[0] and "at" in ev[0] and ev[0]["seconds"] >= 0
-    assert ev[2]["code"] in (0, 1)
 
 
 def test_viewing_commands_are_not_logged(tmp_path):
@@ -28,7 +25,7 @@ def test_viewing_commands_are_not_logged(tmp_path):
 
 def test_failed_step_is_logged_and_bad_lines_are_skipped(tmp_path):
     d = stamped_fixture(tmp_path)
-    qgen("review", d)                                   # 沒給 --by → 用法錯誤
+    qgen("generate", "plan", d, "--text", "nope")        # 不認得的提供者 → 用法錯誤
     assert read_events(d)[-1]["code"] == 2
     with open(d / "events.jsonl", "a", encoding="utf-8") as f:
         f.write("{壞掉的一行\n")
@@ -72,16 +69,3 @@ def test_doctor_fails_when_content_is_unreadable(tmp_path):
 def test_doctor_command_runs():
     code, out, _ = qgen("doctor")
     assert code == 0 and "題庫" in out and "Python" in out
-
-
-def test_review_table_flags_questions_that_need_attention():
-    plan = {"answers": [
-        {"question_id": "q01", "answer": "Wrennall", "trap": "spelling", "answer_policy": "exact_word", "accepted": []},
-        {"question_id": "q02", "answer": "16", "trap": "none", "answer_policy": "exact_word", "accepted": []}]}
-    script = {"evidence": [{"question_id": "q01", "turn": "t8", "quote": "It is Wrennall."}]}
-    blind = {"answers": [{"question_id": "q01", "answer": "Wrennall", "alternatives": [], "confidence": "high"},
-                         {"question_id": "q02", "answer": "17", "alternatives": [], "confidence": "high"}]}
-    from src.core.answer import matches_answer
-    html = review_table_html(plan, script, blind, matches_answer)
-    assert "It is Wrennall." in html and "t8" in html
-    assert "1 題需要特別看" in html and "盲答對不上" in html and "逐字稿沒登記證據句" in html

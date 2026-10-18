@@ -4,7 +4,7 @@
   run_step("results/sets/s1-x-0001", "plan")                         只跑 plan 這一步
   run_step("results/sets/s1-x-0001", frm="script", until="validate") 跑一段
   run_step("results/sets/s1-x-0001")                                 全部（沒做的才做；遇到要人做的就停）
-  旗標用關鍵字傳：seed=42、topic="airport-customs"、by="姓名"、out="results/out"（不給就用 results/out）、force=True、dry_run=True
+  旗標用關鍵字傳：seed=42、topic="airport-customs"、out="results/out"（不給就用 results/out）、force=True、dry_run=True
 
 停下來等 AI 回覆或審稿時，儲存格底下會出現貼上框／審稿畫面，按鈕按下去會繼續往下跑。
 其他停下來的原因（過期、驗證沒過、失敗）只顯示說明。停下來時一律丟 StopRun，Run All 會在這一格停住。
@@ -15,7 +15,6 @@ import sys
 from pathlib import Path
 
 from . import nb_state
-from .commands import preview as preview_cmd
 from .commands import status as status_cmd
 from .content import content_for, load_content
 from .paths import resolve
@@ -121,7 +120,7 @@ def run_step(set_dir, name=None, *, frm=None, until=None, ui=None, **flags):
         raise
     if banner:
         banner.finish(*(("⏸ 等你處理", "#b36b00") if code == 3 else ("✗ 失敗／停住", "crimson") if code else ("－ 略過", "gray") if will_skip else ("✓ 完成", "green")))
-    if code == 3 and info.get("kind") in ("ai", "human") and use_ui:
+    if code == 3 and info.get("kind") == "ai" and use_ui:
         from . import nb_ui
 
         def rerun_with(**extra):
@@ -130,13 +129,7 @@ def run_step(set_dir, name=None, *, frm=None, until=None, ui=None, **flags):
             except StopRun:
                 pass   # 原因已顯示在畫面上（新的貼上框或審稿畫面）
 
-        def render_preview():
-            _run_cmd(preview_cmd, {"args": [str(_path(set_dir))], "flags": {}, "content": load_content()})
-
-        if info["kind"] == "ai":
-            display(nb_ui.ai_panel(info, rerun_with))
-        else:
-            display(nb_ui.review_panel(_path(set_dir), render_preview, rerun_with))
+        display(nb_ui.ai_panel(info, rerun_with))
     if code != 0:
         raise StopRun(f"結束碼 {code}" + ("（照上面的畫面補完，按按鈕會接著往下）" if code == 3 else ""))
     # 不回傳東西：回傳 0 會被 Jupyter 顯示在每一格下面
@@ -175,9 +168,6 @@ def step(name, **flags):
     if not cur:
         raise StopRun("還沒有選題組：按最上面的「🎲 抽新題」，或從下拉選單選一個")
     flags.setdefault("text", nb_state.text_mode())
-    if nb_state.review_mode() == "ai":
-        flags.setdefault("ai_review", True)
-        flags.setdefault("accept_ai_review", True)
     return run_step(cur, name, **flags)
 
 

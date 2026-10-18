@@ -66,7 +66,7 @@ def summarize(sets_dir):
         if b.get("warnings") is not None:
             blind_total += 1
             blind_warned += 1 if b["warnings"] else 0
-        if "review" in (meta.get("stages") or {}):
+        if "ai_review" in (meta.get("stages") or {}):
             reviewed += 1
         per_set.append({"id": d.name, "status": meta.get("status"), "events": len(ev), "seconds": round(sum(e.get("seconds", 0) for e in ev))})
     return {"sets": len(sets), "per_set": per_set, "steps": {k: v for k, v in steps.items()}, "modes": dict(modes), "rules": dict(rules),
@@ -76,7 +76,7 @@ def summarize(sets_dir):
 def format_summary(s):
     if not s["sets"]:
         return "還沒有題組。"
-    lines = [f"題組 {s['sets']} 套；已審稿 {s['reviewed']} 套；逐字稿自動／手動重寫共 {s['script_rewrites']} 次",
+    lines = [f"題組 {s['sets']} 套；AI 審稿 {s['reviewed']} 套；逐字稿自動／手動重寫共 {s['script_rewrites']} 次",
              f"盲答比對 {s['blind_compared']} 套，有警示 {s['blind_warned']} 套" + (f"（{s['blind_warned'] * 100 // s['blind_compared']}%）" if s["blind_compared"] else "")]
     if s["steps"]:
         lines += ["", "步驟            次數  失敗  平均秒數"]

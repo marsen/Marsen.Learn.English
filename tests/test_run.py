@@ -104,14 +104,10 @@ def stamped_fixture(tmp_path):
 
 def test_fixture_to_bundle(tmp_path):
     d = stamped_fixture(tmp_path)
-    # 沒審稿：人工審稿延後，run 不停下來，打包完成，而且不會偷偷蓋章
+    # 沒有人工審稿：run 不停下來，直接打包
     code, _, err = qgen("run", d, "--out", tmp_path / "out")
-    assert code == 0 and "人工審稿延後" in err and (tmp_path / "out" / d.name / "set.json").exists()
-    assert "review" not in json.loads((d / "meta.json").read_text())["stages"]
-    assert json.loads((tmp_path / "out" / d.name / "set.json").read_text())["provenance"]["review"] is None
-    # 人工審稿 → 蓋章後正常打包
-    code, _, err = qgen("run", d, "--out", tmp_path / "out2", "--by", "Marsen")
-    assert code == 0 and "▶ review" in err and (tmp_path / "out2" / d.name / "set.json").exists()
+    assert code == 0 and (tmp_path / "out" / d.name / "set.json").exists()
+    assert "review" not in json.loads((tmp_path / "out" / d.name / "set.json").read_text())["provenance"]
     # 已登記的錄音 → 略過；錄音檔被換掉（內容變了）→ 要重錄（這裡只看判斷，不真的合成）
     code, _, err = qgen("run", d, "--from", "speak", "--until", "speak", "--dry-run")
     assert "speak     略過" in err
