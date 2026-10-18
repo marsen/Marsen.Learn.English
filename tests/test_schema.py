@@ -15,7 +15,7 @@ V = jsonschema.Draft202012Validator(SCHEMA)
 def bundle_of(tmp_path):
     from src.content import load_content
     d = stamped_fixture(tmp_path)
-    prep = prepare_bundle(d, load_content(), allow_unreviewed=True)
+    prep = prepare_bundle(d, load_content())
     assert prep["ok"], prep["problems"]
     return prep["set_json"]
 

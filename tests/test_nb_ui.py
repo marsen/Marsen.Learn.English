@@ -79,7 +79,7 @@ def test_continue_hits_next_pending_with_new_panel(tmp_path, shown):
 def test_review_panel_requires_name_and_never_stamps_by_itself(tmp_path, shown):
     d = stamped_fixture(tmp_path)
     with pytest.raises(nb.StopRun):
-        nb.run_step(d, "review", ui=True)
+        nb.run_step(d, "review", ui=True, human_review=True)
     panel = shown[-1]
     assert "等人工審稿" in panel.children[0].value and "<iframe" in panel.children[2].value
     assert "逐題核對" in panel.children[1].value and "逐字稿證據句" in panel.children[1].value     # 審稿時看得到每題的證據句
@@ -92,11 +92,9 @@ def test_review_panel_requires_name_and_never_stamps_by_itself(tmp_path, shown):
     assert json.loads((d / "meta.json").read_text())["stages"]["review"]["by"] == "Marsen"
 
 
-def test_review_skip_button_does_not_stamp(tmp_path, shown):
+def test_review_is_deferred_by_default(tmp_path, shown):
     d = stamped_fixture(tmp_path)
-    with pytest.raises(nb.StopRun):
-        nb.run_step(d, "review", ui=True)
-    buttons(shown[-1])["略過審稿（成品標未審）"].click()
+    nb.run_step(d, "review", ui=True)                # 人工審稿延後：不停下來、不蓋章
     assert "review" not in json.loads((d / "meta.json").read_text())["stages"]
 
 

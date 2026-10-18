@@ -1,8 +1,8 @@
-"""打包：把一套審過、有錄音的題組變成兩個檔案，交給下游（網站的發佈工具）使用：
+"""打包：把一套有錄音的題組變成兩個檔案，交給下游（網站的發佈工具）使用：
   <out>/<set_id>/set.json    結構檔：題目卷、標準答案、時間軸（不含逐字稿）、來源紀錄
   <out>/<set_id>/audio.mp3   錄音
 規則：驗證要是最新且通過；有 audio/full.mp3 與 timing.json，且時間軸的每一輪都對得上逐字稿；
-      沒審稿預設不能打包，要明確加 allow_unreviewed。
+      人工審稿延後到下游：沒審稿照樣打包，來源紀錄的 review 是 null（待審）；程式的示警與 AI 審稿結果（warnings、ai_review）隨成品帶走。
 """
 import hashlib
 from pathlib import Path
@@ -10,11 +10,20 @@ from pathlib import Path
 from ..core.artifact import GENERATOR_VERSION
 from ..core.jsonio import dumps, read_json
 from ..core.meta import check_chain, load_meta, read_set
+from ..core.report import build_report
 from ..errors import StepError
 from ..paths import out_dir
 from .base import Step
 
 BUNDLE_SCHEMA_VERSION = 1
+
+
+def _ruling(report, wid):
+    """AI 審稿對這條示警的裁決：ok／problem；沒有有效的 AI 審稿就是 None。"""
+    if report["verdict"] == "not_run" or not report["ai"]:
+        return None
+    r = next((x for x in report["ai"].get("warning_resolutions", []) if x.get("id") == wid), None)
+    return r["ruling"] if r else None
 
 
 def _pick(obj, keys):
@@ -30,7 +39,7 @@ def sanitize_timing(timing):
     }
 
 
-def prepare_bundle(d, content, allow_unreviewed=False):
+def prepare_bundle(d, content):
     d = Path(d)
     problems, warnings = [], []
     for f in ["meta.json", "paper.json", "plan.json", "script.json", "audio/full.mp3", "audio/timing.json"]:
@@ -46,12 +55,9 @@ def prepare_bundle(d, content, allow_unreviewed=False):
         problems.append(f"驗證不是最新且通過（{st['validate']['state']}{'：' + st['validate']['reason'] if st['validate']['reason'] else ''}）")
     if "speak" in meta["stages"] and st["speak"]["state"] != "ok":
         problems.append(f"錄音不是最新（{st['speak']['reason']}），重新跑 speak")
-    if st["review"]["state"] != "ok":
-        if allow_unreviewed:
-            warnings.append(f"還沒審稿（{st['review']['state']}），依 allowUnreviewed 繼續")
-        else:
-            reason = "：" + st["review"]["reason"] if st["review"]["reason"] else ""
-            problems.append(f"還沒審稿（{st['review']['state']}{reason}）。要打包未審稿的題組請明確加 --allow-unreviewed")
+    reviewed = st["review"]["state"] == "ok"      # 人工審稿延後到下游：沒審稿照樣打包，provenance.review 是 null（待審）
+    if not reviewed and st["review"]["state"] == "stale":
+        warnings.append(f"審稿已過期（{st['review']['reason']}），成品標為待審")
 
     script = read_json(d / "script.json")
     timing = read_json(d / "audio/timing.json")
@@ -70,6 +76,7 @@ def prepare_bundle(d, content, allow_unreviewed=False):
     paper = read_json(d / "paper.json")
     plan = read_json(d / "plan.json")
     stages = meta.get("stages") or {}
+    report = build_report(d, content)
     set_json = {
         "schema_version": BUNDLE_SCHEMA_VERSION,
         "set_id": meta["set_id"],
@@ -86,8 +93,9 @@ def prepare_bundle(d, content, allow_unreviewed=False):
             "script": _pick(stages.get("script"), ["model", "mode", "at"]),
             "blind": _pick(stages.get("blind"), ["model", "mode", "warnings", "at"]),
             "validate": _pick(stages.get("validate"), ["ok", "block", "warn", "at"]),
-            "review": ({"kind": "human", **_pick(stages["review"], ["by", "kind", "at"])}) if stages.get("review") else None,
-            "ai_review": _pick(stages.get("ai_review"), ["model", "mode", "at"]) if stages.get("ai_review") else None,
+            "review": ({"kind": "human", **_pick(stages["review"], ["by", "kind", "at"])}) if reviewed else None,
+            "ai_review": ({**_pick(stages.get("ai_review"), ["model", "mode", "at"]), "verdict": report["verdict"]}) if st["ai_review"]["state"] == "ok" else None,
+            "warnings": [{**_pick(w, ["id", "source", "rule", "question_id", "message"]), "ai_ruling": _ruling(report, w["id"])} for w in report["warnings"]],
         },
     }
     return {"ok": True, "problems": problems, "warnings": warnings, "set_json": set_json, "audio": audio}
@@ -123,7 +131,7 @@ def _run(ctx):
     flags = ctx["flags"]
     d = Path(ctx["args"][0] if ctx["args"] else ".").resolve()
     out = flags["out"] if isinstance(flags.get("out"), str) else out_dir()      # 不給 --out 就放 results/out
-    prep = prepare_bundle(d, ctx["content"], allow_unreviewed=flags.get("allow-unreviewed") is True)
+    prep = prepare_bundle(d, ctx["content"])
     if not prep["ok"]:
         raise StepError("\n".join([*[f"注意：{w}" for w in prep["warnings"]], *[f"不能打包：{p}" for p in prep["problems"]]]), 1)
     w = write_bundle(prep, Path(out).resolve())

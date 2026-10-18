@@ -74,15 +74,15 @@ def test_fresh_flow_exit_codes_and_files(tmp_path):
 
 
 def test_valid_set_to_bundle(tmp_path):
-    """合格題組：沒審稿不能打包、--allow-unreviewed 可以、審稿後可以，產出 set.json 與 audio.mp3。"""
+    """合格題組：人工審稿延後，沒審稿照樣打包（review 是 null，示警帶走）；審稿後 review 有人名。"""
     d = stamped_fixture(tmp_path)
-    assert qgen("bundle", d, "--out", tmp_path / "out")[0] == 1
-    code, out, _ = qgen("bundle", d, "--out", tmp_path / "out", "--allow-unreviewed")
+    code, out, _ = qgen("bundle", d, "--out", tmp_path / "out")
     assert code == 0 and (tmp_path / "out" / d.name / "set.json").exists() and (tmp_path / "out" / d.name / "audio.mp3").exists()
-    assert json.loads((tmp_path / "out" / d.name / "set.json").read_text())["provenance"]    # 來源紀錄在
+    prov = json.loads((tmp_path / "out" / d.name / "set.json").read_text())["provenance"]
+    assert prov["review"] is None and prov["ai_review"] is None and isinstance(prov["warnings"], list)
     assert qgen("review", d, "--by", "Marsen")[0] == 0
     assert qgen("bundle", d, "--out", tmp_path / "out2")[0] == 0
-    code, out, _ = qgen("bundle", d, "--allow-unreviewed", env_results=tmp_path / "res")   # 沒給 --out → 放 QG_RESULTS/out
+    code, out, _ = qgen("bundle", d, env_results=tmp_path / "res")   # 沒給 --out → 放 QG_RESULTS/out
     assert code == 0 and (tmp_path / "res" / "out" / d.name / "set.json").exists()
     code, out, _ = qgen("status", d)
     assert code == 0 and "Marsen" in out

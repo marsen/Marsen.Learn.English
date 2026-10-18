@@ -91,8 +91,8 @@ def test_human_review_is_kind_human_and_upstream_change_expires_ai_review(tmp_pa
 def test_run_gating_and_report_always_written(tmp_path):
     d = stamped_fixture(tmp_path)
     # 不加旗標：ai_review 略過；審稿前一定先產生報告並講出示警數
-    code, _, err = qgen("run", d, "--out", tmp_path / "o1")
-    assert code == 3 and "ai_review" in err and "選用" in err and "審稿報告" in err and (d / "review-report.md").exists()
+    code, _, err = qgen("run", d, "--out", tmp_path / "o1", "--human-review")
+    assert code == 3 and "ai_review" in err and "手動模式不做" in err and "審稿報告" in err and (d / "review-report.md").exists()
     # --accept-ai-review 但 AI 還沒審：停下來等人，不蓋章
     code, _, err = qgen("run", d, "--out", tmp_path / "o2", "--accept-ai-review")
     assert code in (1, 3) and "review" not in json.loads((d / "meta.json").read_text())["stages"]
@@ -119,3 +119,14 @@ def test_notebook_review_mode_and_report_html(tmp_path, monkeypatch):
     d = stamped_fixture(tmp_path)
     page = nb_ui.report_html(d)
     assert "審稿報告" in page and "程式示警" in page
+
+
+def test_bundle_carries_warnings_and_ai_result_when_unreviewed(tmp_path):
+    d = stamped_fixture(tmp_path)
+    assert assemble(d, tmp_path, ok_response(d))[0] == 0
+    assert qgen("bundle", d, "--out", tmp_path / "out")[0] == 0
+    prov = json.loads((tmp_path / "out" / d.name / "set.json").read_text())["provenance"]
+    assert prov["review"] is None and prov["ai_review"]["verdict"] == "pass"
+    ws = collect_warnings(d, load_content())
+    assert [w["id"] for w in prov["warnings"]] == [w["id"] for w in ws]
+    assert all(w["ai_ruling"] == "ok" for w in prov["warnings"])

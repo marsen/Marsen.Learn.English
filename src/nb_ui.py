@@ -168,17 +168,16 @@ def report_html(d):
 def review_panel(d, render, rerun_with):
     """審稿：看題目卷與逐字稿，輸入姓名按「通過」才會登記審核；也可以明確選擇略過（成品標未審）。"""
     w = _widgets()
-    title = w.HTML("<b>⏸ 等人工審稿</b><br>讀完題目卷與逐字稿再按「通過」。沒審就別按；要略過請按右邊的按鈕，成品會標「未審」。")
+    title = w.HTML("<b>⏸ 等人工審稿</b><br>讀完題目卷與逐字稿再按「通過」。人工審稿已延後到下游，不審也能打包（成品標待審）。")
     view = w.HTML(preview_html(d, render))
     table = w.HTML(report_html(d) + _review_table(d))
     name = w.Text(placeholder="審稿人姓名", description="姓名")
     ok_btn = w.Button(description="通過並繼續", icon="check", button_style="primary")
-    skip_btn = w.Button(description="略過審稿（成品標未審）", icon="forward")
     msg = w.HTML("")
     out = w.Output()
 
     def go(**flags):
-        ok_btn.disabled = skip_btn.disabled = name.disabled = True
+        ok_btn.disabled = name.disabled = True
         out.clear_output()
         with out:
             rerun_with(**flags)
@@ -190,8 +189,7 @@ def review_panel(d, render, rerun_with):
         go(by=name.value.strip())
 
     ok_btn.on_click(on_ok)
-    skip_btn.on_click(lambda _: go(allow_unreviewed=True))
-    return w.VBox([title, table, view, w.HBox([name, ok_btn, skip_btn]), msg, out])
+    return w.VBox([title, table, view, w.HBox([name, ok_btn]), msg, out])
 
 
 KIND_LABEL = {"program": "程式", "ai": "AI", "human": "人工", "provider": "語音提供者", "command": "指令"}

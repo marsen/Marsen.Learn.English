@@ -86,7 +86,7 @@ step("ai_review", ai_review=True)
 # 最上面選「AI 審稿」時：AI 審稿由程式判定「通過」才由 AI 放行（成品標 `kind: ai`，不是人工審核），否則停在這裡等你。
 
 # %%
-step("review")
+step("review", human_review=True)     # 人工審稿是選用的；不審也能打包，成品標待審
 
 # %% [markdown]
 # ## 10. speak — 合成錄音
@@ -97,7 +97,7 @@ step("speak")
 
 # %% [markdown]
 # ## 11. bundle — 打包
-# 輸出 `results/out/<題組>/set.json` 與 `audio.mp3`。沒審稿就要打包，加 `allow_unreviewed=True`，成品會標「未審」。
+# 輸出 `results/out/<題組>/set.json` 與 `audio.mp3`。人工審稿延後到下游，沒審也能打包：成品的 `review` 是 null（待審），示警與 AI 審稿結果會隨成品帶走。
 
 # %%
 step("bundle")

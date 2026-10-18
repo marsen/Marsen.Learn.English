@@ -104,13 +104,11 @@ def stamped_fixture(tmp_path):
 
 def test_fixture_to_bundle(tmp_path):
     d = stamped_fixture(tmp_path)
-    # 沒審稿：停在 review（結束碼 3），而且不會偷偷蓋章
+    # 沒審稿：人工審稿延後，run 不停下來，打包完成，而且不會偷偷蓋章
     code, _, err = qgen("run", d, "--out", tmp_path / "out")
-    assert code == 3 and "review" in err and not (tmp_path / "out").exists()
+    assert code == 0 and "人工審稿延後" in err and (tmp_path / "out" / d.name / "set.json").exists()
     assert "review" not in json.loads((d / "meta.json").read_text())["stages"]
-    # 明確略過審稿 → 打包完成
-    code, out, err = qgen("run", d, "--out", tmp_path / "out", "--allow-unreviewed")
-    assert code == 0 and (tmp_path / "out" / d.name / "set.json").exists()
+    assert json.loads((tmp_path / "out" / d.name / "set.json").read_text())["provenance"]["review"] is None
     # 人工審稿 → 蓋章後正常打包
     code, _, err = qgen("run", d, "--out", tmp_path / "out2", "--by", "Marsen")
     assert code == 0 and "▶ review" in err and (tmp_path / "out2" / d.name / "set.json").exists()
@@ -123,5 +121,5 @@ def test_fixture_to_bundle(tmp_path):
     code, _, err = qgen("run", d, "--from", "speak", "--until", "speak", "--dry-run", "--force")
     assert "speak     要跑" in err
     # 錄音不是最新就不能打包
-    code, _, err = qgen("bundle", d, "--out", tmp_path / "out3", "--allow-unreviewed")
+    code, _, err = qgen("bundle", d, "--out", tmp_path / "out3")
     assert code == 1 and "錄音不是最新" in err

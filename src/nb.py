@@ -4,7 +4,7 @@
   run_step("results/sets/s1-x-0001", "plan")                         只跑 plan 這一步
   run_step("results/sets/s1-x-0001", frm="script", until="validate") 跑一段
   run_step("results/sets/s1-x-0001")                                 全部（沒做的才做；遇到要人做的就停）
-  旗標用關鍵字傳：seed=42、topic="airport-customs"、by="姓名"、allow_unreviewed=True、out="results/out"（不給就用 results/out）、force=True、dry_run=True
+  旗標用關鍵字傳：seed=42、topic="airport-customs"、by="姓名"、out="results/out"（不給就用 results/out）、force=True、dry_run=True
 
 停下來等 AI 回覆或審稿時，儲存格底下會出現貼上框／審稿畫面，按鈕按下去會繼續往下跑。
 其他停下來的原因（過期、驗證沒過、失敗）只顯示說明。停下來時一律丟 StopRun，Run All 會在這一格停住。

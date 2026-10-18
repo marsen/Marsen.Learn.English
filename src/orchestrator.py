@@ -37,7 +37,8 @@ USAGE = f"""用法：run <set 資料夾> [--from 步驟] [--until 步驟] [--dry
   第一次要抽籤：run results/sets/<id> --seed 42 [--topic 主題] [--variant 情境]
   AI 回覆：預設手動（停下來等你放 responses/*.json）；--text claude 自動呼叫 claude -p（--model 指定模型），驗證沒過自動重寫最多 2 次
   AI 審稿（選用）：--ai-review 做獨立 AI 審稿；--accept-ai-review 在程式判定「通過」時由 AI 放行（成品標 kind: ai，不是人工審核）；審稿前一定會產出 review-report.md
-  審稿：--by 姓名；略過審稿（成品標未審）：--allow-unreviewed；打包：預設放 results/out，--out 指定別處
+  人工審稿延後到下游：run 預設不審稿，成品的 review 是 null（待審），示警與 AI 審稿結果隨成品帶走；要在這裡審才加 --by 姓名
+  AI 審稿：--text claude 時預設會做（--no-ai-review 關掉）；打包：預設放 results/out，--out 指定別處
   --dry-run 只列出每一步會怎麼處理，不執行；--force 重做範圍內的步驟（AI 的舊回覆改名保留）"""
 
 
@@ -76,8 +77,8 @@ def decide(d, stage, content, flags):
     if stage["kind"] == "ai":
         if _unapplied_response(d, stage, meta):
             return "apply", "有新的回覆檔"
-        if name == "ai_review" and not (flags.get("ai-review") is True or flags.get("accept-ai-review") is True):
-            return "skip", "選用：加 --ai-review 才做 AI 審稿"
+        if name == "ai_review" and not (flags.get("ai-review") is True or flags.get("accept-ai-review") is True or (is_auto(flags) and flags.get("no-ai-review") is not True)):
+            return "skip", "手動模式不做 AI 審稿（用 --text claude 預設會做；或加 --ai-review）"
         if force:
             return "run", "--force"
         if name == "blind":
@@ -88,8 +89,6 @@ def decide(d, stage, content, flags):
     if name == "validate" and state == "failed" and not force:
         return "blocked", f"驗證沒過（{reason}）：重寫 script，或手動修改後 accept"
     if name == "review":
-        if flags.get("allow-unreviewed") is True:
-            return "skip", "--allow-unreviewed：不審稿（成品會標未審）"
         if isinstance(flags.get("by"), str):
             return "run", "--by"
         if state == "ok":
@@ -99,7 +98,9 @@ def decide(d, stage, content, flags):
             if r and r["verdict"] == "pass":
                 return "run", "AI 審稿通過，由 AI 放行（kind: ai）"
             return "human", "AI 審稿沒有通過，要人看 review-report.md：" + "；".join((r or {"reasons": ["沒有報告"]})["reasons"][:3])
-        return "human", "需要人工審稿：加 --by 姓名，或用 --allow-unreviewed 略過（成品會標未審）"
+        if flags.get("human-review") is True:
+            return "human", "需要人工審稿：加 --by 姓名"
+        return "skip", "人工審稿延後，由下游處理（成品標待審）；要在這裡審：加 --by 姓名"
     if name == "speak":
         if force:
             return "run", "--force"
@@ -124,7 +125,7 @@ def _step_ctx(name, d, flags):
     if name == "review":
         return [str(d)], {k: flags[k] for k in ("by", "accept-ai-review") if k in flags}
     if name == "bundle":
-        return [str(d)], {k: flags[k] for k in ("out", "allow-unreviewed") if k in flags}
+        return [str(d)], {k: flags[k] for k in ("out",) if k in flags}
     return [str(d)], {}
 
 
@@ -224,7 +225,7 @@ def run_stages(set_dir, content, frm=None, until=None, flags=None, dry_run=False
         if dry_run:
             out(f"  {name.ljust(9)} {LABEL[action]}  {reason}")
             continue
-        if name == "review" and action != "skip":
+        if name == "review":
             _announce_report(d, content, out)
         if action == "skip":
             out(f"  {name.ljust(9)} 略過  {reason}")
