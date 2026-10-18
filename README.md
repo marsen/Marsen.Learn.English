@@ -143,6 +143,24 @@ results/out/<set_id>/audio.mp3
 
 有疑慮（`ai_review.verdict` 是 `needs_human`）的題組照樣打包；示警與 AI 審稿結果在 `provenance.warnings`、`provenance.ai_review`，AI 的裁決（`ai_ruling`）附在每條示警上。下游讀取用 `src/steps/bundle.py` 的 `read_bundle()`，會檢查兩個檔案都在、錄音的雜湊與大小對得上。
 
+### set.json 怎麼讀
+
+| 欄位 | 內容 |
+| --- | --- |
+| `set_id`、`title`、`topic`、`question_count` | 題組編號、標題、主題、題數 |
+| `paper` | 給考生看的題目卷。`rows` 一列一列；`parts` 是那一列的文字，`{"blank": "q01"}` 是要填的空格（編號對應 `answers`）；`section` 是分區標題（`section_styles` 說明分區樣式）；`says` 是錄音裡會提到的講法，不是給考生看的 |
+| `answers` | 標準答案。`answers.answers[]` 一題一筆：`question_id`（q01…）、`answer`（標準答案）、`accepted`（也算對的寫法）、`type`（number／word…）、`answer_policy`（怎麼比對：`digits_only` 只看數字、`exact_word` 要同一個字、`number_word` 數字或英文數字都可）、`trap`（這題的陷阱：自我更正、相近數字、干擾項、換句話說、拼字、無）、`wrong_value`（陷阱裡會被說出口的錯誤值）、`note`（出題備註，不給考生看）。`scenario` 是情境與口音 |
+| `timing` | 時間軸（秒）。`events[]` 依序是錄音的每一段：`announce` 旁白、`turn` 一句對話、`pause` 作答停頓（`questions` 是這段停頓涵蓋的題號範圍，`seconds` 是停頓長度）。**不含逐字稿**，只有開始與結束時間 |
+| `audio` | 錄音檔資訊：`file`、`bytes`、`sha256`、`seconds`。讀取時用雜湊核對檔案有沒有被換掉 |
+| `provenance` | 來源紀錄，不影響作答，用來判斷「能不能採用」（見下） |
+
+`provenance` 怎麼看：
+
+- `ai_review.verdict`：`pass` 表示驗證、盲答、AI 審稿都沒有疑慮；`needs_human` 表示有疑慮，要不要採用由下游決定。`null` 表示沒有審稿。
+- `warnings[]`：程式所有示警，每條有 `id`（w01…）、`source`（`validate` 驗證或 `blind` 盲答）、`rule`（規則編號）、`question_id`、`message`，以及 AI 的裁決 `ai_ruling`：`ok` 是誤報、`problem` 是真問題。
+- `plan`、`script`、`blind`、`validate`、`ai_review` 各記錄是誰做的（`model`、`mode`：手動或自動）與時間；`validate` 另有 `ok`、`block`、`warn` 計數。
+- AI 審稿發現的其他問題（例如答案卡缺少可接受寫法）**不在 set.json 裡**，只在 `results/sets/<id>/review-report.md`。
+
 ## 錄音（Kokoro）
 
 - `speech/kokoro/models/` 放 `kokoro-v1.0.onnx` 與 `voices-v1.0.bin`（不進版控）。
