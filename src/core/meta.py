@@ -8,7 +8,7 @@ from .artifact import GENERATOR_VERSION, SCHEMA_VERSION, hash_of, make_artifact_
 from .jsonio import dumps, read_json, read_text
 
 MAX_RETRIES = 2
-STATUS_ORDER = ["drawn", "planned", "scripted", "papered", "validated", "blind_passed", "voiced", "published"]
+STATUS_ORDER = ["drawn", "planned", "scripted", "papered", "validated", "blind_passed", "ai_reviewed", "voiced", "bundled"]
 STEPS_DIR = Path(__file__).resolve().parent.parent / "steps"
 FILES = {"skeleton": "skeleton.json", "plan": "plan.json", "script": "script.json", "paper": "paper.json", "check": "check.json", "ai_review": "ai_review.json"}
 
@@ -238,16 +238,14 @@ def check_chain(meta, set_, content):
 
 
 def derive_status(chain):
+    """一條龍的進度：依序走，停在第一個還沒完成的階段之前（只回傳「走到哪一步」，不是一堆狀態）。"""
     st = {o["stage"]: o["state"] for o in chain}
+    seq = [("drawn", ("ok",), "skeleton"), ("planned", ("ok",), "plan"), ("scripted", ("ok",), "script"),
+           ("papered", ("ok",), "paper"), ("validated", ("ok", "warned"), "validate"),
+           ("blind_passed", ("ok", "warned"), "blind"), ("ai_reviewed", ("ok",), "ai_review"), ("voiced", ("ok",), "speak")]
     status = "none"
-    seq = [("drawn", st.get("skeleton") == "ok"), ("planned", st.get("plan") == "ok"), ("scripted", st.get("script") == "ok"),
-           ("papered", st.get("paper") == "ok"), ("validated", st.get("validate") == "ok")]
-    for name, ok in seq:
-        if not ok:
-            return status
+    for name, good, stage in seq:
+        if st.get(stage) not in good:
+            break
         status = name
-    if st.get("blind") == "ok":
-        status = "blind_passed"
-    if st.get("speak") == "ok" and st.get("blind") in ("ok", "warned"):
-        status = "voiced"
     return status

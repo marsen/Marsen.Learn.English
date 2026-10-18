@@ -94,7 +94,10 @@ def _status(ctx):
     chain = check_chain(meta, read_set(d), ctx["content"])
     mark = {"ok": "最新", "stale": "過期", "missing": "尚無", "failed": "未過", "warned": "有警示"}
     state = save_meta(d, meta, read_set(d), None, ctx["content"])["status"]
-    lines = [f"{meta['set_id']}  狀態：{state}  重寫次數 plan {meta['retries']['plan']} / script {meta['retries']['script']}"]
+    from .paths import out_dir
+    if state == "voiced" and (out_dir() / d.name / "set.json").exists():
+        state = "bundled"
+    lines = [f"{meta['set_id']}  進度：{state}  重寫次數 plan {meta['retries']['plan']} / script {meta['retries']['script']}"]
     for o in chain:
         s = meta["stages"].get(o["stage"])
         model = f"  [{s['model']}]" if s and s.get("model") else ""

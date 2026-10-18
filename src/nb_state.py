@@ -15,7 +15,7 @@ from .steps import step_by_name
 from .steps.draw import draw
 
 STATUS_LABEL = {"none": "未開始", "drawn": "已抽籤", "planned": "plan 完成", "scripted": "逐字稿完成", "papered": "題目卷完成",
-                "validated": "驗證通過", "blind_passed": "盲答通過", "voiced": "已錄音"}
+                "validated": "驗證通過", "blind_passed": "盲答完成", "ai_reviewed": "AI 審稿完成", "voiced": "已錄音", "bundled": "已打包"}
 
 
 def set_ref(name):
@@ -59,17 +59,15 @@ def list_sets():
 
 
 def describe_set(name):
-    """一行說明：階段、有沒有錄音、有沒有打包。"""
+    """一句話：這套題走到哪一步（一條龍，只會停在一處）。"""
     d = sets_dir() / name
-    parts = ["未登記"]
-    if has_meta(d):
-        meta = load_meta(d)
-        parts = [STATUS_LABEL.get(derive_status(check_chain(meta, read_set(d), content_for(d, load_content()))), "進行中")]
-    if (d / "audio" / "full.mp3").exists():
-        parts.append("有錄音")
-    if (out_dir() / name / "set.json").exists():
-        parts.append("已打包")
-    return " · ".join(parts)
+    if not has_meta(d):
+        return "未登記"
+    meta = load_meta(d)
+    status = derive_status(check_chain(meta, read_set(d), content_for(d, load_content())))
+    if status == "voiced" and (out_dir() / name / "set.json").exists():
+        status = "bundled"
+    return STATUS_LABEL.get(status, "進行中")
 
 
 def next_name(topic_id):

@@ -11,7 +11,7 @@ from src.content import load_content
 from src.core import answer as A
 from src.core.artifact import hash_of, make_artifact_info
 from src.core.grade import grade, grade_answers
-from src.core.meta import check_chain, derive_status, prompt_hash
+from src.core.meta import check_chain, prompt_hash
 from src.core.normalize import normalize
 from src.core.preview import render_preview
 from src.core.prng import create_rng
@@ -145,7 +145,7 @@ def run_chain(c):
     inp = c["input"]
     chain = check_chain(copy.deepcopy(inp["meta"]), inp["set"], CONTENT)
     chain = [o for o in chain if o["stage"] not in ("speak", "ai_review", "review")]   # 錄音、AI 審稿進指紋鏈是後來新增的，不在舊基準裡
-    return {"chain": chain, "status": derive_status(chain)}
+    return {"chain": chain}   # status 不比：進度規則已改成「走到第幾步」（見 tests/test_status.py），和舊基準的算法不同
 
 
 RUNNERS = {"prng": run_prng, "hash": run_hash, "draw": run_draw, "answer": run_answer, "validate": run_validate,
@@ -181,7 +181,7 @@ def test_golden(folder, name):
     for c in data["cases"]:
         expected = c["output"]
         if name == "chain":      # 舊基準還有人工審稿階段，這個專案已經沒有了
-            expected = {**expected, "chain": [o for o in expected["chain"] if o["stage"] != "review"]}
+            expected = {"chain": [o for o in expected["chain"] if o["stage"] != "review"]}
         actual = run(c)
         if not same(expected, actual):
             failures.append((c["id"], expected, actual))
