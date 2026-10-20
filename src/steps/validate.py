@@ -1,0 +1,362 @@
+"""步驟：validate（程式）— 驗證 V1–V15
+讀：skeleton、plan、script、paper、主題庫、配方、考試設定　寫：驗證結果登記進 meta.json
+「擋」級問題不通過，要帶原因讓 AI 重寫；「警示」級只提醒。每條規則（V1–V15）在下面各函式的註解與訊息裡說明。
+"""
+import re
+from pathlib import Path
+
+from ..core.answer import find_in_text, find_spelled
+from ..core.jsonio import jn, read_json
+from ..core.normalize import normalize
+from ..core.template import field_order
+from .base import Step
+
+TRAPS = ["self_correction", "spelling", "similar_numbers", "paraphrase", "distractor", "none"]
+NUM_WORD_PAIRS = {"thirteen": "13", "fourteen": "14", "fifteen": "15", "sixteen": "16", "seventeen": "17", "eighteen": "18", "nineteen": "19",
+                  "thirty": "30", "forty": "40", "fifty": "50", "sixty": "60", "seventy": "70", "eighty": "80", "ninety": "90"}
+INSTRUCTION_LIMITS = {"ONE": 1, "TWO": 2, "THREE": 3}
+_DIGITS = re.compile(r"[0-9](?:[0-9\s-]*[0-9])?")
+
+
+def _words(s):
+    return [w for w in re.split(r"\s+", str(s).strip()) if w]
+
+
+def _same_set(a, b):
+    return len(a) == len(b) and all(x in b for x in a)
+
+
+def _check_consistency(skeleton, plan, topic, recipes, total, slot_of, block):
+    """V13 骨架與 plan、配方、主題一致（題數、陷阱配額、欄位池、順序、成組欄位、plan 對骨架）。"""
+    recipe = next((r for r in recipes if r["id"] == skeleton["recipe"]), None)
+    if not recipe:
+        block("V13", f"找不到配方 {skeleton['recipe']}")
+    if len(skeleton["slots"]) != total:
+        block("V13", f"骨架題數 {len(skeleton['slots'])}，應該是 {total}")
+    counts = {}
+    for s in skeleton["slots"]:
+        counts[s["trap"]] = counts.get(s["trap"], 0) + 1
+    if recipe:
+        for t in TRAPS:
+            if counts.get(t, 0) != recipe["traps"].get(t, 0):
+                block("V13", f"陷阱 {t} 有 {counts.get(t, 0)} 題，配方 {recipe['id']} 要 {recipe['traps'].get(t, 0)}")
+    row_index = field_order(topic)
+    for i, s in enumerate(skeleton["slots"]):
+        f = next((x for x in topic["fields_pool"] if x["field_id"] == s["field_id"]), None)
+        if not f:
+            block("V13", f"骨架的欄位 {s['field_id']} 不在主題欄位池", s["question_id"])
+            continue
+        if s["trap"] not in f["allowed_traps"]:
+            block("V13", f"欄位 {s['field_id']} 不允許陷阱 {s['trap']}", s["question_id"])
+        if f.get("only_variants") and skeleton["variant"] not in f["only_variants"]:
+            block("V13", f"欄位 {s['field_id']} 不屬於情境 {skeleton['variant']}", s["question_id"])
+        for k in ["type", "answer_policy", "max_words"]:
+            if s.get(k) != f.get(k):
+                block("V13", f"骨架 {s['question_id']} 的 {k} 與主題欄位不一致", s["question_id"])
+        if i > 0:
+            cur, prev = row_index.get(s["field_id"]), row_index.get(skeleton["slots"][i - 1]["field_id"])
+            if cur is not None and prev is not None and cur < prev:
+                block("V13", f"骨架題號順序與表格列順序不一致（{s['question_id']}）", s["question_id"])
+    chosen = {s["field_id"] for s in skeleton["slots"]}
+
+    def in_variant(f):
+        return not f.get("only_variants") or skeleton["variant"] in f["only_variants"]
+
+    groups = list(dict.fromkeys(f["group"] for f in topic["fields_pool"] if f.get("group") and in_variant(f)))
+    for g in groups:
+        members = [f for f in topic["fields_pool"] if f.get("group") == g and in_variant(f)]
+        n = sum(1 for f in members if f["field_id"] in chosen)
+        if n != 0 and n != len(members):
+            block("V13", f"成組欄位 {g} 被拆開")
+    for a in plan["answers"]:
+        s = slot_of.get(a["question_id"])
+        if not s:
+            block("V13", f"plan 的 {a['question_id']} 不在骨架裡", a["question_id"])
+            continue
+        for k in ["field_id", "type", "trap", "answer_policy"]:
+            if a.get(k) != s.get(k):
+                block("V13", f"{a['question_id']} 的 {k} 與骨架不一致（plan: {a.get(k)}，骨架: {s.get(k)}）", a["question_id"])
+
+
+def validate(skeleton, plan, script, paper, topic, recipes, profile):
+    issues = []
+
+    def add(rule, level, message, question_id=None):
+        issue = {"rule": rule, "level": level, "message": message}
+        if question_id:
+            issue["question_id"] = question_id
+        issues.append(issue)
+
+    def block(rule, message, qid=None):
+        add(rule, "block", message, qid)
+
+    def warn(rule, message, qid=None):
+        add(rule, "warn", message, qid)
+
+    total = profile["question_count"]["value"]
+
+    # ---- V1 結構與 ID 一致 ----
+    struct_ok = [True]
+
+    def need(obj, keys, where):
+        for k in keys:
+            if obj is None or k not in obj:
+                block("V1", f"{where} 缺少欄位 {k}")
+                struct_ok[0] = False
+
+    need(plan, ["set_id", "answers"], "plan")
+    need(script, ["turns", "evidence"], "script")
+    need(paper, ["title", "instruction", "rows"], "paper")
+    need(skeleton, ["slots", "recipe", "topic", "variant"], "skeleton")
+    if not struct_ok[0]:
+        return _finish(issues)
+    for a in plan["answers"]:
+        need(a, ["question_id", "field_id", "answer", "type", "trap", "answer_policy"], f"plan 題目 {a.get('question_id', '?')}")
+    for t in script["turns"]:
+        need(t, ["id", "speaker", "text"], f"script 輪次 {t.get('id', '?')}")
+    for e in script["evidence"]:
+        need(e, ["question_id", "turn", "quote"], f"evidence {e.get('question_id', '?')}")
+    if not struct_ok[0]:
+        return _finish(issues)
+
+    blanks = [{"qid": p["blank"], "field_id": p.get("field_id", r.get("field_id"))} for r in paper["rows"] for p in r["parts"] if p.get("blank")]
+    plan_ids = [a["question_id"] for a in plan["answers"]]
+    if not _same_set(plan_ids, [e["question_id"] for e in script["evidence"]]):
+        block("V1", "plan 與 evidence 的 question_id 不一致")
+    if not _same_set(plan_ids, [b["qid"] for b in blanks]):
+        block("V1", "plan 與 paper 的 question_id 不一致")
+    for b in blanks:
+        a = next((x for x in plan["answers"] if x["question_id"] == b["qid"]), None)
+        if a and a["field_id"] != b["field_id"]:
+            block("V1", f"paper 的 {b['qid']} 欄位是 {b['field_id']}，plan 是 {a['field_id']}", b["qid"])
+
+    # ---- V2 剛好 10 題、題號 q01..q10 ----
+    expected_ids = [f"q{i + 1:02d}" for i in range(total)]
+    if len(plan["answers"]) != total:
+        block("V2", f"題數是 {len(plan['answers'])}，應該是 {total}")
+    if len(set(plan_ids)) != len(plan_ids):
+        block("V2", "question_id 有重複")
+    elif len(plan["answers"]) == total and not _same_set(plan_ids, expected_ids):
+        block("V2", f"question_id 必須是 {expected_ids[0]} 到 {expected_ids[-1]}")
+
+    turn_idx = {t["id"]: i for i, t in enumerate(script["turns"])}
+    slot_of = {s["question_id"]: s for s in skeleton["slots"]}
+    evidence_of = {e["question_id"]: e for e in script["evidence"]}
+    row_of_field = {}
+    for r in paper["rows"]:
+        for p in r["parts"]:
+            if p.get("blank"):
+                row_of_field[p.get("field_id", r.get("field_id"))] = r
+
+    # ---- V3a / V3b 證據 ----
+    evidence_span = {}  # qid -> {ti, start, end}（quote 在輪次文字中的位置）
+    for a in plan["answers"]:
+        e = evidence_of.get(a["question_id"])
+        if not e:
+            continue
+        ti = turn_idx.get(e["turn"])
+        if ti is None:
+            block("V3a", f"evidence 指到不存在的輪次 {e['turn']}", a["question_id"])
+            continue
+        text = script["turns"][ti]["text"]
+        at = text.find(e["quote"])
+        if at < 0:
+            block("V3a", f"quote 不是 {e['turn']} 的原文子字串", a["question_id"])
+            continue
+        qend = at + len(e["quote"])
+        evidence_span[a["question_id"]] = {"ti": ti, "start": at, "end": qend}
+        left = max([0, *[m.start() + 2 for m in re.finditer(r"[.!?]\s", text[:at])]])
+        right_m = re.search(r"[.!?](\s|\Z)", text[qend - 1:])
+        right = qend - 1 + right_m.start() + 1 if right_m else len(text)
+        sentence = text[min(left, at):max(right, qend)]
+        if not find_in_text(a["answer_policy"], a, sentence):
+            block("V3b", f"答案「{a['answer']}」沒有出現在證據句：{sentence.strip()}", a["question_id"])
+
+    # ---- V4 順序 ----
+    ordered = sorted(plan["answers"], key=lambda x: x["question_id"])
+    for i in range(1, len(ordered)):
+        p, q = evidence_span.get(ordered[i - 1]["question_id"]), evidence_span.get(ordered[i]["question_id"])
+        if p and q and (q["ti"] < p["ti"] or (q["ti"] == p["ti"] and q["start"] < p["start"])):
+            block("V4", f"{ordered[i]['question_id']} 的證據排在 {ordered[i - 1]['question_id']} 前面", ordered[i]["question_id"])
+
+    # ---- V5 字數 ----
+    lm = re.search(r"NO MORE THAN (ONE|TWO|THREE) WORD", paper["instruction"], re.IGNORECASE)
+    limit_word = lm.group(1).upper() if lm else None
+    instruction_limit = INSTRUCTION_LIMITS[limit_word] if limit_word else float("inf")
+    for a in plan["answers"]:
+        toks = _words(a["answer"])
+        numeric = any(re.fullmatch(r"[0-9]+", t) for t in toks)
+        word_count = sum(1 for t in toks if not re.fullmatch(r"[0-9]+", t))
+        slot = slot_of.get(a["question_id"])
+        field_max = slot["max_words"] if slot and slot.get("max_words") is not None else float("inf")
+        if word_count > instruction_limit:
+            block("V5", f"答案「{a['answer']}」超過說明的字數上限", a["question_id"])
+        if word_count + (1 if numeric else 0) > field_max:
+            block("V5", f"答案「{a['answer']}」超過欄位上限 {jn(field_max)}", a["question_id"])
+
+    # ---- V6 洩漏：只看學生看得到的文字 ----
+    for a in plan["answers"]:
+        row = row_of_field.get(a["field_id"])
+        visible = " | ".join(x for x in [paper["title"], paper["instruction"], row.get("label") if row else None,
+                                         *[p.get("text") for p in (row["parts"] if row else [])]] if x)
+        pat = r"(?<![^\W_])" + re.escape(normalize(a["answer"])) + r"(?![^\W_])"
+        if re.search(pat, visible, re.IGNORECASE):
+            block("V6", f"答案「{a['answer']}」出現在題目卷：{visible}", a["question_id"])
+
+    # ---- V7 / V8 / V9 陷阱 ----
+    def window_text(ti, before, after):
+        return " ".join(t["text"] for t in script["turns"][max(0, ti - before):ti + after + 1])
+
+    for a in plan["answers"]:
+        span = evidence_span.get(a["question_id"])
+        if not span:
+            continue
+        qid = a["question_id"]
+        if a["trap"] == "self_correction":
+            if not a.get("wrong_value"):
+                block("V7", "self_correction 需要 wrong_value", qid)
+                continue
+            correct = find_in_text(a["answer_policy"], a, script["turns"][span["ti"]]["text"][span["start"]:span["end"]])
+            correct_pos = span["start"] + correct["index"] if correct else span["start"]
+            found = False
+            for ti in range(max(0, span["ti"] - 2), span["ti"] + 1):
+                hit = find_in_text(a["answer_policy"], {"answer": a["wrong_value"], "accepted": []}, script["turns"][ti]["text"])
+                if hit and (ti < span["ti"] or hit["index"] < correct_pos):
+                    found = True
+            if not found:
+                block("V7", f"錯誤值「{a['wrong_value']}」沒有出現在正確答案之前（證據當輪或前兩輪）", qid)
+        elif a["trap"] == "distractor":
+            if not a.get("wrong_value"):
+                block("V7", "distractor 需要 wrong_value", qid)
+                continue
+            found = False
+            for ti in range(max(0, span["ti"] - 2), min(len(script["turns"]) - 1, span["ti"] + 2) + 1):
+                if find_in_text(a["answer_policy"], {"answer": a["wrong_value"], "accepted": []}, script["turns"][ti]["text"]):
+                    found = True
+            if not found:
+                block("V7", f"干擾值「{a['wrong_value']}」沒有出現在證據前後各兩輪內", qid)
+        elif a["trap"] == "spelling":
+            win = window_text(span["ti"], 1, 1)
+            target = re.sub(r"[^a-z ]", "", normalize(a["answer"]))
+            ok = any(sp["letters"] == target.replace(" ", "") or sp["letters"] in target.split(" ") for sp in find_spelled(win))
+            if not ok:
+                block("V8", f"找不到拼出「{a['answer']}」的逐字母格式", qid)
+        elif a["trap"] == "similar_numbers":
+            digits = re.sub(r"\D", "", a["answer"], flags=re.ASCII)
+            counter = {}
+            for i in range(len(digits) - 1):
+                x, y = digits[i], digits[i + 1]
+                if x == "1" and y in "3456789":
+                    counter[f"{y}0"] = True
+                if y == "0" and x in "3456789":
+                    counter[f"1{x}"] = True
+            if not counter:
+                block("V9", f"答案「{a['answer']}」裡沒有可混淆的數字（如 13 與 30）", qid)
+                continue
+            win = window_text(span["ti"], 2, 2)
+            runs = [re.sub(r"[\s-]", "", m.group(0)) for m in _DIGITS.finditer(win)]
+            for w, n in NUM_WORD_PAIRS.items():
+                if re.search(rf"\b{w}\b", win, re.IGNORECASE | re.ASCII):
+                    runs.append(n)
+            if not any(c in r for c in counter for r in runs):
+                block("V9", f"前後各兩輪內沒有出現容易混淆的對應數字（{'、'.join(counter)}）", qid)
+
+    # ---- V10 同一題語境的碰撞 ----
+    def norm_dash(x):
+        return normalize(x).replace("-", " ")
+
+    for i in range(len(plan["answers"])):
+        for j in range(i + 1, len(plan["answers"])):
+            a, b = plan["answers"][i], plan["answers"][j]
+            if a["type"] != b["type"]:
+                continue
+            set_a = [norm_dash(x) for x in [a["answer"], *(a.get("accepted") or [])]]
+            set_b = [norm_dash(x) for x in [b["answer"], *(b.get("accepted") or [])]]
+            if any(x in set_b for x in set_a):
+                block("V10", f"{a['question_id']} 與 {b['question_id']} 同類型且答案相同，容易混淆", b["question_id"])
+
+    # ---- V11 長度、間距、暖身 ----
+    lo, hi = profile["target_words"]["value"]
+    tol = profile["length_tolerance"]["value"]
+    total_words = sum(len(_words(t["text"])) for t in script["turns"])
+    if total_words < lo * (1 - tol) or total_words > hi * (1 + tol):
+        warn("V11", f"全文 {total_words} 字，目標 {jn(lo)} 到 {jn(hi)}（±{jn(tol * 100)}%）")
+
+    def words_before(ti, ch):
+        return sum(len(_words(t["text"])) for t in script["turns"][:ti]) + len(_words(script["turns"][ti]["text"][:ch]))
+
+    pos = []
+    for a in ordered:
+        s = evidence_span.get(a["question_id"])
+        pos.append({"start": words_before(s["ti"], s["start"]), "end": words_before(s["ti"], s["end"])} if s else None)
+    min_gap = profile["min_gap_words"]["value"]
+    for i in range(1, len(pos)):
+        if pos[i - 1] and pos[i] and pos[i]["start"] - pos[i - 1]["end"] < min_gap:
+            block("V11", f"{ordered[i - 1]['question_id']} 與 {ordered[i]['question_id']} 只隔 {pos[i]['start'] - pos[i - 1]['end']} 個字，至少要 {jn(min_gap)}", ordered[i]["question_id"])
+    first = evidence_span.get(ordered[0]["question_id"]) if ordered else None
+    min_warm = profile["min_warmup_turns"]["value"]
+    if first and first["ti"] < min_warm:
+        block("V11", f"第 1 題前只有 {first['ti']} 輪暖身，至少要 {jn(min_warm)}")
+
+    # ---- V12 虛構資料 ----
+    fiction = profile["fiction"]
+    everything = "\n".join([*[t["text"] for t in script["turns"]], *[a["answer"] for a in plan["answers"]]])
+    for m in re.finditer(r"(?:\+44|0)[0-9][0-9\s-]{8,}[0-9]", everything):
+        d = re.sub(r"[\s+-]", "", m.group(0))
+        if not d.startswith(fiction["phone_prefix"]):
+            block("V12", f"電話號碼不是虛構號段：{m.group(0)}")
+    for m in re.finditer(r"[A-Za-z0-9_.+-]+@([a-z0-9-]+(?:\.[a-z0-9-]+)+)", everything, re.IGNORECASE):
+        if m.group(1).lower() != fiction["email_domain"]:
+            block("V12", f"email 不是 {fiction['email_domain']}：{m.group(0)}")
+    for name in fiction["name_blacklist"]:
+        if name.lower() in everything.lower():
+            block("V12", f"使用了黑名單人名：{name}")
+
+    # ---- V14 題目卷印出的事實，逐字稿一定要講到（says 的每個關鍵字都要出現）----
+    spoken = " ".join(t["text"] for t in script["turns"]).lower()
+    for r in paper["rows"]:
+        for k in r.get("says") or []:
+            if str(k).lower() not in spoken:
+                shown = " ".join(p["text"] if p.get("text") is not None else "____" for p in r["parts"])
+                block("V14", f"題目卷印出「{shown}」，逐字稿沒有講到「{k}」")
+
+    # ---- V15 專有名詞類答案（人名、街名、地名）不能太多，最多 profile.max_name_questions 題 ----
+    max_names = (profile.get("max_name_questions") or {}).get("value")
+    if max_names is not None:
+        names = [a for a in plan["answers"] if a["type"] in ("name_spelled", "place")]
+        if len(names) > max_names:
+            block("V15", f"專有名詞類答案有 {len(names)} 題（{'、'.join(a['question_id'] for a in names)}），最多 {jn(max_names)} 題")
+
+    _check_consistency(skeleton, plan, topic, recipes, total, slot_of, block)
+
+    return _finish(issues)
+
+
+def _finish(issues):
+    return {"ok": not any(i["level"] == "block" for i in issues), "issues": issues}
+
+
+def _run(ctx):
+    d = Path(ctx["args"][0] if ctx["args"] else ".").resolve()
+
+    def load(n):
+        return read_json(d / n)
+
+    content = ctx["content"]
+    skeleton = load("skeleton.json")
+    topic = next((t for t in content["topics"] if t["id"] == skeleton["topic"]), None)
+    result = validate(skeleton, load("plan.json"), load("script.json"), load("paper.json"), topic, content["recipes"], content["profile"])
+    lines = [f"{'擋' if i['level'] == 'block' else '警示'}  {i['rule']}{' ' + i['question_id'] if i.get('question_id') else ''}  {i['message']}" for i in result["issues"]]
+    lines.append("通過（沒有「擋」級問題）" if result["ok"] else "未通過")
+    return {
+        "dir": d, "stdout": "\n".join(lines), "exit_code": 0 if result["ok"] else 1,
+        "stamps": [{"stage": "validate", "extra": {
+            "ok": result["ok"],
+            "block": sum(1 for i in result["issues"] if i["level"] == "block"),
+            "warn": sum(1 for i in result["issues"] if i["level"] != "block"),
+        }}],
+        "event": {"rules": sorted({i["rule"] for i in result["issues"]})} if result["issues"] else {},
+    }
+
+
+STEP = Step(name="validate", kind="program", needs=["skeleton.json", "plan.json", "script.json", "paper.json"], produces=[], chain="validate", run=_run)

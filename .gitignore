@@ -1,9 +1,9 @@
-node_modules/
-sets/
-out/
+results/
 .venv/
 __pycache__/
 speech/kokoro/models/
 speech/kokoro/slice_cache/
 .DS_Store
-retired/
+tests/golden_local/
+notebooks/.ipynb_checkpoints/
+.pytest_cache/

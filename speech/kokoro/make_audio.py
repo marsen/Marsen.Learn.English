@@ -120,12 +120,18 @@ def main():
     turns = script["turns"]
     groups = plan_groups(f"{a.set_dir}/paper.json", script)
     for g in groups: print("group q%d-%d [%s] break after %s" % (g["first"], g["last"], g["section"], g["break_after"]))
+    print("載入 Kokoro 模型…", flush=True)
     V = Voice("slice_cache"); os.makedirs(a.out_dir, exist_ok=True)
     parts, events, pos = [], [], 0
+    total = len(turns) + 2 * len(groups) + 2          # 逐字稿每一輪 + 播報詞（開頭、每組各兩句、結尾）
+    done = 0
     def add(audio, ev):
-        nonlocal pos
+        nonlocal pos, done
         ev = dict(ev, start=round(pos / SR, 2), end=round((pos + len(audio)) / SR, 2)); events.append(ev)
         parts.append(audio); pos += len(audio)
+        if ev["type"] in ("turn", "announce"):
+            done += 1
+            print("  [%d/%d] %s：%s" % (done, total, ev.get("speaker", "播報"), ev["text"][:48]), flush=True)
     def announce(id_, text): add(V.say(text, "announcer"), {"type": "announce", "id": id_, "text": text})
     def pause(id_, sec, q): add(silence(sec), {"type": "pause", "id": id_, "seconds": sec, "questions": q})
     announce("intro", "Section 1. Listen and answer questions 1 to %d. " % groups[-1]["last"] + a.scenario)
@@ -144,6 +150,7 @@ def main():
             announce(f"look{i+2}", f"Before you hear the rest of the conversation, you have some time to look at questions {nq}.")
     announce("end", "That is the end of Section 1. You now have 30 seconds to check your answers.")
     pause("check", a.check, [1, groups[-1]["last"]])
+    print("合併音檔、轉成 mp3（ffmpeg）…", flush=True)
     audio = np.concatenate(parts)
     pcm = (np.clip(audio, -1, 1) * 32767).astype("<i2").tobytes()
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "s16le", "-ar", str(SR), "-ac", "1", "-i", "-", "-b:a", "64k", f"{a.out_dir}/full.mp3"], input=pcm, check=True)

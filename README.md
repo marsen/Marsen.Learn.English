@@ -1,60 +1,183 @@
 # Question.Generator
 
-雅思聽力 Section 1 填空題的產題工具。輸出一套題的 **兩個檔案**：
+雅思聽力 Section 1（表格填空）的出題工具。輸出一套題的**兩個檔案**：
 
 - `set.json` — 題目卷、標準答案、時間軸（不含逐字稿）、來源紀錄
 - `audio.mp3` — 錄音
 
-流程：`draw` → `generate plan` → `paper` → `generate script` → `validate` → `generate blind` → `blind` → `review` → `speak` → `bundle`
+流程：抽籤 → plan（AI）→ 題目卷 → script（AI）→ 驗證 → 盲答（AI）→ 比對 → AI 審稿 → 錄音 → 打包。
 
-完整流程與各步驟規格見 [`docs/pipeline.md`](docs/pipeline.md)。
+**這個 repo 只負責生成，沒有人工審稿。** AI 審稿（獨立的新對話）的結論 `provenance.ai_review.verdict`（`pass`／`needs_human`，由程式依規則判定）與程式的所有示警 `provenance.warnings`（附 AI 對每條的裁決）隨成品帶走；有疑慮（`needs_human`）的題組照樣打包，由下游決定要不要採用。
 
 ## 快速開始
 
+需要 [uv](https://docs.astral.sh/uv/)（`brew install uv`）。錄音另需系統有 `ffmpeg`，以及 Kokoro 模型（見〈錄音〉）。
+
 ```bash
-node src/cli.mjs draw --seed 42 --out sets/s1-demo-0001
-node src/cli.mjs generate plan sets/s1-demo-0001      # 寫出 prompt，交給 AI，回覆存到 responses/plan.json 後再跑一次
-node src/cli.mjs paper sets/s1-demo-0001
-node src/cli.mjs generate script sets/s1-demo-0001
-node src/cli.mjs validate sets/s1-demo-0001
-node src/cli.mjs generate blind sets/s1-demo-0001 && node src/cli.mjs blind sets/s1-demo-0001
-node src/cli.mjs review sets/s1-demo-0001 --by 你的名字   # 人工審稿
-node src/cli.mjs speak sets/s1-demo-0001                 # 需要 Python 與 Kokoro，見 speech/kokoro/
-node src/cli.mjs bundle sets/s1-demo-0001 --out out
-node src/cli.mjs status sets/s1-demo-0001                # 看指紋鏈哪裡過期
+uv sync                                       # 第一次：建立 .venv 並照 uv.lock 安裝
+uv run jupyter lab notebooks/pipeline.ipynb   # 用 notebook 出題（建議）
+uv run python -m src doctor                  # 檢查這台機器能做什麼（ffmpeg、Kokoro、claude 指令…）
+uv run pytest                                 # 測試
+uv run ruff check .                           # 靜態檢查
 ```
 
-`npm test` 跑全部測試（不需要 Python、網路或錄音檔）。
+### 開啟 notebook
 
-## 可抽換的部分
+兩種方式，擇一：
 
-| 要換的 | 位置 | 介面 |
-|---|---|---|
-| 文字生成（出題、逐字稿、盲答） | `src/providers/text/` | `generate({kind, prompt, dir}) → {status:"done", data, model?} \| {status:"pending", instructions}` |
-| 語音合成 | `src/providers/speech/` | `synthesize({setDir, outDir, ...}) → {audioPath, timingPath}` |
+- **瀏覽器（JupyterLab）**：在終端機執行 `uv run jupyter lab notebooks/pipeline.ipynb`。
+- **VS Code**：安裝 Jupyter 外掛，開啟 `notebooks/pipeline.ipynb`，右上角選 Kernel → Python 環境 → 專案裡的 `.venv`（`uv sync` 之後就會出現），再按 Run All。
 
-新增提供者：加一個檔案，登記在該資料夾的 `index.mjs`，用 `--text <名>` / `--speech <名>` 選用。預設文字是 `manual`（人工把 prompt 交給 AI），語音是 `kokoro`。`timing.json` 的格式是語音提供者的共同契約，見 `docs/spec.md`。
+第一次用要先 `uv sync`。程式改過之後，要重啟 kernel（Restart Kernel）才會用到新的。
 
-## 打包格式（`bundle` 輸出）
+notebook 的執行輸出裡會有本機路徑，所以 commit 前要去掉。每台機器跑一次下面兩行，之後 commit 會自動去掉（設定檔是 `.gitattributes`）：
+
+```bash
+git config filter.nbstripout.clean "uv run nbstripout"
+git config filter.nbstripout.smudge cat
+```
+
+### 用 notebook 出題
+
+`notebooks/pipeline.py` 是正本（jupytext 格式），`pipeline.ipynb` 由它產生：`uv run jupytext --to ipynb notebooks/pipeline.py`。
+
+1. 最上面的控制區按「🎲 抽新題」（可先選主題），題組自動命名為 `s1-<主題簡稱>-0001`（例如 `s1-airport-0001`） 並設為目前題組；也可以從下拉選單選舊的題組。選擇存在 `results/sets/.ui.json`，重開也記得。
+2. 控制區選 AI 回覆方式：**自動**（呼叫 `claude -p`）或**手動**（停下來，在格子裡貼回覆）。
+3. 按工具列的 ▶▶ 全部執行，或一格一格跑。每格對應流程的一步，標頭顯示輸入檔、輸出檔、執行前狀態與執行秒數。
+4. 最後一格「試做／檢查」：題目卷（雅思答題卷樣式）、錄音播放器、答案、盲答核對、逐字稿放在同一個畫面。
+
+某一步要重做，在那一格加 `force=True`（舊的 AI 回覆會改名成 `*.bak.json` 保留）。
+
+## 命令列
+
+```bash
+uv run python -m src run results/sets/<id> --seed 42 --text claude   # 抽籤並一路跑到打包；--text claude 自動呼叫 claude -p
+uv run python -m src run results/sets/<id> --from script --until validate      # 只跑一段
+uv run python -m src run results/sets/<id> --dry-run                           # 只列出每一步會怎麼處理
+```
+
+`run` 只靠檔案與指紋鏈判斷：已是最新的步驟略過；要 AI 回覆（手動）時停下來，結束碼 3，補完再跑同一行會接著往下；上游改過、被手動改過或驗證沒過時停下來說明，不會自己重做（`--force` 才重做）。結束碼：0 完成、1 失敗或卡住、2 用法錯誤、3 等人。
+
+單步指令（`python -m src` 不加參數會顯示完整用法）：
+
+| 指令 | 做什麼 |
+| --- | --- |
+| `draw --seed N [--topic …] [--variant …] --out results/sets/<id>` | 抽籤，產生骨架與題目卷；同一個 seed 抽出同樣的題 |
+| `generate plan／script／blind <資料夾> [--text manual／claude]` | 透過文字提供者跑一步 |
+| `prompt`、`assemble` | 手動版：印出給 AI 的 prompt；把 AI 的回覆組回題組檔案 |
+| `paper`、`preview`、`validate`、`blind` | 題目卷、預覽頁、驗證、盲答與標準答案比對 |
+| `report <資料夾>` | 產出審稿報告 `review-report.md`（程式示警＋AI 審稿結果） |
+| `speak`、`bundle <資料夾> [--out <資料夾>]` | 錄音與時間軸；輸出 `set.json` ＋ `audio.mp3` |
+| `status`、`accept`、`stamp` | 看進度與指紋鏈、手改後重新認可、替舊題組補登記 |
+| `snapshot <資料夾>` | 替舊題組補內容快照（見下方〈指紋鏈與過期〉） |
+| `stats [sets 資料夾]` | 統計：逐字稿重寫次數、盲答警示率、各步驟次數與平均耗時、驗證最常觸發的規則 |
+| `doctor` | 檢查環境：Python、題庫、ffmpeg、Kokoro 模型與套件、`claude` 指令、notebook 套件 |
+
+## AI 回覆：自動或手動
+
+- **手動**（預設）：停下來，把 `results/sets/<id>/prompts/<步驟>.md` 交給任何 AI，回覆的 JSON 存成 `responses/<步驟>.json`，再跑一次。盲答要用**全新的對話**，且不能附上答案。
+- **自動**（`--text claude`）：呼叫 Claude Code 的 `claude -p`，不需要 API key，走你的訂閱。每次都是全新的對話、在空的暫存資料夾執行（看不到專案檔案），所以盲答看不到答案。驗證沒過時，把問題清單附在 prompt 後面自動重寫逐字稿，最多 2 次，還不過就停下來。沒有 `claude` 指令就只能手動。
+
+指紋鏈會誠實記錄每一步的 `mode`（manual／claude）與 `model`。
+
+## AI 審稿與審稿報告
+
+這個 repo 沒有人工審稿，AI 審稿是唯一的把關。
+
+`run` 跑到打包前，一定會產出 `results/sets/<id>/review-report.md`，把**程式所有示警**（驗證的 warn 級規則、盲答比對 B1–B3，每條有編號 w01、w02…）列在一起。也可以單獨跑 `python -m src report <資料夾>`。
+
+`ai_review` 這一步：用 `--text claude`（自動模式）時**預設會做**（`--no-ai-review` 關掉）；手動模式不做，要做加 `--ai-review`。它用全新的 AI 對話扮演沒看過這題的審稿人，**逐條裁決每個示警是誤報（ok）還是真問題（problem）**，並找其他問題（歧義、證據句、陷阱、自然度、前後矛盾）。結果寫進 `ai_review.json`，也進報告。
+
+結論 `verdict` **由程式依規則判定，不採信 AI 自己說的**。要全部符合才是 `pass`：驗證是最新且通過、AI 審稿是最新的（上游改過就過期）、每條示警都被裁決為 ok 且附理由、沒有 warn／block 級的 AI 發現；否則是 `needs_human`（有疑慮）。有疑慮的題組照樣打包，結論與示警隨成品帶走，由下游決定。
+
+## 資料夾
 
 ```
-out/<set_id>/set.json    schema_version, set_id, title, topic, question_count,
+src/                程式（Python 套件，指令是 python -m src）
+  cli.py            入口：指令名稱 → 步驟或指令
+  paths.py          所有路徑只在這裡定義（content/、results/，可用 QG_RESULTS 換位置）
+  orchestrator.py   run：照順序跑一段、略過最新的、遇到要人做的就停
+  steps/            流程步驟，順序在 steps/__init__.py；AI 步驟是資料夾（prompt.md ＋ __init__.py）
+  commands.py       prompt、assemble、generate、preview、status、accept、stamp、snapshot、report、stats、doctor
+  core/             共用零件：指紋鏈（meta）、事件記錄（events）、答案比對、題目卷、預覽、亂數
+  doctor.py         環境檢查
+  providers/text/   文字提供者：manual、claude（claude -p）
+  providers/speech/ 語音提供者：kokoro
+  nb.py nb_ui.py nb_state.py   notebook 的介面
+content/            原料與規則（你維護，進版控）
+  topics/           主題庫（每個主題一個 JSON）
+  recipes/          陷阱配方（拼字、相近數字、自我更正、干擾項、換句話說）
+  exam-profile.json 考試設定（題數、字數、停頓秒數等）
+results/            產物（整個不進版控）
+  sets/             製作中的題組
+  out/              打包輸出
+schema/             set.json 的 JSON Schema（和網站那端的契約）
+speech/kokoro/      Kokoro 語音合成（Python 腳本與模型）
+notebooks/          pipeline.py／.ipynb
+tests/              測試（fixtures 測試資料、golden 回歸基準）
+```
+
+每套題一個資料夾 `results/sets/<id>/`：`skeleton.json`、`plan.json`、`paper.json`、`script.json`、`check.json`（盲答比對結果）、`ai_review.json`（AI 審稿）、`review-report.md`（審稿報告）、`content.json`（抽題當時的主題、配方、設定快照，較舊的題組沒有）、`meta.json`、`events.jsonl`（每次執行的記錄）、`preview.html`、`prompts/`、`responses/`、`audio/`。
+
+### 進度
+
+每套題只有一個進度，說的是「走到第幾步」：已抽籤 → plan 完成 → 逐字稿完成 → 題目卷完成 → 驗證通過 → 盲答完成 → AI 審稿完成 → 已錄音 → 已打包。依序往下，停在第一個還沒完成的階段之前（盲答有警示仍算完成）。`status` 與 notebook 的題組下拉選單都顯示這一個值；審稿結論（通過／有疑慮）和示警不在進度裡，看 `review-report.md`。
+
+### 指紋鏈與過期
+
+`meta.json` 記錄每個階段產物的指紋（雜湊）與它依據的上游指紋。上游改了，下游自動標為過期；用 `status` 看，手動改檔後用 `accept --note "改了什麼"` 重新認可並留下記錄。錄音也在鏈裡：記的是 `full.mp3` 與 `timing.json` 的內容指紋（不看修改時間），逐字稿或題目卷改了、錄音檔被換掉，都會標過期。
+
+抽題時主題、配方、考試設定會複製進題組的 `content.json`，之後改題庫**不會**影響進行中的題組，只影響之後抽的題。沒有快照的舊題組仍跟著題庫走（改了會標過期）；用 `snapshot <資料夾>` 補快照，前提是題庫還和抽題當時一樣。
+
+## 打包格式
+
+```
+results/out/<set_id>/set.json    schema_version, set_id, title, topic, question_count,
                          paper, answers, timing, audio{file,bytes,sha256,seconds}, provenance
-out/<set_id>/audio.mp3
+results/out/<set_id>/audio.mp3
 ```
 
-下游（網站的發佈工具）用 `readBundle()`（`src/steps/bundle.mjs`）讀取並檢查完整性。沒審稿的題組預設不能打包，要明確加 `--allow-unreviewed`。
+格式的正式規格是 `schema/set.schema.json`（JSON Schema，`tests/test_schema.py` 用真實打包結果驗證）；改格式要同時升 `schema_version`。
 
-## 目錄
+成品的 `provenance.ai_review` 記錄 AI 審稿的模型、時間與結論 `verdict`。
 
-- `src/cli.mjs` 入口，只做指令分派
-- `src/steps/` 流程步驟，每步一個檔案（AI 步驟是資料夾：`prompt.md` ＋ `index.mjs`），順序見 `steps/index.mjs`
-- `src/commands/` 維護與 AI 操作指令；`src/core/` 多步共用的零件；`src/providers/` 可抽換的文字與語音提供者
-- `data/` 主題庫與題型配方　`config/` 考試設定
-- `speech/kokoro/` Kokoro（Python）語音合成
-- `sets/` 產出的題組（不進版控；內容放私有 repo）
-- `docs/` 規格與流程
+有疑慮（`ai_review.verdict` 是 `needs_human`）的題組照樣打包；示警與 AI 審稿結果在 `provenance.warnings`、`provenance.ai_review`，AI 的裁決（`ai_ruling`）附在每條示警上。下游讀取用 `src/steps/bundle.py` 的 `read_bundle()`，會檢查兩個檔案都在、錄音的雜湊與大小對得上。
 
-## 環境
+### set.json 怎麼讀
 
-Node ≥ 20。語音合成另需 Python 與 Kokoro 模型；Python 路徑用環境變數 `QG_PYTHON` 指定。
+| 欄位 | 內容 |
+| --- | --- |
+| `set_id`、`title`、`topic`、`question_count` | 題組編號、標題、主題、題數 |
+| `paper` | 給考生看的題目卷。`rows` 一列一列；`parts` 是那一列的文字，`{"blank": "q01"}` 是要填的空格（編號對應 `answers`）；`section` 是分區標題（`section_styles` 說明分區樣式）；`says` 是錄音裡會提到的講法，不是給考生看的 |
+| `answers` | 標準答案。`answers.answers[]` 一題一筆：`question_id`（q01…）、`answer`（標準答案）、`accepted`（也算對的寫法）、`type`（number／word…）、`answer_policy`（怎麼比對：`digits_only` 只看數字、`exact_word` 要同一個字、`number_word` 數字或英文數字都可）、`trap`（這題的陷阱：自我更正、相近數字、干擾項、換句話說、拼字、無）、`wrong_value`（陷阱裡會被說出口的錯誤值）、`note`（出題備註，不給考生看）。`scenario` 是情境與口音 |
+| `timing` | 時間軸（秒）。`events[]` 依序是錄音的每一段：`announce` 旁白、`turn` 一句對話、`pause` 作答停頓（`questions` 是這段停頓涵蓋的題號範圍，`seconds` 是停頓長度）。**不含逐字稿**，只有開始與結束時間 |
+| `audio` | 錄音檔資訊：`file`、`bytes`、`sha256`、`seconds`。讀取時用雜湊核對檔案有沒有被換掉 |
+| `provenance` | 來源紀錄，不影響作答，用來判斷「能不能採用」（見下） |
+
+`provenance` 怎麼看：
+
+- `ai_review.verdict`：`pass` 表示驗證、盲答、AI 審稿都沒有疑慮；`needs_human` 表示有疑慮，要不要採用由下游決定。`null` 表示沒有審稿。
+- `warnings[]`：程式所有示警，每條有 `id`（w01…）、`source`（`validate` 驗證或 `blind` 盲答）、`rule`（規則編號）、`question_id`、`message`，以及 AI 的裁決 `ai_ruling`：`ok` 是誤報、`problem` 是真問題。
+- `plan`、`script`、`blind`、`validate`、`ai_review` 各記錄是誰做的（`model`、`mode`：手動或自動）與時間；`validate` 另有 `ok`、`block`、`warn` 計數。
+- `ai_review.findings[]`：AI 審稿發現的其他問題（例如答案卡缺少可接受寫法），每條有 `question_id`（整套的問題是 `null`）、`category`（ambiguity 模糊、evidence 證據、trap 陷阱、naturalness 自然度、consistency 一致性、difficulty 難度、other）、`severity`（info／warn／block）、`message`、`suggestion`。
+- `schema_version` 目前是 **2**（2 起才有 `findings`）。舊的打包檔重新跑一次 `bundle` 就會升級，不用重新出題。
+
+## 錄音（Kokoro）
+
+- `speech/kokoro/models/` 放 `kokoro-v1.0.onnx` 與 `voices-v1.0.bin`（不進版控）。
+- 需要 `ffmpeg`；`faster-whisper` 只有加 `--asr` 時才需要。
+- 呼叫 Kokoro 的 Python 預設是目前這個環境的 Python，可用環境變數 `QG_PYTHON` 指定。
+
+## 新增或替換
+
+- **新主題**：複製 `content/topics/` 裡一個既有檔案改寫（說話者、表單、情境、欄位池），之後抽籤會自動納入。
+- **新的文字提供者**：在 `src/providers/text/` 新增一個檔案，介面是 `generate(kind, prompt, dir)` → `{"status": "done", "data": …}` 或 `{"status": "pending", "instructions": …}`，登記在該資料夾的 `__init__.py`，用 `--text <名>` 選用。
+- **新的語音提供者**：`src/providers/speech/`，輸出 `audio/full.mp3` 與 `audio/timing.json`。時間必須取自實際合成的音檔，不能用文字長度估算。
+
+## 環境變數
+
+| 變數 | 用途 |
+| --- | --- |
+| `QG_PYTHON` | 指定呼叫 Kokoro 用的 Python |
+| `QG_RESULTS` | 把 `results/`（題組與輸出）放到別的位置，例如雲端硬碟或私有 repo |
+| `QG_CLAUDE_BIN` | 指定 `claude` 指令的位置（測試或自訂安裝） |

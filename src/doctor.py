@@ -1,0 +1,59 @@
+"""doctor：檢查這台機器能做到什麼。必要的缺了就標「缺」（結束碼 1）；選用的缺了只標「提醒」。"""
+import importlib.util
+import os
+import shutil
+import subprocess
+import sys
+
+from .providers.speech.kokoro import KOKORO_DIR
+
+OK, WARN, FAIL = "OK", "提醒", "缺"
+
+
+def _module(name):
+    return importlib.util.find_spec(name) is not None
+
+
+def checks(content_loader, sets_dir, which=shutil.which, run=subprocess.run, env=os.environ):
+    rows = []
+
+    def add(level, label, msg):
+        rows.append((level, label, msg))
+
+    v = sys.version_info
+    add(OK if v >= (3, 10) else FAIL, "Python", f"{v.major}.{v.minor}.{v.micro}" + ("" if v >= (3, 10) else "（需要 3.10 以上）"))
+    try:
+        c = content_loader()
+        add(OK, "題庫", f"{len(c['topics'])} 個主題、{len(c['recipes'])} 組配方")
+    except Exception as e:      # noqa: BLE001 — 任何讀不到都要如實回報，不能讓 doctor 自己崩潰
+        add(FAIL, "題庫", f"讀不到 content/：{e}")
+    try:
+        sets_dir.mkdir(parents=True, exist_ok=True)
+        probe = sets_dir / ".doctor-probe"
+        probe.write_text("x")
+        probe.unlink()
+        add(OK, "results/sets", "可寫入")
+    except OSError as e:
+        add(FAIL, "results/sets", f"不能寫入：{e}")
+
+    claude = env.get("QG_CLAUDE_BIN") or "claude"
+    add(OK if which(claude) else WARN, "claude 指令", "找到了（可用 --text claude 自動模式）" if which(claude) else "找不到；只能用手動模式（貼 AI 回覆）。自動模式需要先安裝並登入 Claude Code")
+
+    add(OK if _module("ipywidgets") and _module("jupyterlab") else WARN, "Notebook 介面", "已安裝" if _module("ipywidgets") and _module("jupyterlab") else "沒裝 jupyterlab／ipywidgets；用 uv sync 安裝，或只用指令列")
+
+    ffmpeg = which("ffmpeg")
+    add(OK if ffmpeg else WARN, "ffmpeg", ffmpeg or "找不到；錄音（speak）需要它")
+    models = [KOKORO_DIR / "models" / n for n in ("kokoro-v1.0.onnx", "voices-v1.0.bin")]
+    missing = [m.name for m in models if not m.exists()]
+    add(OK if not missing else WARN, "Kokoro 模型", "齊全" if not missing else f"缺 {'、'.join(missing)}（見 speech/kokoro/README.md）")
+    py = env.get("QG_PYTHON") or sys.executable
+    try:
+        r = run([py, "-c", "import kokoro_onnx, numpy"], capture_output=True, text=True, timeout=60)
+        add(OK if r.returncode == 0 else WARN, "Kokoro 套件", f"{py} 可載入" if r.returncode == 0 else f"{py} 缺 kokoro-onnx／numpy（錄音用；可設 QG_PYTHON 指向裝好的 Python）")
+    except (OSError, subprocess.TimeoutExpired) as e:
+        add(WARN, "Kokoro 套件", f"無法檢查：{e}")
+    return rows
+
+
+def format_rows(rows):
+    return "\n".join(f"  {lv.ljust(3)}  {label.ljust(12)} {msg}" for lv, label, msg in rows)

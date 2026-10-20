@@ -1,0 +1,81 @@
+"""步驟：plan（AI）— 填值
+讀：skeleton.json　寫：plan.json
+AI 只填「值」（答案、可接受寫法、wrong_value）。欄位、陷阱、比對規則、題號一律由骨架決定，
+這裡把兩邊合起來。給 AI 的 prompt 樣板在同資料夾的 prompt.md。
+"""
+import re
+from pathlib import Path
+
+from ...core.prompt_kit import fill, label_of, printed_text, read_prompt, speakers_text
+from ...errors import AssembleError
+from ..base import Step
+
+HERE = Path(__file__).resolve().parent
+
+# 每種陷阱在「填值」階段的要求
+PLAN_TRAP = {
+    "spelling": "SPELLING: a name that will be spelled out letter by letter. Choose a plausible, uncommon-but-real-sounding word of 5 to 10 letters, with a letter pattern that is easy to mishear (double letters, silent letters). Not a famous name.",
+    "similar_numbers": "SIMILAR NUMBERS: the answer must contain a confusable chunk: a teen next to its 'ty' twin, i.e. 13 vs 30, 14 vs 40 ... 19 vs 90 (for example 15, or 3417 which contains 17/70). Pick a value that contains such a chunk.",
+    "self_correction": "SELF-CORRECTION: also give `wrong_value`, the first (wrong) value the speaker will say before correcting to the answer. Same type and format as the answer, but different.",
+    "distractor": "DISTRACTOR: also give `wrong_value`, another plausible value of the same kind that will be mentioned near the answer but is NOT the answer.",
+    "paraphrase": "PARAPHRASE: nothing extra to give here; in the talk this will be said in different words from the form label.",
+    "none": "PLAIN: a clear, plausible value; no extra requirement.",
+}
+
+
+def build_plan_prompt(topic, skeleton, profile):
+    variant = next(v for v in topic["variants"] if v["id"] == skeleton["variant"])
+    slots = "\n".join([
+        "| question_id | form label | type | answer_policy | max words | trap requirement |",
+        "|---|---|---|---|---|---|",
+        *[f"| {s['question_id']} | {label_of(topic, s['field_id'])}{' (group: ' + s['group'] + ')' if s.get('group') else ''} | {s['type']} | {s['answer_policy']} | {s['max_words']} | {PLAN_TRAP[s['trap']]} |"
+          for s in skeleton["slots"]],
+    ])
+    return fill(read_prompt(HERE), {
+        "TOPIC_TITLE": f"{topic['title']} ({topic['id']})",
+        "VARIANT_SETTING": variant["setting"],
+        "SPEAKERS": speakers_text(topic),
+        "FORM_TITLE": topic["form"]["title"],
+        "FORM_INSTRUCTION": topic["form"]["instruction"],
+        "PRINTED_ROWS": printed_text(topic),
+        "SLOTS": slots,
+        "PHONE_PREFIX": re.sub(r"^(\d{5})(\d{3})$", r"\1 \2", profile["fiction"]["phone_prefix"]),
+        "EMAIL_DOMAIN": profile["fiction"]["email_domain"],
+        "BLACKLIST": ", ".join(profile["fiction"]["name_blacklist"]),
+    })
+
+
+def assemble_plan(skeleton, values, set_id):
+    given = {}
+    for v in values.get("values") or []:
+        if v["question_id"] in given:
+            raise AssembleError(f"values 裡 {v['question_id']} 重複")
+        given[v["question_id"]] = v
+    known = {s["question_id"] for s in skeleton["slots"]}
+    for qid in given:
+        if qid not in known:
+            raise AssembleError(f"values 有骨架沒有的題號：{qid}")
+    answers = []
+    for s in skeleton["slots"]:
+        v = given.get(s["question_id"])
+        if not v:
+            raise AssembleError(f"values 缺少 {s['question_id']}")
+        if not isinstance(v.get("answer"), str) or not v["answer"].strip():
+            raise AssembleError(f"{s['question_id']} 沒有 answer")
+        a = {"question_id": s["question_id"], "field_id": s["field_id"], "answer": v["answer"].strip(),
+             "accepted": v["accepted"] if v.get("accepted") is not None else [],
+             "type": s["type"], "trap": s["trap"], "answer_policy": s["answer_policy"]}
+        if v.get("wrong_value"):
+            a["wrong_value"] = v["wrong_value"]
+        if v.get("note"):
+            a["note"] = v["note"]
+        answers.append(a)
+    return {"set_id": set_id, "topic": skeleton["topic"], "variant": skeleton["variant"], "recipe": skeleton["recipe"], "seed": skeleton["seed"],
+            "scenario": values["scenario"] if values.get("scenario") is not None else {}, "answers": answers}
+
+
+STEP = Step(
+    name="plan", kind="ai", needs=["skeleton.json"], produces="plan.json", stage="plan", chain="plan", response="plan", retries=True,
+    prompt=lambda load, topic, profile: build_plan_prompt(topic, load("skeleton.json"), profile),
+    assemble=lambda load, input, set_id: assemble_plan(load("skeleton.json"), input, set_id),
+)
