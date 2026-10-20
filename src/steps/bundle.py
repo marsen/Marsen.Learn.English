@@ -2,7 +2,9 @@
   <out>/<set_id>/set.json    結構檔：題目卷、標準答案、時間軸（不含逐字稿）、來源紀錄
   <out>/<set_id>/audio.mp3   錄音
 規則：驗證要是最新且通過；有 audio/full.mp3 與 timing.json，且時間軸的每一輪都對得上逐字稿；
-      不經人工審稿：AI 審稿的結論（provenance.ai_review.verdict）與程式的所有示警（provenance.warnings，附 AI 的裁決）隨成品帶走，有疑慮的題組照樣打包，由下游決定。
+      不經人工審稿：AI 審稿的結論（provenance.ai_review.verdict）、AI 的其他發現（provenance.ai_review.findings）
+      與程式的所有示警（provenance.warnings，附 AI 的裁決）隨成品帶走，有疑慮的題組照樣打包，由下游決定。
+版本：schema_version 2 起 ai_review 帶 findings（1 沒有）。下游只支援 2，舊題組重新打包即可，不用重新出題。
 """
 import hashlib
 from pathlib import Path
@@ -15,7 +17,7 @@ from ..errors import StepError
 from ..paths import out_dir
 from .base import Step
 
-BUNDLE_SCHEMA_VERSION = 1
+BUNDLE_SCHEMA_VERSION = 2
 
 
 def _ruling(report, wid):
@@ -24,6 +26,12 @@ def _ruling(report, wid):
         return None
     r = next((x for x in report["ai"].get("warning_resolutions", []) if x.get("id") == wid), None)
     return r["ruling"] if r else None
+
+
+def _findings(report):
+    """AI 審稿的其他發現（例如答案卡缺少可接受寫法），原樣保留給下游的老師看。"""
+    keys = ["question_id", "category", "severity", "message", "suggestion"]
+    return [{k: f.get(k) for k in keys} for f in (report["ai"] or {}).get("findings", [])]
 
 
 def _pick(obj, keys):
@@ -90,7 +98,11 @@ def prepare_bundle(d, content):
             "script": _pick(stages.get("script"), ["model", "mode", "at"]),
             "blind": _pick(stages.get("blind"), ["model", "mode", "warnings", "at"]),
             "validate": _pick(stages.get("validate"), ["ok", "block", "warn", "at"]),
-            "ai_review": ({**_pick(stages.get("ai_review"), ["model", "mode", "at"]), "verdict": report["verdict"]}) if st["ai_review"]["state"] == "ok" else None,
+            "ai_review": (
+                {**_pick(stages.get("ai_review"), ["model", "mode", "at"]), "verdict": report["verdict"], "findings": _findings(report)}
+                if st["ai_review"]["state"] == "ok"
+                else None
+            ),
             "warnings": [{**_pick(w, ["id", "source", "rule", "question_id", "message"]), "ai_ruling": _ruling(report, w["id"])} for w in report["warnings"]],
         },
     }

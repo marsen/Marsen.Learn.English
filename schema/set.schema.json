@@ -1,13 +1,13 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://demo.marsen.me/schema/ielts-listening-set-1.json",
-  "title": "IELTS Listening Section 1 set (bundle format, schema_version 1)",
+  "title": "IELTS Listening Section 1 set (bundle format, schema_version 2)",
   "description": "Contract between Question.Generator (producer) and the website's publishing tool (consumer). qgen bundle writes <set_id>/set.json (this schema) + <set_id>/audio.mp3. Any breaking change must bump schema_version.",
   "type": "object",
   "additionalProperties": false,
   "required": ["schema_version", "set_id", "title", "topic", "question_count", "paper", "answers", "timing", "audio", "provenance"],
   "properties": {
-    "schema_version": { "const": 1 },
+    "schema_version": { "const": 2 },
     "set_id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
     "title": { "type": "string", "minLength": 1 },
     "topic": { "type": "string", "minLength": 1 },
@@ -141,7 +141,7 @@
         "script": { "$ref": "#/$defs/stage_record" },
         "blind": { "$ref": "#/$defs/stage_record" },
         "validate": { "type": "object", "required": ["ok"], "properties": { "ok": { "type": "boolean" }, "block": { "type": "integer" }, "warn": { "type": "integer" }, "at": { "type": "string" } } },
-        "ai_review": { "description": "There is no human review in this generator; this is the only review. null when no up-to-date AI review exists. verdict is computed by the program (pass | needs_human), never taken from the AI.", "oneOf": [{ "type": "null" }, { "type": "object", "required": ["verdict"], "properties": { "model": { "type": "string" }, "mode": { "type": "string" }, "at": { "type": "string" }, "verdict": { "enum": ["pass", "needs_human", "not_run"] } } }] },
+        "ai_review": { "description": "There is no human review in this generator; this is the only review. null when no up-to-date AI review exists. verdict is computed by the program (pass | needs_human), never taken from the AI.", "oneOf": [{ "type": "null" }, { "type": "object", "required": ["verdict", "findings"], "properties": { "model": { "type": "string" }, "mode": { "type": "string" }, "at": { "type": "string" }, "verdict": { "enum": ["pass", "needs_human", "not_run"] }, "findings": { "description": "Other issues the AI reviewer found (since schema_version 2), kept as-is for the downstream teacher.", "type": "array", "items": { "type": "object", "required": ["severity", "message"], "properties": { "question_id": { "type": ["string", "null"] }, "category": { "type": ["string", "null"] }, "severity": { "enum": ["info", "warn", "block"] }, "message": { "type": "string" }, "suggestion": { "type": ["string", "null"] } } } } } }] },
         "warnings": { "description": "Every automatic warning (validation warn-level rules, blind-compare B1-B3) so a downstream human reviewer sees them. ai_ruling is the AI reviewer's call on that warning, or null.", "type": "array", "items": { "type": "object", "required": ["id", "rule", "message"], "properties": { "id": { "type": "string" }, "source": { "type": "string" }, "rule": { "type": "string" }, "question_id": { "type": ["string", "null"] }, "message": { "type": "string" }, "ai_ruling": { "enum": ["ok", "problem", null] } } } }
       },
       "additionalProperties": false

@@ -40,7 +40,8 @@ def test_schema_version_matches_the_code():
     (lambda s: s["timing"]["events"][0].update(type="music"), "未知的事件類型"),
     (lambda s: s["timing"]["events"][0].update(text="洩漏逐字稿"), "時間軸不該帶逐字稿"),
     (lambda s: s["provenance"].pop("warnings"), "缺示警清單欄位"),
-    (lambda s: s.update(schema_version=2), "版本不符"),
+    (lambda s: s.update(schema_version=1), "版本不符"),
+    (lambda s: s["provenance"]["ai_review"].pop("findings") if s["provenance"]["ai_review"] else s.update(schema_version=1), "缺 AI 發現欄位"),
 ])
 def test_schema_rejects_broken_bundles(tmp_path, mutate, why):
     s = bundle_of(tmp_path)

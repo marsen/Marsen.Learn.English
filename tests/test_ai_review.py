@@ -106,3 +106,14 @@ def test_bundle_carries_warnings_with_ai_rulings(tmp_path):
     ws = collect_warnings(d, load_content())
     assert [w["id"] for w in prov["warnings"]] == [w["id"] for w in ws]
     assert all(w["ai_ruling"] == "ok" for w in prov["warnings"])
+
+
+def test_bundle_carries_ai_findings(tmp_path):
+    d = stamped_fixture(tmp_path)
+    assert assemble(d, tmp_path, ok_response(d))[0] == 0
+    assert qgen("bundle", d, "--out", tmp_path / "out")[0] == 0
+    sj = json.loads((tmp_path / "out" / d.name / "set.json").read_text())
+    assert sj["schema_version"] == 2
+    assert sj["provenance"]["ai_review"]["findings"] == [
+        {"question_id": None, "category": "other", "severity": "info", "message": "小問題", "suggestion": ""}
+    ]

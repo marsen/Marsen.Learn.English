@@ -159,7 +159,8 @@ results/out/<set_id>/audio.mp3
 - `ai_review.verdict`：`pass` 表示驗證、盲答、AI 審稿都沒有疑慮；`needs_human` 表示有疑慮，要不要採用由下游決定。`null` 表示沒有審稿。
 - `warnings[]`：程式所有示警，每條有 `id`（w01…）、`source`（`validate` 驗證或 `blind` 盲答）、`rule`（規則編號）、`question_id`、`message`，以及 AI 的裁決 `ai_ruling`：`ok` 是誤報、`problem` 是真問題。
 - `plan`、`script`、`blind`、`validate`、`ai_review` 各記錄是誰做的（`model`、`mode`：手動或自動）與時間；`validate` 另有 `ok`、`block`、`warn` 計數。
-- AI 審稿發現的其他問題（例如答案卡缺少可接受寫法）**不在 set.json 裡**，只在 `results/sets/<id>/review-report.md`。
+- `ai_review.findings[]`：AI 審稿發現的其他問題（例如答案卡缺少可接受寫法），每條有 `question_id`（整套的問題是 `null`）、`category`（ambiguity 模糊、evidence 證據、trap 陷阱、naturalness 自然度、consistency 一致性、difficulty 難度、other）、`severity`（info／warn／block）、`message`、`suggestion`。
+- `schema_version` 目前是 **2**（2 起才有 `findings`）。舊的打包檔重新跑一次 `bundle` 就會升級，不用重新出題。
 
 ## 錄音（Kokoro）
 
