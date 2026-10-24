@@ -108,13 +108,22 @@ def run_answer(c):
     raise AssertionError(i)
 
 
+def without_message_en(r):
+    """英文訊息（message_en）是後來新增的，不在舊基準裡；比對時拿掉。"""
+    if isinstance(r, dict) and isinstance(r.get("issues"), list):
+        return {**r, "issues": [{k: v for k, v in i.items() if k != "message_en"} for i in r["issues"]]}
+    if isinstance(r, dict) and "value" in r:
+        return {**r, "value": without_message_en(r["value"])}
+    return r
+
+
 def run_validate(c):
     inp = c["input"]
-    return attempt(lambda: validate(inp["skeleton"], inp["plan"], inp["script"], inp["paper"], TOPICS[inp["topic"]], RECIPES, PROFILE))
+    return without_message_en(attempt(lambda: validate(inp["skeleton"], inp["plan"], inp["script"], inp["paper"], TOPICS[inp["topic"]], RECIPES, PROFILE)))
 
 
 def run_blind(c):
-    return attempt(lambda: compare_blind(c["input"]["plan"], c["input"]["check"]))
+    return without_message_en(attempt(lambda: compare_blind(c["input"]["plan"], c["input"]["check"])))
 
 
 def run_render(c):
