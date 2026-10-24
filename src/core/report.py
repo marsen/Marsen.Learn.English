@@ -18,7 +18,8 @@ RULINGS = ("ok", "problem")
 
 
 def collect_warnings(d, content):
-    """程式找到的示警，依固定順序編號。回傳 list of {id, source, rule, level, question_id, message}。"""
+    """程式找到的示警，依固定順序編號。回傳 list of {id, source, rule, level, question_id, message, message_en}。
+    message 是中文（審稿報告、命令列）；message_en 是英文（打包進 set.json、給 AI 審稿），沒有英文時跟 message 一樣。"""
     from ..steps.blind_compare import compare_blind          # 延後載入：steps 套件會反過來用到這裡
     from ..steps.validate import validate
     d = Path(d)
@@ -30,7 +31,8 @@ def collect_warnings(d, content):
         items += [("validate", i) for i in r["issues"] if i["level"] != "block"]
     if s.get("plan") and s.get("check"):
         items += [("blind", i) for i in compare_blind(s["plan"], s["check"])["issues"]]
-    return [{"id": f"w{n:02d}", "source": src, "rule": i["rule"], "level": i["level"], "question_id": i.get("question_id"), "message": i["message"]}
+    return [{"id": f"w{n:02d}", "source": src, "rule": i["rule"], "level": i["level"], "question_id": i.get("question_id"),
+             "message": i["message"], "message_en": i.get("message_en") or i["message"]}
             for n, (src, i) in enumerate(items, 1)]
 
 

@@ -103,7 +103,9 @@ def prepare_bundle(d, content):
                 if st["ai_review"]["state"] == "ok"
                 else None
             ),
-            "warnings": [{**_pick(w, ["id", "source", "rule", "question_id", "message"]), "ai_ruling": _ruling(report, w["id"])} for w in report["warnings"]],
+            # 示警給網站上的老師看，用英文
+            "warnings": [{**_pick(w, ["id", "source", "rule", "question_id"]), "message": w["message_en"], "ai_ruling": _ruling(report, w["id"])}
+                         for w in report["warnings"]],
         },
     }
     return {"ok": True, "problems": problems, "warnings": warnings, "set_json": set_json, "audio": audio}

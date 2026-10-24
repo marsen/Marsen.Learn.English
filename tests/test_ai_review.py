@@ -117,3 +117,53 @@ def test_bundle_carries_ai_findings(tmp_path):
     assert sj["provenance"]["ai_review"]["findings"] == [
         {"question_id": None, "category": "other", "severity": "info", "message": "小問題", "suggestion": ""}
     ]
+
+
+def with_blind_warning(tmp_path):
+    """讓盲答在第一題寫錯、還列了備選，製造 B1／B2 示警。"""
+    d = stamped_fixture(tmp_path)
+    check = json.loads((d / "check.json").read_text(encoding="utf-8"))
+    check["answers"][0].update(answer="zzz", alternatives=["yyy"])
+    (d / "check.json").write_text(json.dumps(check), encoding="utf-8")
+    return d
+
+
+def test_bundle_warnings_are_english_but_report_stays_chinese(tmp_path):
+    d = with_blind_warning(tmp_path)
+    ws = collect_warnings(d, load_content())
+    assert ws, "fixture 要有示警才測得到"
+    assert all(w["message_en"] for w in ws)
+    assert assemble(d, tmp_path, ok_response(d))[0] == 0
+    assert qgen("bundle", d, "--out", tmp_path / "out")[0] == 0
+    prov = json.loads((tmp_path / "out" / d.name / "set.json").read_text())["provenance"]
+    # 給網站上的老師看的是英文
+    assert [w["message"] for w in prov["warnings"]] == [w["message_en"] for w in ws]
+    assert not any("一" <= ch <= "鿿" for w in prov["warnings"] for ch in w["message"])
+    # 給出題的人看的審稿報告維持中文
+    md = to_markdown(build_report(d, load_content()))
+    assert ws[0]["message"] in md
+
+
+def test_ai_review_prompt_asks_for_english_and_shows_english_warnings(tmp_path):
+    from src.core.jsonio import read_json
+    from src.steps.ai_review import build_ai_review_prompt
+    d = with_blind_warning(tmp_path)
+    prompt = build_ai_review_prompt(lambda name: read_json(d / name), load_content(), d)
+    assert "in English" in prompt
+    ws = collect_warnings(d, load_content())
+    assert ws
+    for w in ws:
+        assert w["message_en"] in prompt
+
+
+def test_blind_warnings_have_english_messages():
+    from src.steps.blind_compare import compare_blind
+    plan = {"answers": [
+        {"question_id": "q01", "answer": "Thursday", "accepted": [], "answer_policy": "exact_word", "trap": "self_correction"},
+        {"question_id": "q02", "answer": "14", "accepted": [], "answer_policy": "digits_only", "trap": "none"},
+    ]}
+    check = {"answers": [{"question_id": "q01", "answer": "Tuesday", "alternatives": ["Monday"], "confidence": "low"}]}
+    issues = compare_blind(plan, check)["issues"]
+    assert {i["rule"] for i in issues} == {"B1", "B2", "B3"}
+    for i in issues:
+        assert i["message_en"] and not any("一" <= ch <= "鿿" for ch in i["message_en"])

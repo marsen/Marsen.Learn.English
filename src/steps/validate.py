@@ -81,17 +81,20 @@ def _check_consistency(skeleton, plan, topic, recipes, total, slot_of, block):
 def validate(skeleton, plan, script, paper, topic, recipes, profile):
     issues = []
 
-    def add(rule, level, message, question_id=None):
+    def add(rule, level, message, question_id=None, message_en=None):
         issue = {"rule": rule, "level": level, "message": message}
         if question_id:
             issue["question_id"] = question_id
+        if message_en:
+            issue["message_en"] = message_en
         issues.append(issue)
 
     def block(rule, message, qid=None):
         add(rule, "block", message, qid)
 
-    def warn(rule, message, qid=None):
-        add(rule, "warn", message, qid)
+    def warn(rule, message, qid=None, message_en=None):
+        # warn 級會打包進 set.json 給網站上的老師看，所以要附英文 message_en
+        add(rule, "warn", message, qid, message_en)
 
     total = profile["question_count"]["value"]
 
@@ -280,7 +283,8 @@ def validate(skeleton, plan, script, paper, topic, recipes, profile):
     tol = profile["length_tolerance"]["value"]
     total_words = sum(len(_words(t["text"])) for t in script["turns"])
     if total_words < lo * (1 - tol) or total_words > hi * (1 + tol):
-        warn("V11", f"全文 {total_words} 字，目標 {jn(lo)} 到 {jn(hi)}（±{jn(tol * 100)}%）")
+        warn("V11", f"全文 {total_words} 字，目標 {jn(lo)} 到 {jn(hi)}（±{jn(tol * 100)}%）",
+             message_en=f"The transcript has {total_words} words; the target is {jn(lo)} to {jn(hi)} (±{jn(tol * 100)}%).")
 
     def words_before(ti, ch):
         return sum(len(_words(t["text"])) for t in script["turns"][:ti]) + len(_words(script["turns"][ti]["text"][:ch]))

@@ -48,4 +48,6 @@ Reply with ONE JSON object and nothing else (no code fences, no commentary):
   "summary": "<2-4 sentences: overall judgement and the main risk>"
 }
 
+Write every "reason", "message", "suggestion" and the "summary" in English, even if this request reaches you in another language: the teacher who reviews them reads English only. Quote the transcript and the answer key exactly as they are.
+
 Severity: "block" = the question is broken (wrong key, unanswerable, contradictory). "warn" = a careful human should look before this ships. "info" = minor, fine to ship. If there are no automatic warnings, use "warning_resolutions": [].

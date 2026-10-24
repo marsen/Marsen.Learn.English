@@ -36,7 +36,7 @@ def build_ai_review_prompt(load, content, d):
         b = blind.get(q)
         blind_lines.append(f"- {q}: {b['answer']!r} (alternatives {b.get('alternatives') or []}, confidence {b.get('confidence')})" if b else f"- {q}: (no blind answer)")
     warnings = collect_warnings(d, content)
-    w_lines = [f"- {w['id']} [{w['source']} {w['rule']}]" + (f" {w['question_id']}" if w.get("question_id") else "") + f": {w['message']}" for w in warnings] or ["(none)"]
+    w_lines = [f"- {w['id']} [{w['source']} {w['rule']}]" + (f" {w['question_id']}" if w.get("question_id") else "") + f": {w['message_en']}" for w in warnings] or ["(none)"]
     transcript = "\n".join(f"{t['id']} {t['speaker']}: {t['text']}" for t in script["turns"])
     return fill(read_prompt(HERE), {"FORM": _form(paper), "TRANSCRIPT": transcript, "ANSWERS": "\n".join(answers),
                                     "EVIDENCE": "\n".join(ev_lines), "BLIND": "\n".join(blind_lines), "WARNINGS": "\n".join(w_lines)})
