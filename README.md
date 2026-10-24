@@ -134,12 +134,17 @@ tests/              測試（fixtures 測試資料、golden 回歸基準）
 ## 打包格式
 
 ```
-results/out/<set_id>/set.json    schema_version, set_id, title, topic, question_count,
-                         paper, answers, timing, audio{file,bytes,sha256,seconds}, provenance
+results/out/<set_id>/set.json    schema_version, schema_minor, set_id, title, topic, question_count,
+                         paper, answers, timing, transcript, audio{file,bytes,sha256,seconds}, provenance
 results/out/<set_id>/audio.mp3
 ```
 
-格式的正式規格是 `schema/set.schema.json`（JSON Schema，`tests/test_schema.py` 用真實打包結果驗證）；改格式要同時升 `schema_version`。
+格式的正式規格是 `schema/set.schema.json`（JSON Schema，`tests/test_schema.py` 用真實打包結果驗證）。
+
+版本＝大版號 `schema_version` ＋ 小版號 `schema_minor`，合起來寫成 2.1。改格式一定要升版：
+
+- **相容的改動**（加欄位）：升 `schema_minor`。讀的一方不認得的欄位會略過，新欄位一律當作可有可無
+- **不相容的改動**（改名、刪除、改變意思）：升 `schema_version`，而且**下游（網站）要先能收新的大版號，才開始產出**；要停收舊的大版號前，舊題組要先重新打包
 
 成品的 `provenance.ai_review` 記錄 AI 審稿的模型、時間與結論 `verdict`。
 
@@ -153,6 +158,7 @@ results/out/<set_id>/audio.mp3
 | `paper` | 給考生看的題目卷。`rows` 一列一列；`parts` 是那一列的文字，`{"blank": "q01"}` 是要填的空格（編號對應 `answers`）；`section` 是分區標題（`section_styles` 說明分區樣式）；`says` 是錄音裡會提到的講法，不是給考生看的 |
 | `answers` | 標準答案。`answers.answers[]` 一題一筆：`question_id`（q01…）、`answer`（標準答案）、`accepted`（也算對的寫法）、`type`（number／word…）、`answer_policy`（怎麼比對：`digits_only` 只看數字、`exact_word` 要同一個字、`number_word` 數字或英文數字都可）、`trap`（這題的陷阱：自我更正、相近數字、干擾項、換句話說、拼字、無）、`wrong_value`（陷阱裡會被說出口的錯誤值）、`note`（出題備註，不給考生看）。`scenario` 是情境與口音 |
 | `timing` | 時間軸（秒）。`events[]` 依序是錄音的每一段：`announce` 旁白、`turn` 一句對話、`pause` 作答停頓（`questions` 是這段停頓涵蓋的題號範圍，`seconds` 是停頓長度）。**不含逐字稿**，只有開始與結束時間 |
+| `transcript` | 逐字稿與每題答案的出處（2.1 起），**只給老師審稿用，不能給考生**。`turns[]` 一句一筆：`id`（t1…，跟 `timing` 裡 `turn` 事件一一對應）、`speaker`、`text`；`evidence[]` 一題一筆：`question_id`、`turn`（答案在哪一句）、`quote`（那句裡的原文） |
 | `audio` | 錄音檔資訊：`file`、`bytes`、`sha256`、`seconds`。讀取時用雜湊核對檔案有沒有被換掉 |
 | `provenance` | 來源紀錄，不影響作答，用來判斷「能不能採用」（見下） |
 
@@ -162,7 +168,7 @@ results/out/<set_id>/audio.mp3
 - `warnings[]`：程式所有示警，每條有 `id`（w01…）、`source`（`validate` 驗證或 `blind` 盲答）、`rule`（規則編號）、`question_id`、`message`，以及 AI 的裁決 `ai_ruling`：`ok` 是誤報、`problem` 是真問題。
 - `plan`、`script`、`blind`、`validate`、`ai_review` 各記錄是誰做的（`model`、`mode`：手動或自動）與時間；`validate` 另有 `ok`、`block`、`warn` 計數。
 - `ai_review.findings[]`：AI 審稿發現的其他問題（例如答案卡缺少可接受寫法），每條有 `question_id`（整套的問題是 `null`）、`category`（ambiguity 模糊、evidence 證據、trap 陷阱、naturalness 自然度、consistency 一致性、difficulty 難度、other）、`severity`（info／warn／block）、`message`、`suggestion`。
-- `schema_version` 目前是 **2**（2 起才有 `findings`）。舊的打包檔重新跑一次 `bundle` 就會升級，不用重新出題。
+- 版本目前是 **2.1**（`schema_version` 2、`schema_minor` 1）：2.0 起才有 `findings`，2.1 起才有 `transcript`。舊的打包檔重新跑一次 `bundle` 就會升級，不用重新出題。
 
 ## 錄音（Kokoro）
 

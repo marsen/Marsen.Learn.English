@@ -4,7 +4,12 @@
 規則：驗證要是最新且通過；有 audio/full.mp3 與 timing.json，且時間軸的每一輪都對得上逐字稿；
       不經人工審稿：AI 審稿的結論（provenance.ai_review.verdict）、AI 的其他發現（provenance.ai_review.findings）
       與程式的所有示警（provenance.warnings，附 AI 的裁決）隨成品帶走，有疑慮的題組照樣打包，由下游決定。
-版本：schema_version 2 起 ai_review 帶 findings（1 沒有）。下游只支援 2，舊題組重新打包即可，不用重新出題。
+版本：大版號 schema_version ＋ 小版號 schema_minor，合起來寫成 2.1。
+  - 大版號：不相容的改動（改名、刪除、改變意思）才升；下游要先能收新的大版號，才開始產出
+  - 小版號：相容的改動（加欄位）才升；讀的一方不認得的欄位略過，新欄位當作可有可無
+  - 2.0：ai_review 帶 findings（1 沒有）
+  - 2.1：加 transcript（逐字稿與每題答案的出處），給老師審稿用；timing 照舊不含逐字稿
+舊題組重新打包即可，不用重新出題。
 """
 import hashlib
 from pathlib import Path
@@ -18,6 +23,7 @@ from ..paths import out_dir
 from .base import Step
 
 BUNDLE_SCHEMA_VERSION = 2
+BUNDLE_SCHEMA_MINOR = 1
 
 
 def _ruling(report, wid):
@@ -45,6 +51,27 @@ def sanitize_timing(timing):
         "total_seconds": timing.get("total_seconds"),
         "events": [_pick(e, ["type", "id", "start", "end", "questions", "seconds", "group"]) for e in timing["events"]],
     }
+
+
+def build_transcript(script, timing, question_ids):
+    """逐字稿與每題答案的出處（2.1 起）。回傳 (transcript, problems)。
+    turns 要跟時間軸的每一輪一一對應（id 與順序），每一題都要有出處、出處要指到存在的一輪。"""
+    problems = []
+    turns = [{"id": t.get("id"), "speaker": t.get("speaker"), "text": t.get("text")} for t in script["turns"]]
+    timing_ids = [e.get("id") for e in timing["events"] if e.get("type") == "turn"]
+    turn_ids = [t["id"] for t in turns]
+    if turn_ids != timing_ids:
+        problems.append("逐字稿的句子編號和時間軸對不上（句數或順序不同）")
+    evidence = [{"question_id": e.get("question_id"), "turn": e.get("turn"), "quote": e.get("quote")} for e in script.get("evidence", [])]
+    for e in evidence:
+        if e["question_id"] not in question_ids:
+            problems.append(f"出處有答案卡沒有的題目：{e['question_id']}")
+        if e["turn"] not in turn_ids:
+            problems.append(f"{e['question_id']} 的出處指到不存在的句子：{e['turn']}")
+    for q in question_ids:
+        if not any(e["question_id"] == q for e in evidence):
+            problems.append(f"{q} 沒有出處（script.json 的 evidence）")
+    return {"turns": turns, "evidence": evidence}, problems
 
 
 def prepare_bundle(d, content):
@@ -80,10 +107,14 @@ def prepare_bundle(d, content):
 
     paper = read_json(d / "paper.json")
     plan = read_json(d / "plan.json")
+    transcript, tproblems = build_transcript(script, timing, [a["question_id"] for a in plan["answers"]])
+    if tproblems:
+        return {"ok": False, "problems": tproblems, "warnings": warnings}
     stages = meta.get("stages") or {}
     report = build_report(d, content)
     set_json = {
         "schema_version": BUNDLE_SCHEMA_VERSION,
+        "schema_minor": BUNDLE_SCHEMA_MINOR,
         "set_id": meta["set_id"],
         "title": paper["title"],
         "topic": plan["topic"],
@@ -91,6 +122,8 @@ def prepare_bundle(d, content):
         "paper": paper,
         "answers": plan,
         "timing": sanitize_timing(timing),
+        # 逐字稿只給老師審稿用（網站存在考生拿不到的地方）；timing 照舊不含文字
+        "transcript": transcript,
         "audio": {"file": "audio.mp3", "bytes": len(audio), "sha256": hashlib.sha256(audio).hexdigest(), "seconds": timing.get("total_seconds")},
         "provenance": {
             "generator_version": GENERATOR_VERSION,
@@ -126,8 +159,9 @@ def read_bundle(d):
     if not set_path.exists():
         raise ValueError(f"缺少 {set_path}")
     set_json = read_json(set_path)
+    # 只看大版號；小版號不限（相容的改動），沒有 transcript 的舊檔照收
     if set_json.get("schema_version") != BUNDLE_SCHEMA_VERSION:
-        raise ValueError(f"不支援的 schema_version：{set_json.get('schema_version')}")
+        raise ValueError(f"不支援的 schema_version：{set_json.get('schema_version')}（只收 {BUNDLE_SCHEMA_VERSION}.x）")
     audio_path = d / set_json["audio"]["file"]
     if not audio_path.exists():
         raise ValueError(f"缺少 {audio_path}")
