@@ -1,13 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://demo.marsen.me/schema/ielts-listening-set-1.json",
-  "title": "IELTS Listening Section 1 set (bundle format, schema_version 2)",
-  "description": "Contract between Question.Generator (producer) and the website's publishing tool (consumer). qgen bundle writes <set_id>/set.json (this schema) + <set_id>/audio.mp3. Any breaking change must bump schema_version.",
+  "title": "IELTS Listening Section 1 set (bundle format 2.1: schema_version 2, schema_minor 1)",
+  "description": "Contract between Question.Generator (producer) and the website's publishing tool (consumer). qgen bundle writes <set_id>/set.json (this schema) + <set_id>/audio.mp3. Version = schema_version (major) + schema_minor (minor). Breaking changes (rename, remove, change meaning) bump schema_version, and the consumer must accept the new major before the producer emits it. Compatible changes (new fields) bump schema_minor; readers ignore fields they don't know. 2.1 adds transcript.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version", "set_id", "title", "topic", "question_count", "paper", "answers", "timing", "audio", "provenance"],
+  "required": ["schema_version", "schema_minor", "set_id", "title", "topic", "question_count", "paper", "answers", "timing", "transcript", "audio", "provenance"],
   "properties": {
     "schema_version": { "const": 2 },
+    "schema_minor": { "description": "Compatible changes only. 1 = adds transcript.", "const": 1 },
     "set_id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
     "title": { "type": "string", "minLength": 1 },
     "topic": { "type": "string", "minLength": 1 },
@@ -15,6 +16,7 @@
     "paper": { "$ref": "#/$defs/paper" },
     "answers": { "$ref": "#/$defs/answers" },
     "timing": { "$ref": "#/$defs/timing" },
+    "transcript": { "$ref": "#/$defs/transcript" },
     "audio": {
       "type": "object",
       "additionalProperties": false,
@@ -126,6 +128,32 @@
       "allOf": [
         { "if": { "properties": { "type": { "const": "pause" } } }, "then": { "required": ["questions", "seconds"] } }
       ]
+    },
+    "transcript": {
+      "description": "Transcript and where each answer is said (since 2.1). For teachers reviewing the set only, never shown to candidates. turns match the timing turn events one to one (same ids, same order).",
+      "type": "object",
+      "required": ["turns", "evidence"],
+      "properties": {
+        "turns": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["id", "speaker", "text"],
+            "properties": { "id": { "type": "string", "pattern": "^t[0-9]+$" }, "speaker": { "type": "string" }, "text": { "type": "string", "minLength": 1 } },
+            "additionalProperties": false
+          }
+        },
+        "evidence": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["question_id", "turn", "quote"],
+            "properties": { "question_id": { "type": "string" }, "turn": { "type": "string", "pattern": "^t[0-9]+$" }, "quote": { "type": "string", "minLength": 1 } },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
     },
     "stage_record": {
       "type": "object",
