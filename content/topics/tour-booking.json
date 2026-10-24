@@ -1,0 +1,378 @@
+{
+  "id": "tour-booking",
+  "title": "報名旅行團",
+  "section": 1,
+  "speakers": [
+    {
+      "id": "A",
+      "role": "旅行社職員"
+    },
+    {
+      "id": "B",
+      "role": "來報名旅行團的客人"
+    }
+  ],
+  "form": {
+    "title": "Tour Booking Form",
+    "instruction": "Write NO MORE THAN TWO WORDS AND/OR A NUMBER for each answer.",
+    "rows": [
+      {
+        "label": "Tour type",
+        "printed": "Coach tour"
+      },
+      {
+        "label": "Family name",
+        "field_id": "family_name",
+        "section": "Customer details"
+      },
+      {
+        "label": "First name",
+        "field_id": "first_name",
+        "section": "Customer details"
+      },
+      {
+        "label": "Home town",
+        "field_id": "home_town",
+        "section": "Customer details"
+      },
+      {
+        "label": "Phone",
+        "field_id": "phone",
+        "section": "Customer details"
+      },
+      {
+        "label": "Destination",
+        "field_id": "destination",
+        "section": "Tour details",
+        "template": "The tour goes to {}, with a stop for lunch on the way.",
+        "says": [
+          "lunch"
+        ]
+      },
+      {
+        "label": "Departure date",
+        "field_id": "departure_date",
+        "section": "Tour details",
+        "template": "Leaves on {}."
+      },
+      {
+        "label": "Length of tour",
+        "field_id": "days",
+        "section": "Tour details",
+        "template": "The tour lasts {} days."
+      },
+      {
+        "label": "Number of people",
+        "field_id": "people",
+        "section": "Tour details",
+        "template": "Booking for {} people."
+      },
+      {
+        "label": "Meeting point",
+        "field_id": "meeting_point",
+        "section": "Tour details",
+        "template": "Meet outside the {} at the start."
+      },
+      {
+        "label": "Occasion",
+        "field_id": "occasion",
+        "section": "Tour details",
+        "template": "The trip is for their {}."
+      },
+      {
+        "label": "Room request",
+        "field_id": "room_request",
+        "section": "Tour details",
+        "template": "Would like a room with a {}."
+      },
+      {
+        "label": "Club",
+        "field_id": "club_name",
+        "section": "Tour details",
+        "template": "Booking for the {} Walking Club."
+      },
+      {
+        "label": "Group deposit",
+        "field_id": "group_deposit",
+        "section": "Tour details",
+        "template": "Has paid a group deposit of £{}."
+      },
+      {
+        "label": "Dietary need",
+        "field_id": "meal_need",
+        "section": "Extras",
+        "template": "Dietary need: {}."
+      },
+      {
+        "label": "Extra trip",
+        "field_id": "activity",
+        "section": "Extras",
+        "template": "Wants to add the {} trip, which costs extra.",
+        "says": [
+          "extra"
+        ]
+      },
+      {
+        "label": "Seat",
+        "field_id": "seat",
+        "section": "Extras",
+        "template": "Would like a seat near the {} of the coach.",
+        "says": [
+          "coach"
+        ]
+      },
+      {
+        "label": "Price",
+        "field_id": "price",
+        "section": "Payment",
+        "template": "The price is £{} per person, including hotels.",
+        "says": [
+          "hotels"
+        ]
+      },
+      {
+        "label": "Travel insurance",
+        "field_id": "insurance",
+        "section": "Payment",
+        "template": "Travel insurance: {}."
+      },
+      {
+        "label": "Heard about us from",
+        "field_id": "heard_from",
+        "section": "Payment",
+        "template": "Heard about the tour through {}."
+      }
+    ],
+    "section_styles": {
+      "Customer details": "list",
+      "Tour details": "paragraph",
+      "Extras": "paragraph",
+      "Payment": "paragraph"
+    }
+  },
+  "variants": [
+    {
+      "id": "couple",
+      "setting": "報名的是要慶祝紀念日的夫妻"
+    },
+    {
+      "id": "group",
+      "setting": "報名的人是幫社團訂團的負責人"
+    }
+  ],
+  "fields_pool": [
+    {
+      "field_id": "family_name",
+      "type": "name_spelled",
+      "allowed_traps": [
+        "spelling",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "first_name",
+      "type": "name_spelled",
+      "allowed_traps": [
+        "spelling",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "home_town",
+      "type": "place",
+      "allowed_traps": [
+        "spelling",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "phone",
+      "type": "phone",
+      "allowed_traps": [
+        "similar_numbers",
+        "none"
+      ],
+      "answer_policy": "digits_only",
+      "max_words": 1
+    },
+    {
+      "field_id": "destination",
+      "type": "place",
+      "allowed_traps": [
+        "spelling",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "departure_date",
+      "type": "date",
+      "allowed_traps": [
+        "self_correction",
+        "none"
+      ],
+      "answer_policy": "date_equivalence",
+      "max_words": 2
+    },
+    {
+      "field_id": "days",
+      "type": "number",
+      "allowed_traps": [
+        "similar_numbers",
+        "self_correction",
+        "none"
+      ],
+      "answer_policy": "number_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "people",
+      "type": "number",
+      "allowed_traps": [
+        "similar_numbers",
+        "self_correction",
+        "none"
+      ],
+      "answer_policy": "number_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "meeting_point",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2
+    },
+    {
+      "field_id": "occasion",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2,
+      "only_variants": [
+        "couple"
+      ]
+    },
+    {
+      "field_id": "room_request",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2,
+      "only_variants": [
+        "couple"
+      ]
+    },
+    {
+      "field_id": "club_name",
+      "type": "name_spelled",
+      "allowed_traps": [
+        "spelling",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "group"
+      ]
+    },
+    {
+      "field_id": "group_deposit",
+      "type": "number",
+      "allowed_traps": [
+        "similar_numbers",
+        "none"
+      ],
+      "answer_policy": "digits_only",
+      "max_words": 1,
+      "only_variants": [
+        "group"
+      ]
+    },
+    {
+      "field_id": "meal_need",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2
+    },
+    {
+      "field_id": "activity",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2
+    },
+    {
+      "field_id": "seat",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "price",
+      "type": "number",
+      "allowed_traps": [
+        "similar_numbers",
+        "self_correction",
+        "none"
+      ],
+      "answer_policy": "digits_only",
+      "max_words": 1
+    },
+    {
+      "field_id": "insurance",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2
+    },
+    {
+      "field_id": "heard_from",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2
+    }
+  ]
+}

@@ -96,6 +96,24 @@
         ]
       },
       {
+        "label": "Former job",
+        "field_id": "former_job",
+        "section": "Study or work",
+        "template": "Retired last year after working as a {}.",
+        "says": [
+          "retired"
+        ]
+      },
+      {
+        "label": "Doctor",
+        "field_id": "doctor",
+        "section": "Study or work",
+        "template": "Doctor: Dr {}, who has approved the exercise plan.",
+        "says": [
+          "approved"
+        ]
+      },
+      {
         "label": "Membership plan",
         "field_id": "membership_plan",
         "section": "Gym information",
@@ -188,6 +206,10 @@
     {
       "id": "employee",
       "setting": "入會的人是附近公司的上班族"
+    },
+    {
+      "id": "retiree",
+      "setting": "入會的人是剛退休的長者"
     }
   ],
   "fields_pool": [
@@ -432,6 +454,33 @@
       "max_words": 1,
       "only_variants": [
         "employee"
+      ]
+    },
+    {
+      "field_id": "former_job",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2,
+      "only_variants": [
+        "retiree"
+      ]
+    },
+    {
+      "field_id": "doctor",
+      "type": "name_spelled",
+      "allowed_traps": [
+        "spelling",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "retiree"
       ]
     }
   ]

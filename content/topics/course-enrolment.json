@@ -1,0 +1,408 @@
+{
+  "id": "course-enrolment",
+  "title": "社區課程報名",
+  "section": 1,
+  "speakers": [
+    {
+      "id": "A",
+      "role": "社區學院報名處職員"
+    },
+    {
+      "id": "B",
+      "role": "來報名課程的學員"
+    }
+  ],
+  "form": {
+    "title": "Evening Course Enrolment",
+    "instruction": "Write NO MORE THAN TWO WORDS AND/OR A NUMBER for each answer.",
+    "rows": [
+      {
+        "label": "Term",
+        "printed": "Autumn"
+      },
+      {
+        "label": "Family name",
+        "field_id": "family_name",
+        "section": "Personal details"
+      },
+      {
+        "label": "First name",
+        "field_id": "first_name",
+        "section": "Personal details"
+      },
+      {
+        "label": "Address",
+        "field_id": "house_number",
+        "section": "Personal details",
+        "also": [
+          "street_name"
+        ],
+        "template": "Address: {} {street_name}"
+      },
+      {
+        "label": "Phone",
+        "field_id": "phone",
+        "section": "Personal details"
+      },
+      {
+        "label": "Course",
+        "field_id": "course_name",
+        "section": "Course",
+        "template": "Enrolling on the {} course."
+      },
+      {
+        "label": "Level",
+        "field_id": "level",
+        "section": "Course",
+        "template": "Level: {}."
+      },
+      {
+        "label": "Class day",
+        "field_id": "class_day",
+        "section": "Course",
+        "template": "Classes are on {}, starting at seven.",
+        "says": [
+          "seven"
+        ]
+      },
+      {
+        "label": "Length",
+        "field_id": "weeks",
+        "section": "Course",
+        "template": "The course runs for {} weeks."
+      },
+      {
+        "label": "Room",
+        "field_id": "room_number",
+        "section": "Course",
+        "template": "Classes are held in room {}, on the ground floor.",
+        "says": [
+          "ground floor"
+        ]
+      },
+      {
+        "label": "Tutor",
+        "field_id": "tutor",
+        "section": "Course",
+        "template": "The tutor is Ms {}."
+      },
+      {
+        "label": "First class",
+        "field_id": "start_date",
+        "section": "Course",
+        "template": "The first class is on {}."
+      },
+      {
+        "label": "Bring",
+        "field_id": "equipment",
+        "section": "Background",
+        "template": "Needs to bring {} to the first class."
+      },
+      {
+        "label": "Previous course",
+        "field_id": "previous_course",
+        "section": "Background",
+        "template": "Took the {} course last year."
+      },
+      {
+        "label": "Student ID",
+        "field_id": "student_id",
+        "section": "Background",
+        "template": "Student ID: {}."
+      },
+      {
+        "label": "Reason",
+        "field_id": "reason",
+        "section": "Background",
+        "template": "Main reason for joining: {}."
+      },
+      {
+        "label": "Occupation",
+        "field_id": "occupation",
+        "section": "Background",
+        "template": "Works as a {}."
+      },
+      {
+        "label": "Fee",
+        "field_id": "fee",
+        "section": "Fees",
+        "template": "The fee is £{}, and books are included.",
+        "says": [
+          "books"
+        ]
+      },
+      {
+        "label": "Discount",
+        "field_id": "discount",
+        "section": "Fees",
+        "template": "Gets a discount as a {}."
+      },
+      {
+        "label": "Payment",
+        "field_id": "payment_method",
+        "section": "Fees",
+        "template": "Pays by {}."
+      },
+      {
+        "label": "Heard about us from",
+        "field_id": "heard_from",
+        "section": "Fees",
+        "template": "Heard about the course through {}."
+      }
+    ],
+    "section_styles": {
+      "Personal details": "list",
+      "Course": "paragraph",
+      "Background": "paragraph",
+      "Fees": "paragraph"
+    }
+  },
+  "variants": [
+    {
+      "id": "beginner",
+      "setting": "報名的人是完全沒學過的新手"
+    },
+    {
+      "id": "returning",
+      "setting": "報名的人是上過課的舊學員"
+    }
+  ],
+  "fields_pool": [
+    {
+      "field_id": "family_name",
+      "type": "name_spelled",
+      "allowed_traps": [
+        "spelling",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "first_name",
+      "type": "name_spelled",
+      "allowed_traps": [
+        "spelling",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "house_number",
+      "type": "number",
+      "allowed_traps": [
+        "similar_numbers",
+        "self_correction",
+        "none"
+      ],
+      "answer_policy": "digits_only",
+      "max_words": 1,
+      "group": "address"
+    },
+    {
+      "field_id": "street_name",
+      "type": "name_spelled",
+      "allowed_traps": [
+        "spelling",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2,
+      "group": "address"
+    },
+    {
+      "field_id": "phone",
+      "type": "phone",
+      "allowed_traps": [
+        "similar_numbers",
+        "none"
+      ],
+      "answer_policy": "digits_only",
+      "max_words": 1
+    },
+    {
+      "field_id": "course_name",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2
+    },
+    {
+      "field_id": "level",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "class_day",
+      "type": "word",
+      "allowed_traps": [
+        "self_correction",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "weeks",
+      "type": "number",
+      "allowed_traps": [
+        "similar_numbers",
+        "self_correction",
+        "none"
+      ],
+      "answer_policy": "number_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "room_number",
+      "type": "number",
+      "allowed_traps": [
+        "similar_numbers",
+        "none"
+      ],
+      "answer_policy": "digits_only",
+      "max_words": 1
+    },
+    {
+      "field_id": "tutor",
+      "type": "name_spelled",
+      "allowed_traps": [
+        "spelling",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "start_date",
+      "type": "date",
+      "allowed_traps": [
+        "self_correction",
+        "none"
+      ],
+      "answer_policy": "date_equivalence",
+      "max_words": 2,
+      "only_variants": [
+        "beginner"
+      ]
+    },
+    {
+      "field_id": "equipment",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2,
+      "only_variants": [
+        "beginner"
+      ]
+    },
+    {
+      "field_id": "previous_course",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2,
+      "only_variants": [
+        "returning"
+      ]
+    },
+    {
+      "field_id": "student_id",
+      "type": "number",
+      "allowed_traps": [
+        "similar_numbers",
+        "none"
+      ],
+      "answer_policy": "digits_only",
+      "max_words": 1,
+      "only_variants": [
+        "returning"
+      ]
+    },
+    {
+      "field_id": "reason",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2
+    },
+    {
+      "field_id": "occupation",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2
+    },
+    {
+      "field_id": "fee",
+      "type": "number",
+      "allowed_traps": [
+        "similar_numbers",
+        "self_correction",
+        "none"
+      ],
+      "answer_policy": "digits_only",
+      "max_words": 1
+    },
+    {
+      "field_id": "discount",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2
+    },
+    {
+      "field_id": "payment_method",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2
+    },
+    {
+      "field_id": "heard_from",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2
+    }
+  ]
+}

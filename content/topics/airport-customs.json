@@ -111,6 +111,18 @@
         "template": "Host company: {}."
       },
       {
+        "label": "University",
+        "field_id": "university",
+        "section": "Journey",
+        "template": "Will study at {} University."
+      },
+      {
+        "label": "Course length",
+        "field_id": "course_months",
+        "section": "Journey",
+        "template": "The course lasts {} months."
+      },
+      {
         "label": "Transport into the city",
         "field_id": "transport",
         "section": "Journey",
@@ -187,6 +199,10 @@
     {
       "id": "business",
       "setting": "旅客是來參加會議的商務訪客"
+    },
+    {
+      "id": "student",
+      "setting": "旅客是來念書的留學生"
     }
   ],
   "fields_pool": [
@@ -430,6 +446,33 @@
       ],
       "answer_policy": "digits_only",
       "max_words": 1
+    },
+    {
+      "field_id": "university",
+      "type": "name_spelled",
+      "allowed_traps": [
+        "spelling",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "student"
+      ]
+    },
+    {
+      "field_id": "course_months",
+      "type": "number",
+      "allowed_traps": [
+        "similar_numbers",
+        "self_correction",
+        "none"
+      ],
+      "answer_policy": "number_word",
+      "max_words": 1,
+      "only_variants": [
+        "student"
+      ]
     }
   ]
 }

@@ -1,0 +1,423 @@
+{
+  "id": "lost-property",
+  "title": "失物招領",
+  "section": 1,
+  "speakers": [
+    {
+      "id": "A",
+      "role": "交通公司失物招領處職員"
+    },
+    {
+      "id": "B",
+      "role": "來報失的乘客"
+    }
+  ],
+  "form": {
+    "title": "Lost Property Report",
+    "instruction": "Write NO MORE THAN TWO WORDS AND/OR A NUMBER for each answer.",
+    "rows": [
+      {
+        "label": "Report type",
+        "printed": "Lost item"
+      },
+      {
+        "label": "Family name",
+        "field_id": "family_name",
+        "section": "Owner details"
+      },
+      {
+        "label": "First name",
+        "field_id": "first_name",
+        "section": "Owner details"
+      },
+      {
+        "label": "Address",
+        "field_id": "house_number",
+        "section": "Owner details",
+        "also": [
+          "street_name"
+        ],
+        "template": "Address: {} {street_name}"
+      },
+      {
+        "label": "Phone",
+        "field_id": "phone",
+        "section": "Owner details"
+      },
+      {
+        "label": "Item",
+        "field_id": "item",
+        "section": "The item",
+        "template": "Lost a {}."
+      },
+      {
+        "label": "Colour",
+        "field_id": "colour",
+        "section": "The item",
+        "template": "It is {}, with a small logo on the front.",
+        "says": [
+          "logo"
+        ]
+      },
+      {
+        "label": "Material",
+        "field_id": "material",
+        "section": "The item",
+        "template": "Made of {}."
+      },
+      {
+        "label": "Brand",
+        "field_id": "brand",
+        "section": "The item",
+        "template": "The brand is {}."
+      },
+      {
+        "label": "Contents",
+        "field_id": "contents",
+        "section": "The item",
+        "template": "Inside there was a {}."
+      },
+      {
+        "label": "Value",
+        "field_id": "value",
+        "section": "The item",
+        "template": "Worth about £{}."
+      },
+      {
+        "label": "Date lost",
+        "field_id": "lost_date",
+        "section": "Where and when",
+        "template": "Lost on {}."
+      },
+      {
+        "label": "Time",
+        "field_id": "time_lost",
+        "section": "Where and when",
+        "template": "Last had it at about {} o'clock."
+      },
+      {
+        "label": "Left in",
+        "field_id": "place_lost",
+        "section": "Where and when",
+        "template": "Probably left it in the {}."
+      },
+      {
+        "label": "Bus route",
+        "field_id": "route_number",
+        "section": "Where and when",
+        "template": "Was travelling on the number {} bus."
+      },
+      {
+        "label": "Workplace",
+        "field_id": "workplace",
+        "section": "Where and when",
+        "template": "Works at the {} near the station.",
+        "says": [
+          "station"
+        ]
+      },
+      {
+        "label": "Season ticket",
+        "field_id": "season_ticket",
+        "section": "Where and when",
+        "template": "Season ticket number: {}."
+      },
+      {
+        "label": "Hotel",
+        "field_id": "hotel",
+        "section": "Where and when",
+        "template": "Staying at the {} Hotel."
+      },
+      {
+        "label": "Leaving date",
+        "field_id": "leaving_date",
+        "section": "Where and when",
+        "template": "Leaves the city on {}."
+      },
+      {
+        "label": "Collection day",
+        "field_id": "collect_day",
+        "section": "Follow-up",
+        "template": "Can collect it on {} if it is found.",
+        "says": [
+          "found"
+        ]
+      },
+      {
+        "label": "Contact by",
+        "field_id": "contact_method",
+        "section": "Follow-up",
+        "template": "Prefers to be contacted by {}."
+      },
+      {
+        "label": "Reference number",
+        "field_id": "reference_number",
+        "section": "Follow-up",
+        "template": "Reference number: {}."
+      }
+    ],
+    "section_styles": {
+      "Owner details": "list",
+      "The item": "paragraph",
+      "Where and when": "paragraph",
+      "Follow-up": "paragraph"
+    }
+  },
+  "variants": [
+    {
+      "id": "commuter",
+      "setting": "報失的人是每天搭車通勤的上班族"
+    },
+    {
+      "id": "visitor",
+      "setting": "報失的人是來觀光的遊客"
+    }
+  ],
+  "fields_pool": [
+    {
+      "field_id": "family_name",
+      "type": "name_spelled",
+      "allowed_traps": [
+        "spelling",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "first_name",
+      "type": "name_spelled",
+      "allowed_traps": [
+        "spelling",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "house_number",
+      "type": "number",
+      "allowed_traps": [
+        "similar_numbers",
+        "self_correction",
+        "none"
+      ],
+      "answer_policy": "digits_only",
+      "max_words": 1,
+      "group": "address"
+    },
+    {
+      "field_id": "street_name",
+      "type": "name_spelled",
+      "allowed_traps": [
+        "spelling",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2,
+      "group": "address"
+    },
+    {
+      "field_id": "phone",
+      "type": "phone",
+      "allowed_traps": [
+        "similar_numbers",
+        "none"
+      ],
+      "answer_policy": "digits_only",
+      "max_words": 1
+    },
+    {
+      "field_id": "item",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2
+    },
+    {
+      "field_id": "colour",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "material",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "brand",
+      "type": "name_spelled",
+      "allowed_traps": [
+        "spelling",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "contents",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2
+    },
+    {
+      "field_id": "value",
+      "type": "number",
+      "allowed_traps": [
+        "similar_numbers",
+        "self_correction",
+        "none"
+      ],
+      "answer_policy": "digits_only",
+      "max_words": 1
+    },
+    {
+      "field_id": "lost_date",
+      "type": "date",
+      "allowed_traps": [
+        "self_correction",
+        "none"
+      ],
+      "answer_policy": "date_equivalence",
+      "max_words": 2
+    },
+    {
+      "field_id": "time_lost",
+      "type": "number",
+      "allowed_traps": [
+        "similar_numbers",
+        "self_correction",
+        "none"
+      ],
+      "answer_policy": "number_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "place_lost",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2
+    },
+    {
+      "field_id": "route_number",
+      "type": "number",
+      "allowed_traps": [
+        "similar_numbers",
+        "none"
+      ],
+      "answer_policy": "digits_only",
+      "max_words": 1
+    },
+    {
+      "field_id": "workplace",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2,
+      "only_variants": [
+        "commuter"
+      ]
+    },
+    {
+      "field_id": "season_ticket",
+      "type": "number",
+      "allowed_traps": [
+        "similar_numbers",
+        "none"
+      ],
+      "answer_policy": "digits_only",
+      "max_words": 1,
+      "only_variants": [
+        "commuter"
+      ]
+    },
+    {
+      "field_id": "hotel",
+      "type": "name_spelled",
+      "allowed_traps": [
+        "spelling",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "visitor"
+      ]
+    },
+    {
+      "field_id": "leaving_date",
+      "type": "date",
+      "allowed_traps": [
+        "self_correction",
+        "none"
+      ],
+      "answer_policy": "date_equivalence",
+      "max_words": 2,
+      "only_variants": [
+        "visitor"
+      ]
+    },
+    {
+      "field_id": "collect_day",
+      "type": "word",
+      "allowed_traps": [
+        "self_correction",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "contact_method",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "reference_number",
+      "type": "number",
+      "allowed_traps": [
+        "similar_numbers",
+        "none"
+      ],
+      "answer_policy": "digits_only",
+      "max_words": 1
+    }
+  ]
+}

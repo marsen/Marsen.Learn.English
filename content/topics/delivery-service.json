@@ -1,0 +1,414 @@
+{
+  "id": "delivery-service",
+  "title": "搬家服務預約",
+  "section": 1,
+  "speakers": [
+    {
+      "id": "A",
+      "role": "搬家公司職員"
+    },
+    {
+      "id": "B",
+      "role": "要搬家的客人"
+    }
+  ],
+  "form": {
+    "title": "Removal Booking Form",
+    "instruction": "Write NO MORE THAN TWO WORDS AND/OR A NUMBER for each answer.",
+    "rows": [
+      {
+        "label": "Service",
+        "printed": "House removal"
+      },
+      {
+        "label": "Family name",
+        "field_id": "family_name",
+        "section": "Customer details"
+      },
+      {
+        "label": "First name",
+        "field_id": "first_name",
+        "section": "Customer details"
+      },
+      {
+        "label": "Address",
+        "field_id": "house_number",
+        "section": "Customer details",
+        "also": [
+          "street_name"
+        ],
+        "template": "Address: {} {street_name}"
+      },
+      {
+        "label": "Phone",
+        "field_id": "phone",
+        "section": "Customer details"
+      },
+      {
+        "label": "Moving to",
+        "field_id": "new_town",
+        "section": "The move",
+        "template": "Moving to {}, about fifty miles away.",
+        "says": [
+          "fifty"
+        ]
+      },
+      {
+        "label": "Moving day",
+        "field_id": "move_date",
+        "section": "The move",
+        "template": "Moving day: {}."
+      },
+      {
+        "label": "Rooms",
+        "field_id": "rooms",
+        "section": "The move",
+        "template": "Has {} rooms of furniture."
+      },
+      {
+        "label": "Floor",
+        "field_id": "floor",
+        "section": "The move",
+        "template": "The new flat is on floor {}, and there is no lift.",
+        "says": [
+          "lift"
+        ]
+      },
+      {
+        "label": "Van arrives",
+        "field_id": "start_time",
+        "section": "The move",
+        "template": "The van should arrive at {} o'clock."
+      },
+      {
+        "label": "Pet",
+        "field_id": "pet",
+        "section": "The move",
+        "template": "The family has a {}, which will travel by car.",
+        "says": [
+          "car"
+        ]
+      },
+      {
+        "label": "Children",
+        "field_id": "children",
+        "section": "The move",
+        "template": "Moving with {} children."
+      },
+      {
+        "label": "Hall",
+        "field_id": "hall_name",
+        "section": "The move",
+        "template": "Moving into {} Hall."
+      },
+      {
+        "label": "Course",
+        "field_id": "course",
+        "section": "The move",
+        "template": "Starting a course in {}."
+      },
+      {
+        "label": "Largest item",
+        "field_id": "large_item",
+        "section": "Items",
+        "template": "Largest item: a {}."
+      },
+      {
+        "label": "Fragile items",
+        "field_id": "fragile",
+        "section": "Items",
+        "template": "Fragile items: {}."
+      },
+      {
+        "label": "Boxes",
+        "field_id": "boxes",
+        "section": "Items",
+        "template": "Needs {} packing boxes."
+      },
+      {
+        "label": "Storage",
+        "field_id": "storage",
+        "section": "Items",
+        "template": "Wants to store the {} for a month.",
+        "says": [
+          "month"
+        ]
+      },
+      {
+        "label": "Quote",
+        "field_id": "quote",
+        "section": "Costs",
+        "template": "The quote is £{}, including insurance.",
+        "says": [
+          "insurance"
+        ]
+      },
+      {
+        "label": "Payment",
+        "field_id": "payment_method",
+        "section": "Costs",
+        "template": "Pays by {}."
+      },
+      {
+        "label": "Heard about us from",
+        "field_id": "heard_from",
+        "section": "Costs",
+        "template": "Heard about the company through {}."
+      }
+    ],
+    "section_styles": {
+      "Customer details": "list",
+      "The move": "paragraph",
+      "Items": "paragraph",
+      "Costs": "paragraph"
+    }
+  },
+  "variants": [
+    {
+      "id": "family",
+      "setting": "搬家的是一整個家庭"
+    },
+    {
+      "id": "student",
+      "setting": "搬家的人是要搬進宿舍的大學生"
+    }
+  ],
+  "fields_pool": [
+    {
+      "field_id": "family_name",
+      "type": "name_spelled",
+      "allowed_traps": [
+        "spelling",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "first_name",
+      "type": "name_spelled",
+      "allowed_traps": [
+        "spelling",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "house_number",
+      "type": "number",
+      "allowed_traps": [
+        "similar_numbers",
+        "self_correction",
+        "none"
+      ],
+      "answer_policy": "digits_only",
+      "max_words": 1,
+      "group": "address"
+    },
+    {
+      "field_id": "street_name",
+      "type": "name_spelled",
+      "allowed_traps": [
+        "spelling",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2,
+      "group": "address"
+    },
+    {
+      "field_id": "phone",
+      "type": "phone",
+      "allowed_traps": [
+        "similar_numbers",
+        "none"
+      ],
+      "answer_policy": "digits_only",
+      "max_words": 1
+    },
+    {
+      "field_id": "new_town",
+      "type": "place",
+      "allowed_traps": [
+        "spelling",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "move_date",
+      "type": "date",
+      "allowed_traps": [
+        "self_correction",
+        "none"
+      ],
+      "answer_policy": "date_equivalence",
+      "max_words": 2
+    },
+    {
+      "field_id": "rooms",
+      "type": "number",
+      "allowed_traps": [
+        "similar_numbers",
+        "self_correction",
+        "none"
+      ],
+      "answer_policy": "number_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "floor",
+      "type": "number",
+      "allowed_traps": [
+        "similar_numbers",
+        "none"
+      ],
+      "answer_policy": "number_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "start_time",
+      "type": "number",
+      "allowed_traps": [
+        "similar_numbers",
+        "self_correction",
+        "none"
+      ],
+      "answer_policy": "number_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "pet",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2,
+      "only_variants": [
+        "family"
+      ]
+    },
+    {
+      "field_id": "children",
+      "type": "number",
+      "allowed_traps": [
+        "similar_numbers",
+        "none"
+      ],
+      "answer_policy": "number_word",
+      "max_words": 1,
+      "only_variants": [
+        "family"
+      ]
+    },
+    {
+      "field_id": "hall_name",
+      "type": "name_spelled",
+      "allowed_traps": [
+        "spelling",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "student"
+      ]
+    },
+    {
+      "field_id": "course",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2,
+      "only_variants": [
+        "student"
+      ]
+    },
+    {
+      "field_id": "large_item",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2
+    },
+    {
+      "field_id": "fragile",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2
+    },
+    {
+      "field_id": "boxes",
+      "type": "number",
+      "allowed_traps": [
+        "similar_numbers",
+        "self_correction",
+        "none"
+      ],
+      "answer_policy": "digits_only",
+      "max_words": 1
+    },
+    {
+      "field_id": "storage",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2
+    },
+    {
+      "field_id": "quote",
+      "type": "number",
+      "allowed_traps": [
+        "similar_numbers",
+        "self_correction",
+        "none"
+      ],
+      "answer_policy": "digits_only",
+      "max_words": 1
+    },
+    {
+      "field_id": "payment_method",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2
+    },
+    {
+      "field_id": "heard_from",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2
+    }
+  ]
+}
