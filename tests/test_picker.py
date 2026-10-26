@@ -14,7 +14,7 @@ from src.steps.draw import draw  # noqa: E402
 @pytest.fixture
 def root(tmp_path, monkeypatch):
     monkeypatch.setenv("QG_RESULTS", str(tmp_path / "results"))
-    monkeypatch.setenv("QG_CLAUDE_BIN", "/bin/true")          # 假裝有 claude
+    monkeypatch.setenv("QG_CLAUDE_BIN", shutil.which("true"))  # 假裝有 claude；true 在 Linux 是 /bin，macOS 是 /usr/bin
     return tmp_path
 
 
