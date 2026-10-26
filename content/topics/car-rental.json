@@ -93,6 +93,21 @@
         ]
       },
       {
+        "label": "Passengers",
+        "field_id": "passengers",
+        "section": "Purpose of trip",
+        "template": "Travelling with {} passengers in total.",
+        "says": [
+          "in total"
+        ]
+      },
+      {
+        "label": "Cottage",
+        "field_id": "cottage",
+        "section": "Purpose of trip",
+        "template": "Staying at {} Cottage."
+      },
+      {
         "label": "Type of car",
         "field_id": "car_type",
         "section": "Car and dates",
@@ -177,6 +192,10 @@
     {
       "id": "business",
       "setting": "客人是出差來開會的上班族"
+    },
+    {
+      "id": "family",
+      "setting": "客人是帶著家人來度假的"
     }
   ],
   "fields_pool": [
@@ -424,6 +443,33 @@
       "max_words": 1,
       "only_variants": [
         "business"
+      ]
+    },
+    {
+      "field_id": "passengers",
+      "type": "number",
+      "allowed_traps": [
+        "similar_numbers",
+        "self_correction",
+        "none"
+      ],
+      "answer_policy": "number_word",
+      "max_words": 1,
+      "only_variants": [
+        "family"
+      ]
+    },
+    {
+      "field_id": "cottage",
+      "type": "name_spelled",
+      "allowed_traps": [
+        "spelling",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "family"
       ]
     }
   ]

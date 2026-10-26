@@ -116,7 +116,7 @@ results/            產物（整個不進版控）
 schema/             set.json 的 JSON Schema（和網站那端的契約）
 speech/kokoro/      Kokoro 語音合成（Python 腳本與模型）
 notebooks/          pipeline.py／.ipynb
-tests/              測試（fixtures 測試資料、golden 回歸基準）
+tests/              測試（fixtures 測試資料、golden 回歸基準；golden/content 是產生基準時的題庫凍結版，改 content/ 不影響回歸測試）
 ```
 
 每套題一個資料夾 `results/sets/<id>/`：`skeleton.json`、`plan.json`、`paper.json`、`script.json`、`check.json`（盲答比對結果）、`ai_review.json`（AI 審稿）、`review-report.md`（審稿報告）、`content.json`（抽題當時的主題、配方、設定快照，較舊的題組沒有）、`meta.json`、`events.jsonl`（每次執行的記錄）、`preview.html`、`prompts/`、`responses/`、`audio/`。

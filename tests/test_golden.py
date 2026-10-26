@@ -25,7 +25,7 @@ from src.steps.script import assemble_script, build_script_prompt
 from src.steps.validate import validate
 
 HERE = Path(__file__).resolve().parent
-CONTENT = load_content()
+CONTENT = load_content(HERE / "golden")  # 凍結的題庫：基準資料是用這份產生的，content/ 之後新增主題不影響
 TOPICS = {t["id"]: t for t in CONTENT["topics"]}
 RECIPES, PROFILE = CONTENT["recipes"], CONTENT["profile"]
 

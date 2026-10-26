@@ -91,6 +91,18 @@
         "template": "Moved here from {}."
       },
       {
+        "label": "Child's age",
+        "field_id": "child_age",
+        "section": "About the applicant",
+        "template": "Applying for a child aged {}."
+      },
+      {
+        "label": "Child's school",
+        "field_id": "school",
+        "section": "About the applicant",
+        "template": "The child goes to {} Primary School."
+      },
+      {
         "label": "Card collection day",
         "field_id": "pickup_day",
         "section": "Membership",
@@ -163,6 +175,10 @@
     {
       "id": "resident",
       "setting": "辦證的人是剛搬來的居民"
+    },
+    {
+      "id": "parent",
+      "setting": "辦證的人是幫小孩辦證的家長"
     }
   ],
   "fields_pool": [
@@ -388,6 +404,33 @@
       ],
       "answer_policy": "exact_word",
       "max_words": 1
+    },
+    {
+      "field_id": "child_age",
+      "type": "number",
+      "allowed_traps": [
+        "similar_numbers",
+        "self_correction",
+        "none"
+      ],
+      "answer_policy": "number_word",
+      "max_words": 1,
+      "only_variants": [
+        "parent"
+      ]
+    },
+    {
+      "field_id": "school",
+      "type": "name_spelled",
+      "allowed_traps": [
+        "spelling",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "parent"
+      ]
     }
   ]
 }
