@@ -2182,6 +2182,7 @@ wheels = [
 name = "question-generator"
 version = "0.1.0"
 source = { virtual = "." }
+default-groups = ["dev", "speech"]
 
 [package.dev-dependencies]
 dev = [
