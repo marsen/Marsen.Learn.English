@@ -7,6 +7,7 @@ import pytest
 pytest.importorskip("ipywidgets")
 
 from src import nb, nb_state  # noqa: E402
+from src.providers.text import claude_cli  # noqa: E402
 from src.content import load_content  # noqa: E402
 from src.steps.draw import draw  # noqa: E402
 
@@ -14,7 +15,7 @@ from src.steps.draw import draw  # noqa: E402
 @pytest.fixture
 def root(tmp_path, monkeypatch):
     monkeypatch.setenv("QG_RESULTS", str(tmp_path / "results"))
-    monkeypatch.setenv("QG_CLAUDE_BIN", "/bin/true")          # 假裝有 claude
+    monkeypatch.setattr(claude_cli, "claude_command", lambda: "claude")   # 假裝有 claude，不看這台機器裝了什麼
     return tmp_path
 
 
@@ -62,8 +63,7 @@ def test_text_mode_persists_and_falls_back_without_claude(root, monkeypatch):
     nb_state.save_state(text="manual")
     assert nb_state.text_mode() == "manual"
     nb_state.save_state(text="claude")
-    monkeypatch.setenv("QG_CLAUDE_BIN", str(root / "no-such-claude"))
-    monkeypatch.setenv("PATH", "")
+    monkeypatch.setattr(claude_cli, "claude_command", lambda: None)
     assert nb_state.text_mode() == "manual"                      # 沒有 claude 指令一律手動
 
 
@@ -118,8 +118,7 @@ def test_picker_panel_new_button_creates_selects_and_remembers(root, shown):
 
 
 def test_picker_without_claude_only_offers_manual(root, shown, monkeypatch):
-    monkeypatch.setenv("QG_CLAUDE_BIN", str(root / "nope"))
-    monkeypatch.setenv("PATH", "")
+    monkeypatch.setattr(claude_cli, "claude_command", lambda: None)
     nb.picker()
     mode = shown[-1].children[2]
     assert [v for _, v in mode.options] == ["manual"] and mode.value == "manual"
