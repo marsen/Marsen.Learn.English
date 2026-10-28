@@ -1,5 +1,9 @@
 [
-  { "id": "R1", "traps": { "self_correction": 2, "spelling": 2, "similar_numbers": 2, "paraphrase": 1, "distractor": 1, "none": 2 } },
-  { "id": "R2", "traps": { "self_correction": 1, "spelling": 3, "similar_numbers": 2, "paraphrase": 2, "distractor": 0, "none": 2 } },
-  { "id": "R3", "traps": { "self_correction": 2, "spelling": 1, "similar_numbers": 3, "paraphrase": 1, "distractor": 1, "none": 2 } }
+  { "id": "T0", "traps": { "self_correction": 0, "spelling": 0, "similar_numbers": 0, "paraphrase": 0, "distractor": 0, "none": 10 } },
+  { "id": "T1", "traps": { "self_correction": 0, "spelling": 0, "similar_numbers": 0, "paraphrase": 1, "distractor": 0, "none": 9 } },
+  { "id": "T2", "traps": { "self_correction": 1, "spelling": 0, "similar_numbers": 1, "paraphrase": 0, "distractor": 0, "none": 8 } },
+  { "id": "T3", "traps": { "self_correction": 1, "spelling": 1, "similar_numbers": 0, "paraphrase": 1, "distractor": 0, "none": 7 } },
+  { "id": "T4", "traps": { "self_correction": 1, "spelling": 1, "similar_numbers": 1, "paraphrase": 0, "distractor": 1, "none": 6 } },
+  { "id": "T5", "traps": { "self_correction": 1, "spelling": 1, "similar_numbers": 2, "paraphrase": 1, "distractor": 0, "none": 5 } },
+  { "id": "T6", "traps": { "self_correction": 2, "spelling": 1, "similar_numbers": 1, "paraphrase": 1, "distractor": 1, "none": 4 } }
 ]
