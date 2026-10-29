@@ -43,3 +43,15 @@ def test_name_without_spelling_trap_must_still_be_spelled(case):
 def test_name_without_spelling_trap_passes_when_spelled(case):
     s, topic, content = case
     assert v8_on_q01(s, topic, content) == []
+
+
+def test_second_name_chance_raises_the_name_limit_by_one(case):
+    s, topic, content = case                                      # fixture 有 2 題名字題（q01、q04）
+    profile = {**content["profile"], "max_name_questions": {"value": 1}}
+
+    def v15(p):
+        r = validate(s["skeleton"], s["plan"], s["script"], s["paper"], topic, content["recipes"], p)
+        return [i for i in r["issues"] if i["rule"] == "V15"]
+
+    assert v15(profile)
+    assert v15({**profile, "second_name_chance": {"value": 0.2}}) == []

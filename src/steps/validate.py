@@ -329,6 +329,8 @@ def validate(skeleton, plan, script, paper, topic, recipes, profile):
     # ---- V15 專有名詞類答案（人名、街名、地名）不能太多，最多 profile.max_name_questions 題 ----
     max_names = (profile.get("max_name_questions") or {}).get("value")
     if max_names is not None:
+        if "second_name_chance" in profile:      # 抽題時偶爾放寬一題，驗證的上限跟著放寬
+            max_names += 1
         names = [a for a in plan["answers"] if a["type"] in ("name_spelled", "place")]
         if len(names) > max_names:
             block("V15", f"專有名詞類答案有 {len(names)} 題（{'、'.join(a['question_id'] for a in names)}），最多 {jn(max_names)} 題")
