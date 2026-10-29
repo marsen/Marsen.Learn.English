@@ -9,6 +9,7 @@ from ...core.prompt_kit import fill, label_of, read_prompt, speakers_text
 from ...core.template import show_template
 from ...errors import AssembleError
 from ..base import Step
+from ..draw import NAME_TYPES
 
 HERE = Path(__file__).resolve().parent
 
@@ -21,6 +22,12 @@ SCRIPT_TRAP = {
     "paraphrase": "do not use the form label's words",
     "none": "state it directly once",
 }
+# 姓名、地名題不管抽到什麼陷阱都要拼出來（真實考試一定會拼）
+SCRIPT_NAME_NONE = "say it once and spell it out letter by letter, e.g. H-A-R-L-O-W; no other tricks"
+
+
+def what_to_do(a):
+    return SCRIPT_NAME_NONE if a["type"] in NAME_TYPES and a["trap"] == "none" else SCRIPT_TRAP[a["trap"]]
 
 
 def build_script_prompt(topic, plan, profile):
@@ -33,7 +40,7 @@ def build_script_prompt(topic, plan, profile):
     answers = "\n".join([
         "| question_id | form label | answer | accepted | wrong_value | trap | what to do |",
         "|---|---|---|---|---|---|---|",
-        *[f"| {a['question_id']} | {label_of(topic, a['field_id'])} | {a['answer']} | {' / '.join(a.get('accepted') or []) or '-'} | {wrong(a)} | {a['trap']} | {SCRIPT_TRAP[a['trap']]} |"
+        *[f"| {a['question_id']} | {label_of(topic, a['field_id'])} | {a['answer']} | {' / '.join(a.get('accepted') or []) or '-'} | {wrong(a)} | {a['trap']} | {what_to_do(a)} |"
           for a in plan["answers"]],
     ])
 

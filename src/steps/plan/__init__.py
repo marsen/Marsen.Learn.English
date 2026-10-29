@@ -9,6 +9,7 @@ from pathlib import Path
 from ...core.prompt_kit import fill, label_of, printed_text, read_prompt, speakers_text
 from ...errors import AssembleError
 from ..base import Step
+from ..draw import NAME_TYPES
 
 HERE = Path(__file__).resolve().parent
 
@@ -21,6 +22,13 @@ PLAN_TRAP = {
     "paraphrase": "PARAPHRASE: nothing extra to give here; in the talk this will be said in different words from the form label.",
     "none": "PLAIN: a clear, plausible value; no extra requirement.",
 }
+# 姓名、地名題沒有陷阱時：錄音一樣會拼出來，但要選好拼的字（難拼的字留給 spelling 陷阱）
+PLAN_NAME_NONE = ("PLAIN NAME: it will still be spelled out letter by letter in the talk, so choose an ordinary, easy-to-spell, real-sounding word "
+                  "(no double letters or silent letters needed). Not a famous name.")
+
+
+def trap_requirement(s):
+    return PLAN_NAME_NONE if s["type"] in NAME_TYPES and s["trap"] == "none" else PLAN_TRAP[s["trap"]]
 
 
 def build_plan_prompt(topic, skeleton, profile):
@@ -28,7 +36,7 @@ def build_plan_prompt(topic, skeleton, profile):
     slots = "\n".join([
         "| question_id | form label | type | answer_policy | max words | trap requirement |",
         "|---|---|---|---|---|---|",
-        *[f"| {s['question_id']} | {label_of(topic, s['field_id'])}{' (group: ' + s['group'] + ')' if s.get('group') else ''} | {s['type']} | {s['answer_policy']} | {s['max_words']} | {PLAN_TRAP[s['trap']]} |"
+        *[f"| {s['question_id']} | {label_of(topic, s['field_id'])}{' (group: ' + s['group'] + ')' if s.get('group') else ''} | {s['type']} | {s['answer_policy']} | {s['max_words']} | {trap_requirement(s)} |"
           for s in skeleton["slots"]],
     ])
     return fill(read_prompt(HERE), {
