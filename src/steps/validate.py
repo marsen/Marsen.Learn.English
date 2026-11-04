@@ -5,7 +5,7 @@
 import re
 from pathlib import Path
 
-from ..core.answer import find_in_text, find_spelled
+from ..core.answer import find_in_text, find_spelled, note_of
 from ..core.jsonio import jn, read_json
 from ..core.normalize import normalize
 from ..core.template import field_order
@@ -303,6 +303,12 @@ def validate(skeleton, plan, script, paper, topic, recipes, profile):
     min_warm = profile["min_warmup_turns"]["value"]
     if first and first["ti"] < min_warm:
         block("V11", f"第 1 題前只有 {first['ti']} 輪暖身，至少要 {jn(min_warm)}")
+
+    # ---- V16 陷阱題要有備註（不影響答案，只示警）----
+    for a in plan["answers"]:
+        if a["trap"] != "none" and not note_of(a, evidence_of.get(a["question_id"])):
+            warn("V16", f"{a['question_id']} 是陷阱題，沒有備註", a["question_id"],
+                 message_en=f"{a['question_id']} has a trap but no note explaining it.")
 
     # ---- V12 虛構資料 ----
     fiction = profile["fiction"]

@@ -14,6 +14,7 @@
 import hashlib
 from pathlib import Path
 
+from ..core.answer import note_of
 from ..core.artifact import GENERATOR_VERSION
 from ..core.jsonio import dumps, read_json
 from ..core.meta import check_chain, load_meta, read_set
@@ -51,6 +52,16 @@ def sanitize_timing(timing):
         "total_seconds": timing.get("total_seconds"),
         "events": [_pick(e, ["type", "id", "start", "end", "questions", "seconds", "group"]) for e in timing["events"]],
     }
+
+
+def answers_with_notes(plan, script):
+    """成品的 answers：備註放回每題的 note，格式跟舊題組一樣。不改動傳進來的 plan。"""
+    evidence = {e.get("question_id"): e for e in script.get("evidence", [])}
+    answers = []
+    for a in plan["answers"]:
+        note = note_of(a, evidence.get(a["question_id"]))
+        answers.append({**{k: v for k, v in a.items() if k != "note"}, **({"note": note} if note else {})})
+    return {**plan, "answers": answers}
 
 
 def build_transcript(script, timing, question_ids):
@@ -120,7 +131,7 @@ def prepare_bundle(d, content):
         "topic": plan["topic"],
         "question_count": len(plan["answers"]),
         "paper": paper,
-        "answers": plan,
+        "answers": answers_with_notes(plan, script),
         "timing": sanitize_timing(timing),
         # 逐字稿只給老師審稿用（網站存在考生拿不到的地方）；timing 照舊不含文字
         "transcript": transcript,

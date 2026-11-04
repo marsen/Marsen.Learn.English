@@ -6,6 +6,7 @@
 """
 from pathlib import Path
 
+from ...core.answer import note_of
 from ...core.prompt_kit import fill, read_prompt
 from ...core.report import RULINGS, SEVERITIES, collect_warnings
 from ...errors import AssembleError
@@ -29,9 +30,10 @@ def build_ai_review_prompt(load, content, d):
     answers, ev_lines, blind_lines = [], [], []
     for a in plan["answers"]:
         q = a["question_id"]
-        answers.append(f"- {q}: answer={a['answer']!r}; also accepted={a.get('accepted') or []}; trap={a['trap']}"
-                       + (f"; wrong value spoken first={a['wrong_value']!r}" if a.get("wrong_value") else "") + (f"; writer's note: {a['note']}" if a.get("note") else ""))
         e = evidence.get(q)
+        note = note_of(a, e)
+        answers.append(f"- {q}: answer={a['answer']!r}; also accepted={a.get('accepted') or []}; trap={a['trap']}"
+                       + (f"; wrong value spoken first={a['wrong_value']!r}" if a.get("wrong_value") else "") + (f"; writer's note: {note}" if note else ""))
         ev_lines.append(f"- {q}: turn {e['turn']}: {e['quote']!r}" if e else f"- {q}: (no evidence recorded)")
         b = blind.get(q)
         blind_lines.append(f"- {q}: {b['answer']!r} (alternatives {b.get('alternatives') or []}, confidence {b.get('confidence')})" if b else f"- {q}: (no blind answer)")

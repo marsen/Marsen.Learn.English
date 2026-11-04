@@ -26,12 +26,13 @@ Reply with ONE JSON object and nothing else (no code fences, no commentary):
     { "id": "t2", "speaker": "B", "text": "..." }
   ],
   "evidence": [
-    { "question_id": "q01", "turn": "t6", "quote": "<exact text copied from that turn>" }
+    { "question_id": "q01", "turn": "t6", "quote": "<exact text copied from that turn>", "note": "<ONLY when this question's trap is not none; otherwise omit this key>" }
   ]
 }
 
 - Turn ids are t1, t2, t3 ... in order. Speakers alternate naturally (speaker ids as listed above).
 - `evidence` has exactly one entry per question, in question order. The `quote` MUST be copied character for character from the `text` of the turn named in `turn` (a program checks that it is an exact substring). The quote must be a complete sentence (or sentences) that contains the answer, so it can be located later. Keep the quote short.
+- `note` is one short English sentence for the human reviewer, written only for questions whose trap is not `none`. It says how the trap actually plays out and names the turns, for example "t11: the officer mishears it as 60; t12: the traveller corrects it to 16." Describe only what the finished transcript really says.
 
 ## Requirements (a program checks every one of these)
 1. Length: about {{TARGET_WORDS}} English words in total. Fewer words is better than padding, but stay inside the range.

@@ -27,8 +27,7 @@ Reply with ONE JSON object and nothing else (no code fences, no commentary):
       "question_id": "q01",
       "answer": "<the correct answer, exactly as the candidate should write it>",
       "accepted": ["<other spellings or formats that must also be marked correct; [] if none>"],
-      "wrong_value": "<ONLY for self_correction and distractor questions; otherwise omit this key>",
-      "note": "<one short sentence for the human reviewer: how the answer will appear in the talk>"
+      "wrong_value": "<ONLY for self_correction and distractor questions; otherwise omit this key>"
     }
   ]
 }
@@ -43,7 +42,7 @@ Reply with ONE JSON object and nothing else (no code fences, no commentary):
    - date_equivalence: write the answer as "<day> <Month>" with no year, for example "14 March". Put other formats in "accepted", for example "March 14", "14th March".
    - digits_only: digits only, for example "15" or "3417". For phone numbers write the digits with spaces, for example "07700 900 123".
    - number_word: write the numeral, for example "3"; put the word form in "accepted", for example "three".
-4. Obey the trap requirement of each question (last column of the table). They are essential: the program will reject the set if a trap is missing. For every self_correction and distractor question, the wrong value MUST be written in the `wrong_value` key; mentioning it only in `note` does not count.
+4. Obey the trap requirement of each question (last column of the table). They are essential: the program will reject the set if a trap is missing. For every self_correction and distractor question, the wrong value MUST be written in the `wrong_value` key.
 5. Answers within the set must be different from each other, and plausible for the situation and speakers. Make them feel like a real person's details: not too round, not too exotic, no cliché names like "John Smith".
 6. Do not choose answers that are only distinguishable by an obscure spelling unless the question is a spelling question.
 7. If a question belongs to a group (same group name), the answers must be consistent with each other (for example a house number and a street in the same address).
