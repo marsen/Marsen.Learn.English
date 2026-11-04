@@ -53,6 +53,16 @@ def build_plan_prompt(topic, skeleton, profile):
     })
 
 
+NEEDS_WRONG_VALUE = {"self_correction", "distractor"}
+
+
+def missing_wrong_values(skeleton, values):
+    """self_correction、distractor 題沒填 wrong_value 的題號（AI 常只寫在 note 裡）。"""
+    given = {v.get("question_id"): v for v in values.get("values") or []}
+    return [s["question_id"] for s in skeleton["slots"]
+            if s["trap"] in NEEDS_WRONG_VALUE and not (given.get(s["question_id"]) or {}).get("wrong_value")]
+
+
 def assemble_plan(skeleton, values, set_id):
     given = {}
     for v in values.get("values") or []:
@@ -78,6 +88,9 @@ def assemble_plan(skeleton, values, set_id):
         if v.get("note"):
             a["note"] = v["note"]
         answers.append(a)
+    missing = missing_wrong_values(skeleton, values)
+    if missing:
+        raise AssembleError(f"{'、'.join(missing)} 的陷阱需要 wrong_value，回覆沒填（只寫在 note 不算）")
     return {"set_id": set_id, "topic": skeleton["topic"], "variant": skeleton["variant"], "recipe": skeleton["recipe"], "seed": skeleton["seed"],
             "scenario": values["scenario"] if values.get("scenario") is not None else {}, "answers": answers}
 

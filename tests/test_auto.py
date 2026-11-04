@@ -120,6 +120,37 @@ def test_run_auto_plan_then_script_retries_then_stops(tmp_path, fake):
     assert code == 1 and len(fake.calls()) == n
 
 
+def test_run_auto_replans_when_wrong_value_is_missing(tmp_path, fake):
+    d = tmp_path / "s1-auto-0003"
+    assert cli("draw", "--seed", "7", "--out", d)[0] == 0
+    good = plan_response(d)
+    bad = json.loads(json.dumps(good))
+    for v in bad["values"]:
+        v.pop("wrong_value", None)                               # AI 只寫在 note，沒填 wrong_value
+    assert bad != good                                           # 這個種子抽到的題目有要 wrong_value 的陷阱
+    (tmp_path / "bad.json").write_text(json.dumps(bad))
+    (tmp_path / "good.json").write_text(json.dumps(good))
+    fake.queue(tmp_path / "bad.json", tmp_path / "good.json")
+    code, _, err = cli("run", d, "--text", "claude", "--until", "plan")
+    assert code == 0 and "沒填 wrong_value，自動重寫（第 1 次）" in err
+    calls = fake.calls()
+    assert len(calls) == 2 and "wrong_value" in calls[1]["prompt"].split("automatic checker")[1]
+    assert json.loads((d / "plan.json").read_text())["answers"] and not (d / "prompts" / "plan.feedback.md").exists()
+
+
+def test_run_auto_replan_stops_after_max_retries(tmp_path, fake):
+    d = tmp_path / "s1-auto-0004"
+    assert cli("draw", "--seed", "7", "--out", d)[0] == 0
+    bad = plan_response(d)
+    for v in bad["values"]:
+        v.pop("wrong_value", None)
+    (tmp_path / "bad.json").write_text(json.dumps(bad))
+    fake.queue(*[tmp_path / "bad.json"] * 3)
+    code, _, err = cli("run", d, "--text", "claude", "--until", "plan")
+    assert code == 1 and "已重寫 2 次仍沒填 wrong_value" in err
+    assert len(fake.calls()) == 3 and not (d / "plan.json").exists()
+
+
 def test_manual_mode_unchanged_by_text_flag(tmp_path, fake):
     d = tmp_path / "s1-auto-0002"
     fake.queue("FAIL")
