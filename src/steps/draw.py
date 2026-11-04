@@ -81,6 +81,9 @@ def draw_from_topic(seed, topic, recipes, profile, variant_id=None, previous_rec
     row_index = field_order(topic)
     candidates = rng.shuffle([r for r in recipes if r["id"] != previous_recipe])
     reasons = []
+    max_names = (profile.get("max_name_questions") or {}).get("value", total)
+    if "second_name_chance" in profile and rng.next() < profile["second_name_chance"]["value"]:   # 沒設定時不多抽亂數，舊種子結果不變
+        max_names += 1
 
     for recipe in candidates:
         s = sum(recipe["traps"].values())
@@ -96,7 +99,6 @@ def draw_from_topic(seed, topic, recipes, profile, variant_id=None, previous_rec
                     break
             if len(chosen) != total:
                 continue
-            max_names = (profile.get("max_name_questions") or {}).get("value", total)
             if sum(1 for f in chosen if f["type"] in NAME_TYPES) > max_names:
                 continue
             traps = _assign_traps(chosen, recipe["traps"], rng)

@@ -9,6 +9,7 @@ from pathlib import Path
 from ...core.prompt_kit import fill, label_of, printed_text, read_prompt, speakers_text
 from ...errors import AssembleError
 from ..base import Step
+from ..draw import NAME_TYPES
 
 HERE = Path(__file__).resolve().parent
 
@@ -21,6 +22,13 @@ PLAN_TRAP = {
     "paraphrase": "PARAPHRASE: nothing extra to give here; in the talk this will be said in different words from the form label.",
     "none": "PLAIN: a clear, plausible value; no extra requirement.",
 }
+# 姓名、地名題沒有陷阱時：錄音一樣會拼出來，但要選好拼的字（難拼的字留給 spelling 陷阱）
+PLAN_NAME_NONE = ("PLAIN NAME: it will still be spelled out letter by letter in the talk, so choose an ordinary, easy-to-spell, real-sounding word "
+                  "(no double letters or silent letters needed). Not a famous name.")
+
+
+def trap_requirement(s):
+    return PLAN_NAME_NONE if s["type"] in NAME_TYPES and s["trap"] == "none" else PLAN_TRAP[s["trap"]]
 
 
 def build_plan_prompt(topic, skeleton, profile):
@@ -28,7 +36,7 @@ def build_plan_prompt(topic, skeleton, profile):
     slots = "\n".join([
         "| question_id | form label | type | answer_policy | max words | trap requirement |",
         "|---|---|---|---|---|---|",
-        *[f"| {s['question_id']} | {label_of(topic, s['field_id'])}{' (group: ' + s['group'] + ')' if s.get('group') else ''} | {s['type']} | {s['answer_policy']} | {s['max_words']} | {PLAN_TRAP[s['trap']]} |"
+        *[f"| {s['question_id']} | {label_of(topic, s['field_id'])}{' (group: ' + s['group'] + ')' if s.get('group') else ''} | {s['type']} | {s['answer_policy']} | {s['max_words']} | {trap_requirement(s)} |"
           for s in skeleton["slots"]],
     ])
     return fill(read_prompt(HERE), {
@@ -43,6 +51,16 @@ def build_plan_prompt(topic, skeleton, profile):
         "EMAIL_DOMAIN": profile["fiction"]["email_domain"],
         "BLACKLIST": ", ".join(profile["fiction"]["name_blacklist"]),
     })
+
+
+NEEDS_WRONG_VALUE = {"self_correction", "distractor"}
+
+
+def missing_wrong_values(skeleton, values):
+    """self_correction、distractor 題沒填 wrong_value 的題號。"""
+    given = {v.get("question_id"): v for v in values.get("values") or []}
+    return [s["question_id"] for s in skeleton["slots"]
+            if s["trap"] in NEEDS_WRONG_VALUE and not (given.get(s["question_id"]) or {}).get("wrong_value")]
 
 
 def assemble_plan(skeleton, values, set_id):
@@ -67,9 +85,10 @@ def assemble_plan(skeleton, values, set_id):
              "type": s["type"], "trap": s["trap"], "answer_policy": s["answer_policy"]}
         if v.get("wrong_value"):
             a["wrong_value"] = v["wrong_value"]
-        if v.get("note"):
-            a["note"] = v["note"]
         answers.append(a)
+    missing = missing_wrong_values(skeleton, values)
+    if missing:
+        raise AssembleError(f"{'、'.join(missing)} 的陷阱需要 wrong_value，回覆沒填")
     return {"set_id": set_id, "topic": skeleton["topic"], "variant": skeleton["variant"], "recipe": skeleton["recipe"], "seed": skeleton["seed"],
             "scenario": values["scenario"] if values.get("scenario") is not None else {}, "answers": answers}
 

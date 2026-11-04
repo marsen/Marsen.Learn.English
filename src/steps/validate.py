@@ -5,11 +5,12 @@
 import re
 from pathlib import Path
 
-from ..core.answer import find_in_text, find_spelled
+from ..core.answer import find_in_text, find_spelled, note_of
 from ..core.jsonio import jn, read_json
 from ..core.normalize import normalize
 from ..core.template import field_order
 from .base import Step
+from .draw import NAME_TYPES
 
 TRAPS = ["self_correction", "spelling", "similar_numbers", "paraphrase", "distractor", "none"]
 NUM_WORD_PAIRS = {"thirteen": "13", "fourteen": "14", "fifteen": "15", "sixteen": "16", "seventeen": "17", "eighteen": "18", "nineteen": "19",
@@ -238,12 +239,6 @@ def validate(skeleton, plan, script, paper, topic, recipes, profile):
                     found = True
             if not found:
                 block("V7", f"干擾值「{a['wrong_value']}」沒有出現在證據前後各兩輪內", qid)
-        elif a["trap"] == "spelling":
-            win = window_text(span["ti"], 1, 1)
-            target = re.sub(r"[^a-z ]", "", normalize(a["answer"]))
-            ok = any(sp["letters"] == target.replace(" ", "") or sp["letters"] in target.split(" ") for sp in find_spelled(win))
-            if not ok:
-                block("V8", f"找不到拼出「{a['answer']}」的逐字母格式", qid)
         elif a["trap"] == "similar_numbers":
             digits = re.sub(r"\D", "", a["answer"], flags=re.ASCII)
             counter = {}
@@ -263,6 +258,13 @@ def validate(skeleton, plan, script, paper, topic, recipes, profile):
                     runs.append(n)
             if not any(c in r for c in counter for r in runs):
                 block("V9", f"前後各兩輪內沒有出現容易混淆的對應數字（{'、'.join(counter)}）", qid)
+        # V8 姓名、地名題不管抽到什麼陷阱都要拼出來；spelling 陷阱也走這條
+        if a["trap"] == "spelling" or a["type"] in NAME_TYPES:
+            win = window_text(span["ti"], 1, 1)
+            target = re.sub(r"[^a-z ]", "", normalize(a["answer"]))
+            ok = any(sp["letters"] == target.replace(" ", "") or sp["letters"] in target.split(" ") for sp in find_spelled(win))
+            if not ok:
+                block("V8", f"找不到拼出「{a['answer']}」的逐字母格式", qid)
 
     # ---- V10 同一題語境的碰撞 ----
     def norm_dash(x):
@@ -302,6 +304,12 @@ def validate(skeleton, plan, script, paper, topic, recipes, profile):
     if first and first["ti"] < min_warm:
         block("V11", f"第 1 題前只有 {first['ti']} 輪暖身，至少要 {jn(min_warm)}")
 
+    # ---- V16 陷阱題要有備註（不影響答案，只示警）----
+    for a in plan["answers"]:
+        if a["trap"] != "none" and not note_of(a, evidence_of.get(a["question_id"])):
+            warn("V16", f"{a['question_id']} 是陷阱題，沒有備註", a["question_id"],
+                 message_en=f"{a['question_id']} has a trap but no note explaining it.")
+
     # ---- V12 虛構資料 ----
     fiction = profile["fiction"]
     everything = "\n".join([*[t["text"] for t in script["turns"]], *[a["answer"] for a in plan["answers"]]])
@@ -327,6 +335,8 @@ def validate(skeleton, plan, script, paper, topic, recipes, profile):
     # ---- V15 專有名詞類答案（人名、街名、地名）不能太多，最多 profile.max_name_questions 題 ----
     max_names = (profile.get("max_name_questions") or {}).get("value")
     if max_names is not None:
+        if "second_name_chance" in profile:      # 抽題時偶爾放寬一題，驗證的上限跟著放寬
+            max_names += 1
         names = [a for a in plan["answers"] if a["type"] in ("name_spelled", "place")]
         if len(names) > max_names:
             block("V15", f"專有名詞類答案有 {len(names)} 題（{'、'.join(a['question_id'] for a in names)}），最多 {jn(max_names)} 題")

@@ -156,7 +156,7 @@ results/out/<set_id>/audio.mp3
 | --- | --- |
 | `set_id`、`title`、`topic`、`question_count` | 題組編號、標題、主題、題數 |
 | `paper` | 給考生看的題目卷。`rows` 一列一列；`parts` 是那一列的文字，`{"blank": "q01"}` 是要填的空格（編號對應 `answers`）；`section` 是分區標題（`section_styles` 說明分區樣式）；`says` 是錄音裡會提到的講法，不是給考生看的 |
-| `answers` | 標準答案。`answers.answers[]` 一題一筆：`question_id`（q01…）、`answer`（標準答案）、`accepted`（也算對的寫法）、`type`（number／word…）、`answer_policy`（怎麼比對：`digits_only` 只看數字、`exact_word` 要同一個字、`number_word` 數字或英文數字都可）、`trap`（這題的陷阱：自我更正、相近數字、干擾項、換句話說、拼字、無）、`wrong_value`（陷阱裡會被說出口的錯誤值）、`note`（出題備註，不給考生看）。`scenario` 是情境與口音 |
+| `answers` | 標準答案。`answers.answers[]` 一題一筆：`question_id`（q01…）、`answer`（標準答案）、`accepted`（也算對的寫法）、`type`（number／word…）、`answer_policy`（怎麼比對：`digits_only` 只看數字、`exact_word` 要同一個字、`number_word` 數字或英文數字都可）、`trap`（這題的陷阱：自我更正、相近數字、干擾項、換句話說、拼字、無）、`wrong_value`（陷阱裡會被說出口的錯誤值）、`note`（出題備註，不給考生看；新題組只有陷阱題才有，說明陷阱實際落在對話哪幾句，由 script 步驟寫在 `script.json` 的 `evidence` 裡，打包時放回這裡）。`scenario` 是情境與口音 |
 | `timing` | 時間軸（秒）。`events[]` 依序是錄音的每一段：`announce` 旁白、`turn` 一句對話、`pause` 作答停頓（`questions` 是這段停頓涵蓋的題號範圍，`seconds` 是停頓長度）。**不含逐字稿**，只有開始與結束時間 |
 | `transcript` | 逐字稿與每題答案的出處（2.1 起），**只給老師審稿用，不能給考生**。`turns[]` 一句一筆：`id`（t1…，跟 `timing` 裡 `turn` 事件一一對應）、`speaker`、`text`；`evidence[]` 一題一筆：`question_id`、`turn`（答案在哪一句）、`quote`（那句裡的原文） |
 | `audio` | 錄音檔資訊：`file`、`bytes`、`sha256`、`seconds`。讀取時用雜湊核對檔案有沒有被換掉 |

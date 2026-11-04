@@ -24,6 +24,7 @@ from .errors import StepError
 from .runner import run_step
 from .steps import STEPS, step_by_name
 from .steps.base import Step
+from .steps.plan import missing_wrong_values
 
 # 流程順序來自 steps.STEPS（順序只在那裡定義）；run 不在流程裡，bundle 以外的指令也不是。
 STAGES = [{"name": s.alias or s.name, "kind": s.kind, "chain": s.chain, "response": s.response, "step": s.name} for s in STEPS]
@@ -180,6 +181,35 @@ def _auto_rewrite(d, content, flags, out, validate_text):
         validate_text = captured[-1]
 
 
+def _auto_replan(d, content, flags, out):
+    """自動模式下 plan 回覆漏了 wrong_value：把缺的題號附在 prompt 後面，自動重寫 plan，最多 MAX_RETRIES 次。回傳結束碼。"""
+    plan = next(s for s in STAGES if s["name"] == "plan")
+    skeleton = read_json(d / "skeleton.json")
+    fb = d / "prompts" / "plan.feedback.md"
+    for n in range(1, MAX_RETRIES + 1):
+        res = d / "responses" / "plan.json"
+        missing = missing_wrong_values(skeleton, read_json(res)) if res.exists() else []
+        if not missing:
+            return 1                                       # 不是漏 wrong_value，照原本的失敗處理
+        fb.parent.mkdir(parents=True, exist_ok=True)
+        fb.write_text(
+            "## Your previous attempt was rejected by the automatic checker\n"
+            "Return the complete corrected JSON (same format, JSON only).\n\n"
+            f"Problems:\n- {', '.join(missing)}: this question's trap needs `wrong_value`. "
+            "Put the wrong value in the `wrong_value` key; writing it only in `note` does not count.\n\n"
+            f"Your previous output was:\n{res.read_text(encoding='utf-8')}", encoding="utf-8")
+        out(f"▶ plan  {'、'.join(missing)} 沒填 wrong_value，自動重寫（第 {n} 次）")
+        bak = _archive_response(d, plan)
+        if bak:
+            out(f"    舊回覆改名為 {bak.name}")
+        code = run_step(generate_cmd, {"args": ["plan", str(d)], "flags": _gen_flags(flags, True), "content": content})
+        if code == 0:
+            fb.unlink()                                    # 已經改好，下次重跑 plan 不要再附上這段
+            return 0
+    out(f"    plan 已重寫 {MAX_RETRIES} 次仍沒填 wrong_value，停下來等你處理")
+    return 1
+
+
 def _announce_report(d, content, out):
     """審稿前一定先產出報告，並把示警數講出來（示警不能只躺在 validate／compare 的輸出裡沒人看）。"""
     r = write_report(d, content)
@@ -227,6 +257,8 @@ def run_stages(set_dir, content, frm=None, until=None, flags=None, dry_run=False
                 if bak:
                     out(f"    舊回覆改名為 {bak.name}")
             code = run_step(generate_cmd, {"args": [stage["response"], str(d)], "flags": _gen_flags(flags, force), "content": content})
+            if name == "plan" and code == 1 and is_auto(flags):
+                code = _auto_replan(d, content, flags, out)
         else:
             args, f = _step_ctx(name, d, flags)
             quiet = contextlib.redirect_stdout(io.StringIO()) if name in QUIET else contextlib.nullcontext()   # 這幾步會把整份 JSON 印出來，run 不需要

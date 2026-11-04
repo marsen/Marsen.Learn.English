@@ -25,6 +25,12 @@ _NOT_WORDCHAR_BEFORE = r"(?<![^\W_])"
 _NOT_WORDCHAR_AFTER = r"(?![^\W_])"
 
 
+def note_of(answer, evidence):
+    """這題要給人看的備註。新題組：陷阱題取 evidence 的 note；舊題組：沿用 plan 的 note。"""
+    new = (evidence or {}).get("note") if answer["trap"] != "none" else None
+    return new or answer.get("note")
+
+
 def _dash_to_space(s):
     return re.sub(r"\s+", " ", normalize(s).replace("-", " "))
 
