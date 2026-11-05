@@ -72,3 +72,9 @@ def test_plan_rejects_date_with_two_readings(answer):
 def test_plan_accepts_date_with_one_reading(answer):
     assert plan_problems(SKELETON, values(answer)) == []
     assert assemble_plan(SKELETON, values(answer), "x")["answers"][0]["answer"] == answer
+
+
+def test_ai_review_judges_by_words_heard():
+    from pathlib import Path
+    prompt = (Path(__file__).resolve().parents[1] / "src/steps/ai_review/prompt.md").read_text(encoding="utf-8")
+    assert "exact words they hear" in prompt

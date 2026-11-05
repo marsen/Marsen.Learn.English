@@ -28,7 +28,7 @@ A program marks every answer, using the rule named by `marking` in the key. Capi
 {{WARNINGS}}
 
 ## What to check
-1. Each answer must be uniquely determined by the transcript. Could a careful candidate defensibly write a different answer? Is every accepted variant truly acceptable (and are obviously acceptable variants missing)? Check the marking rule first: a form the rule already accepts is not missing, so do not report it. A correct form that the rule marks wrong must still be reported.
+1. Each answer must be uniquely determined by the transcript. Could a careful candidate defensibly write a different answer? Candidates must use the exact words they hear, so a different answer is defensible only if its words are spoken in the transcript and it fits the gap and the word limit. The candidate's own rewording is not defensible: if the speaker says "No, thanks", then "not needed" is not a competing answer. It is normal for the form's wording to differ from the recording. Is every accepted variant truly acceptable (and are obviously acceptable variants missing)? Check the marking rule first: a form the rule already accepts is not missing, so do not report it. A correct form that the rule marks wrong must still be reported.
 2. The evidence quote must really support the answer and sit at the stated turn.
 3. The trap (spelling, similar numbers, paraphrase, self-correction, distractor) must work as intended: noticeable to a careful listener, not impossible, not trivially obvious.
 4. The conversation must sound like natural spoken English between the speakers (not a read-out list), and the register should fit IELTS Section 1.
