@@ -1,9 +1,16 @@
 """#252 的寫法清單：考生把正確答案寫成合理的形式就算對。"""
+import json
+from pathlib import Path
+
 import pytest
 
-from src.core.answer import matches_answer, number_word_to_digits
+from src.content import load_content
+from src.core.answer import bare_last_word_turns, matches_answer, number_word_to_digits
 from src.errors import AssembleError
 from src.steps.plan import assemble_plan, plan_problems
+from src.steps.validate import validate
+
+HERE = Path(__file__).resolve().parent
 
 
 def entry(answer, *accepted):
@@ -75,6 +82,37 @@ def test_plan_accepts_date_with_one_reading(answer):
 
 
 def test_ai_review_judges_by_words_heard():
-    from pathlib import Path
-    prompt = (Path(__file__).resolve().parents[1] / "src/steps/ai_review/prompt.md").read_text(encoding="utf-8")
+    prompt = (HERE.parent / "src/steps/ai_review/prompt.md").read_text(encoding="utf-8")
     assert "exact words they hear" in prompt
+
+
+TURNS = [{"id": "t1", "text": "It's not just any old anniversary."}, {"id": "t2", "text": "It's our ruby anniversary."}]
+RUBY = {"type": "word", "answer": "ruby anniversary", "accepted": []}
+
+
+def test_last_word_said_alone_is_found():
+    assert bare_last_word_turns(RUBY, TURNS) == ["t1"]
+
+
+@pytest.mark.parametrize("answer, turns", [
+    (RUBY, TURNS[1:]),                                                                      # 只有整組講
+    ({**RUBY, "answer": "anniversary"}, TURNS),                                             # 一個字
+    ({**RUBY, "type": "place"}, TURNS),                                                     # 不是文字題
+    ({**RUBY, "accepted": ["any old anniversary"]}, TURNS),                                 # 算在可接受答案裡
+    ({**RUBY, "wrong_value": "old anniversary"}, TURNS),                                    # 故意講的錯誤答案
+    ({"type": "word", "answer": "sugar free", "accepted": []}, [{"id": "t1", "text": "It's fat-free."}]),  # 別的字的一部分
+])
+def test_last_word_not_reported(answer, turns):
+    assert bare_last_word_turns(answer, turns) == []
+
+
+def test_v17_blocks_last_word_said_alone():
+    content = load_content(HERE / "golden")
+    s = {n: json.loads((HERE / "fixtures/good-0001" / f"{n}.json").read_text(encoding="utf-8")) for n in ["skeleton", "plan", "script", "paper"]}
+    topic = next(t for t in content["topics"] if t["id"] == s["skeleton"]["topic"])
+    a = next(a for a in s["plan"]["answers"] if a["answer"] == "civil engineering")
+    s["script"]["turns"][-1]["text"] += " Engineering is a great subject."
+    last = s["script"]["turns"][-1]["id"]
+    found = [i for i in validate(s["skeleton"], s["plan"], s["script"], s["paper"], topic, content["recipes"], content["profile"])["issues"] if i["rule"] == "V17"]
+    assert [(i["level"], i["question_id"]) for i in found] == [("block", a["question_id"])]
+    assert last in found[0]["message"]

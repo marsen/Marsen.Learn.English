@@ -162,3 +162,21 @@ def find_in_text(policy, entry, text):
     if not hits:
         return None
     return sorted(hits, key=lambda h: h["index"])[0]
+
+
+def bare_last_word_turns(answer, turns):
+    """兩個字以上的文字答案：回傳最後一個字單獨講過的輪次。考生寫那個字也說得通，答案就不唯一。"""
+    words = normalize(answer["answer"]).split()
+    if answer["type"] != "word" or len(words) < 2:
+        return []
+    said = [answer["answer"], *answer.get("accepted", []), answer.get("wrong_value")]
+    phrases = sorted({normalize(p) for p in said if p}, key=len, reverse=True)
+    bare = re.compile(rf"(?<![\w-]){re.escape(words[-1])}(?![\w-])")
+    found = []
+    for t in turns:
+        text = normalize(t["text"])
+        for p in phrases:
+            text = text.replace(p, " ")
+        if bare.search(text):
+            found.append(t["id"])
+    return found

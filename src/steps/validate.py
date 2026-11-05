@@ -5,7 +5,7 @@
 import re
 from pathlib import Path
 
-from ..core.answer import find_in_text, find_spelled, note_of
+from ..core.answer import bare_last_word_turns, find_in_text, find_spelled, note_of
 from ..core.jsonio import jn, read_json
 from ..core.normalize import normalize
 from ..core.template import field_order
@@ -309,6 +309,13 @@ def validate(skeleton, plan, script, paper, topic, recipes, profile):
         if a["trap"] != "none" and not note_of(a, evidence_of.get(a["question_id"])):
             warn("V16", f"{a['question_id']} 是陷阱題，沒有備註", a["question_id"],
                  message_en=f"{a['question_id']} has a trap but no note explaining it.")
+
+    # ---- V17 兩個字的答案，最後一個字不能單獨講（否則填那個字也說得通，答案不唯一）----
+    for a in plan["answers"]:
+        turns = bare_last_word_turns(a, script["turns"])
+        if turns:
+            last = normalize(a["answer"]).split()[-1]
+            block("V17", f"答案是「{a['answer']}」，但 {'、'.join(turns)} 單獨講了「{last}」，考生填它也說得通：這個字只能跟整個答案一起講", a["question_id"])
 
     # ---- V12 虛構資料 ----
     fiction = profile["fiction"]
