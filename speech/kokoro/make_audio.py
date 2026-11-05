@@ -3,7 +3,7 @@
 import sys, re, json, hashlib, subprocess, os, argparse
 import numpy as np
 from kokoro_onnx import Kokoro
-from spoken import prep
+from spoken import letter_text, prep
 
 SR = 24000
 VOICES = {"announcer": ("bm_george", "en-gb"), "A": ("am_michael", "en-us"), "B": ("bf_emma", "en-gb")}
@@ -24,28 +24,17 @@ class Voice:
 
 SPELL_RE = re.compile(r"\b(?:[A-Z]-){2,}[A-Z]\b")
 SPELL_PAUSE = 0.6
-LETTER_GAP = 0.25   # 字母之間的靜音秒數
+LETTER_GAP = 0.6   # 字母之間的靜音秒數
 
-def regap(s, n, gap=LETTER_GAP, frame=240):
-    """把一串字母音檔在 n-1 個最長的靜音處切開，字母間改成固定 gap 秒。找不到足夠的靜音就原樣回傳。"""
-    rms = np.sqrt(np.convolve(s ** 2, np.ones(frame) / frame, mode="same"))[::frame // 2]
-    quiet = rms < 0.12 * rms.max()
-    runs, i = [], 0
-    while i < len(quiet):
-        if quiet[i]:
-            j = i
-            while j < len(quiet) and quiet[j]: j += 1
-            if i > 0 and j < len(quiet): runs.append((j - i, i, j))
-            i = j
-        else: i += 1
-    if len(runs) < n - 1: return s
-    cuts = sorted(sorted(runs, reverse=True)[: n - 1], key=lambda r: r[1])
-    hop, pieces, prev = frame // 2, [], 0
-    for _, a, b in cuts:
-        pieces.append(s[prev: a * hop]); prev = b * hop
-    pieces.append(s[prev:])
+def trim(s):
+    """切掉字母音檔前後的靜音，字母之間的停頓才會一樣長。"""
+    loud = np.flatnonzero(np.abs(s) > 0.02 * np.abs(s).max())
+    return s[max(loud[0] - 240, 0): loud[-1] + 1200] if len(loud) else s
+
+def spell(V, word, role):
+    """一個字母合成一次，字母才不會黏在一起。"""
     out = []
-    for p in pieces: out += [p, silence(gap)]
+    for c in word.split("-"): out += [trim(V.say(letter_text(c), role, speed=0.8)), silence(LETTER_GAP)]
     return np.concatenate(out[:-1])
 
 def say_turn(V, text, role):
@@ -54,7 +43,7 @@ def say_turn(V, text, role):
     for m in SPELL_RE.finditer(text):
         pre = text[last:m.start()].strip()
         if pre: out += [V.say(pre, role), silence(SPELL_PAUSE)]
-        out += [regap(V.say(m.group(0), role, speed=0.8), m.group(0).count("-") + 1), silence(0.4)]
+        out += [spell(V, m.group(0), role), silence(0.4)]
         last = m.end()
     rest = text[last:].lstrip(" .,")
     if rest or not out: out.append(V.say(rest or text, role))

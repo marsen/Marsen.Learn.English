@@ -2,13 +2,17 @@
 import re
 from itertools import groupby
 
-LETTER = dict(A="ay",B="bee",C="see",D="dee",E="ee",F="eff",G="jee",H="aitch",I="eye",J="jay",K="kay",L="ell",M="em",N="en",O="oh",P="pee",Q="cue",R="ar",S="ess",T="tee",U="you",V="vee",W="double you",X="ex",Y="why",Z="zed")
 DIGIT = "zero one two three four five six seven eight nine".split()
 PHONE_DIGIT = ["oh", *DIGIT[1:]]
 REPEAT = {2: "double", 3: "triple"}
 
 PHONE_RE = re.compile(r"\b\d{5} \d{3} \d{3}\b")
 MONEY_RE = re.compile(r"(?P<article>\b[Aa]n? )?£(?P<amount>\d+(?:,\d{3})*)(?:\.(?P<pence>\d{2}))?")
+
+
+def letter_text(letter):
+    """拼字的一個字母。直接給字母本身，語音引擎才念得對（ay 會念成 I，eff 會念成 E-F-F）。美式聲音的 Z 會念 zee，統一念 zed。"""
+    return "zed." if letter == "Z" else f"{letter}."
 
 
 def _phone_part(part):
@@ -31,8 +35,8 @@ def _money(m):
 
 
 def prep(text):
-    # 拼字：R-H-I-A -> "ar, aitch, eye, ay."
-    text = re.sub(r"\b(?:[A-Z]-){2,}[A-Z]\b", lambda m: "... ".join(LETTER[c] for c in m.group(0).split("-")) + "...,", text)
+    # 拼字：R-H-I-A -> "R. H. I. A."（錄音時由 make_audio 一個字母一個字母念）
+    text = re.sub(r"\b(?:[A-Z]-){2,}[A-Z]\b", lambda m: " ".join(letter_text(c) for c in m.group(0).split("-")), text)
     # 電話：要在逐位念之前，不然 07700 會先變成 zero seven…
     text = PHONE_RE.sub(lambda m: ", ".join(_phone_part(p) for p in m.group(0).split()), text)
     # 4 位以上純數字（房號、郵遞區號、編號）逐位念
