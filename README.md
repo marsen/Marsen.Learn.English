@@ -71,6 +71,7 @@ uv run python -m src run results/sets/<id> --dry-run                           #
 | `status`、`accept`、`stamp` | 看進度與指紋鏈、手改後重新認可、替舊題組補登記 |
 | `snapshot <資料夾>` | 替舊題組補內容快照（見下方〈指紋鏈與過期〉） |
 | `stats [sets 資料夾]` | 統計：逐字稿重寫次數、盲答警示率、各步驟次數與平均耗時、驗證最常觸發的規則 |
+| `cast` | 給還沒選角的舊題組補選角（依題組的種子）。補完要 `accept <set> skeleton --note "理由"`，再用 `run <set> --from plan --force` 重新出題和錄音 |
 | `doctor` | 檢查環境：Python、題庫、ffmpeg、Kokoro 模型與套件、`claude` 指令、notebook 套件 |
 
 ## AI 回覆：自動或手動
@@ -175,6 +176,18 @@ results/out/<set_id>/audio.mp3
 - `speech/kokoro/models/` 放 `kokoro-v1.0.onnx` 與 `voices-v1.0.bin`（不進版控）。
 - 需要 `ffmpeg`；`faster-whisper` 只有加 `--asr` 時才需要。
 - 呼叫 Kokoro 的 Python 預設是目前這個環境的 Python，可用環境變數 `QG_PYTHON` 指定。
+
+### 選角
+
+抽籤時依種子替店員 A、客人 B 選聲音，存在 `skeleton.json` 的 `cast`，同一個種子選到的角色不變。聲音名單和規則在 `content/voices.json`，每個聲音有 `accent`、`gender`、`age`、`can_spell`，年齡和性別是人工試聽分類的。
+
+- 男男、男女、女男、女女平均抽，可以美英混搭。
+- 同一套裡一個聲音只配一個角色，播報固定用 `bm_george`，店員和客人不會選到它。
+- 同性別時，年齡或口音至少一項不同。
+- 有姓名、地名題時，由客人拼字，客人只從 `can_spell` 的聲音選。店員拼字會被 V18 擋下。
+- 客人的年齡依情境限制（`customer_ages`，用主題的變體 id 對應），例如學生只選少或中年。
+
+plan 和 script 的 prompt 會列出每個人的性別、年齡和口音，對話才會符合角色。沒有 `cast` 的舊題組維持原本的聲音。
 
 ## 新增或替換
 
