@@ -43,7 +43,7 @@ def build_plan_prompt(topic, skeleton, profile):
     return fill(read_prompt(HERE), {
         "TOPIC_TITLE": f"{topic['title']} ({topic['id']})",
         "VARIANT_SETTING": variant["setting"],
-        "SPEAKERS": speakers_text(topic),
+        "SPEAKERS": speakers_text(topic, skeleton.get("cast")),
         "FORM_TITLE": topic["form"]["title"],
         "FORM_INSTRUCTION": topic["form"]["instruction"],
         "PRINTED_ROWS": printed_text(topic),
@@ -106,8 +106,11 @@ def assemble_plan(skeleton, values, set_id):
     early = early_dates(skeleton, values)
     if early:
         raise AssembleError(f"{'、'.join(early)} 的日期答案，日要大於 12")
-    return {"set_id": set_id, "topic": skeleton["topic"], "variant": skeleton["variant"], "recipe": skeleton["recipe"], "seed": skeleton["seed"],
+    plan = {"set_id": set_id, "topic": skeleton["topic"], "variant": skeleton["variant"], "recipe": skeleton["recipe"], "seed": skeleton["seed"],
             "scenario": values["scenario"] if values.get("scenario") is not None else {}, "answers": answers}
+    if skeleton.get("cast"):
+        plan["cast"] = skeleton["cast"]
+    return plan
 
 
 STEP = Step(

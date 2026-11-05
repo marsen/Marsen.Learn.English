@@ -3,7 +3,7 @@
 import sys
 from pathlib import Path
 
-from .core.jsonio import dumps, read_json
+from .core.jsonio import dumps, read_json, write_json
 from .core.meta import accept as accept_stage
 from .core.meta import check_chain, has_meta, load_meta, new_meta, read_set, save_meta, stamp
 from .core.preview import render_preview
@@ -157,6 +157,22 @@ generate = Step(name="generate", kind="command", needs=[], produces=[], run=_gen
 preview = Step(name="preview", kind="command", needs=[], produces=[], run=_preview)
 status = Step(name="status", kind="command", needs=[], produces=[], run=_status)
 accept = Step(name="accept", kind="command", needs=[], produces=[], run=_accept)
+def _cast(ctx):
+    """給還沒選角的題組補選角（依題組的種子）。補完要 accept skeleton，再從 plan 重跑。"""
+    from .core.cast import assign_cast, describe
+    d = Path(ctx["args"][0]).resolve()
+    skeleton = read_json(d / "skeleton.json")
+    if skeleton.get("cast"):
+        raise StepError("這套題已經選過角", 2)
+    skeleton["cast"] = assign_cast(skeleton, ctx["content"]["voices"])
+    write_json(d / "skeleton.json", skeleton)
+    c = skeleton["cast"]
+    return {"stdout": f"A：{c['A']['id']}（{describe(c['A'])}）\nB：{c['B']['id']}（{describe(c['B'])}）\n拼字：{c['speller'] or '無'}"}
+
+
+cast = Step(name="cast", kind="command", needs=[], produces=[], run=_cast)
+
+
 def _stats(ctx):
     from .core.events import format_summary, summarize
     from .paths import sets_dir

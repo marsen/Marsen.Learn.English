@@ -8,6 +8,7 @@ from pathlib import Path
 
 from ..content import SNAPSHOT, snapshot_of
 from ..core.artifact import make_artifact_info
+from ..core.cast import NAME_TYPES, assign_cast
 from ..core.jsonio import dumps
 from ..core.preview import render_preview
 from ..core.prng import create_rng
@@ -15,8 +16,6 @@ from ..core.template import field_order
 from ..errors import StepError
 from .base import Step
 from .paper import build_paper
-
-NAME_TYPES = {"name_spelled", "place"}
 
 
 class DrawError(Exception):
@@ -147,6 +146,7 @@ def _run(ctx):
         skeleton = draw(seed, topics, recipes, profile, variant_id=flags.get("variant"), previous_recipe=flags.get("previous-recipe"))
     except DrawError as e:
         raise StepError(f"{e.code}: {e}", 2)
+    skeleton["cast"] = assign_cast(skeleton, content["voices"])
     result = {"stdout": dumps(skeleton)}
     if flags.get("out"):
         topic = next(t for t in topics if t["id"] == skeleton["topic"])

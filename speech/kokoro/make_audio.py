@@ -6,7 +6,14 @@ from kokoro_onnx import Kokoro
 from spoken import letter_text, prep
 
 SR = 24000
-VOICES = {"announcer": ("bm_george", "en-gb"), "A": ("am_michael", "en-us"), "B": ("bf_emma", "en-gb")}
+VOICES = {"announcer": ("bm_george", "en-gb"), "A": ("am_michael", "en-us"), "B": ("bf_emma", "en-gb")}   # 舊題組沒有選角時用這組
+SPEEDS = {}
+
+def use_cast(cast):
+    """照題組的選角換掉聲音。"""
+    for role in ("A", "B"):
+        VOICES[role] = (cast[role]["id"], cast[role]["accent"].lower())
+        if cast[role].get("speed"): SPEEDS[role] = cast[role]["speed"]
 
 class Voice:
     def __init__(self, cache_dir):
@@ -15,10 +22,11 @@ class Voice:
     def say(self, text, role, speed=None):
         voice, lang = VOICES[role]
         t = prep(text)
+        speed = speed or SPEEDS.get(role) or (0.95 if role != "announcer" else 0.92)
         key = hashlib.sha1(f"{voice}|{lang}|{t}|{speed}".encode()).hexdigest()[:16]
         f = f"{self.cache}/{key}.npy"
         if os.path.exists(f): return np.load(f)
-        s, sr = self.k.create(t, voice=voice, speed=speed or (0.95 if role != "announcer" else 0.92), lang=lang)
+        s, sr = self.k.create(t, voice=voice, speed=speed, lang=lang)
         assert sr == SR
         np.save(f, s.astype(np.float32)); return s.astype(np.float32)
 
@@ -95,10 +103,12 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument("set_dir"); ap.add_argument("out_dir")
     ap.add_argument("--pause", type=float, default=20); ap.add_argument("--check", type=float, default=30)
     ap.add_argument("--no-asr", action="store_true")
-    ap.add_argument("--scenario", default="You will hear a university student joining a fitness club.")
+    ap.add_argument("--scenario", default="You will hear a conversation.")
     a = ap.parse_args()
     script = json.load(open(f"{a.set_dir}/script.json"))
     turns = script["turns"]
+    skeleton = json.load(open(f"{a.set_dir}/skeleton.json"))
+    if skeleton.get("cast"): use_cast(skeleton["cast"])
     groups = plan_groups(f"{a.set_dir}/paper.json", script)
     for g in groups: print("group q%d-%d [%s] break after %s" % (g["first"], g["last"], g["section"], g["break_after"]))
     print("載入 Kokoro 模型…", flush=True)

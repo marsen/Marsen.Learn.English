@@ -17,6 +17,7 @@ NUM_WORD_PAIRS = {"thirteen": "13", "fourteen": "14", "fifteen": "15", "sixteen"
                   "thirty": "30", "forty": "40", "fifty": "50", "sixty": "60", "seventy": "70", "eighty": "80", "ninety": "90"}
 INSTRUCTION_LIMITS = {"ONE": 1, "TWO": 2, "THREE": 3}
 _DIGITS = re.compile(r"[0-9](?:[0-9\s-]*[0-9])?")
+SPELLED = re.compile(r"\b(?:[A-Z]-){2,}[A-Z]\b")
 
 
 def _words(s):
@@ -347,6 +348,12 @@ def validate(skeleton, plan, script, paper, topic, recipes, profile):
         names = [a for a in plan["answers"] if a["type"] in ("name_spelled", "place")]
         if len(names) > max_names:
             block("V15", f"專有名詞類答案有 {len(names)} 題（{'、'.join(a['question_id'] for a in names)}），最多 {jn(max_names)} 題")
+
+    speller = (skeleton.get("cast") or {}).get("speller")
+    if speller:
+        for t in script["turns"]:
+            if t["speaker"] != speller and SPELLED.search(t["text"]):
+                block("V18", f"{t['id']} 由 {t['speaker']} 拼字，但這個角色的聲音念字母不清楚，只有 {speller} 能拼字")
 
     _check_consistency(skeleton, plan, topic, recipes, total, slot_of, block)
 

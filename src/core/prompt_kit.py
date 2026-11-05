@@ -2,6 +2,7 @@
 import re
 from pathlib import Path
 
+from .cast import cast_note, describe
 from .jsonio import read_text
 from .template import fields_of, show_template
 
@@ -35,8 +36,11 @@ def label_of(topic, field_id):
     return r["label"]
 
 
-def speakers_text(topic):
-    return "\n".join(f"  - {s['id']}: {s['role']}" for s in topic["speakers"])
+def speakers_text(topic, cast=None):
+    if not cast:
+        return "\n".join(f"  - {s['id']}: {s['role']}" for s in topic["speakers"])
+    lines = [f"  - {s['id']}: {s['role']} ({describe(cast[s['id']])})" for s in topic["speakers"]]
+    return "\n".join([*lines, cast_note(cast)])
 
 
 def printed_text(topic):

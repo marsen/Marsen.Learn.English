@@ -19,7 +19,7 @@ def content_for(set_dir, content):
     if not f.exists():
         return content
     snap = read_json(f)
-    return {"topics": [snap["topic"]], "recipes": snap["recipes"], "profile": snap["profile"]}
+    return {**content, "topics": [snap["topic"]], "recipes": snap["recipes"], "profile": snap["profile"]}
 
 
 def load_content(root=ROOT):
@@ -28,4 +28,5 @@ def load_content(root=ROOT):
         "topics": [read_json(p) for p in sorted((root / "content/topics").glob("*.json"))],
         "recipes": read_json(root / "content/recipes/section1.json"),
         "profile": read_json(root / "content/exam-profile.json"),
+        "voices": read_json(ROOT / "content/voices.json"),   # 聲音名單不屬於題庫快照
     }

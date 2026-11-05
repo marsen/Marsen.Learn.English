@@ -1,0 +1,85 @@
+"""選角：可重現、規則都成立，對話和驗證都跟著角色。"""
+import pytest
+
+from src.content import load_content
+from src.core.cast import assign_cast, describe
+from src.core.prompt_kit import speakers_text
+
+VOICES = load_content()["voices"]
+SPELLERS = {v["id"] for v in VOICES["voices"] if v["can_spell"]}
+
+
+def skeleton(seed, variant="tourist", spells=True):
+    slot = {"type": "name_spelled" if spells else "word", "trap": "none"}
+    return {"seed": seed, "variant": variant, "slots": [slot]}
+
+
+def casts(variant="tourist", spells=True, n=400):
+    return [assign_cast(skeleton(s, variant, spells), VOICES) for s in range(n)]
+
+
+def test_same_seed_gives_the_same_cast():
+    assert assign_cast(skeleton(7), VOICES) == assign_cast(skeleton(7), VOICES)
+
+
+def test_all_four_gender_pairs_appear():
+    assert {(c["A"]["gender"], c["B"]["gender"]) for c in casts()} == {("m", "m"), ("m", "f"), ("f", "m"), ("f", "f")}
+
+
+@pytest.mark.parametrize("spells", [True, False])
+def test_one_voice_one_role_and_never_the_announcer(spells):
+    for c in casts(spells=spells):
+        assert c["A"]["id"] != c["B"]["id"]
+        assert VOICES["announcer"] not in (c["A"]["id"], c["B"]["id"])
+
+
+def test_same_gender_pairs_sound_different():
+    for c in casts():
+        a, b = c["A"], c["B"]
+        assert a["gender"] != b["gender"] or a["age"] != b["age"] or a["accent"] != b["accent"]
+
+
+def test_speller_only_uses_clear_letter_voices():
+    for c in casts():
+        assert c["speller"] == "B" and c["B"]["id"] in SPELLERS
+
+
+def test_no_spelling_can_use_british_voices_for_the_customer():
+    cs = casts(spells=False)
+    assert all(c["speller"] is None for c in cs)
+    assert any(c["B"]["accent"] == "en-GB" for c in cs)
+
+
+def test_mixed_accents_appear():
+    assert any(c["A"]["accent"] != c["B"]["accent"] for c in casts())
+
+
+@pytest.mark.parametrize("variant, ages", [("student", {"young", "middle"}), ("retiree", {"old"}), ("parent", {"middle"}),
+                                           ("family", {"middle"}), ("couple", {"middle", "old"})])
+def test_customer_age_follows_the_situation(variant, ages):
+    cs = casts(variant)
+    assert {c["B"]["age"] for c in cs} <= ages
+    assert {c["B"]["gender"] for c in cs} == {"m", "f"}
+
+
+def test_clerk_can_be_old():
+    assert any(c["A"]["age"] == "old" for c in casts())
+
+
+def test_every_topic_variant_can_be_cast():
+    for topic in load_content()["topics"]:
+        for v in topic["variants"]:
+            casts(v["id"], n=100)
+
+
+def test_speakers_text_tells_the_writer_who_is_who():
+    topic = {"speakers": [{"id": "A", "role": "clerk"}, {"id": "B", "role": "customer"}]}
+    c = assign_cast(skeleton(1), VOICES)
+    text = speakers_text(topic, c)
+    assert describe(c["A"]) in text and describe(c["B"]) in text and "Only speaker B may spell" in text
+    assert speakers_text(topic) == "  - A: clerk\n  - B: customer"
+
+
+def test_v18_blocks_spelling_by_the_wrong_speaker():
+    from src.steps.validate import SPELLED
+    assert SPELLED.search("It's H-A-L-E.") and not SPELLED.search("a well-known place")
