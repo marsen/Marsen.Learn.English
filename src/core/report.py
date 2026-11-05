@@ -7,6 +7,7 @@
               pass          AI 審稿是最新的，每條示警都裁決為沒問題，且沒有 warn／block 級的發現
               needs_human   其他情況（有未裁決或有問題的示警、有發現、驗證沒過…），有疑慮，下游要留意
               not_run       還沒做 AI 審稿，或 AI 審稿已過期
+  gate      會擋下打包的 AI 發現：答案不唯一、對話前後矛盾。AI 審稿無效或人工放行（accept ai_review）時是空的
 """
 from pathlib import Path
 
@@ -15,6 +16,7 @@ from .meta import check_chain, has_meta, load_meta, read_set
 
 SEVERITIES = ("info", "warn", "block")
 RULINGS = ("ok", "problem")
+GATE_CATEGORIES = ("ambiguity", "consistency")
 
 
 def collect_warnings(d, content):
@@ -62,6 +64,16 @@ def judge(ai, warnings, chain_state):
     return ("pass" if not reasons else "needs_human"), reasons
 
 
+def gate_findings(ai):
+    """會擋下打包的 AI 發現：答案不唯一、對話前後矛盾，等級 warn 以上。其他類別只提醒。"""
+    return [f for f in (ai or {}).get("findings", []) if f.get("category") in GATE_CATEGORIES and f.get("severity") in ("warn", "block")]
+
+
+def gate_line(f):
+    where = f"{f['question_id']} " if f.get("question_id") else ""
+    return f"[{f.get('category')}] {where}{f.get('message', '')}"
+
+
 def build_report(d, content):
     d = Path(d)
     if not has_meta(d):
@@ -74,15 +86,18 @@ def build_report(d, content):
     ai = read_json(ai_file) if ai_file.exists() else None
     verdict, reasons = judge(ai, warnings, state)
     record = (meta.get("stages") or {}).get("ai_review") or {}
-    return {"set_id": meta["set_id"], "verdict": verdict, "reasons": reasons, "warnings": warnings, "ai": ai,
+    gate = [] if verdict == "not_run" or record.get("released") else gate_findings(ai)
+    return {"set_id": meta["set_id"], "verdict": verdict, "reasons": reasons, "gate": gate, "warnings": warnings, "ai": ai,
             "ai_meta": {k: record.get(k) for k in ("model", "mode", "at")} if record else None, "chain": {o["stage"]: o["state"] for o in chain}}
 
 
-VERDICT_LABEL = {"pass": "通過", "needs_human": "有疑慮（照常打包，由下游決定）", "not_run": "還沒有有效的 AI 審稿"}
+VERDICT_LABEL = {"pass": "通過", "needs_human": "有疑慮", "not_run": "還沒有有效的 AI 審稿"}
 
 
 def to_markdown(r):
     lines = [f"# 審稿報告：{r['set_id']}", "", f"**結論：{VERDICT_LABEL[r['verdict']]}**", ""]
+    if r["gate"]:
+        lines += ["## 不能打包", *[f"- {gate_line(f)}" for f in r["gate"]], ""]
     if r["reasons"]:
         lines += ["## 疑慮的原因", *[f"- {x}" for x in r["reasons"]], ""]
     rulings = {x.get("id"): x for x in (r["ai"] or {}).get("warning_resolutions", [])}

@@ -18,7 +18,7 @@ from ..core.answer import note_of
 from ..core.artifact import GENERATOR_VERSION
 from ..core.jsonio import dumps, read_json
 from ..core.meta import check_chain, load_meta, read_set
-from ..core.report import build_report
+from ..core.report import build_report, gate_line
 from ..errors import StepError
 from ..paths import out_dir
 from .base import Step
@@ -123,6 +123,10 @@ def prepare_bundle(d, content):
         return {"ok": False, "problems": tproblems, "warnings": warnings}
     stages = meta.get("stages") or {}
     report = build_report(d, content)
+    if report["gate"]:
+        return {"ok": False, "warnings": warnings, "problems": [
+            *[f"AI 審稿擋下：{gate_line(f)}" for f in report["gate"]],
+            f"確認沒問題的話：python -m src accept {d} ai_review --note \"理由\""]}
     set_json = {
         "schema_version": BUNDLE_SCHEMA_VERSION,
         "schema_minor": BUNDLE_SCHEMA_MINOR,

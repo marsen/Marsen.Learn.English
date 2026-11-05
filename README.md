@@ -7,7 +7,7 @@
 
 流程：抽籤 → plan（AI）→ 題目卷 → script（AI）→ 驗證 → 盲答（AI）→ 比對 → AI 審稿 → 錄音 → 打包。
 
-**這個 repo 只負責生成，沒有人工審稿。** AI 審稿（獨立的新對話）的結論 `provenance.ai_review.verdict`（`pass`／`needs_human`，由程式依規則判定）與程式的所有示警 `provenance.warnings`（附 AI 對每條的裁決）隨成品帶走；有疑慮（`needs_human`）的題組照樣打包，由下游決定要不要採用。
+**這個 repo 只負責生成，沒有人工審稿。** AI 審稿（獨立的新對話）的結論 `provenance.ai_review.verdict`（`pass`／`needs_human`，由程式依規則判定）與程式的所有示警 `provenance.warnings`（附 AI 對每條的裁決）隨成品帶走；答案不唯一、對話前後矛盾的題組不打包（見 AI 審稿一節），其他疑慮（`needs_human`）照樣打包，由下游決定要不要採用。
 
 ## 快速開始
 
@@ -90,7 +90,7 @@ uv run python -m src run results/sets/<id> --dry-run                           #
 
 **語言**：打包進 set.json 的東西是給網站上的老師（看英文）看的，所以 AI 審稿的 `reason`、`message`、`suggestion`、`summary` 一律寫英文（prompt 有要求），程式示警也有英文版 `message_en`，打包時用英文。命令列、notebook、`review-report.md` 給出題的人看，程式示警維持中文。舊題組要變英文：重跑 AI 審稿（`run --from ai_review --force`，或在 notebook 那一格加 `force=True`）再重新打包，題目和錄音不用重做。
 
-結論 `verdict` **由程式依規則判定，不採信 AI 自己說的**。要全部符合才是 `pass`：驗證是最新且通過、AI 審稿是最新的（上游改過就過期）、每條示警都被裁決為 ok 且附理由、沒有 warn／block 級的 AI 發現；否則是 `needs_human`（有疑慮）。有疑慮的題組照樣打包，結論與示警隨成品帶走，由下游決定。
+結論 `verdict` **由程式依規則判定，不採信 AI 自己說的**。要全部符合才是 `pass`：驗證是最新且通過、AI 審稿是最新的（上游改過就過期）、每條示警都被裁決為 ok 且附理由、沒有 warn／block 級的 AI 發現；否則是 `needs_human`（有疑慮）。AI 審稿報出答案不唯一（`ambiguity`）或對話前後矛盾（`consistency`），等級 warn 以上時，自動重寫對話 1 次再審；還是有問題就不打包，停下來等人處理。人工確認沒問題可用 `accept <set> ai_review --note "理由"` 放行，重新審稿後放行失效。其他疑慮照樣打包，結論與示警隨成品帶走，由下游決定。
 
 ## 資料夾
 
@@ -148,7 +148,7 @@ results/out/<set_id>/audio.mp3
 
 成品的 `provenance.ai_review` 記錄 AI 審稿的模型、時間與結論 `verdict`。
 
-有疑慮（`ai_review.verdict` 是 `needs_human`）的題組照樣打包；示警與 AI 審稿結果在 `provenance.warnings`、`provenance.ai_review`，AI 的裁決（`ai_ruling`）附在每條示警上。下游讀取用 `src/steps/bundle.py` 的 `read_bundle()`，會檢查兩個檔案都在、錄音的雜湊與大小對得上。
+除了 AI 審稿擋下的題組，有疑慮（`ai_review.verdict` 是 `needs_human`）的題組照樣打包；示警與 AI 審稿結果在 `provenance.warnings`、`provenance.ai_review`，AI 的裁決（`ai_ruling`）附在每條示警上。下游讀取用 `src/steps/bundle.py` 的 `read_bundle()`，會檢查兩個檔案都在、錄音的雜湊與大小對得上。
 
 ### set.json 怎麼讀
 

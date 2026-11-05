@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from src import orchestrator
 from src.errors import ProviderError
 from src.providers.text import get_text_provider
 from src.providers.text.claude_cli import extract_json
@@ -156,3 +157,85 @@ def test_manual_mode_unchanged_by_text_flag(tmp_path, fake):
     fake.queue("FAIL")
     code, _, err = cli("run", d, "--seed", "7", "--until", "plan")
     assert code == 3 and fake.calls() == []                      # 沒加 --text，不會碰 claude
+
+
+GATE = [{"question_id": "q01", "category": "ambiguity", "severity": "warn", "message": "two answers fit", "suggestion": "say it once"}]
+
+
+@pytest.fixture
+def gate(tmp_path, monkeypatch):
+    """關卡的前後步驟換成假的，只測它怎麼決定：記下重寫時的回饋內容和接著要跑的步驟。"""
+    d = tmp_path / "set"
+    (d / "prompts").mkdir(parents=True)
+    (d / "script.json").write_text('{"old": true}')
+    seen = {"prompts": [], "stages": []}
+
+    def fake_generate(step, ctx):
+        seen["prompts"].append((d / "prompts" / "script.feedback.md").read_text(encoding="utf-8"))
+        return 0
+
+    def fake_stages(set_dir, content, frm, until, flags, out):
+        seen["stages"].append((frm, until, flags))
+        return 0
+
+    monkeypatch.setattr(orchestrator, "build_report", lambda d, content: {"gate": seen.get("gate", GATE)})
+    monkeypatch.setattr(orchestrator, "run_step", fake_generate)
+    monkeypatch.setattr(orchestrator, "run_stages", fake_stages)
+    return d, seen
+
+
+def test_gate_rewrites_once_with_the_problems_then_reviews_again(gate):
+    d, seen = gate
+    lines = []
+    assert orchestrator._review_gate(d, {}, {"text": "claude"}, lines.append) == 0
+    assert "AI 審稿報出 1 個問題，重寫對話" in "\n".join(lines)
+    (prompt,) = seen["prompts"]
+    assert "two answers fit" in prompt and "say it once" in prompt and "Keep every answer" in prompt and '{"old": true}' in prompt
+    assert not (d / "prompts" / "script.feedback.md").exists()
+    ((frm, until, flags),) = seen["stages"]
+    assert (frm, until) == ("validate", "ai_review") and flags["force"] is True and flags["review-rewritten"] is True
+
+
+def test_gate_stops_after_the_rewrite(gate):
+    d, seen = gate
+    lines = []
+    assert orchestrator._review_gate(d, {}, {"text": "claude", "review-rewritten": True}, lines.append) == 1
+    text = "\n".join(lines)
+    assert "重寫後 AI 審稿還是有問題" in text and "two answers fit" in text and "accept" in text
+    assert seen["prompts"] == [] and seen["stages"] == []
+
+
+def test_gate_manual_mode_stops_without_rewriting(gate):
+    d, seen = gate
+    assert orchestrator._review_gate(d, {}, {}, lambda m: None) == 1
+    assert seen["prompts"] == []
+
+
+def test_gate_lets_clean_review_through(gate):
+    d, seen = gate
+    seen["gate"] = []
+    assert orchestrator._review_gate(d, {}, {"text": "claude"}, lambda m: None) == 0
+    assert seen["prompts"] == []
+
+
+def test_force_drops_old_feedback(tmp_path, fake):
+    d = tmp_path / "s1-auto-0009"
+    assert cli("draw", "--seed", "7", "--out", d)[0] == 0
+    (d / "prompts").mkdir(exist_ok=True)
+    (d / "prompts" / "plan.feedback.md").write_text("OLD FEEDBACK")
+    good = tmp_path / "plan.json"
+    good.write_text(json.dumps(plan_response(d)))
+    fake.queue(good)
+    assert cli("run", d, "--text", "claude", "--from", "plan", "--until", "plan", "--force")[0] == 0
+    assert "OLD FEEDBACK" not in fake.calls()[0]["prompt"]
+
+
+def test_script_feedback_stays_when_rewrite_fails(tmp_path, fake):
+    d = tmp_path / "s1-auto-0010"
+    assert cli("draw", "--seed", "7", "--out", d)[0] == 0
+    plan = tmp_path / "plan.json"
+    plan.write_text(json.dumps(plan_response(d)))
+    fake.queue(plan, FIX / "set-sample" / "script.json", "FAIL")
+    assert cli("run", d, "--text", "claude", "--until", "validate")[0] != 0
+    assert (d / "prompts" / "script.feedback.md").exists()             # 重寫失敗：還留著
+

@@ -18,7 +18,7 @@ from .commands import generate as generate_cmd
 from .content import content_for
 from .core.artifact import hash_of
 from .core.jsonio import read_json
-from .core.report import VERDICT_LABEL, write_report
+from .core.report import VERDICT_LABEL, build_report, gate_line, write_report
 from .core.meta import MAX_RETRIES, check_chain, has_meta, load_meta, read_set, retry_allowed
 from .errors import StepError
 from .runner import run_step
@@ -37,7 +37,8 @@ USAGE = f"""用法：run <set 資料夾> [--from 步驟] [--until 步驟] [--dry
   步驟順序：{' → '.join(NAMES)}
   第一次要抽籤：run results/sets/<id> --seed 42 [--topic 主題] [--variant 情境]
   AI 回覆：預設手動（停下來等你放 responses/*.json）；--text claude 自動呼叫 claude -p（--model 指定模型），驗證沒過自動重寫最多 2 次
-  沒有人工審稿：AI 審稿（--text claude 時預設會做，--no-ai-review 關掉）的結論與所有示警隨成品帶走，有疑慮的題組照樣打包，由下游決定
+  沒有人工審稿：AI 審稿（--text claude 時預設會做，--no-ai-review 關掉）的結論與所有示警隨成品帶走
+  AI 審稿報出答案不唯一或對話矛盾時：自動重寫對話 1 次，還是有問題就不打包，停下來等你處理（accept ai_review 可放行）；其他疑慮照樣打包
   打包：預設放 results/out，--out 指定別處
   --dry-run 只列出每一步會怎麼處理，不執行；--force 重做範圍內的步驟（AI 的舊回覆改名保留）"""
 
@@ -150,27 +151,35 @@ def _gen_flags(flags, force=False):
     return f
 
 
+def _rewrite_script(d, content, flags, out, feedback, message):
+    """把回饋附在 prompt 後面重寫對話，舊回覆留底。寫好就刪掉回饋檔，不然之後重跑還會帶著舊對話。回傳結束碼。"""
+    script = next(s for s in STAGES if s["name"] == "script")
+    fb = d / "prompts" / "script.feedback.md"
+    fb.parent.mkdir(parents=True, exist_ok=True)
+    fb.write_text(f"{feedback}\n\nYour previous output was:\n{(d / 'script.json').read_text(encoding='utf-8')}", encoding="utf-8")
+    out(message)
+    bak = _archive_response(d, script)
+    if bak:
+        out(f"    舊回覆改名為 {bak.name}")
+    code = run_step(generate_cmd, {"args": ["script", str(d)], "flags": _gen_flags(flags), "content": content})
+    if code == 0:
+        fb.unlink()
+    return code
+
+
 def _auto_rewrite(d, content, flags, out, validate_text):
     """自動模式下驗證沒過：把問題清單附在 prompt 後面，自動重寫逐字稿，最多 MAX_RETRIES 次。回傳結束碼。"""
-    script = next(s for s in STAGES if s["name"] == "script")
     validate = step_by_name("validate")
     while True:
         meta = load_meta(d)
         if not retry_allowed(meta, "script"):
             out(f"    script 已重寫 {MAX_RETRIES} 次仍未通過驗證，停下來等你處理（手動修改後 accept，或換一套題）")
             return 1
-        old = (d / "script.json").read_text(encoding="utf-8")
-        fb = d / "prompts" / "script.feedback.md"
-        fb.parent.mkdir(parents=True, exist_ok=True)
-        fb.write_text(
-            "## Your previous attempt was rejected by the automatic checker\n"
-            "Fix every problem below and return the complete corrected JSON (same format, JSON only).\n\n"
-            f"Problems:\n{validate_text.strip()}\n\nYour previous output was:\n{old}", encoding="utf-8")
-        out(f"▶ script  驗證沒過，自動重寫（第 {meta['retries']['script'] + 1} 次）")
-        bak = _archive_response(d, script)
-        if bak:
-            out(f"    舊回覆改名為 {bak.name}")
-        code = run_step(generate_cmd, {"args": ["script", str(d)], "flags": _gen_flags(flags), "content": content})
+        code = _rewrite_script(d, content, flags, out,
+                               "## Your previous attempt was rejected by the automatic checker\n"
+                               "Fix every problem below and return the complete corrected JSON (same format, JSON only).\n\n"
+                               f"Problems:\n{validate_text.strip()}",
+                               f"▶ script  驗證沒過，自動重寫（第 {meta['retries']['script'] + 1} 次）")
         if code != 0:
             return code
         out("▶ validate  重寫後再驗證")
@@ -179,6 +188,30 @@ def _auto_rewrite(d, content, flags, out, validate_text):
         if code == 0:
             return 0
         validate_text = captured[-1]
+
+
+def _review_gate(d, content, flags, out):
+    """AI 審稿完：報出答案或對話問題就不往下走。自動模式先重寫對話 1 次，再審一次。回傳結束碼。"""
+    gate = build_report(d, content)["gate"]
+    if not gate:
+        return 0
+    rewritten = flags.get("review-rewritten") is True
+    if rewritten or not is_auto(flags):
+        out("    重寫後 AI 審稿還是有問題，不能打包，停下來等你處理：" if rewritten else "    AI 審稿有問題，不能打包，停下來等你處理：")
+        for f in gate:
+            out(f"      {gate_line(f)}")
+        out(f"    確認沒問題的話：python -m src accept {d} ai_review --note \"理由\"")
+        return 1
+    problems = "\n".join(f"- {f.get('question_id') or 'whole talk'}: {f.get('message', '')}" + (f" Suggestion: {f['suggestion']}" if f.get("suggestion") else "") for f in gate)
+    code = _rewrite_script(d, content, flags, out,
+                           "## A reviewer found problems in your previous attempt\n"
+                           "Rewrite the talk to fix every problem below and return the complete corrected JSON (same format, JSON only). "
+                           "Keep every answer exactly as given, and keep meeting all the requirements above.\n\n"
+                           f"Problems:\n{problems}",
+                           f"▶ script  AI 審稿報出 {len(gate)} 個問題，重寫對話")
+    if code != 0:
+        return code
+    return run_stages(d, content, "validate", "ai_review", {**flags, "force": True, "review-rewritten": True}, out=out)
 
 
 def _auto_replan(d, content, flags, out):
@@ -255,9 +288,12 @@ def run_stages(set_dir, content, frm=None, until=None, flags=None, dry_run=False
                 bak = _archive_response(d, stage)
                 if bak:
                     out(f"    舊回覆改名為 {bak.name}")
+                (d / "prompts" / f"{stage['response']}.feedback.md").unlink(missing_ok=True)   # 重新來過，不要帶著上次的回饋
             code = run_step(generate_cmd, {"args": [stage["response"], str(d)], "flags": _gen_flags(flags, force), "content": content})
             if name == "plan" and code == 1 and is_auto(flags):
                 code = _auto_replan(d, content, flags, out)
+            if name == "ai_review" and code == 0:
+                code = _review_gate(d, content, flags, out)
         else:
             args, f = _step_ctx(name, d, flags)
             quiet = contextlib.redirect_stdout(io.StringIO()) if name in QUIET else contextlib.nullcontext()   # 這幾步會把整份 JSON 印出來，run 不需要

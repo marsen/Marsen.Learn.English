@@ -134,6 +134,8 @@ def accept(meta, set_, stage, note, now=None, content=None):
         s["from"] = {"skeleton": c["skeleton"]}
     if stage == "script":
         s["from"] = {"plan": c["plan"]}
+    if stage == "ai_review":
+        s["released"] = True                                   # 人看過，放行這次的審稿結果；重新審稿時 stamp 會換掉這筆
     s["at"] = iso(now)
     return meta
 

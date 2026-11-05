@@ -113,12 +113,14 @@ def _accept(ctx):
     stage = args[1] if len(args) > 1 else None
     note = flags["note"] if isinstance(flags.get("note"), str) else ""
     if not d or not stage or not note:
-        raise StepError('用法：accept <set 資料夾> skeleton|plan|script --note "改了什麼"', 2)
+        raise StepError('用法：accept <set 資料夾> skeleton|plan|script|ai_review --note "改了什麼"', 2)
     d = Path(d).resolve()
     meta = load_meta(d)
     set_ = read_set(d)
     accept_stage(meta, set_, stage, note, None, ctx["content"])
     save_meta(d, meta, set_)
+    if stage == "ai_review":
+        return {"stdout": "已放行這次的 AI 審稿結果，可以打包；重新審稿後要重新判斷"}
     return {"stdout": f"已重新認可 {stage}，下游階段會標為過期，需要重跑"}
 
 
