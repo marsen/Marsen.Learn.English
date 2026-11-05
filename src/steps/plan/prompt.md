@@ -39,7 +39,7 @@ Reply with ONE JSON object and nothing else (no code fences, no commentary):
 2. Respect the word limit of each question (articles and prepositions count; a run of digits counts as ONE number). The answer must also obey the instruction printed on the form.
 3. Follow the answer format of each question's answer_policy:
    - exact_word: the answer is compared word for word. Use the plainest spelling. Put real alternative spellings (British/American) in "accepted".
-   - date_equivalence: write the answer as "<day> <Month>" with no year, for example "14 March". Put other formats in "accepted", for example "March 14", "14th March".
+   - date_equivalence: write the answer as "<day> <Month>" with no year, for example "14 March". The day must be 13 or later, so that the date cannot be misread when written as numbers. Put other formats in "accepted", for example "March 14", "14th March".
    - digits_only: digits only, for example "15" or "3417". For phone numbers write the digits with spaces, for example "07700 900 123".
    - number_word: write the numeral, for example "3"; put the word form in "accepted", for example "three".
 4. Obey the trap requirement of each question (last column of the table). They are essential: the program will reject the set if a trap is missing. For every self_correction and distractor question, the wrong value MUST be written in the `wrong_value` key.

@@ -6,6 +6,7 @@ AI 只填「值」（答案、可接受寫法、wrong_value）。欄位、陷阱
 import re
 from pathlib import Path
 
+from ...core.answer import parse_date
 from ...core.prompt_kit import fill, label_of, printed_text, read_prompt, speakers_text
 from ...errors import AssembleError
 from ..base import Step
@@ -63,6 +64,19 @@ def missing_wrong_values(skeleton, values):
             if s["trap"] in NEEDS_WRONG_VALUE and not (given.get(s["question_id"]) or {}).get("wrong_value")]
 
 
+def early_dates(skeleton, values):
+    """日期答案的日小於等於 12 的題號。這種日期寫成 5/6 有兩種讀法。"""
+    given = {v.get("question_id"): v for v in values.get("values") or []}
+    dates = [(s["question_id"], parse_date((given.get(s["question_id"]) or {}).get("answer") or "")) for s in skeleton["slots"] if s["answer_policy"] == "date_equivalence"]
+    return [q for q, d in dates if d and d["day"] <= 12]
+
+
+def plan_problems(skeleton, values):
+    """回覆裡程式能抓出來、要 AI 重寫的問題（英文，會附在重寫的 prompt 後面）。"""
+    return [*[f"{q}: this question's trap needs `wrong_value`. Put the wrong value in the `wrong_value` key." for q in missing_wrong_values(skeleton, values)],
+            *[f"{q}: the day of a date answer must be 13 or later, so that a date such as 23/5 can only be read one way." for q in early_dates(skeleton, values)]]
+
+
 def assemble_plan(skeleton, values, set_id):
     given = {}
     for v in values.get("values") or []:
@@ -89,6 +103,9 @@ def assemble_plan(skeleton, values, set_id):
     missing = missing_wrong_values(skeleton, values)
     if missing:
         raise AssembleError(f"{'、'.join(missing)} 的陷阱需要 wrong_value，回覆沒填")
+    early = early_dates(skeleton, values)
+    if early:
+        raise AssembleError(f"{'、'.join(early)} 的日期答案，日要大於 12")
     return {"set_id": set_id, "topic": skeleton["topic"], "variant": skeleton["variant"], "recipe": skeleton["recipe"], "seed": skeleton["seed"],
             "scenario": values["scenario"] if values.get("scenario") is not None else {}, "answers": answers}
 

@@ -13,6 +13,8 @@ NUMBER_WORDS = {
     "ten": 10, "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15, "sixteen": 16,
     "seventeen": 17, "eighteen": 18, "nineteen": 19, "twenty": 20,
 }
+TENS = {"twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90}
+_MONEY = re.compile(r"^£\s*|\s*pounds?$")
 _MONTH_RE = "|".join(MONTHS)
 _F = re.IGNORECASE | re.ASCII
 DATE_DM = re.compile(rf"\b([0-9]{{1,2}})(?:st|nd|rd|th)?\s+(?:of\s+)?({_MONTH_RE})\b(?:\s+([0-9]{{4}}))?", _F)
@@ -57,16 +59,46 @@ def _same_date(a, b):
     return a["day"] == b["day"] and a["month"] == b["month"] and (a["year"] is None or b["year"] is None or a["year"] == b["year"])
 
 
+def _spelled_number(t):
+    """one hundred and sixteen -> 116、thirty-seven -> 37；只處理到 999，其他回傳 None。"""
+    words = [w for w in t.replace("-", " ").split(" ") if w != "and"]
+    hundreds = 0
+    if len(words) >= 2 and words[1] == "hundred":
+        if words[0] != "a" and NUMBER_WORDS.get(words[0], 0) not in range(1, 10):
+            return None
+        hundreds = 1 if words[0] == "a" else NUMBER_WORDS[words[0]]
+        words = words[2:]
+        if not words:
+            return hundreds * 100
+    if len(words) == 1 and words[0] in NUMBER_WORDS:
+        return hundreds * 100 + NUMBER_WORDS[words[0]]
+    if len(words) == 1 and words[0] in TENS:
+        return hundreds * 100 + TENS[words[0]]
+    if len(words) == 2 and words[0] in TENS and NUMBER_WORDS.get(words[1], 0) in range(1, 10):
+        return hundreds * 100 + TENS[words[0]] + NUMBER_WORDS[words[1]]
+    return None
+
+
 def number_word_to_digits(token):
     t = normalize(token)
     if re.fullmatch(r"[0-9]+", t):
         return str(int(t))
-    return str(NUMBER_WORDS[t]) if t in NUMBER_WORDS else None
+    n = _spelled_number(t)
+    return None if n is None else str(n)
 
 
 def find_spelled(text):
     """出現在逐字稿中的拼字（H-A-R-L-O-W），回傳 [{index, end, letters}]。"""
     return [{"index": m.start(), "end": m.end(), "letters": m.group(0).replace("-", "").lower()} for m in _SPELLED.finditer(text)]
+
+
+def _slash_dates(s):
+    """28/5 這種寫法的所有合理讀法（日／月、月／日）。不是這種寫法就回傳空清單。"""
+    m = re.fullmatch(r"(\d{1,2})/(\d{1,2})", s)
+    if not m:
+        return []
+    a, b = int(m.group(1)), int(m.group(2))
+    return [{"day": d, "month": mo, "year": None} for d, mo in ((a, b), (b, a)) if 1 <= d <= 31 and 1 <= mo <= 12]
 
 
 def _candidates(entry):
@@ -81,19 +113,12 @@ def matches_answer(policy, given, entry):
     if policy == "exact_word":
         return any(_dash_to_space(c) == _dash_to_space(given) for c in _candidates(entry))
     if policy == "date_equivalence":
-        gd = parse_date(given)
-        if not gd:
-            return False
-        for c in _candidates(entry):
-            cd = parse_date(c)
-            if cd and _same_date(cd, gd):
-                return True
-        return False
+        readings = _slash_dates(g) or [d for d in [parse_date(given)] if d]
+        return any(cd and _same_date(cd, gd) for gd in readings for cd in map(parse_date, _candidates(entry)))
     if policy == "digits_only":
-        if re.search(r"[a-z]", g, re.IGNORECASE):
-            return False
-        gd = re.sub(r"[\s-]", "", g)
-        return any(re.sub(r"[\s-]", "", c) == gd for c in _candidates(entry))
+        amount = _MONEY.sub("", g).strip()
+        gd = number_word_to_digits(amount) if re.search(r"[a-z]", amount) else re.sub(r"[\s-]", "", amount)
+        return gd is not None and any(re.sub(r"[\s-]", "", c) == gd for c in _candidates(entry))
     if policy == "number_word":
         gn = number_word_to_digits(given)
         return gn is not None and any(number_word_to_digits(c) == gn for c in _candidates(entry))

@@ -24,7 +24,7 @@ from .errors import StepError
 from .runner import run_step
 from .steps import STEPS, step_by_name
 from .steps.base import Step
-from .steps.plan import missing_wrong_values
+from .steps.plan import plan_problems
 
 # 流程順序來自 steps.STEPS（順序只在那裡定義）；run 不在流程裡，bundle 以外的指令也不是。
 STAGES = [{"name": s.alias or s.name, "kind": s.kind, "chain": s.chain, "response": s.response, "step": s.name} for s in STEPS]
@@ -182,23 +182,22 @@ def _auto_rewrite(d, content, flags, out, validate_text):
 
 
 def _auto_replan(d, content, flags, out):
-    """自動模式下 plan 回覆漏了 wrong_value：把缺的題號附在 prompt 後面，自動重寫 plan，最多 MAX_RETRIES 次。回傳結束碼。"""
+    """自動模式下 plan 回覆有程式抓得到的問題：把問題附在 prompt 後面，自動重寫 plan，最多 MAX_RETRIES 次。回傳結束碼。"""
     plan = next(s for s in STAGES if s["name"] == "plan")
     skeleton = read_json(d / "skeleton.json")
     fb = d / "prompts" / "plan.feedback.md"
     for n in range(1, MAX_RETRIES + 1):
         res = d / "responses" / "plan.json"
-        missing = missing_wrong_values(skeleton, read_json(res)) if res.exists() else []
-        if not missing:
-            return 1                                       # 不是漏 wrong_value，照原本的失敗處理
+        problems = plan_problems(skeleton, read_json(res)) if res.exists() else []
+        if not problems:
+            return 1                                       # 不是這類問題，照原本的失敗處理
         fb.parent.mkdir(parents=True, exist_ok=True)
         fb.write_text(
             "## Your previous attempt was rejected by the automatic checker\n"
             "Return the complete corrected JSON (same format, JSON only).\n\n"
-            f"Problems:\n- {', '.join(missing)}: this question's trap needs `wrong_value`. "
-            "Put the wrong value in the `wrong_value` key; writing it only in `note` does not count.\n\n"
+            "Problems:\n" + "\n".join(f"- {p}" for p in problems) + "\n\n"
             f"Your previous output was:\n{res.read_text(encoding='utf-8')}", encoding="utf-8")
-        out(f"▶ plan  {'、'.join(missing)} 沒填 wrong_value，自動重寫（第 {n} 次）")
+        out(f"▶ plan  回覆有 {len(problems)} 個問題，自動重寫（第 {n} 次）")
         bak = _archive_response(d, plan)
         if bak:
             out(f"    舊回覆改名為 {bak.name}")
@@ -206,7 +205,7 @@ def _auto_replan(d, content, flags, out):
         if code == 0:
             fb.unlink()                                    # 已經改好，下次重跑 plan 不要再附上這段
             return 0
-    out(f"    plan 已重寫 {MAX_RETRIES} 次仍沒填 wrong_value，停下來等你處理")
+    out(f"    plan 已重寫 {MAX_RETRIES} 次還是有問題，停下來等你處理")
     return 1
 
 
