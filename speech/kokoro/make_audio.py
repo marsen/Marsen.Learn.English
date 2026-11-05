@@ -3,18 +3,10 @@
 import sys, re, json, hashlib, subprocess, os, argparse
 import numpy as np
 from kokoro_onnx import Kokoro
+from spoken import prep
 
 SR = 24000
 VOICES = {"announcer": ("bm_george", "en-gb"), "A": ("am_michael", "en-us"), "B": ("bf_emma", "en-gb")}
-LETTER = dict(A="ay",B="bee",C="see",D="dee",E="ee",F="eff",G="jee",H="aitch",I="eye",J="jay",K="kay",L="ell",M="em",N="en",O="oh",P="pee",Q="cue",R="ar",S="ess",T="tee",U="you",V="vee",W="double you",X="ex",Y="why",Z="zed")
-DIGIT = "zero one two three four five six seven eight nine".split()
-
-def prep(text):
-    # 拼字：R-H-I-A -> "ar, aitch, eye, ay."
-    text = re.sub(r"\b(?:[A-Z]-){2,}[A-Z]\b", lambda m: "... ".join(LETTER[c] for c in m.group(0).split("-")) + "...,", text)
-    # 4 位以上純數字（房號、郵遞區號、編號）逐位念
-    text = re.sub(r"(?<![\d£$.,])\d{4,}(?![\d,.]\d)", lambda m: " ".join(DIGIT[int(c)] for c in m.group(0)), text)
-    return text
 
 class Voice:
     def __init__(self, cache_dir):
