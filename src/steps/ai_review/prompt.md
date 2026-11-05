@@ -11,6 +11,13 @@ You are an experienced IELTS item writer acting as an INDEPENDENT REVIEWER. You 
 ## Answer key (intended answers, accepted variants, the trap used)
 {{ANSWERS}}
 
+## How answers are marked
+A program marks every answer, using the rule named by `marking` in the key. Capital letters, extra spaces, curly apostrophes and final punctuation never matter.
+- exact_word: must equal the answer or a listed variant. A hyphen and a space count as the same. Anything else is marked wrong.
+- digits_only: the digits must match; spaces and hyphens are ignored. Anything else is marked wrong, for example "£37" or "37 pounds" for 37.
+- number_word: digits, or one English number word, so "5" and "five" both match 5. Anything else is marked wrong, for example "twenty-five" or "5 people".
+- date_equivalence: any form with the same day and month is right, for example "28 May", "May 28th", "28th of May" or "28 Sept", with or without a year. "the 28th of May", "28/5" and "28.5" are marked wrong.
+
 ## Evidence the writer claims for each answer (turn and quote)
 {{EVIDENCE}}
 
@@ -21,7 +28,7 @@ You are an experienced IELTS item writer acting as an INDEPENDENT REVIEWER. You 
 {{WARNINGS}}
 
 ## What to check
-1. Each answer must be uniquely determined by the transcript. Could a careful candidate defensibly write a different answer? Is every accepted variant truly acceptable (and are obviously acceptable variants missing)?
+1. Each answer must be uniquely determined by the transcript. Could a careful candidate defensibly write a different answer? Is every accepted variant truly acceptable (and are obviously acceptable variants missing)? Check the marking rule first: a form the rule already accepts is not missing, so do not report it. A correct form that the rule marks wrong must still be reported.
 2. The evidence quote must really support the answer and sit at the stated turn.
 3. The trap (spelling, similar numbers, paraphrase, self-correction, distractor) must work as intended: noticeable to a careful listener, not impossible, not trivially obvious.
 4. The conversation must sound like natural spoken English between the speakers (not a read-out list), and the register should fit IELTS Section 1.

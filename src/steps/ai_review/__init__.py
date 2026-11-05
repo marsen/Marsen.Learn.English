@@ -32,7 +32,7 @@ def build_ai_review_prompt(load, content, d):
         q = a["question_id"]
         e = evidence.get(q)
         note = note_of(a, e)
-        answers.append(f"- {q}: answer={a['answer']!r}; also accepted={a.get('accepted') or []}; trap={a['trap']}"
+        answers.append(f"- {q}: answer={a['answer']!r}; also accepted={a.get('accepted') or []}; marking={a['answer_policy']}; trap={a['trap']}"
                        + (f"; wrong value spoken first={a['wrong_value']!r}" if a.get("wrong_value") else "") + (f"; writer's note: {note}" if note else ""))
         ev_lines.append(f"- {q}: turn {e['turn']}: {e['quote']!r}" if e else f"- {q}: (no evidence recorded)")
         b = blind.get(q)
