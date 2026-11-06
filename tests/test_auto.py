@@ -181,6 +181,7 @@ def gate(tmp_path, monkeypatch):
     monkeypatch.setattr(orchestrator, "build_report", lambda d, content: {"gate": seen.get("gate", GATE)})
     monkeypatch.setattr(orchestrator, "run_step", fake_generate)
     monkeypatch.setattr(orchestrator, "run_stages", fake_stages)
+    monkeypatch.setattr(orchestrator, "fix_answers", lambda d, gate, flags, out: seen.get("talk", gate))
     return d, seen
 
 
@@ -188,7 +189,7 @@ def test_gate_rewrites_once_with_the_problems_then_reviews_again(gate):
     d, seen = gate
     lines = []
     assert orchestrator._review_gate(d, {}, {"text": "claude"}, lines.append) == 0
-    assert "AI 審稿報出 1 個問題，重寫對話" in "\n".join(lines)
+    assert "AI 審稿報出 1 個對話問題，重寫對話" in "\n".join(lines)
     (prompt,) = seen["prompts"]
     assert "two answers fit" in prompt and "say it once" in prompt and "Keep every answer" in prompt and '{"old": true}' in prompt
     assert not (d / "prompts" / "script.feedback.md").exists()
@@ -196,12 +197,21 @@ def test_gate_rewrites_once_with_the_problems_then_reviews_again(gate):
     assert (frm, until) == ("validate", "ai_review") and flags["force"] is True and flags["review-rewritten"] is True
 
 
+def test_gate_only_reviews_again_when_the_answers_were_fixed(gate):
+    d, seen = gate
+    seen["talk"] = []
+    assert orchestrator._review_gate(d, {}, {"text": "claude"}, lambda m: None) == 0
+    assert seen["prompts"] == []                                 # 沒重寫對話
+    ((frm, until, flags),) = seen["stages"]
+    assert (frm, until) == ("ai_review", "ai_review") and flags["review-rewritten"] is True
+
+
 def test_gate_stops_after_the_rewrite(gate):
     d, seen = gate
     lines = []
     assert orchestrator._review_gate(d, {}, {"text": "claude", "review-rewritten": True}, lines.append) == 1
     text = "\n".join(lines)
-    assert "重寫後 AI 審稿還是有問題" in text and "two answers fit" in text and "accept" in text
+    assert "自動處理後 AI 審稿還是有問題" in text and "two answers fit" in text and "accept" in text
     assert seen["prompts"] == [] and seen["stages"] == []
 
 

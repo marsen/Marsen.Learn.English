@@ -1,6 +1,8 @@
 """答案比對：評分（使用者填的字對不對）與驗證（答案有沒有出現在逐字稿）共用同一套規則。"""
 import re
+from pathlib import Path
 
+from .jsonio import read_json
 from .normalize import normalize
 
 MONTHS = {
@@ -25,6 +27,65 @@ _NUM_WORD_RE = re.compile(rf"\b([0-9]+|{'|'.join(NUMBER_WORDS)})\b", _F)
 # 字母或數字（\w 去掉底線）
 _NOT_WORDCHAR_BEFORE = r"(?<![^\W_])"
 _NOT_WORDCHAR_AFTER = r"(?![^\W_])"
+
+
+INSTRUCTION_LIMITS = {"ONE": 1, "TWO": 2, "THREE": 3}
+ARTICLES = ("a", "an", "the")
+NOT_NOUNS = ("once", "twice", "thrice")
+ARTICLE_RULE = "a leading a/an/the is also right if the whole answer stays within the word limit"
+
+
+def instruction_limit(paper):
+    """題目卷說明寫的字數上限（數字不算）；沒寫就是沒有上限。"""
+    m = re.search(r"NO MORE THAN (ONE|TWO|THREE) WORD", paper["instruction"], re.IGNORECASE)
+    return INSTRUCTION_LIMITS[m.group(1).upper()] if m else float("inf")
+
+
+def count_words(s):
+    """算字數上限用的字數：數字不算。"""
+    return sum(1 for t in str(s).split() if not re.fullmatch(r"[0-9]+", t))
+
+
+def article_variants(answer, limit):
+    """多寫冠詞也算對的寫法。加上冠詞後超過字數就不算；結尾是 s 的多半是複數，不加 a／an。
+    大寫開頭（星期、專有名詞）、含數字、次數副詞前面不會有冠詞，不補。"""
+    words = answer.split()
+    if not words or words[0].lower() in ARTICLES or count_words(answer) + 1 > limit:
+        return []
+    if answer[0].isupper() or re.search(r"[0-9]", answer) or answer.lower() in NOT_NOUNS:
+        return []
+    out = [f"the {answer}"]
+    if not answer.lower().endswith("s"):
+        out.append(f"{'an' if answer[0].lower() in 'aeiou' else 'a'} {answer}")
+    return out
+
+
+def read_fixes(d):
+    """answer_fix.json 裡 AI 補上的可接受答案：{題號: [寫法]}。"""
+    f = Path(d) / "answer_fix.json"
+    return {x["question_id"]: x["accepted"] for x in read_json(f)["added"]} if f.exists() else {}
+
+
+def takes_article(a):
+    return a["type"] == "word" and a["answer_policy"] == "exact_word"
+
+
+def full_key(plan, paper, fixes, articles=True):
+    """完整的答案清單：plan 的可接受答案，加上 AI 補的，再加上一般文字答案的冠詞寫法。不改動傳進來的 plan。
+    articles=False 給 AI 看：冠詞用一句規則說明就好，一條條列出來它會去挑 `a posture` 這種寫法的毛病。"""
+    limit = instruction_limit(paper)
+    answers = []
+    for a in plan["answers"]:
+        accepted = [*(a.get("accepted") or []), *fixes.get(a["question_id"], [])]
+        if articles and takes_article(a):
+            accepted += [v for c in [a["answer"], *accepted] for v in article_variants(c, limit)]
+        known, unique = {normalize(a["answer"])}, []
+        for x in accepted:
+            if normalize(x) not in known:
+                known.add(normalize(x))
+                unique.append(x)
+        answers.append({**a, "accepted": unique})
+    return {**plan, "answers": answers}
 
 
 def note_of(answer, evidence):

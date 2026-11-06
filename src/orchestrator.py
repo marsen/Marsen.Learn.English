@@ -20,9 +20,10 @@ from .core.artifact import hash_of
 from .core.jsonio import read_json
 from .core.report import VERDICT_LABEL, build_report, gate_line, write_report
 from .core.meta import MAX_RETRIES, check_chain, has_meta, load_meta, read_set, retry_allowed
-from .errors import StepError
+from .errors import ProviderError, StepError
 from .runner import run_step
 from .steps import STEPS, step_by_name
+from .steps.answer_fix import fix_answers
 from .steps.base import Step
 from .steps.plan import plan_problems
 
@@ -38,7 +39,7 @@ USAGE = f"""用法：run <set 資料夾> [--from 步驟] [--until 步驟] [--dry
   第一次要抽籤：run results/sets/<id> --seed 42 [--topic 主題] [--variant 情境]
   AI 回覆：預設手動（停下來等你放 responses/*.json）；--text claude 自動呼叫 claude -p（--model 指定模型），驗證沒過自動重寫最多 2 次
   沒有人工審稿：AI 審稿（--text claude 時預設會做，--no-ai-review 關掉）的結論與所有示警隨成品帶走
-  AI 審稿報出答案不唯一或對話矛盾時：自動重寫對話 1 次，還是有問題就不打包，停下來等你處理（accept ai_review 可放行）；其他疑慮照樣打包
+  AI 審稿報出答案不唯一或對話矛盾時：答案清單的問題自動補答案，對話的問題自動重寫 1 次，還是有問題就不打包，停下來等你處理（accept ai_review 可放行）；其他疑慮照樣打包
   打包：預設放 results/out，--out 指定別處
   --dry-run 只列出每一步會怎麼處理，不執行；--force 重做範圍內的步驟（AI 的舊回覆改名保留）"""
 
@@ -191,24 +192,31 @@ def _auto_rewrite(d, content, flags, out, validate_text):
 
 
 def _review_gate(d, content, flags, out):
-    """AI 審稿完：報出答案或對話問題就不往下走。自動模式先重寫對話 1 次，再審一次。回傳結束碼。"""
+    """AI 審稿完：報出答案或對話問題就不往下走。自動模式處理 1 輪再審：答案清單的問題補答案，對話的問題重寫對話。回傳結束碼。"""
     gate = build_report(d, content)["gate"]
     if not gate:
         return 0
     rewritten = flags.get("review-rewritten") is True
     if rewritten or not is_auto(flags):
-        out("    重寫後 AI 審稿還是有問題，不能打包，停下來等你處理：" if rewritten else "    AI 審稿有問題，不能打包，停下來等你處理：")
+        out("    自動處理後 AI 審稿還是有問題，不能打包，停下來等你處理：" if rewritten else "    AI 審稿有問題，不能打包，停下來等你處理：")
         for f in gate:
             out(f"      {gate_line(f)}")
         out(f"    確認沒問題的話：python -m src accept {d} ai_review --note \"理由\"")
         return 1
-    problems = "\n".join(f"- {f.get('question_id') or 'whole talk'}: {f.get('message', '')}" + (f" Suggestion: {f['suggestion']}" if f.get("suggestion") else "") for f in gate)
+    try:
+        talk = fix_answers(d, gate, flags, out)
+    except ProviderError as e:
+        out(f"    判斷問題在哪一邊時失敗：{e}")
+        return 1
+    if not talk:
+        return run_stages(d, content, "ai_review", "ai_review", {**flags, "force": True, "review-rewritten": True}, out=out)
+    problems = "\n".join(f"- {f.get('question_id') or 'whole talk'}: {f.get('message', '')}" + (f" Suggestion: {f['suggestion']}" if f.get("suggestion") else "") for f in talk)
     code = _rewrite_script(d, content, flags, out,
                            "## A reviewer found problems in your previous attempt\n"
                            "Rewrite the talk to fix every problem below and return the complete corrected JSON (same format, JSON only). "
                            "Keep every answer exactly as given, and keep meeting all the requirements above.\n\n"
                            f"Problems:\n{problems}",
-                           f"▶ script  AI 審稿報出 {len(gate)} 個問題，重寫對話")
+                           f"▶ script  AI 審稿報出 {len(talk)} 個對話問題，重寫對話")
     if code != 0:
         return code
     return run_stages(d, content, "validate", "ai_review", {**flags, "force": True, "review-rewritten": True}, out=out)

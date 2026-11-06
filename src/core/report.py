@@ -17,6 +17,7 @@ from .meta import check_chain, has_meta, load_meta, read_set
 SEVERITIES = ("info", "warn", "block")
 RULINGS = ("ok", "problem")
 GATE_CATEGORIES = ("ambiguity", "consistency")
+FIX_LABEL = {"answers": "答案清單", "transcript": "對話"}
 
 
 def collect_warnings(d, content):
@@ -87,7 +88,9 @@ def build_report(d, content):
     verdict, reasons = judge(ai, warnings, state)
     record = (meta.get("stages") or {}).get("ai_review") or {}
     gate = [] if verdict == "not_run" or record.get("released") else gate_findings(ai)
-    return {"set_id": meta["set_id"], "verdict": verdict, "reasons": reasons, "gate": gate, "warnings": warnings, "ai": ai,
+    fix_file = d / "answer_fix.json"
+    fixes = read_json(fix_file) if fix_file.exists() else None
+    return {"set_id": meta["set_id"], "answer_fix": fixes, "verdict": verdict, "reasons": reasons, "gate": gate, "warnings": warnings, "ai": ai,
             "ai_meta": {k: record.get(k) for k in ("model", "mode", "at")} if record else None, "chain": {o["stage"]: o["state"] for o in chain}}
 
 
@@ -116,6 +119,11 @@ def to_markdown(r):
     for f in findings:
         q = f" {f['question_id']}" if f.get("question_id") else ""
         lines.append(f"- [{f.get('severity')}] {f.get('category', '')}{q}：{f.get('message', '')}" + (f"　建議：{f['suggestion']}" if f.get("suggestion") else ""))
+    if r.get("answer_fix"):
+        lines += ["", "## AI 補上的可接受答案"]
+        lines += [f"- {x['question_id']}：{'、'.join(x['accepted'])}" for x in r["answer_fix"]["added"]] or ["（沒有）"]
+        lines += ["", "## 問題在哪一邊"]
+        lines += [f"- {x.get('question_id') or '整段對話'}：{FIX_LABEL[x['fix_in']]}" for x in r["answer_fix"]["findings"]]
     if r["ai"] and r["ai"].get("summary"):
         lines += ["", "## AI 摘要", r["ai"]["summary"]]
     if r.get("ai_meta"):

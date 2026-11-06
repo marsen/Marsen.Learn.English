@@ -6,7 +6,7 @@
 """
 from pathlib import Path
 
-from ...core.answer import note_of
+from ...core.answer import ARTICLE_RULE, full_key, note_of, read_fixes, takes_article
 from ...core.prompt_kit import fill, read_prompt
 from ...core.report import RULINGS, SEVERITIES, collect_warnings
 from ...errors import AssembleError
@@ -24,7 +24,8 @@ def _form(paper):
 
 
 def build_ai_review_prompt(load, content, d):
-    paper, plan, script = load("paper.json"), load("plan.json"), load("script.json")
+    paper, script = load("paper.json"), load("script.json")
+    plan = full_key(load("plan.json"), paper, read_fixes(d), articles=False)
     blind = {b["question_id"]: b for b in (load("check.json").get("answers") if (d / "check.json").exists() else [])}
     evidence = {e["question_id"]: e for e in script.get("evidence", [])}
     answers, ev_lines, blind_lines = [], [], []
@@ -33,6 +34,7 @@ def build_ai_review_prompt(load, content, d):
         e = evidence.get(q)
         note = note_of(a, e)
         answers.append(f"- {q}: answer={a['answer']!r}; also accepted={a.get('accepted') or []}; marking={a['answer_policy']}; trap={a['trap']}"
+                       + (f"; {ARTICLE_RULE}" if takes_article(a) else "")
                        + (f"; wrong value spoken first={a['wrong_value']!r}" if a.get("wrong_value") else "") + (f"; writer's note: {note}" if note else ""))
         ev_lines.append(f"- {q}: turn {e['turn']}: {e['quote']!r}" if e else f"- {q}: (no evidence recorded)")
         b = blind.get(q)

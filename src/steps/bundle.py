@@ -14,7 +14,7 @@
 import hashlib
 from pathlib import Path
 
-from ..core.answer import note_of
+from ..core.answer import full_key, note_of, read_fixes
 from ..core.artifact import GENERATOR_VERSION
 from ..core.jsonio import dumps, read_json
 from ..core.meta import check_chain, load_meta, read_set
@@ -135,7 +135,7 @@ def prepare_bundle(d, content):
         "topic": plan["topic"],
         "question_count": len(plan["answers"]),
         "paper": paper,
-        "answers": answers_with_notes(plan, script),
+        "answers": answers_with_notes(full_key(plan, paper, read_fixes(d)), script),
         "timing": sanitize_timing(timing),
         # 逐字稿只給老師審稿用（網站存在考生拿不到的地方）；timing 照舊不含文字
         "transcript": transcript,
