@@ -6,7 +6,7 @@ AI 只填「值」（答案、可接受寫法、wrong_value）。欄位、陷阱
 import re
 from pathlib import Path
 
-from ...core.answer import parse_date
+from ...core.answer import number_word_to_digits, parse_date
 from ...core.prompt_kit import fill, label_of, printed_text, read_prompt, speakers_text
 from ...errors import AssembleError
 from ..base import Step
@@ -29,7 +29,8 @@ PLAN_NAME_NONE = ("PLAIN NAME: it will still be spelled out letter by letter in 
 
 
 def trap_requirement(s):
-    return PLAN_NAME_NONE if s["type"] in NAME_TYPES and s["trap"] == "none" else PLAN_TRAP[s["trap"]]
+    text = PLAN_NAME_NONE if s["type"] in NAME_TYPES and s["trap"] == "none" else PLAN_TRAP[s["trap"]]
+    return f"{text} The answer must be a whole number from 1 to {s['max_value']}." if s.get("max_value") else text
 
 
 def build_plan_prompt(topic, skeleton, profile):
@@ -71,10 +72,22 @@ def early_dates(skeleton, values):
     return [q for q, d in dates if d and d["day"] <= 12]
 
 
+def too_big(skeleton, values):
+    """答案超過欄位上限的題：例如整點時間只能是 1 到 12。"""
+    given = {v.get("question_id"): v for v in values.get("values") or []}
+    out = []
+    for s in skeleton["slots"]:
+        n = number_word_to_digits((given.get(s["question_id"]) or {}).get("answer") or "")
+        if s.get("max_value") and n is not None and not 1 <= int(n) <= s["max_value"]:
+            out.append((s["question_id"], s["max_value"]))
+    return out
+
+
 def plan_problems(skeleton, values):
     """回覆裡程式能抓出來、要 AI 重寫的問題（英文，會附在重寫的 prompt 後面）。"""
     return [*[f"{q}: this question's trap needs `wrong_value`. Put the wrong value in the `wrong_value` key." for q in missing_wrong_values(skeleton, values)],
-            *[f"{q}: the day of a date answer must be 13 or later, so that a date such as 23/5 can only be read one way." for q in early_dates(skeleton, values)]]
+            *[f"{q}: the day of a date answer must be 13 or later, so that a date such as 23/5 can only be read one way." for q in early_dates(skeleton, values)],
+            *[f"{q}: the answer must be a whole number from 1 to {top}." for q, top in too_big(skeleton, values)]]
 
 
 def assemble_plan(skeleton, values, set_id):
@@ -106,6 +119,9 @@ def assemble_plan(skeleton, values, set_id):
     early = early_dates(skeleton, values)
     if early:
         raise AssembleError(f"{'、'.join(early)} 的日期答案，日要大於 12")
+    big = too_big(skeleton, values)
+    if big:
+        raise AssembleError("、".join(f"{q} 的答案要在 1 到 {top} 之間" for q, top in big))
     plan = {"set_id": set_id, "topic": skeleton["topic"], "variant": skeleton["variant"], "recipe": skeleton["recipe"], "seed": skeleton["seed"],
             "scenario": values["scenario"] if values.get("scenario") is not None else {}, "answers": answers}
     if skeleton.get("cast"):

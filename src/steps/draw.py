@@ -110,6 +110,8 @@ def draw_from_topic(seed, topic, recipes, profile, variant_id=None, previous_rec
                         "answer_policy": f["answer_policy"], "max_words": f["max_words"]}
                 if f.get("group"):
                     slot["group"] = f["group"]
+                if f.get("max_value"):
+                    slot["max_value"] = f["max_value"]
                 slots.append(slot)
             return {"seed": seed, "topic": topic["id"], "variant": variant["id"], "recipe": recipe["id"], "slots": slots,
                     "artifact": make_artifact_info(topic, recipes, profile)}

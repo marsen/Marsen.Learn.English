@@ -441,7 +441,6 @@
       "field_id": "contact_phone",
       "type": "phone",
       "allowed_traps": [
-        "similar_numbers",
         "none"
       ],
       "answer_policy": "digits_only",
