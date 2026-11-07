@@ -8,6 +8,7 @@ from pathlib import Path
 
 from ..content import SNAPSHOT, snapshot_of
 from ..core.artifact import make_artifact_info
+from ..core.cast import NAME_TYPES, assign_cast
 from ..core.jsonio import dumps
 from ..core.preview import render_preview
 from ..core.prng import create_rng
@@ -15,8 +16,6 @@ from ..core.template import field_order
 from ..errors import StepError
 from .base import Step
 from .paper import build_paper
-
-NAME_TYPES = {"name_spelled", "place"}
 
 
 class DrawError(Exception):
@@ -111,6 +110,8 @@ def draw_from_topic(seed, topic, recipes, profile, variant_id=None, previous_rec
                         "answer_policy": f["answer_policy"], "max_words": f["max_words"]}
                 if f.get("group"):
                     slot["group"] = f["group"]
+                if f.get("max_value"):
+                    slot["max_value"] = f["max_value"]
                 slots.append(slot)
             return {"seed": seed, "topic": topic["id"], "variant": variant["id"], "recipe": recipe["id"], "slots": slots,
                     "artifact": make_artifact_info(topic, recipes, profile)}
@@ -147,6 +148,7 @@ def _run(ctx):
         skeleton = draw(seed, topics, recipes, profile, variant_id=flags.get("variant"), previous_recipe=flags.get("previous-recipe"))
     except DrawError as e:
         raise StepError(f"{e.code}: {e}", 2)
+    skeleton["cast"] = assign_cast(skeleton, content["voices"])
     result = {"stdout": dumps(skeleton)}
     if flags.get("out"):
         topic = next(t for t in topics if t["id"] == skeleton["topic"])

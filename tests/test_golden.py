@@ -109,9 +109,11 @@ def run_answer(c):
 
 
 def without_message_en(r):
-    """英文訊息（message_en）和 V16 是後來新增的，不在舊基準裡；比對時拿掉。"""
+    """英文訊息（message_en）、V16、V17 是後來新增的，不在舊基準裡；比對時拿掉；拿掉 V17 時 ok 照剩下的重算。"""
     if isinstance(r, dict) and isinstance(r.get("issues"), list):
-        return {**r, "issues": [{k: v for k, v in i.items() if k != "message_en"} for i in r["issues"] if i.get("rule") != "V16"]}
+        issues = [{k: v for k, v in i.items() if k != "message_en"} for i in r["issues"] if i.get("rule") not in ("V16", "V17")]
+        v17 = any(i["rule"] == "V17" for i in r["issues"])
+        return {**r, "issues": issues, **({"ok": not any(i["level"] == "block" for i in issues)} if v17 else {})}
     if isinstance(r, dict) and "value" in r:
         return {**r, "value": without_message_en(r["value"])}
     return r

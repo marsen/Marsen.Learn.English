@@ -1,6 +1,8 @@
 """答案比對：評分（使用者填的字對不對）與驗證（答案有沒有出現在逐字稿）共用同一套規則。"""
 import re
+from pathlib import Path
 
+from .jsonio import read_json
 from .normalize import normalize
 
 MONTHS = {
@@ -13,6 +15,8 @@ NUMBER_WORDS = {
     "ten": 10, "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15, "sixteen": 16,
     "seventeen": 17, "eighteen": 18, "nineteen": 19, "twenty": 20,
 }
+TENS = {"twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90}
+_MONEY = re.compile(r"^£\s*|\s*pounds?$")
 _MONTH_RE = "|".join(MONTHS)
 _F = re.IGNORECASE | re.ASCII
 DATE_DM = re.compile(rf"\b([0-9]{{1,2}})(?:st|nd|rd|th)?\s+(?:of\s+)?({_MONTH_RE})\b(?:\s+([0-9]{{4}}))?", _F)
@@ -23,6 +27,65 @@ _NUM_WORD_RE = re.compile(rf"\b([0-9]+|{'|'.join(NUMBER_WORDS)})\b", _F)
 # 字母或數字（\w 去掉底線）
 _NOT_WORDCHAR_BEFORE = r"(?<![^\W_])"
 _NOT_WORDCHAR_AFTER = r"(?![^\W_])"
+
+
+INSTRUCTION_LIMITS = {"ONE": 1, "TWO": 2, "THREE": 3}
+ARTICLES = ("a", "an", "the")
+NOT_NOUNS = ("once", "twice", "thrice")
+ARTICLE_RULE = "a leading a/an/the is also right if the whole answer stays within the word limit"
+
+
+def instruction_limit(paper):
+    """題目卷說明寫的字數上限（數字不算）；沒寫就是沒有上限。"""
+    m = re.search(r"NO MORE THAN (ONE|TWO|THREE) WORD", paper["instruction"], re.IGNORECASE)
+    return INSTRUCTION_LIMITS[m.group(1).upper()] if m else float("inf")
+
+
+def count_words(s):
+    """算字數上限用的字數：數字不算。"""
+    return sum(1 for t in str(s).split() if not re.fullmatch(r"[0-9]+", t))
+
+
+def article_variants(answer, limit):
+    """多寫冠詞也算對的寫法。加上冠詞後超過字數就不算；結尾是 s 的多半是複數，不加 a／an。
+    大寫開頭（星期、專有名詞）、含數字、次數副詞前面不會有冠詞，不補。"""
+    words = answer.split()
+    if not words or words[0].lower() in ARTICLES or count_words(answer) + 1 > limit:
+        return []
+    if answer[0].isupper() or re.search(r"[0-9]", answer) or answer.lower() in NOT_NOUNS:
+        return []
+    out = [f"the {answer}"]
+    if not answer.lower().endswith("s"):
+        out.append(f"{'an' if answer[0].lower() in 'aeiou' else 'a'} {answer}")
+    return out
+
+
+def read_fixes(d):
+    """answer_fix.json 裡 AI 補上的可接受答案：{題號: [寫法]}。"""
+    f = Path(d) / "answer_fix.json"
+    return {x["question_id"]: x["accepted"] for x in read_json(f)["added"]} if f.exists() else {}
+
+
+def takes_article(a):
+    return a["type"] == "word" and a["answer_policy"] == "exact_word"
+
+
+def full_key(plan, paper, fixes, articles=True):
+    """完整的答案清單：plan 的可接受答案，加上 AI 補的，再加上一般文字答案的冠詞寫法。不改動傳進來的 plan。
+    articles=False 給 AI 看：冠詞用一句規則說明就好，一條條列出來它會去挑 `a posture` 這種寫法的毛病。"""
+    limit = instruction_limit(paper)
+    answers = []
+    for a in plan["answers"]:
+        accepted = [*(a.get("accepted") or []), *fixes.get(a["question_id"], [])]
+        if articles and takes_article(a):
+            accepted += [v for c in [a["answer"], *accepted] for v in article_variants(c, limit)]
+        known, unique = {normalize(a["answer"])}, []
+        for x in accepted:
+            if normalize(x) not in known:
+                known.add(normalize(x))
+                unique.append(x)
+        answers.append({**a, "accepted": unique})
+    return {**plan, "answers": answers}
 
 
 def note_of(answer, evidence):
@@ -57,16 +120,46 @@ def _same_date(a, b):
     return a["day"] == b["day"] and a["month"] == b["month"] and (a["year"] is None or b["year"] is None or a["year"] == b["year"])
 
 
+def _spelled_number(t):
+    """one hundred and sixteen -> 116、thirty-seven -> 37；只處理到 999，其他回傳 None。"""
+    words = [w for w in t.replace("-", " ").split(" ") if w != "and"]
+    hundreds = 0
+    if len(words) >= 2 and words[1] == "hundred":
+        if words[0] != "a" and NUMBER_WORDS.get(words[0], 0) not in range(1, 10):
+            return None
+        hundreds = 1 if words[0] == "a" else NUMBER_WORDS[words[0]]
+        words = words[2:]
+        if not words:
+            return hundreds * 100
+    if len(words) == 1 and words[0] in NUMBER_WORDS:
+        return hundreds * 100 + NUMBER_WORDS[words[0]]
+    if len(words) == 1 and words[0] in TENS:
+        return hundreds * 100 + TENS[words[0]]
+    if len(words) == 2 and words[0] in TENS and NUMBER_WORDS.get(words[1], 0) in range(1, 10):
+        return hundreds * 100 + TENS[words[0]] + NUMBER_WORDS[words[1]]
+    return None
+
+
 def number_word_to_digits(token):
     t = normalize(token)
     if re.fullmatch(r"[0-9]+", t):
         return str(int(t))
-    return str(NUMBER_WORDS[t]) if t in NUMBER_WORDS else None
+    n = _spelled_number(t)
+    return None if n is None else str(n)
 
 
 def find_spelled(text):
     """出現在逐字稿中的拼字（H-A-R-L-O-W），回傳 [{index, end, letters}]。"""
     return [{"index": m.start(), "end": m.end(), "letters": m.group(0).replace("-", "").lower()} for m in _SPELLED.finditer(text)]
+
+
+def _slash_dates(s):
+    """28/5 這種寫法的所有合理讀法（日／月、月／日）。不是這種寫法就回傳空清單。"""
+    m = re.fullmatch(r"(\d{1,2})/(\d{1,2})", s)
+    if not m:
+        return []
+    a, b = int(m.group(1)), int(m.group(2))
+    return [{"day": d, "month": mo, "year": None} for d, mo in ((a, b), (b, a)) if 1 <= d <= 31 and 1 <= mo <= 12]
 
 
 def _candidates(entry):
@@ -81,19 +174,12 @@ def matches_answer(policy, given, entry):
     if policy == "exact_word":
         return any(_dash_to_space(c) == _dash_to_space(given) for c in _candidates(entry))
     if policy == "date_equivalence":
-        gd = parse_date(given)
-        if not gd:
-            return False
-        for c in _candidates(entry):
-            cd = parse_date(c)
-            if cd and _same_date(cd, gd):
-                return True
-        return False
+        readings = _slash_dates(g) or [d for d in [parse_date(given)] if d]
+        return any(cd and _same_date(cd, gd) for gd in readings for cd in map(parse_date, _candidates(entry)))
     if policy == "digits_only":
-        if re.search(r"[a-z]", g, re.IGNORECASE):
-            return False
-        gd = re.sub(r"[\s-]", "", g)
-        return any(re.sub(r"[\s-]", "", c) == gd for c in _candidates(entry))
+        amount = _MONEY.sub("", g).strip()
+        gd = number_word_to_digits(amount) if re.search(r"[a-z]", amount) else re.sub(r"[\s-]", "", amount)
+        return gd is not None and any(re.sub(r"[\s-]", "", c) == gd for c in _candidates(entry))
     if policy == "number_word":
         gn = number_word_to_digits(given)
         return gn is not None and any(number_word_to_digits(c) == gn for c in _candidates(entry))
@@ -137,3 +223,21 @@ def find_in_text(policy, entry, text):
     if not hits:
         return None
     return sorted(hits, key=lambda h: h["index"])[0]
+
+
+def bare_last_word_turns(answer, turns):
+    """兩個字以上的文字答案：回傳最後一個字單獨講過的輪次。考生寫那個字也說得通，答案就不唯一。"""
+    words = normalize(answer["answer"]).split()
+    if answer["type"] != "word" or len(words) < 2:
+        return []
+    said = [answer["answer"], *answer.get("accepted", []), answer.get("wrong_value")]
+    phrases = sorted({normalize(p) for p in said if p}, key=len, reverse=True)
+    bare = re.compile(rf"(?<![\w-]){re.escape(words[-1])}(?![\w-])")
+    found = []
+    for t in turns:
+        text = normalize(t["text"])
+        for p in phrases:
+            text = text.replace(p, " ")
+        if bare.search(text):
+            found.append(t["id"])
+    return found

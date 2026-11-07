@@ -7,7 +7,7 @@
 
 流程：抽籤 → plan（AI）→ 題目卷 → script（AI）→ 驗證 → 盲答（AI）→ 比對 → AI 審稿 → 錄音 → 打包。
 
-**這個 repo 只負責生成，沒有人工審稿。** AI 審稿（獨立的新對話）的結論 `provenance.ai_review.verdict`（`pass`／`needs_human`，由程式依規則判定）與程式的所有示警 `provenance.warnings`（附 AI 對每條的裁決）隨成品帶走；有疑慮（`needs_human`）的題組照樣打包，由下游決定要不要採用。
+**這個 repo 只負責生成，沒有人工審稿。** AI 審稿（獨立的新對話）的結論 `provenance.ai_review.verdict`（`pass`／`needs_human`，由程式依規則判定）與程式的所有示警 `provenance.warnings`（附 AI 對每條的裁決）隨成品帶走；答案不唯一、對話前後矛盾的題組不打包（見 AI 審稿一節），其他疑慮（`needs_human`）照樣打包，由下游決定要不要採用。
 
 ## 快速開始
 
@@ -71,6 +71,7 @@ uv run python -m src run results/sets/<id> --dry-run                           #
 | `status`、`accept`、`stamp` | 看進度與指紋鏈、手改後重新認可、替舊題組補登記 |
 | `snapshot <資料夾>` | 替舊題組補內容快照（見下方〈指紋鏈與過期〉） |
 | `stats [sets 資料夾]` | 統計：逐字稿重寫次數、盲答警示率、各步驟次數與平均耗時、驗證最常觸發的規則 |
+| `cast` | 給還沒選角的舊題組補選角（依題組的種子）。補完要 `accept <set> skeleton --note "理由"`，再用 `run <set> --from plan --force` 重新出題和錄音 |
 | `doctor` | 檢查環境：Python、題庫、ffmpeg、Kokoro 模型與套件、`claude` 指令、notebook 套件 |
 
 ## AI 回覆：自動或手動
@@ -90,7 +91,7 @@ uv run python -m src run results/sets/<id> --dry-run                           #
 
 **語言**：打包進 set.json 的東西是給網站上的老師（看英文）看的，所以 AI 審稿的 `reason`、`message`、`suggestion`、`summary` 一律寫英文（prompt 有要求），程式示警也有英文版 `message_en`，打包時用英文。命令列、notebook、`review-report.md` 給出題的人看，程式示警維持中文。舊題組要變英文：重跑 AI 審稿（`run --from ai_review --force`，或在 notebook 那一格加 `force=True`）再重新打包，題目和錄音不用重做。
 
-結論 `verdict` **由程式依規則判定，不採信 AI 自己說的**。要全部符合才是 `pass`：驗證是最新且通過、AI 審稿是最新的（上游改過就過期）、每條示警都被裁決為 ok 且附理由、沒有 warn／block 級的 AI 發現；否則是 `needs_human`（有疑慮）。有疑慮的題組照樣打包，結論與示警隨成品帶走，由下游決定。
+結論 `verdict` **由程式依規則判定，不採信 AI 自己說的**。要全部符合才是 `pass`：驗證是最新且通過、AI 審稿是最新的（上游改過就過期）、每條示警都被裁決為 ok 且附理由、沒有 warn／block 級的 AI 發現；否則是 `needs_human`（有疑慮）。AI 審稿報出答案不唯一（`ambiguity`）或對話前後矛盾（`consistency`），等級 warn 以上時，自動處理 1 輪再審：先判斷問題在哪邊，答案清單太窄就補可接受答案（存在 `answer_fix.json`，不改 `plan.json`，對話和錄音不用重做），對話的問題就重寫對話；還是有問題就不打包，停下來等人處理。補上的字都要出現在對話裡、沒超過字數、不是陷阱答案，判斷不了的一律當對話問題。一般文字答案打包時會自動補上加冠詞的寫法（例如 `the ceramics`），加上去超過字數就不補，這是本專案的判斷，不是官方規定。人工確認沒問題可用 `accept <set> ai_review --note "理由"` 放行，重新審稿後放行失效。其他疑慮照樣打包，結論與示警隨成品帶走，由下游決定。
 
 ## 資料夾
 
@@ -148,7 +149,7 @@ results/out/<set_id>/audio.mp3
 
 成品的 `provenance.ai_review` 記錄 AI 審稿的模型、時間與結論 `verdict`。
 
-有疑慮（`ai_review.verdict` 是 `needs_human`）的題組照樣打包；示警與 AI 審稿結果在 `provenance.warnings`、`provenance.ai_review`，AI 的裁決（`ai_ruling`）附在每條示警上。下游讀取用 `src/steps/bundle.py` 的 `read_bundle()`，會檢查兩個檔案都在、錄音的雜湊與大小對得上。
+除了 AI 審稿擋下的題組，有疑慮（`ai_review.verdict` 是 `needs_human`）的題組照樣打包；示警與 AI 審稿結果在 `provenance.warnings`、`provenance.ai_review`，AI 的裁決（`ai_ruling`）附在每條示警上。下游讀取用 `src/steps/bundle.py` 的 `read_bundle()`，會檢查兩個檔案都在、錄音的雜湊與大小對得上。
 
 ### set.json 怎麼讀
 
@@ -175,6 +176,18 @@ results/out/<set_id>/audio.mp3
 - `speech/kokoro/models/` 放 `kokoro-v1.0.onnx` 與 `voices-v1.0.bin`（不進版控）。
 - 需要 `ffmpeg`；`faster-whisper` 只有加 `--asr` 時才需要。
 - 呼叫 Kokoro 的 Python 預設是目前這個環境的 Python，可用環境變數 `QG_PYTHON` 指定。
+
+### 選角
+
+抽籤時依種子替店員 A、客人 B 選聲音，存在 `skeleton.json` 的 `cast`，同一個種子選到的角色不變。聲音名單和規則在 `content/voices.json`，每個聲音有 `accent`、`gender`、`age`、`can_spell`，年齡和性別是人工試聽分類的。
+
+- 男男、男女、女男、女女平均抽，可以美英混搭。
+- 同一套裡一個聲音只配一個角色，播報固定用 `bm_george`，店員和客人不會選到它。
+- 同性別時，年齡或口音至少一項不同。
+- 有姓名、地名題時，由客人拼字，客人只從 `can_spell` 的聲音選。店員拼字會被 V18 擋下。
+- 客人的年齡依情境限制（`customer_ages`，用主題的變體 id 對應），例如學生只選少或中年。
+
+plan 和 script 的 prompt 會列出每個人的性別、年齡和口音，對話才會符合角色。沒有 `cast` 的舊題組維持原本的聲音。
 
 ## 新增或替換
 

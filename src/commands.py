@@ -3,7 +3,7 @@
 import sys
 from pathlib import Path
 
-from .core.jsonio import dumps, read_json
+from .core.jsonio import dumps, read_json, write_json
 from .core.meta import accept as accept_stage
 from .core.meta import check_chain, has_meta, load_meta, new_meta, read_set, save_meta, stamp
 from .core.preview import render_preview
@@ -113,12 +113,14 @@ def _accept(ctx):
     stage = args[1] if len(args) > 1 else None
     note = flags["note"] if isinstance(flags.get("note"), str) else ""
     if not d or not stage or not note:
-        raise StepError('用法：accept <set 資料夾> skeleton|plan|script --note "改了什麼"', 2)
+        raise StepError('用法：accept <set 資料夾> skeleton|plan|script|ai_review --note "改了什麼"', 2)
     d = Path(d).resolve()
     meta = load_meta(d)
     set_ = read_set(d)
     accept_stage(meta, set_, stage, note, None, ctx["content"])
     save_meta(d, meta, set_)
+    if stage == "ai_review":
+        return {"stdout": "已放行這次的 AI 審稿結果，可以打包；重新審稿後要重新判斷"}
     return {"stdout": f"已重新認可 {stage}，下游階段會標為過期，需要重跑"}
 
 
@@ -155,6 +157,22 @@ generate = Step(name="generate", kind="command", needs=[], produces=[], run=_gen
 preview = Step(name="preview", kind="command", needs=[], produces=[], run=_preview)
 status = Step(name="status", kind="command", needs=[], produces=[], run=_status)
 accept = Step(name="accept", kind="command", needs=[], produces=[], run=_accept)
+def _cast(ctx):
+    """給還沒選角的題組補選角（依題組的種子）。補完要 accept skeleton，再從 plan 重跑。"""
+    from .core.cast import assign_cast, describe
+    d = Path(ctx["args"][0]).resolve()
+    skeleton = read_json(d / "skeleton.json")
+    if skeleton.get("cast"):
+        raise StepError("這套題已經選過角", 2)
+    skeleton["cast"] = assign_cast(skeleton, ctx["content"]["voices"])
+    write_json(d / "skeleton.json", skeleton)
+    c = skeleton["cast"]
+    return {"stdout": f"A：{c['A']['id']}（{describe(c['A'])}）\nB：{c['B']['id']}（{describe(c['B'])}）\n拼字：{c['speller'] or '無'}"}
+
+
+cast = Step(name="cast", kind="command", needs=[], produces=[], run=_cast)
+
+
 def _stats(ctx):
     from .core.events import format_summary, summarize
     from .paths import sets_dir

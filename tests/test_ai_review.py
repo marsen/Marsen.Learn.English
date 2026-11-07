@@ -1,8 +1,10 @@
 """AI 審稿（B 級自動化）：報告收齊示警、放行由程式判定、AI 放行誠實標示 kind: ai。"""
 import json
 
+import pytest
+
 from src.content import load_content
-from src.core.report import build_report, collect_warnings, judge, to_markdown, write_report
+from src.core.report import build_report, collect_warnings, gate_findings, judge, to_markdown, write_report
 
 from .test_run import qgen, stamped_fixture
 
@@ -53,10 +55,10 @@ def test_verdict_is_computed_by_program_and_travels_with_bundle(tmp_path):
     d = stamped_fixture(tmp_path)
     content = load_content()
     bad = ok_response(d)
-    bad["findings"] = [{"question_id": "q01", "category": "ambiguity", "severity": "block", "message": "答案不唯一", "suggestion": ""}]
+    bad["findings"] = [{"question_id": "q01", "category": "naturalness", "severity": "block", "message": "不自然", "suggestion": ""}]
     assert assemble(d, tmp_path, bad)[0] == 0
     assert build_report(d, content)["verdict"] == "needs_human"
-    # 有疑慮的題組照樣打包，結論帶走
+    # 其他類別的疑慮照樣打包，結論帶走
     assert qgen("bundle", d, "--out", tmp_path / "o1")[0] == 0
     prov = json.loads((tmp_path / "o1" / d.name / "set.json").read_text())["provenance"]
     assert prov["ai_review"]["verdict"] == "needs_human" and "review" not in prov
@@ -167,3 +169,33 @@ def test_blind_warnings_have_english_messages():
     assert {i["rule"] for i in issues} == {"B1", "B2", "B3"}
     for i in issues:
         assert i["message_en"] and not any("一" <= ch <= "鿿" for ch in i["message_en"])
+
+
+def finding(category="ambiguity", severity="warn"):
+    return {"question_id": "q01", "category": category, "severity": severity, "message": "答案不唯一", "suggestion": ""}
+
+
+@pytest.mark.parametrize("category, severity, stops", [
+    ("ambiguity", "warn", True), ("consistency", "block", True),
+    ("ambiguity", "info", False), ("naturalness", "warn", False), ("trap", "block", False), ("difficulty", "warn", False),
+])
+def test_gate_only_stops_answer_and_dialogue_problems(category, severity, stops):
+    assert bool(gate_findings({"findings": [finding(category, severity)]})) is stops
+
+
+def test_gate_without_review_stops_nothing():
+    assert gate_findings(None) == []
+
+
+def test_gate_blocks_bundle_until_released_and_new_review_resets_it(tmp_path):
+    d = stamped_fixture(tmp_path)
+    bad = {**ok_response(d), "findings": [finding()]}
+    assert assemble(d, tmp_path, bad)[0] == 0
+    code, _, err = qgen("bundle", d, "--out", tmp_path / "o1")
+    assert code != 0 and "不能打包" in err and "accept" in err
+    assert qgen("accept", d, "ai_review", "--note", "人工看過，沒問題")[0] == 0
+    assert qgen("bundle", d, "--out", tmp_path / "o2")[0] == 0
+    meta = json.loads((d / "meta.json").read_text())
+    assert meta["stages"]["ai_review"]["edits"][-1]["note"] == "人工看過，沒問題"
+    assert assemble(d, tmp_path, {**bad, "summary": "重新審稿"})[0] == 0
+    assert qgen("bundle", d, "--out", tmp_path / "o3")[0] != 0

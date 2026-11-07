@@ -5,7 +5,7 @@
 import re
 from pathlib import Path
 
-from ..core.answer import find_in_text, find_spelled, note_of
+from ..core.answer import bare_last_word_turns, find_in_text, find_spelled, instruction_limit, note_of
 from ..core.jsonio import jn, read_json
 from ..core.normalize import normalize
 from ..core.template import field_order
@@ -15,8 +15,8 @@ from .draw import NAME_TYPES
 TRAPS = ["self_correction", "spelling", "similar_numbers", "paraphrase", "distractor", "none"]
 NUM_WORD_PAIRS = {"thirteen": "13", "fourteen": "14", "fifteen": "15", "sixteen": "16", "seventeen": "17", "eighteen": "18", "nineteen": "19",
                   "thirty": "30", "forty": "40", "fifty": "50", "sixty": "60", "seventy": "70", "eighty": "80", "ninety": "90"}
-INSTRUCTION_LIMITS = {"ONE": 1, "TWO": 2, "THREE": 3}
 _DIGITS = re.compile(r"[0-9](?:[0-9\s-]*[0-9])?")
+SPELLED = re.compile(r"\b(?:[A-Z]-){2,}[A-Z]\b")
 
 
 def _words(s):
@@ -184,16 +184,14 @@ def validate(skeleton, plan, script, paper, topic, recipes, profile):
             block("V4", f"{ordered[i]['question_id']} 的證據排在 {ordered[i - 1]['question_id']} 前面", ordered[i]["question_id"])
 
     # ---- V5 字數 ----
-    lm = re.search(r"NO MORE THAN (ONE|TWO|THREE) WORD", paper["instruction"], re.IGNORECASE)
-    limit_word = lm.group(1).upper() if lm else None
-    instruction_limit = INSTRUCTION_LIMITS[limit_word] if limit_word else float("inf")
+    word_limit = instruction_limit(paper)
     for a in plan["answers"]:
         toks = _words(a["answer"])
         numeric = any(re.fullmatch(r"[0-9]+", t) for t in toks)
         word_count = sum(1 for t in toks if not re.fullmatch(r"[0-9]+", t))
         slot = slot_of.get(a["question_id"])
         field_max = slot["max_words"] if slot and slot.get("max_words") is not None else float("inf")
-        if word_count > instruction_limit:
+        if word_count > word_limit:
             block("V5", f"答案「{a['answer']}」超過說明的字數上限", a["question_id"])
         if word_count + (1 if numeric else 0) > field_max:
             block("V5", f"答案「{a['answer']}」超過欄位上限 {jn(field_max)}", a["question_id"])
@@ -310,6 +308,13 @@ def validate(skeleton, plan, script, paper, topic, recipes, profile):
             warn("V16", f"{a['question_id']} 是陷阱題，沒有備註", a["question_id"],
                  message_en=f"{a['question_id']} has a trap but no note explaining it.")
 
+    # ---- V17 兩個字的答案，最後一個字不能單獨講（否則填那個字也說得通，答案不唯一）----
+    for a in plan["answers"]:
+        turns = bare_last_word_turns(a, script["turns"])
+        if turns:
+            last = normalize(a["answer"]).split()[-1]
+            block("V17", f"答案是「{a['answer']}」，但 {'、'.join(turns)} 單獨講了「{last}」，考生填它也說得通：這個字只能跟整個答案一起講", a["question_id"])
+
     # ---- V12 虛構資料 ----
     fiction = profile["fiction"]
     everything = "\n".join([*[t["text"] for t in script["turns"]], *[a["answer"] for a in plan["answers"]]])
@@ -340,6 +345,12 @@ def validate(skeleton, plan, script, paper, topic, recipes, profile):
         names = [a for a in plan["answers"] if a["type"] in ("name_spelled", "place")]
         if len(names) > max_names:
             block("V15", f"專有名詞類答案有 {len(names)} 題（{'、'.join(a['question_id'] for a in names)}），最多 {jn(max_names)} 題")
+
+    speller = (skeleton.get("cast") or {}).get("speller")
+    if speller:
+        for t in script["turns"]:
+            if t["speaker"] != speller and SPELLED.search(t["text"]):
+                block("V18", f"{t['id']} 由 {t['speaker']} 拼字，但這個角色的聲音念字母不清楚，只有 {speller} 能拼字")
 
     _check_consistency(skeleton, plan, topic, recipes, total, slot_of, block)
 

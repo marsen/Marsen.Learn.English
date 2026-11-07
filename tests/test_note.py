@@ -92,3 +92,13 @@ def test_ai_review_prompt_uses_note_from_evidence(tmp_path):
     q = next(a["question_id"] for a in s["plan"]["answers"] if a["trap"] != "none")
     next(e for e in s["script"]["evidence"] if e["question_id"] == q)["note"] = "NOTE-FROM-EVIDENCE"
     assert "NOTE-FROM-EVIDENCE" in build_ai_review_prompt(lambda f: s[f.removesuffix(".json")], content, FIXTURE)
+
+
+def test_ai_review_prompt_explains_marking_rules():
+    content = load_content(HERE / "golden")
+    s = {n: json.loads((FIXTURE / f"{n}.json").read_text(encoding="utf-8")) for n in ["plan", "script", "paper"]}
+    prompt = build_ai_review_prompt(lambda f: s[f.removesuffix(".json")], content, FIXTURE)
+    for a in s["plan"]["answers"]:
+        assert f"marking={a['answer_policy']}" in prompt
+    for rule in ["exact_word", "digits_only", "number_word", "date_equivalence"]:
+        assert f"- {rule}:" in prompt

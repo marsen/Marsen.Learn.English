@@ -1,0 +1,144 @@
+{
+  "announcer": "bm_george",
+  "voices": [
+    {
+      "id": "af_heart",
+      "accent": "en-US",
+      "gender": "f",
+      "age": "young",
+      "can_spell": false
+    },
+    {
+      "id": "af_sarah",
+      "accent": "en-US",
+      "gender": "f",
+      "age": "young",
+      "can_spell": false
+    },
+    {
+      "id": "af_bella",
+      "accent": "en-US",
+      "gender": "f",
+      "age": "middle",
+      "can_spell": false
+    },
+    {
+      "id": "af_aoede",
+      "accent": "en-US",
+      "gender": "f",
+      "age": "middle",
+      "can_spell": true
+    },
+    {
+      "id": "af_kore",
+      "accent": "en-US",
+      "gender": "f",
+      "age": "middle",
+      "can_spell": true
+    },
+    {
+      "id": "af_nicole",
+      "accent": "en-US",
+      "gender": "f",
+      "age": "old",
+      "can_spell": true,
+      "speed": 1.4
+    },
+    {
+      "id": "am_fenrir",
+      "accent": "en-US",
+      "gender": "m",
+      "age": "young",
+      "can_spell": true
+    },
+    {
+      "id": "am_puck",
+      "accent": "en-US",
+      "gender": "m",
+      "age": "middle",
+      "can_spell": true
+    },
+    {
+      "id": "am_michael",
+      "accent": "en-US",
+      "gender": "m",
+      "age": "old",
+      "can_spell": true
+    },
+    {
+      "id": "bf_emma",
+      "accent": "en-GB",
+      "gender": "f",
+      "age": "middle",
+      "can_spell": false
+    },
+    {
+      "id": "bf_isabella",
+      "accent": "en-GB",
+      "gender": "f",
+      "age": "middle",
+      "can_spell": false
+    },
+    {
+      "id": "bf_alice",
+      "accent": "en-GB",
+      "gender": "f",
+      "age": "middle",
+      "can_spell": false
+    },
+    {
+      "id": "bf_lily",
+      "accent": "en-GB",
+      "gender": "f",
+      "age": "middle",
+      "can_spell": false
+    },
+    {
+      "id": "bm_fable",
+      "accent": "en-GB",
+      "gender": "m",
+      "age": "young",
+      "can_spell": false
+    },
+    {
+      "id": "bm_george",
+      "accent": "en-GB",
+      "gender": "m",
+      "age": "middle",
+      "can_spell": false
+    },
+    {
+      "id": "bm_daniel",
+      "accent": "en-GB",
+      "gender": "m",
+      "age": "middle",
+      "can_spell": false
+    },
+    {
+      "id": "bm_lewis",
+      "accent": "en-GB",
+      "gender": "m",
+      "age": "old",
+      "can_spell": false
+    }
+  ],
+  "customer_ages": {
+    "student": [
+      "young",
+      "middle"
+    ],
+    "retiree": [
+      "old"
+    ],
+    "parent": [
+      "middle"
+    ],
+    "family": [
+      "middle"
+    ],
+    "couple": [
+      "middle",
+      "old"
+    ]
+  }
+}

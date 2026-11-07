@@ -10,7 +10,7 @@ from .jsonio import dumps, read_json, read_text
 MAX_RETRIES = 2
 STATUS_ORDER = ["drawn", "planned", "scripted", "papered", "validated", "blind_passed", "ai_reviewed", "voiced", "bundled"]
 STEPS_DIR = Path(__file__).resolve().parent.parent / "steps"
-FILES = {"skeleton": "skeleton.json", "plan": "plan.json", "script": "script.json", "paper": "paper.json", "check": "check.json", "ai_review": "ai_review.json"}
+FILES = {"skeleton": "skeleton.json", "plan": "plan.json", "script": "script.json", "paper": "paper.json", "check": "check.json", "ai_review": "ai_review.json", "answer_fix": "answer_fix.json"}
 
 
 def iso(now=None):
@@ -89,7 +89,7 @@ def stamp(meta, set_, stage, extra=None, now=None):
         "paper": lambda: {"hash": c["paper"], "from": {"skeleton": c["skeleton"]}},
         "validate": lambda: {"from": {"plan": c["plan"], "script": c["script"], "paper": c["paper"]}},
         "blind": lambda: {"from": {"plan": c["plan"], "script": c["script"], "paper": c["paper"], "check": c["check"]}, "prompt": prompt_hash("blind")},
-        "ai_review": lambda: {"hash": c["ai_review"], "from": {"plan": c["plan"], "script": c["script"], "paper": c["paper"], "check": c["check"]}, "prompt": prompt_hash("ai_review")},
+        "ai_review": lambda: {"hash": c["ai_review"], "from": {"plan": c["plan"], "script": c["script"], "paper": c["paper"], "check": c["check"], "answer_fix": c["answer_fix"]}, "prompt": prompt_hash("ai_review")},
         "speak": lambda: {"from": {"script": c["script"], "paper": c["paper"]}, "audio": c["audio"]},
     }[stage]()
     v = meta["stages"].get("validate")
@@ -134,6 +134,8 @@ def accept(meta, set_, stage, note, now=None, content=None):
         s["from"] = {"skeleton": c["skeleton"]}
     if stage == "script":
         s["from"] = {"plan": c["plan"]}
+    if stage == "ai_review":
+        s["released"] = True                                   # 人看過，放行這次的審稿結果；重新審稿時 stamp 會換掉這筆
     s["at"] = iso(now)
     return meta
 

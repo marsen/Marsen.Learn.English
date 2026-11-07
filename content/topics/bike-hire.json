@@ -192,7 +192,6 @@
       "field_id": "phone",
       "type": "phone",
       "allowed_traps": [
-        "similar_numbers",
         "none"
       ],
       "answer_policy": "digits_only",

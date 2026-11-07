@@ -195,7 +195,6 @@
       "field_id": "phone",
       "type": "phone",
       "allowed_traps": [
-        "similar_numbers",
         "none"
       ],
       "answer_policy": "digits_only",
@@ -226,12 +225,12 @@
       "field_id": "start_time",
       "type": "number",
       "allowed_traps": [
-        "similar_numbers",
         "self_correction",
         "none"
       ],
       "answer_policy": "number_word",
-      "max_words": 1
+      "max_words": 1,
+      "max_value": 12
     },
     {
       "field_id": "room",
