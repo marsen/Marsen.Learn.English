@@ -192,24 +192,31 @@ def _auto_rewrite(d, content, flags, out, validate_text):
 
 
 def _review_gate(d, content, flags, out):
-    """AI 審稿完：報出答案或對話問題就不往下走。自動模式處理 1 輪再審：答案清單的問題補答案，對話的問題重寫對話。回傳結束碼。"""
+    """AI 審稿完：報出答案或對話問題就不往下走。自動模式先處理再審：答案清單的問題補答案，對話的問題重寫對話。
+    對話只重寫 1 次。重寫後再審報出的答案清單問題還能補 1 次，補完一定要再審過。回傳結束碼。"""
     gate = build_report(d, content)["gate"]
     if not gate:
         return 0
     rewritten = flags.get("review-rewritten") is True
-    if rewritten or not is_auto(flags):
+
+    def stop():
         out("    自動處理後 AI 審稿還是有問題，不能打包，停下來等你處理：" if rewritten else "    AI 審稿有問題，不能打包，停下來等你處理：")
         for f in gate:
             out(f"      {gate_line(f)}")
         out(f"    確認沒問題的話：python -m src accept {d} ai_review --note \"理由\"")
         return 1
+
+    if not is_auto(flags) or flags.get("review-final") is True:
+        return stop()
     try:
         talk = fix_answers(d, gate, flags, out)
     except ProviderError as e:
         out(f"    判斷問題在哪一邊時失敗：{e}")
         return 1
     if not talk:
-        return run_stages(d, content, "ai_review", "ai_review", {**flags, "force": True, "review-rewritten": True}, out=out)
+        return run_stages(d, content, "ai_review", "ai_review", {**flags, "force": True, "review-rewritten": True, "review-final": rewritten}, out=out)
+    if rewritten:
+        return stop()
     problems = "\n".join(f"- {f.get('question_id') or 'whole talk'}: {f.get('message', '')}" + (f" Suggestion: {f['suggestion']}" if f.get("suggestion") else "") for f in talk)
     code = _rewrite_script(d, content, flags, out,
                            "## A reviewer found problems in your previous attempt\n"

@@ -206,6 +206,23 @@ def test_gate_only_reviews_again_when_the_answers_were_fixed(gate):
     assert (frm, until) == ("ai_review", "ai_review") and flags["review-rewritten"] is True
 
 
+def test_gate_can_still_fix_answers_after_the_rewrite(gate):
+    d, seen = gate
+    seen["talk"] = []
+    assert orchestrator._review_gate(d, {}, {"text": "claude", "review-rewritten": True}, lambda m: None) == 0
+    assert seen["prompts"] == []
+    ((frm, until, flags),) = seen["stages"]
+    assert (frm, until) == ("ai_review", "ai_review") and flags["review-final"] is True
+
+
+def test_gate_stops_for_good_after_the_last_review(gate):
+    d, seen = gate
+    seen["talk"] = []
+    flags = {"text": "claude", "review-rewritten": True, "review-final": True}
+    assert orchestrator._review_gate(d, {}, flags, lambda m: None) == 1
+    assert seen["stages"] == []
+
+
 def test_gate_stops_after_the_rewrite(gate):
     d, seen = gate
     lines = []
