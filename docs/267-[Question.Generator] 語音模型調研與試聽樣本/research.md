@@ -73,20 +73,27 @@
 
 ## 單一字母
 
-同一句話（Barford 那句），三種念法：
+同一句話（Barford 那句），三種念法，Whisper 聽到的結果：
 
-| 念法 | Ming-3.0 慢速 | Breeze TTS 2 |
-|---|---|---|
-| `each`：一個字母合成一次（現在的作法） | `O` 被聽成 Okay | `O` 後面多一個 M |
-| `run`：整串一次念 | 正確 | 正確 |
-| `inline`：整句連拼字一起念 | 正確 | 正確 |
+| 念法 | Ming-3.0 慢速 | Breeze TTS 2 | Higgs Audio v3 |
+|---|---|---|---|
+| `each`：一個字母合成一次（現在的作法） | `O` 被聽成 Okay | `O` 後面多一個 M | 正確 |
+| `run`：整串一次念 | 正確 | 正確 | 正確 |
+| `inline`：整句連拼字一起念 | 正確 | 正確 | 正確 |
+| `alphabet-each`：A 到 Z 一個一個合成 | M 聽成 mammal、O 聽成 okay | P、Q、W 聽錯 | 漏了 T |
+| `alphabet-run`：A 到 Z 整串念 | 漏了 N | 26 個全對 | H 聽成 A、I 多念一次 |
 
-單獨念 A 到 Z（`alphabet-each`）：Ming 的 M 聽成 mammal、O 聽成 okay；Breeze 的 P、Q、W 聽錯。整串念（`alphabet-run`）：Breeze 26 個全對，Ming 漏了 N。
+每種念法各產一次，不代表每次都這樣。
 
 結論：單一字母一個一個合成，換了模型還是會錯。字母整串一次念才正確，節奏也比較像真人拼字。Breeze 整串念 7 個字母約 6 秒，速度夠學生寫。
 
+## Marsen 試聽後的決定（2026-11-13）
+
+- Breeze、Higgs、Ming 三個模型念對話的能力差不多。
+- 念字母表現最好的是 Breeze 整串念（`breeze2__alphabet-run`）。
+- 不用只選一個模型：可以混用，把合適的角色聲音組合剪接起來。
+
 ## 還沒做
 
-- 沒有替 Marsen 評自然度。
 - 沒有接進 pipeline；選定後另開 `build` issue。
 - 每個模型只產一版，沒有調各模型的取樣參數。
