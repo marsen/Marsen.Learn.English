@@ -67,23 +67,23 @@
 
 ## 任務
 
-- [ ] T1：聲音素材和名單
+- [x] T1：聲音素材和名單
   - 影響：新增 `speech/voices/`（參考錄音和逐字稿）；`content/voices.json` 新增 47 個聲音、加 `engine`、`ref`、`spell_checked`；Kokoro 全部 `can_spell: false`
   - 驗證：測試檢查每個新聲音都有參考錄音，Kokoro 沒有一個能拼字
   - 對應：AC-1、AC-2
-- [ ] T2：選角規則和重選角
+- [x] T2：選角規則和重選角
   - 影響：`src/core/cast.py`、`src/commands.py`（`cast --recast`）、`tests/test_cast.py`
   - 驗證：用 28 題的種子跑選角，念拼字的角色全部 `can_spell`，Kokoro 沒被派去拼字，兩人聽得出差別
   - 對應：AC-1、AC-2
-- [ ] T3：每類聲音數量檢查
+- [x] T3：每類聲音數量檢查
   - 影響：`src/doctor.py`：列出 12 類各有幾個能念對話、幾個能拼字；有一類 0 個就標「缺」
   - 驗證：`doctor` 的輸出；測試拿掉一類的聲音時要報缺
   - 對應：AC-3
-- [ ] T4：錄音程式改成可以混用模型
+- [x] T4：錄音程式改成可以混用模型
   - 影響：`speech/common/`、`speech/kokoro/make_audio.py`、新增 `speech/mixed/`、`src/providers/speech/`、`tests/test_spoken.py` 的匯入路徑
   - 驗證：用假的語音模型測分派和時間軸；現有測試全過；Kokoro 提供者錄一題結果和改之前一樣長
   - 對應：AC-4、AC-7
-- [ ] T5：拼字和品質檢查
+- [x] T5：拼字和品質檢查
   - 影響：`speech/mixed/`
   - 驗證：測試用假的檢查結果，確認拼字段不會因為語速被重念、超過門檻會換種子重念；實際錄一題，看錄音記錄
   - 對應：AC-4、AC-5
