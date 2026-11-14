@@ -1,4 +1,7 @@
 """選角：可重現、規則都成立，對話和驗證都跟著角色。"""
+import json
+from pathlib import Path
+
 import pytest
 
 from src.content import load_content
@@ -83,3 +86,35 @@ def test_speakers_text_tells_the_writer_who_is_who():
 def test_v18_blocks_spelling_by_the_wrong_speaker():
     from src.steps.validate import SPELLED
     assert SPELLED.search("It's H-A-L-E.") and not SPELLED.search("a well-known place")
+
+
+def test_kokoro_voices_never_spell():
+    """Kokoro 念字母不清楚，只念對話。"""
+    assert not [v["id"] for v in VOICES["voices"] if v["engine"] == "kokoro" and v["can_spell"]]
+    for c in casts():
+        assert c["B"]["engine"] != "kokoro"
+
+
+def test_kokoro_voices_can_still_talk():
+    assert any(c["A"]["engine"] == "kokoro" for c in casts())
+
+
+def test_new_voices_have_reference_recordings():
+    root = Path(__file__).resolve().parent.parent / "speech" / "voices"
+    for v in VOICES["voices"]:
+        if v["engine"] == "kokoro":
+            assert "ref" not in v
+        else:
+            assert v["engine"] in ("breeze", "higgs") and (root / f"{v['ref']}.wav").exists() and (root / f"{v['ref']}.txt").exists(), v["id"]
+
+
+def test_recast_replaces_an_existing_cast(tmp_path):
+    from src.commands import cast as cast_step
+    from src.errors import StepError
+    sk = dict(skeleton(7), cast={"A": {"id": "old"}, "B": {"id": "old2"}, "speller": "B"})
+    (tmp_path / "skeleton.json").write_text(json.dumps(sk))
+    ctx = {"args": [str(tmp_path)], "flags": {}, "content": load_content()}
+    with pytest.raises(StepError):
+        cast_step.run(ctx)
+    cast_step.run(dict(ctx, flags={"recast": True}))
+    assert json.loads((tmp_path / "skeleton.json").read_text())["cast"] == assign_cast(skeleton(7), VOICES)

@@ -35,3 +35,18 @@ def cast_note(cast):
     if cast["speller"]:
         lines.append(f"  Only speaker {cast['speller']} may spell anything letter by letter. The other speaker never spells a word out.")
     return "\n".join(lines)
+
+
+CATEGORIES = [(a, g, age) for a in ("en-GB", "en-US") for g in ("f", "m") for age in ("young", "middle", "old")]
+
+
+def voice_coverage(voices):
+    """每一類（口音 × 性別 × 年齡）有幾個聲音能念對話、幾個能拼字、其中幾個拼字還沒經人聽過。播報的聲音不算。"""
+    pool = [v for v in voices["voices"] if v["id"] != voices["announcer"]]
+    out = []
+    for a, g, age in CATEGORIES:
+        vs = [v for v in pool if (v["accent"], v["gender"], v["age"]) == (a, g, age)]
+        spell = [v for v in vs if v["can_spell"]]
+        out.append({"accent": a, "gender": g, "age": age, "talk": len(vs), "spell": len(spell),
+                    "unchecked": sum(1 for v in spell if not v.get("spell_checked"))})
+    return out

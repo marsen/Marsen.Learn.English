@@ -34,7 +34,7 @@ USAGE = """用法：
   python -m src validate <set 資料夾>
   python -m src status <set 資料夾>   看整條指紋鏈哪裡過期
   python -m src accept <set 資料夾> skeleton|plan|script|ai_review --note "改了什麼"   手動改檔後重新認可；ai_review 是放行 AI 審稿擋下的題組
-  python -m src cast <set 資料夾>   給舊題組補選角；補完要 accept skeleton 再從 plan 重跑
+  python -m src cast <set 資料夾> [--recast]   給舊題組補選角，--recast 照目前聲音名單重抽；完要 accept skeleton 再從 plan 重跑
   python -m src report <set 資料夾>     產出審稿報告 review-report.md（程式示警＋AI 審稿結果）
   python -m src snapshot <set 資料夾>   給舊題組補內容快照（之後改題庫不影響它）
   python -m src doctor   檢查這台機器的環境（ffmpeg、Kokoro、claude 指令…）

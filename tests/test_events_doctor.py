@@ -1,6 +1,7 @@
 """事件記錄、統計、doctor。"""
 import shutil
 
+from src.content import load_content
 from src import doctor
 from src.core.events import format_summary, log_event, read_events, summarize
 
@@ -52,7 +53,8 @@ def test_summary(tmp_path):
 
 
 def test_doctor_reports_missing_optional_tools_as_warnings(tmp_path):
-    rows = doctor.checks(lambda: {"topics": [1], "recipes": [1, 2]}, tmp_path / "sets", which=lambda n: None, run=lambda *a, **k: (_ for _ in ()).throw(OSError("no python")))
+    voices = load_content()["voices"]
+    rows = doctor.checks(lambda: {"topics": [1], "recipes": [1, 2], "voices": voices}, tmp_path / "sets", which=lambda n: None, run=lambda *a, **k: (_ for _ in ()).throw(OSError("no python")))
     levels = {label: lv for lv, label, _ in rows}
     assert levels["題庫"] == doctor.OK and levels["results/sets"] == doctor.OK
     assert levels["claude 指令"] == doctor.WARN and levels["ffmpeg"] == doctor.WARN and levels["Kokoro 套件"] == doctor.WARN
@@ -69,3 +71,13 @@ def test_doctor_fails_when_content_is_unreadable(tmp_path):
 def test_doctor_command_runs():
     code, out, _ = qgen("doctor")
     assert code == 0 and "題庫" in out and "Python" in out
+
+
+def test_doctor_fails_when_a_voice_category_is_empty(tmp_path):
+    """每一類（口音 × 性別 × 年齡）至少要有一個能念對話、一個能拼字的聲音。"""
+    voices = load_content()["voices"]
+    gone = dict(voices, voices=[v for v in voices["voices"] if not (v["accent"] == "en-GB" and v["gender"] == "f" and v["age"] == "old")])
+    rows = {label: (lv, msg) for lv, label, msg in doctor.checks(lambda: {"topics": [1], "recipes": [1], "voices": gone}, tmp_path / "sets", which=lambda n: "x")}
+    assert rows["聲音名單"][0] == doctor.FAIL and "older woman, British English" in rows["聲音名單"][1]
+    rows = {label: lv for lv, label, _ in doctor.checks(lambda: {"topics": [1], "recipes": [1], "voices": voices}, tmp_path / "sets", which=lambda n: "x")}
+    assert rows["聲音名單"] != doctor.FAIL
