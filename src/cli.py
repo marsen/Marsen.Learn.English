@@ -28,7 +28,7 @@ USAGE = """用法：
   python -m src prompt plan|script|blind <set 資料夾>   印出給 AI 的 prompt
   python -m src assemble plan|script|check|ai_review <set 資料夾> <AI 回覆.json>
   python -m src generate plan|script|blind|ai_review <set 資料夾> [--text manual]   透過文字提供者跑一步
-  python -m src speak <set 資料夾> [--speech kokoro] [--pause 20]   產生 audio/full.mp3 與 timing.json
+  python -m src speak <set 資料夾> [--speech mixed|kokoro] [--pause 20]   產生 audio/full.mp3 與 timing.json
   python -m src bundle <set 資料夾> [--out <資料夾>]   輸出 set.json + audio.mp3
   python -m src blind <set 資料夾>   盲答與標準答案比對
   python -m src validate <set 資料夾>

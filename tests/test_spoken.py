@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-_path = Path(__file__).resolve().parent.parent / "speech" / "kokoro" / "spoken.py"
+_path = Path(__file__).resolve().parent.parent / "speech" / "common" / "spoken.py"
 _spec = importlib.util.spec_from_file_location("spoken", _path)
 spoken = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(spoken)
@@ -62,7 +62,7 @@ def test_letter_text(letter, said):
 def test_each_letter_is_said_alone_with_a_fixed_gap():
     pytest.importorskip("kokoro_onnx")
     np = pytest.importorskip("numpy")
-    sys.path.insert(0, str(_path.parent))
+    sys.path.insert(0, str(_path.parent.parent / "kokoro"))
     try:
         import make_audio
     finally:

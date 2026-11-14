@@ -6,6 +6,7 @@ import subprocess
 import sys
 
 from .providers.speech.kokoro import KOKORO_DIR
+from .providers.speech.mixed import MIXED_DIR
 
 OK, WARN, FAIL = "OK", "提醒", "缺"
 
@@ -67,6 +68,12 @@ def checks(content_loader, sets_dir, which=shutil.which, run=subprocess.run, env
         add(OK if r.returncode == 0 else WARN, "Kokoro 套件", f"{py} 可載入" if r.returncode == 0 else f"{py} 缺 kokoro-onnx／numpy（錄音用；可設 QG_PYTHON 指向裝好的 Python）")
     except (OSError, subprocess.TimeoutExpired) as e:
         add(WARN, "Kokoro 套件", f"無法檢查：{e}")
+    mpy = env.get("QG_MIXED_PYTHON") or str(MIXED_DIR / ".venv" / "bin" / "python")
+    try:
+        r = run([mpy, "-c", "import mlx_audio, mlx_whisper, kokoro_onnx"], capture_output=True, text=True, timeout=120)
+        add(OK if r.returncode == 0 else WARN, "混用模型環境", f"{mpy} 可載入" if r.returncode == 0 else f"{mpy} 缺套件（預設的錄音要用；見 speech/mixed/README.md）")
+    except (OSError, subprocess.TimeoutExpired) as e:
+        add(WARN, "混用模型環境", f"沒有建好（預設的錄音要用；見 speech/mixed/README.md）：{e}")
     return rows
 
 

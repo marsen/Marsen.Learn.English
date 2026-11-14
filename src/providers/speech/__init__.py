@@ -12,11 +12,13 @@ timing.json 的格式是提供者之間共同的契約：{ set_id, total_seconds
   turn      對話的一輪（speaker、text，對應 script.json 的 turns）
 """
 from .kokoro import create_kokoro_provider
+from .mixed import create_mixed_provider
 
-SPEECH_PROVIDERS = {"kokoro": create_kokoro_provider}
+SPEECH_PROVIDERS = {"mixed": create_mixed_provider, "kokoro": create_kokoro_provider}
+DEFAULT_SPEECH = "mixed"
 
 
-def get_speech_provider(name="kokoro", **options):
+def get_speech_provider(name=DEFAULT_SPEECH, **options):
     make = SPEECH_PROVIDERS.get(name)
     if not make:
         raise ValueError(f"沒有這個語音提供者：{name}（可用：{'、'.join(SPEECH_PROVIDERS)}）")

@@ -32,4 +32,15 @@ def test_speech_failure_reports_the_last_lines(tmp_path, capsys):
 def test_real_engine_prints_progress_per_sentence():
     from pathlib import Path
     src = (Path(__file__).resolve().parent.parent / "speech" / "kokoro" / "make_audio.py").read_text(encoding="utf-8")
-    assert "[%d/%d]" in src and "載入 Kokoro 模型" in src and "ffmpeg）" in src
+    assert "載入 Kokoro 模型" in src
+    common = (Path(__file__).resolve().parent.parent / "speech" / "common" / "timeline.py").read_text(encoding="utf-8")
+    assert "[%d/%d]" in common and "ffmpeg）" in common
+
+
+def test_mixed_provider_always_checks_and_runs_in_its_own_folder(tmp_path, capsys):
+    from src.providers.speech import DEFAULT_SPEECH
+    from src.providers.speech.mixed import create_mixed_provider
+    engine = fake_engine(tmp_path, "import os, sys\nprint('cwd', os.getcwd(), 'args', ' '.join(sys.argv[1:]), flush=True)\n")
+    out = synth(create_mixed_provider(python=sys.executable, engine_dir=engine), tmp_path)
+    assert str(tmp_path) in out["log"] and "--no-asr" not in out["log"] and DEFAULT_SPEECH == "mixed"
+    capsys.readouterr()

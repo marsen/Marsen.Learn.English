@@ -57,7 +57,7 @@ def test_doctor_reports_missing_optional_tools_as_warnings(tmp_path):
     rows = doctor.checks(lambda: {"topics": [1], "recipes": [1, 2], "voices": voices}, tmp_path / "sets", which=lambda n: None, run=lambda *a, **k: (_ for _ in ()).throw(OSError("no python")))
     levels = {label: lv for lv, label, _ in rows}
     assert levels["題庫"] == doctor.OK and levels["results/sets"] == doctor.OK
-    assert levels["claude 指令"] == doctor.WARN and levels["ffmpeg"] == doctor.WARN and levels["Kokoro 套件"] == doctor.WARN
+    assert levels["claude 指令"] == doctor.WARN and levels["ffmpeg"] == doctor.WARN and levels["Kokoro 套件"] == doctor.WARN and levels["混用模型環境"] == doctor.WARN
     assert doctor.FAIL not in levels.values()
 
 

@@ -1,6 +1,6 @@
 # Kokoro 語音提供者
 
-`make_audio.py` 讀題組的 `script.json`、`paper.json`，輸出 `audio/full.mp3` 與 `audio/timing.json`。
+`make_audio.py` 讀題組的 `script.json`、`paper.json`，輸出 `audio/full.mp3` 與 `audio/timing.json`。分段、停頓、時間軸和念法在 `speech/common/`。預設的語音提供者已改成 `speech/mixed/`，要用 Kokoro 時加 `--speech kokoro`。
 由 `uv run python -m src speak <set>` 呼叫（工作目錄為本資料夾）。
 
 準備：
