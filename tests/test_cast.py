@@ -118,3 +118,41 @@ def test_recast_replaces_an_existing_cast(tmp_path):
         cast_step.run(ctx)
     cast_step.run(dict(ctx, flags={"recast": True}))
     assert json.loads((tmp_path / "skeleton.json").read_text())["cast"] == assign_cast(skeleton(7), VOICES)
+
+
+def test_revoice_keeps_every_role_and_only_changes_voices():
+    """#271：換聲音時角色不變（口音、性別、年齡、誰拼字），寫好的對話才不用重寫。"""
+    from src.core.cast import revoice
+    for seed in range(300):
+        sk = dict(skeleton(seed, spells=seed % 2 == 0))
+        sk["cast"] = assign_cast(sk, VOICES)
+        v = revoice(sk, VOICES)
+        assert v == revoice(sk, VOICES) and v["speller"] == sk["cast"]["speller"] and v["A"]["id"] != v["B"]["id"]
+        for r in ("A", "B"):
+            assert describe(v[r]) == describe(sk["cast"][r])
+        if v["speller"]:
+            assert v[v["speller"]]["id"] in SPELLERS
+
+
+def test_revoice_command_writes_voice_json_and_leaves_skeleton_alone(tmp_path):
+    from tests.test_run import qgen
+    sk = dict(skeleton(3), cast=None)
+    sk["cast"] = assign_cast(sk, VOICES)
+    (tmp_path / "skeleton.json").write_text(json.dumps(sk), encoding="utf-8")
+    before = (tmp_path / "skeleton.json").read_text(encoding="utf-8")
+    code, out, _ = qgen("revoice", tmp_path)
+    assert code == 0 and "speak" in out
+    assert json.loads((tmp_path / "voice.json").read_text(encoding="utf-8"))["speller"] == "B"
+    assert (tmp_path / "skeleton.json").read_text(encoding="utf-8") == before
+
+
+def test_changing_voices_marks_the_recording_out_of_date(tmp_path):
+    from src.core.meta import read_set, stamp
+    (tmp_path / "voice.json").write_text('{"A": 1}', encoding="utf-8")
+    meta = {"stages": {}, "retries": {"plan": 0, "script": 0}}
+    stamp(meta, read_set(tmp_path), "speak")
+    old = meta["stages"]["speak"]["from"]["voice"]
+    (tmp_path / "voice.json").write_text('{"A": 2}', encoding="utf-8")
+    assert old and read_set(tmp_path)["voice"] != json.loads('{"A": 1}')
+    stamp(meta, read_set(tmp_path), "speak")
+    assert meta["stages"]["speak"]["from"]["voice"] != old

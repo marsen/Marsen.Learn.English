@@ -25,6 +25,26 @@ def assign_cast(skeleton, voices):
     return {"A": a, "B": b, "speller": "B" if spells else None}
 
 
+REVOICE_SEED = 0x70CE
+
+
+def revoice(skeleton, voices):
+    """換聲音但不動角色：A、B 沿用原本的口音、性別、年齡和拼字角色，只從目前的聲音名單裡重抽聲音，
+    寫好的對話因此不用改。同一個種子永遠抽到一樣的聲音。"""
+    cast = skeleton["cast"]
+    rng = create_rng(skeleton["seed"] ^ REVOICE_SEED)
+    pool = [v for v in voices["voices"] if v["id"] != voices["announcer"]]
+    out = {"speller": cast["speller"]}
+    for role in ("A", "B"):
+        old = cast[role]
+        same = [v for v in pool if (v["accent"], v["gender"], v["age"]) == (old["accent"], old["gender"], old["age"])
+                and (cast["speller"] != role or v["can_spell"]) and v["id"] != (out.get("A") or {}).get("id")]
+        if not same:
+            raise ValueError(f"{role}（{describe(old)}{'，要拼字' if cast['speller'] == role else ''}）在目前的聲音名單裡沒有可選的聲音")
+        out[role] = rng.pick(same)
+    return out
+
+
 def describe(person):
     return f"{PEOPLE[(person['age'], person['gender'])]}, {ACCENT_WORDS[person['accent']]}"
 

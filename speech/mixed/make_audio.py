@@ -143,7 +143,8 @@ def main():
     ap.add_argument("--no-asr", action="store_true", help="不檢查、不重念（只用來快速試跑）")
     a = ap.parse_args()
     script = json.load(open(f"{a.set_dir}/script.json"))
-    voices = voices_for(json.load(open(f"{a.set_dir}/skeleton.json")).get("cast"))
+    voice_file = Path(a.set_dir) / "voice.json"           # revoice 換過聲音就用它，否則用選角時的聲音
+    voices = voices_for(json.load(open(voice_file)) if voice_file.exists() else json.load(open(f"{a.set_dir}/skeleton.json")).get("cast"))
     for r in ("A", "B"):
         print(f"{r}：{voices[r]['id']}（{voices[r]['engine']}）", flush=True)
     groups = plan_groups(f"{a.set_dir}/paper.json", script)

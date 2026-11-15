@@ -2,7 +2,7 @@
 步驟在 src/steps/（順序見 steps/__init__.py）；維護與 AI 操作指令在 src/commands.py。"""
 import sys
 
-from .commands import accept, assemble, cast, doctor, generate, preview, prompt, report, snapshot, stamp_cmd, stats, status
+from .commands import accept, assemble, cast, revoice, doctor, generate, preview, prompt, report, snapshot, stamp_cmd, stats, status
 from .content import load_content
 from .orchestrator import run
 from .runner import run_step
@@ -17,7 +17,7 @@ COMMANDS = {
     "speak": step_by_name("speak"),
     "bundle": step_by_name("bundle"),
     "run": run,
-    "prompt": prompt, "assemble": assemble, "generate": generate, "preview": preview, "status": status, "accept": accept, "cast": cast, "stamp": stamp_cmd, "stats": stats, "doctor": doctor, "snapshot": snapshot, "report": report,
+    "prompt": prompt, "assemble": assemble, "generate": generate, "preview": preview, "status": status, "accept": accept, "cast": cast, "revoice": revoice, "stamp": stamp_cmd, "stats": stats, "doctor": doctor, "snapshot": snapshot, "report": report,
 }
 
 USAGE = """用法：
@@ -34,6 +34,7 @@ USAGE = """用法：
   python -m src validate <set 資料夾>
   python -m src status <set 資料夾>   看整條指紋鏈哪裡過期
   python -m src accept <set 資料夾> skeleton|plan|script|ai_review --note "改了什麼"   手動改檔後重新認可；ai_review 是放行 AI 審稿擋下的題組
+  python -m src revoice <set 資料夾>          只換錄音聲音（角色不變、對話不用重寫），寫 voice.json，再重跑 speak
   python -m src cast <set 資料夾> [--recast]   給舊題組補選角，--recast 照目前聲音名單重抽；完要 accept skeleton 再從 plan 重跑
   python -m src report <set 資料夾>     產出審稿報告 review-report.md（程式示警＋AI 審稿結果）
   python -m src snapshot <set 資料夾>   給舊題組補內容快照（之後改題庫不影響它）
