@@ -1,6 +1,6 @@
 # 混用模型語音提供者（預設）
 
-`make_audio.py` 讀題組的 `script.json`、`paper.json`、`skeleton.json` 的選角，輸出 `audio/full.mp3`、`audio/timing.json`、`audio/speech_check.json`。
+`make_audio.py` 讀題組的 `script.json`、`paper.json`、選角（有 `voice.json` 就用它，沒有就用 `skeleton.json` 的 `cast`），輸出 `audio/full.mp3`、`audio/timing.json`、`audio/speech_check.json`。
 由 `uv run python -m src speak <set>` 呼叫（工作目錄為本資料夾）。
 
 - 每個聲音照 `content/voices.json` 的 `engine` 分派：`kokoro`（Kokoro）、`breeze`（Breeze TTS 2）、`higgs`（Higgs Audio v3）。新模型用 `speech/voices/` 的參考錄音仿聲。
