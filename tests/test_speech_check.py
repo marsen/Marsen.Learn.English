@@ -49,3 +49,10 @@ def test_best_take_retries_until_good_and_keeps_the_best():
 def test_best_take_reports_failure_after_three_tries():
     out = check.best_take(lambda seed: (seed, 1.0), lambda a: "x", "spell", ["A", "B", "C"])
     assert out["tries"] == 3 and not out["ok"] and out["why"] == "字母不對"
+
+
+def test_phone_numbers_written_as_digits_still_match():
+    """語音辨識把 oh double seven… 寫成數字，不能算漏字（2026-11-15 重產時誤判了十幾段）。"""
+    assert check.miss_rate("It's oh double seven double oh, nine double oh, four one eight.", "It's 07700900418.") == 0
+    assert check.miss_rate("seven three nine zero four eight two?", "739-0482.") == 0
+    assert check.miss_rate("Oh, no problem at all.", "Oh, no problem at all.") == 0

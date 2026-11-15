@@ -9,8 +9,25 @@ PACE_PENALTY = 0.2
 PACE_MIN_WORDS = 6         # 太短的句子語速不準，不檢查
 
 
+DIGIT_WORD = {"oh": "zero", "o": "zero"}
+REPEAT = {"double": 2, "triple": 3}
+
+
 def words(text):
-    return re.findall(r"[a-z']+", say_numbers(prep(re.sub(r"(?<=\d),(?=\d{3})", "", text))).lower().replace("-", " "))
+    """比對用的字。電話的念法統一成一位一位的數字：稿子寫 oh double seven，語音辨識常寫成 07700 或 739-0482。"""
+    text = re.sub(r"(?<=\d),(?=\d{3})", "", text)
+    text = re.sub(r"(?<=\d)[- ](?=\d)", "", text)            # 739-0482、07700 900 418 → 連成一串，交給 prep 逐位念
+    out, ws = [], re.findall(r"[a-z']+", say_numbers(prep(text)).lower().replace("-", " "))
+    i = 0
+    while i < len(ws):
+        w = ws[i]
+        if w in REPEAT and i + 1 < len(ws):
+            out += [DIGIT_WORD.get(ws[i + 1], ws[i + 1])] * REPEAT[w]
+            i += 2
+            continue
+        out.append(DIGIT_WORD.get(w, w))
+        i += 1
+    return out
 
 
 def miss_rate(want, heard):
