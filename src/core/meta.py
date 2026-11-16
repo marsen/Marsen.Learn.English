@@ -6,6 +6,7 @@ from pathlib import Path
 
 from .artifact import GENERATOR_VERSION, SCHEMA_VERSION, hash_of, make_artifact_info, stale_inputs
 from .jsonio import dumps, read_json, read_text
+from .prompt_kit import prompt_file
 
 MAX_RETRIES = 2
 STATUS_ORDER = ["drawn", "planned", "scripted", "papered", "validated", "blind_passed", "ai_reviewed", "voiced", "bundled"]
@@ -19,8 +20,13 @@ def iso(now=None):
     return now.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.") + f"{now.microsecond // 1000:03d}Z"
 
 
-def prompt_hash(name):
-    return hash_of(read_text(STEPS_DIR / name / "prompt.md"))
+def prompt_hash(name, section=1):
+    return hash_of(read_text(prompt_file(STEPS_DIR / name, section)))
+
+
+def section_of_set(set_):
+    """這套題是雅思聽力的哪個 section：骨架的 ielts_section，沒寫（Section 1 和舊題組）就是 1。"""
+    return (set_.get("skeleton") or {}).get("ielts_section", 1)
 
 
 def audio_fingerprint(d):
@@ -80,16 +86,17 @@ def stamp(meta, set_, stage, extra=None, now=None):
     """登記某個階段的產物。extra：model、mode、by、note 等；回傳 meta。"""
     extra = extra or {}
     c = current_hashes(set_)
+    sec = section_of_set(set_)
     at = iso(now)
     prev = meta["stages"].get(stage)
     base = {
         "skeleton": lambda: {"hash": c["skeleton"]},
-        "plan": lambda: {"hash": c["plan"], "from": {"skeleton": c["skeleton"]}, "prompt": prompt_hash("plan")},
-        "script": lambda: {"hash": c["script"], "from": {"plan": c["plan"]}, "prompt": prompt_hash("script")},
+        "plan": lambda: {"hash": c["plan"], "from": {"skeleton": c["skeleton"]}, "prompt": prompt_hash("plan", sec)},
+        "script": lambda: {"hash": c["script"], "from": {"plan": c["plan"]}, "prompt": prompt_hash("script", sec)},
         "paper": lambda: {"hash": c["paper"], "from": {"skeleton": c["skeleton"]}},
         "validate": lambda: {"from": {"plan": c["plan"], "script": c["script"], "paper": c["paper"]}},
-        "blind": lambda: {"from": {"plan": c["plan"], "script": c["script"], "paper": c["paper"], "check": c["check"]}, "prompt": prompt_hash("blind")},
-        "ai_review": lambda: {"hash": c["ai_review"], "from": {"plan": c["plan"], "script": c["script"], "paper": c["paper"], "check": c["check"], "answer_fix": c["answer_fix"]}, "prompt": prompt_hash("ai_review")},
+        "blind": lambda: {"from": {"plan": c["plan"], "script": c["script"], "paper": c["paper"], "check": c["check"]}, "prompt": prompt_hash("blind", sec)},
+        "ai_review": lambda: {"hash": c["ai_review"], "from": {"plan": c["plan"], "script": c["script"], "paper": c["paper"], "check": c["check"], "answer_fix": c["answer_fix"]}, "prompt": prompt_hash("ai_review", sec)},
         "speak": lambda: {"from": {"script": c["script"], "paper": c["paper"], "voice": c["voice"]}, "audio": c["audio"]},
     }[stage]()
     v = meta["stages"].get("validate")
@@ -143,6 +150,7 @@ def accept(meta, set_, stage, note, now=None, content=None):
 def check_chain(meta, set_, content):
     """逐階段檢查：ok / stale / missing / failed / warned。"""
     c = current_hashes(set_)
+    sec = section_of_set(set_)
     out = []
 
     def add(stage, state, reason=""):
@@ -172,7 +180,7 @@ def check_chain(meta, set_, content):
         d = diff(s.get("from"), c)
         if d:
             return add(stage, "stale", f"上游已變：{'、'.join(d)}")
-        if prompt_name and s.get("prompt") and s["prompt"] != prompt_hash(prompt_name):
+        if prompt_name and s.get("prompt") and s["prompt"] != prompt_hash(prompt_name, sec):
             return add(stage, "stale", f"{prompt_name} prompt 已改")
         add(stage, "ok", "prompt 版本未記錄" if prompt_name and not s.get("prompt") else "")
 
@@ -195,7 +203,7 @@ def check_chain(meta, set_, content):
         add("blind", "missing")
     elif diff(b.get("from"), c):
         add("blind", "stale", f"上游已變：{'、'.join(diff(b.get('from'), c))}")
-    elif b.get("prompt") and b["prompt"] != prompt_hash("blind"):
+    elif b.get("prompt") and b["prompt"] != prompt_hash("blind", sec):
         add("blind", "stale", "blind prompt 已改")
     elif b.get("warnings") is None:
         add("blind", "missing", "尚未比對（跑 blind）")
@@ -211,7 +219,7 @@ def check_chain(meta, set_, content):
         add("ai_review", "stale", "檔案被改過")
     elif diff(a.get("from"), c):
         add("ai_review", "stale", f"上游已變：{'、'.join(diff(a.get('from'), c))}")
-    elif a.get("prompt") and a["prompt"] != prompt_hash("ai_review"):
+    elif a.get("prompt") and a["prompt"] != prompt_hash("ai_review", sec):
         add("ai_review", "stale", "ai_review prompt 已改")
     else:
         add("ai_review", "ok")

@@ -7,6 +7,7 @@
 from pathlib import Path
 
 from ...core.answer import ARTICLE_RULE, full_key, note_of, read_fixes, takes_article
+from ...core.jsonio import read_json
 from ...core.prompt_kit import fill, read_prompt
 from ...core.report import RULINGS, SEVERITIES, collect_warnings
 from ...errors import AssembleError
@@ -42,7 +43,8 @@ def build_ai_review_prompt(load, content, d):
     warnings = collect_warnings(d, content)
     w_lines = [f"- {w['id']} [{w['source']} {w['rule']}]" + (f" {w['question_id']}" if w.get("question_id") else "") + f": {w['message_en']}" for w in warnings] or ["(none)"]
     transcript = "\n".join(f"{t['id']} {t['speaker']}: {t['text']}" for t in script["turns"])
-    return fill(read_prompt(HERE), {"FORM": _form(paper), "TRANSCRIPT": transcript, "ANSWERS": "\n".join(answers),
+    section = read_json(d / "skeleton.json").get("ielts_section", 1) if (d / "skeleton.json").exists() else 1
+    return fill(read_prompt(HERE, section), {"FORM": _form(paper), "TRANSCRIPT": transcript, "ANSWERS": "\n".join(answers),
                                     "EVIDENCE": "\n".join(ev_lines), "BLIND": "\n".join(blind_lines), "WARNINGS": "\n".join(w_lines)})
 
 

@@ -41,7 +41,7 @@ def build_plan_prompt(topic, skeleton, profile):
         *[f"| {s['question_id']} | {label_of(topic, s['field_id'])}{' (group: ' + s['group'] + ')' if s.get('group') else ''} | {s['type']} | {s['answer_policy']} | {s['max_words']} | {trap_requirement(s)} |"
           for s in skeleton["slots"]],
     ])
-    return fill(read_prompt(HERE), {
+    return fill(read_prompt(HERE, skeleton.get("ielts_section", 1)), {
         "TOPIC_TITLE": f"{topic['title']} ({topic['id']})",
         "VARIANT_SETTING": variant["setting"],
         "SPEAKERS": speakers_text(topic, skeleton.get("cast")),

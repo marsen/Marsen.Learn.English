@@ -61,7 +61,7 @@ def build_script_prompt(topic, plan, profile):
         must = f"   <- the conversation MUST say: {', '.join(r['says'])}" if r.get("says") else ""
         lines.append(f"  - {section}{show_template(r, lambda f: f'(question {qid_of(f)})')}{must}")
     scenario = plan.get("scenario") or {}
-    return fill(read_prompt(HERE), {
+    return fill(read_prompt(HERE, topic.get("section", 1)), {
         "TOPIC_TITLE": f"{topic['title']} ({topic['id']})",
         "VARIANT_SETTING": variant["setting"],
         "SETTING": scenario["setting"] if scenario.get("setting") is not None else "",
@@ -76,14 +76,19 @@ def build_script_prompt(topic, plan, profile):
     })
 
 
-def assemble_script(script, set_id):
+def assemble_script(script, set_id, cast=None):
     if not isinstance(script.get("turns"), list) or not isinstance(script.get("evidence"), list):
         raise AssembleError("script 需要 turns 與 evidence 兩個陣列")
+    if cast:                                                   # 有選角的題組：說話者只能是選了聲音的人，不然錄音沒有聲音可用
+        known = [k for k in cast if k != "speller"]
+        strangers = sorted({str(t.get("speaker")) for t in script["turns"] if isinstance(t, dict) and t.get("speaker") not in known})
+        if strangers:
+            raise AssembleError(f"逐字稿的說話者 {'、'.join(strangers)} 不在這套題的名單裡（只能是 {'、'.join(known)}）")
     return {"set_id": set_id, "turns": script["turns"], "evidence": script["evidence"]}
 
 
 STEP = Step(
     name="script", kind="ai", needs=["plan.json"], produces="script.json", stage="script", chain="script", response="script", retries=True,
     prompt=lambda load, topic, profile: build_script_prompt(topic, load("plan.json"), profile),
-    assemble=lambda load, input, set_id: assemble_script(input, set_id),
+    assemble=lambda load, input, set_id: assemble_script(input, set_id, load("skeleton.json").get("cast")),
 )

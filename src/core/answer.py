@@ -37,8 +37,8 @@ ARTICLE_RULE = "a leading a/an/the is also right if the whole answer stays withi
 
 def instruction_limit(paper):
     """題目卷說明寫的字數上限（數字不算）；沒寫就是沒有上限。"""
-    m = re.search(r"NO MORE THAN (ONE|TWO|THREE) WORD", paper["instruction"], re.IGNORECASE)
-    return INSTRUCTION_LIMITS[m.group(1).upper()] if m else float("inf")
+    m = re.search(r"NO MORE THAN (ONE|TWO|THREE) WORD|\b(ONE|TWO|THREE) WORDS? ONLY", paper["instruction"], re.IGNORECASE)
+    return INSTRUCTION_LIMITS[(m.group(1) or m.group(2)).upper()] if m else float("inf")
 
 
 def count_words(s):
