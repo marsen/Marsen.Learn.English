@@ -1,0 +1,126 @@
+"""和語音模型無關的部分：分段、停頓、播報詞、時間軸、輸出。Kokoro 和混用模型的錄音程式共用。只用 numpy 和標準函式庫。"""
+import json
+import re
+import subprocess
+import sys
+
+import numpy as np
+
+SR = 24000
+SPELL_RE = re.compile(r"\b(?:[A-Z]-){2,}[A-Z]\b")
+
+
+def silence(sec):
+    return np.zeros(int(SR * sec), dtype=np.float32)
+
+
+def split_turn(text):
+    """把一句話切成 [("say", 文字) | ("spell", ["B", "A", ...])]，拼字前後分開念。"""
+    out, last = [], 0
+    for m in SPELL_RE.finditer(text):
+        pre = text[last:m.start()].strip()
+        if pre:
+            out.append(("say", pre))
+        out.append(("spell", m.group(0).split("-")))
+        last = m.end()
+    rest = text[last:].lstrip(" .,")
+    if rest or not out:
+        out.append(("say", rest or text))
+    return out
+
+
+def qrange(g):
+    return f"{g['first']} and {g['last']}" if g["last"] - g["first"] == 1 else (str(g["first"]) if g["first"] == g["last"] else f"{g['first']} to {g['last']}")
+
+
+def plan_groups(paper_path, script, min_size=2, max_size=5):
+    """由答題卷分段 + 腳本 evidence 推算題組與停頓點。規則：
+    1) 每個 section 一組；2) 少於 min_size 題的組併入下一組（最後一組併入前一組）；
+    3) 停頓放在該組最後一題證據句之後；證據句順序若與題組衝突則報錯。"""
+    paper = json.load(open(paper_path))
+    qn, secs = 0, []
+    for r in paper["rows"]:
+        n = sum(1 for p in r.get("parts", []) if p.get("blank")) if "parts" in r else (1 if r.get("field_id") else 0)
+        if not n:
+            continue
+        sec = r.get("section") or ""
+        for _ in range(n):
+            qn += 1
+            if secs and secs[-1]["section"] == sec:
+                secs[-1]["last"] = qn
+            else:
+                secs.append({"section": sec, "first": qn, "last": qn})
+    gs = []
+    for g in secs:
+        if gs and gs[-1]["last"] - gs[-1]["first"] + 1 < min_size:
+            gs[-1].update(last=g["last"], section=gs[-1]["section"] + " + " + g["section"])
+        else:
+            gs.append(dict(g))
+    if len(gs) > 1 and gs[-1]["last"] - gs[-1]["first"] + 1 < min_size:
+        last = gs.pop()
+        gs[-1].update(last=last["last"])
+    idx = {t["id"]: i for i, t in enumerate(script["turns"])}
+    ev = {int(e["question_id"][1:]): idx[e["turn"]] for e in script["evidence"]}
+    for g in gs:
+        g["max_ev"] = max(ev[q] for q in range(g["first"], g["last"] + 1))
+        g["min_ev"] = min(ev[q] for q in range(g["first"], g["last"] + 1))
+    for k, g in enumerate(gs):
+        g["t0"] = 0 if k == 0 else gs[k - 1]["t1"] + 1
+        if k < len(gs) - 1:
+            if g["max_ev"] >= gs[k + 1]["min_ev"]:
+                sys.exit(f"證據句順序與題組衝突：q{g['first']}-{g['last']} 的證據在第 {g['max_ev']+1} 句，下一組最早在第 {gs[k+1]['min_ev']+1} 句")
+            g["t1"] = g["max_ev"]
+            g["break_after"] = script["turns"][g["t1"]]["id"]
+        else:
+            g["t1"] = len(script["turns"]) - 1
+            g["break_after"] = None
+    return gs
+
+
+def build(script, groups, scenario, pause_sec, check_sec, announce, turn, progress=True):
+    """照題組排出整份錄音。announce(text) 和 turn(text, speaker) 回傳音訊（numpy，SR 取樣）。回傳 (音訊, 事件)。"""
+    turns = script["turns"]
+    parts, events, pos, done = [], [], 0, 0
+    total = len(turns) + 2 * len(groups) + 2          # 逐字稿每一輪 + 播報詞（開頭、每組各兩句、結尾）
+
+    def add(audio, ev):
+        nonlocal pos, done
+        ev = dict(ev, start=round(pos / SR, 2), end=round((pos + len(audio)) / SR, 2))
+        events.append(ev)
+        parts.append(audio)
+        pos += len(audio)
+        if progress and ev["type"] in ("turn", "announce"):
+            done += 1
+            print("  [%d/%d] %s：%s" % (done, total, ev.get("speaker", "播報"), ev["text"][:48]), flush=True)
+
+    def say(id_, text):
+        add(announce(text), {"type": "announce", "id": id_, "text": text})
+
+    def pause(id_, sec, q):
+        add(silence(sec), {"type": "pause", "id": id_, "seconds": sec, "questions": q})
+
+    say("intro", "Section 1. Listen and answer questions 1 to %d. " % groups[-1]["last"] + scenario)
+    for i, g in enumerate(groups):
+        qs = qrange(g)
+        if i == 0:
+            say("look1", f"First you have some time to look at questions {qs}.")
+        pause(f"pause{i+1}", pause_sec, [g["first"], g["last"]])
+        say(f"now{i+1}", f"Now listen and answer questions {qs}." if i == 0 else f"Now listen to the rest of the conversation and answer questions {qs}.")
+        for t in turns[g["t0"]:g["t1"] + 1]:
+            add(turn(t["text"], t["speaker"]), {"type": "turn", "id": t["id"], "speaker": t["speaker"], "text": t["text"], "group": i + 1})
+            add(silence(0.5 if t["speaker"] == "A" else 0.7), {"type": "gap"})
+        if i < len(groups) - 1:
+            say(f"look{i+2}", f"Before you hear the rest of the conversation, you have some time to look at questions {qrange(groups[i + 1])}.")
+    say("end", "That is the end of Section 1. You now have 30 seconds to check your answers.")
+    pause("check", check_sec, [1, groups[-1]["last"]])
+    return np.concatenate(parts), [e for e in events if e["type"] != "gap"]
+
+
+def write(out_dir, set_id, audio, events):
+    """寫出 full.mp3 和 timing.json，印出長度摘要。"""
+    print("合併音檔、轉成 mp3（ffmpeg）…", flush=True)
+    pcm = (np.clip(audio, -1, 1) * 32767).astype("<i2").tobytes()
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "s16le", "-ar", str(SR), "-ac", "1", "-i", "-", "-b:a", "64k", f"{out_dir}/full.mp3"], input=pcm, check=True)
+    json.dump({"set_id": set_id, "total_seconds": round(len(audio) / SR, 1), "events": events}, open(f"{out_dir}/timing.json", "w"), indent=1, ensure_ascii=False)
+    talk = sum(e["end"] - e["start"] for e in events if e["type"] in ("turn", "announce"))
+    print("total %.1f s (%.1f min); speech+announce %.1f s; pauses %.1f s" % (len(audio) / SR, len(audio) / SR / 60, talk, sum(e["seconds"] for e in events if e["type"] == "pause")))

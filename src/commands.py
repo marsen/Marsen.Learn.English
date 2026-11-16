@@ -158,12 +158,12 @@ preview = Step(name="preview", kind="command", needs=[], produces=[], run=_previ
 status = Step(name="status", kind="command", needs=[], produces=[], run=_status)
 accept = Step(name="accept", kind="command", needs=[], produces=[], run=_accept)
 def _cast(ctx):
-    """給還沒選角的題組補選角（依題組的種子）。補完要 accept skeleton，再從 plan 重跑。"""
+    """給還沒選角的題組補選角（依題組的種子）；加 --recast 照目前的聲音名單重抽。補完要 accept skeleton，再從 plan 重跑。"""
     from .core.cast import assign_cast, describe
     d = Path(ctx["args"][0]).resolve()
     skeleton = read_json(d / "skeleton.json")
-    if skeleton.get("cast"):
-        raise StepError("這套題已經選過角", 2)
+    if skeleton.get("cast") and ctx["flags"].get("recast") is not True:
+        raise StepError("這套題已經選過角；要照目前的聲音名單重抽，加 --recast", 2)
     skeleton["cast"] = assign_cast(skeleton, ctx["content"]["voices"])
     write_json(d / "skeleton.json", skeleton)
     c = skeleton["cast"]
@@ -171,6 +171,24 @@ def _cast(ctx):
 
 
 cast = Step(name="cast", kind="command", needs=[], produces=[], run=_cast)
+
+
+def _revoice(ctx):
+    """只換錄音用的聲音：角色（口音、性別、年齡、誰拼字）不變，題目和對話都不用重寫。寫到 voice.json，之後重跑 speak。"""
+    from .core.cast import describe, revoice as pick
+    d = Path(ctx["args"][0]).resolve()
+    skeleton = read_json(d / "skeleton.json")
+    if not skeleton.get("cast"):
+        raise StepError("這套題沒有選角；先跑 cast", 2)
+    try:
+        v = pick(skeleton, ctx["content"]["voices"])
+    except ValueError as e:
+        raise StepError(str(e), 1)
+    write_json(d / "voice.json", v)
+    return {"stdout": f"A：{v['A']['id']}（{describe(v['A'])}）\nB：{v['B']['id']}（{describe(v['B'])}）\n拼字：{v['speller'] or '無'}\n接著重跑 speak"}
+
+
+revoice = Step(name="revoice", kind="command", needs=[], produces=[], run=_revoice)
 
 
 def _stats(ctx):

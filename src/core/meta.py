@@ -10,7 +10,7 @@ from .jsonio import dumps, read_json, read_text
 MAX_RETRIES = 2
 STATUS_ORDER = ["drawn", "planned", "scripted", "papered", "validated", "blind_passed", "ai_reviewed", "voiced", "bundled"]
 STEPS_DIR = Path(__file__).resolve().parent.parent / "steps"
-FILES = {"skeleton": "skeleton.json", "plan": "plan.json", "script": "script.json", "paper": "paper.json", "check": "check.json", "ai_review": "ai_review.json", "answer_fix": "answer_fix.json"}
+FILES = {"skeleton": "skeleton.json", "plan": "plan.json", "script": "script.json", "paper": "paper.json", "check": "check.json", "ai_review": "ai_review.json", "answer_fix": "answer_fix.json", "voice": "voice.json"}
 
 
 def iso(now=None):
@@ -90,7 +90,7 @@ def stamp(meta, set_, stage, extra=None, now=None):
         "validate": lambda: {"from": {"plan": c["plan"], "script": c["script"], "paper": c["paper"]}},
         "blind": lambda: {"from": {"plan": c["plan"], "script": c["script"], "paper": c["paper"], "check": c["check"]}, "prompt": prompt_hash("blind")},
         "ai_review": lambda: {"hash": c["ai_review"], "from": {"plan": c["plan"], "script": c["script"], "paper": c["paper"], "check": c["check"], "answer_fix": c["answer_fix"]}, "prompt": prompt_hash("ai_review")},
-        "speak": lambda: {"from": {"script": c["script"], "paper": c["paper"]}, "audio": c["audio"]},
+        "speak": lambda: {"from": {"script": c["script"], "paper": c["paper"], "voice": c["voice"]}, "audio": c["audio"]},
     }[stage]()
     v = meta["stages"].get("validate")
     # 驗證沒過、而被換掉的正是失敗當時的產物，才算一次「重寫」

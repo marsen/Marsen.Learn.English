@@ -1,0 +1,66 @@
+"""錄音品質檢查：漏字、語速、拼字，以及換種子重念。"""
+import importlib.util
+import sys
+from pathlib import Path
+
+_dir = Path(__file__).resolve().parent.parent / "speech" / "common"
+sys.path.insert(0, str(_dir))
+_spec = importlib.util.spec_from_file_location("speech_check", _dir / "check.py")
+check = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(check)
+
+
+def test_numbers_heard_as_digits_still_count():
+    assert check.miss_rate("Sorry, did you say sixty?", "Sorry, did you say 60?") == 0
+    assert check.miss_rate("I put £480 down.", "I put four hundred and eighty pounds down.") == 0
+
+
+def test_missing_and_extra_words_are_counted():
+    assert check.miss_rate("one two three four", "one two") == 0.5
+    assert check.miss_rate("one two", "one two three four") == 1.0
+
+
+def test_spelling_only_checks_the_letters():
+    assert check.spell_ok(["B", "A", "R"], "B-A-R.")
+    assert check.spell_ok(["B", "A", "R"], "b, a, r")
+    assert not check.spell_ok(["H", "A", "N"], "h a n m")
+
+
+def test_spelling_is_never_judged_on_pace():
+    """拼字念得慢是對的，不能因為語速被重念。"""
+    assert check.score("spell", ["B", "A", "R", "F", "O", "R", "D"], "B A R F O R D", seconds=30) == (0.0, "")
+
+
+def test_talking_too_fast_costs_points():
+    text = "one two three four five six seven eight nine ten"
+    assert check.score("say", text, text, seconds=4)[0] == 0                    # 150 字／分
+    s, why = check.score("say", text, text, seconds=2)
+    assert s == check.PACE_PENALTY and "語速" in why
+
+
+def test_best_take_retries_until_good_and_keeps_the_best():
+    heard = ["one", "one two", "one two three four"]
+    out = check.best_take(lambda seed: (seed, 1.0), lambda seed: heard[seed], "say", "one two three four")
+    assert out["seed"] == 2 and out["tries"] == 3 and out["ok"]
+    out = check.best_take(lambda seed: (seed, 1.0), lambda seed: "one two three four", "say", "one two three four")
+    assert out["tries"] == 1
+
+
+def test_best_take_reports_failure_after_three_tries():
+    out = check.best_take(lambda seed: (seed, 1.0), lambda a: "x", "spell", ["A", "B", "C"])
+    assert out["tries"] == 3 and not out["ok"] and out["why"] == "字母不對"
+
+
+def test_phone_numbers_written_as_digits_still_match():
+    """語音辨識把 oh double seven… 寫成數字，不能算漏字（2026-11-15 重產時誤判了十幾段）。"""
+    assert check.miss_rate("It's oh double seven double oh, nine double oh, four one eight.", "It's 07700900418.") == 0
+    assert check.miss_rate("seven three nine zero four eight two?", "739-0482.") == 0
+    assert check.miss_rate("Oh, no problem at all.", "Oh, no problem at all.") == 0
+
+
+def test_pace_can_be_recorded_without_counting():
+    want = "Can I have your full name and phone number please?"
+    s, why = check.score("say", want, want, 1.0, pace=False)
+    assert s == 0 and "不計" in why
+    s, why = check.score("say", want, want, 1.0)
+    assert s > 0 and "不計" not in why

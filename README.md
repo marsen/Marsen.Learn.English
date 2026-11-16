@@ -11,12 +11,12 @@
 
 ## 快速開始
 
-需要 [uv](https://docs.astral.sh/uv/)（`brew install uv`）。錄音另需系統有 `ffmpeg`，以及 Kokoro 模型（見〈錄音〉）。
+需要 [uv](https://docs.astral.sh/uv/)（`brew install uv`）。錄音另需系統有 `ffmpeg`、Kokoro 模型，以及混用模型的環境（見〈錄音〉）。
 
 ```bash
 uv sync                                       # 第一次：建立 .venv 並照 uv.lock 安裝
 uv run jupyter lab notebooks/pipeline.ipynb   # 用 notebook 出題（建議）
-uv run python -m src doctor                  # 檢查這台機器能做什麼（ffmpeg、Kokoro、claude 指令…）
+uv run python -m src doctor                  # 檢查這台機器能做什麼（ffmpeg、Kokoro、混用模型、聲音名單、claude 指令…）
 uv run pytest                                 # 測試
 uv run ruff check .                           # 靜態檢查
 ```
@@ -67,12 +67,13 @@ uv run python -m src run results/sets/<id> --dry-run                           #
 | `prompt`、`assemble` | 手動版：印出給 AI 的 prompt；把 AI 的回覆組回題組檔案 |
 | `paper`、`preview`、`validate`、`blind` | 題目卷、預覽頁、驗證、盲答與標準答案比對 |
 | `report <資料夾>` | 產出審稿報告 `review-report.md`（程式示警＋AI 審稿結果） |
-| `speak`、`bundle <資料夾> [--out <資料夾>]` | 錄音與時間軸；輸出 `set.json` ＋ `audio.mp3` |
+| `speak <資料夾> [--speech mixed／kokoro]`、`bundle <資料夾> [--out <資料夾>]` | 錄音與時間軸（預設混用模型）；輸出 `set.json` ＋ `audio.mp3` |
 | `status`、`accept`、`stamp` | 看進度與指紋鏈、手改後重新認可、替舊題組補登記 |
 | `snapshot <資料夾>` | 替舊題組補內容快照（見下方〈指紋鏈與過期〉） |
 | `stats [sets 資料夾]` | 統計：逐字稿重寫次數、盲答警示率、各步驟次數與平均耗時、驗證最常觸發的規則 |
-| `cast` | 給還沒選角的舊題組補選角（依題組的種子）。補完要 `accept <set> skeleton --note "理由"`，再用 `run <set> --from plan --force` 重新出題和錄音 |
-| `doctor` | 檢查環境：Python、題庫、ffmpeg、Kokoro 模型與套件、`claude` 指令、notebook 套件 |
+| `revoice <資料夾>` | 只換錄音聲音：角色的口音、性別、年齡和拼字角色不變，題目和對話不用重寫。聲音寫在 `voice.json`，接著 `run <set> --from speak --force` 重錄 |
+| `cast <資料夾> [--recast]` | 給還沒選角的舊題組補選角（依題組的種子）；`--recast` 照目前的聲音名單重抽角色。**會換掉角色，對話要重寫**：補完要 `accept <set> skeleton --note "理由"`，再用 `run <set> --from plan --force` 重新出題和錄音。只想換聲音用 `revoice` |
+| `doctor` | 檢查環境：Python、題庫、ffmpeg、Kokoro 模型與套件、混用模型環境、聲音名單每類的數量、`claude` 指令、notebook 套件 |
 
 ## AI 回覆：自動或手動
 
@@ -101,11 +102,11 @@ src/                程式（Python 套件，指令是 python -m src）
   paths.py          所有路徑只在這裡定義（content/、results/，可用 QG_RESULTS 換位置）
   orchestrator.py   run：照順序跑一段、略過最新的、遇到要人做的就停
   steps/            流程步驟，順序在 steps/__init__.py；AI 步驟是資料夾（prompt.md ＋ __init__.py）
-  commands.py       prompt、assemble、generate、preview、status、accept、stamp、snapshot、report、stats、doctor
+  commands.py       prompt、assemble、generate、preview、status、accept、stamp、snapshot、report、stats、doctor、cast、revoice
   core/             共用零件：指紋鏈（meta）、事件記錄（events）、答案比對、題目卷、預覽、亂數
   doctor.py         環境檢查
   providers/text/   文字提供者：manual、claude（claude -p）
-  providers/speech/ 語音提供者：kokoro
+  providers/speech/ 語音提供者：mixed（預設）、kokoro
   nb.py nb_ui.py nb_state.py   notebook 的介面
 content/            原料與規則（你維護，進版控）
   topics/           主題庫（每個主題一個 JSON）
@@ -115,12 +116,15 @@ results/            產物（整個不進版控）
   sets/             製作中的題組
   out/              打包輸出
 schema/             set.json 的 JSON Schema（和網站那端的契約）
+speech/common/      兩個語音提供者共用：念法（spoken）、分段與時間軸（timeline）、錄音檢查（check）
+speech/mixed/       混用模型：Kokoro、Breeze TTS 2、Higgs Audio v3（預設，見 speech/mixed/README.md）
+speech/voices/      新模型仿聲用的參考錄音（{ref}.wav ＋ {ref}.txt）
 speech/kokoro/      Kokoro 語音合成（Python 腳本與模型）
 notebooks/          pipeline.py／.ipynb
 tests/              測試（fixtures 測試資料、golden 回歸基準；golden/content 是產生基準時的題庫凍結版，改 content/ 不影響回歸測試）
 ```
 
-每套題一個資料夾 `results/sets/<id>/`：`skeleton.json`、`plan.json`、`paper.json`、`script.json`、`check.json`（盲答比對結果）、`ai_review.json`（AI 審稿）、`review-report.md`（審稿報告）、`content.json`（抽題當時的主題、配方、設定快照，較舊的題組沒有）、`meta.json`、`events.jsonl`（每次執行的記錄）、`preview.html`、`prompts/`、`responses/`、`audio/`。
+每套題一個資料夾 `results/sets/<id>/`：`skeleton.json`、`plan.json`、`paper.json`、`script.json`、`check.json`（盲答比對結果）、`ai_review.json`（AI 審稿）、`review-report.md`（審稿報告）、`content.json`（抽題當時的主題、配方、設定快照，較舊的題組沒有）、`voice.json`（`revoice` 換過的錄音聲音，沒換過就沒有）、`meta.json`、`events.jsonl`（每次執行的記錄）、`preview.html`、`prompts/`、`responses/`、`audio/`。
 
 ### 進度
 
@@ -171,7 +175,9 @@ results/out/<set_id>/audio.mp3
 - `ai_review.findings[]`：AI 審稿發現的其他問題（例如答案卡缺少可接受寫法），每條有 `question_id`（整套的問題是 `null`）、`category`（ambiguity 模糊、evidence 證據、trap 陷阱、naturalness 自然度、consistency 一致性、difficulty 難度、other）、`severity`（info／warn／block）、`message`、`suggestion`。
 - 版本目前是 **2.1**（`schema_version` 2、`schema_minor` 1）：2.0 起才有 `findings`，2.1 起才有 `transcript`。舊的打包檔重新跑一次 `bundle` 就會升級，不用重新出題。
 
-## 錄音（Kokoro）
+## 錄音
+
+預設用混用模型（`speech/mixed/`）：每個角色照 `content/voices.json` 的 `engine` 交給 Kokoro、Breeze TTS 2 或 Higgs Audio v3 念，每段念完用 Whisper 聽一次，沒念對就換種子重念。只能在 Apple Silicon 的 Mac 上跑，環境準備見 `speech/mixed/README.md`。加 `--speech kokoro` 改用只有 Kokoro 的舊做法，需要：
 
 - `speech/kokoro/models/` 放 `kokoro-v1.0.onnx` 與 `voices-v1.0.bin`（不進版控）。
 - 需要 `ffmpeg`；`faster-whisper` 只有加 `--asr` 時才需要。
@@ -179,7 +185,7 @@ results/out/<set_id>/audio.mp3
 
 ### 選角
 
-抽籤時依種子替店員 A、客人 B 選聲音，存在 `skeleton.json` 的 `cast`，同一個種子選到的角色不變。聲音名單和規則在 `content/voices.json`，每個聲音有 `accent`、`gender`、`age`、`can_spell`，年齡和性別是人工試聽分類的。
+抽籤時依種子替店員 A、客人 B 選聲音，存在 `skeleton.json` 的 `cast`，同一個種子選到的角色不變。聲音名單和規則在 `content/voices.json`，每個聲音有 `engine`、`accent`、`gender`、`age`、`can_spell`、`spell_checked`，新模型另有 `ref`（參考錄音）。年齡和性別是人工試聽分類的；`spell_checked: false` 是拼字還沒經人聽過、暫時當可以拼字。Kokoro 的聲音都不拼字。`doctor` 會列出每一類（口音 × 性別 × 年齡）有幾個聲音。
 
 - 男男、男女、女男、女女平均抽，可以美英混搭。
 - 同一套裡一個聲音只配一個角色，播報固定用 `bm_george`，店員和客人不會選到它。
@@ -188,6 +194,8 @@ results/out/<set_id>/audio.mp3
 - 客人的年齡依情境限制（`customer_ages`，用主題的變體 id 對應），例如學生只選少或中年。
 
 plan 和 script 的 prompt 會列出每個人的性別、年齡和口音，對話才會符合角色。沒有 `cast` 的舊題組維持原本的聲音。
+
+要換錄音的聲音但不動題目，用 `revoice`：照原本角色的類別和拼字角色，從目前的聲音名單重抽，寫進 `voice.json`，錄音優先讀它。換過聲音，錄音會標為過期。
 
 ## 新增或替換
 
@@ -200,5 +208,6 @@ plan 和 script 的 prompt 會列出每個人的性別、年齡和口音，對�
 | 變數 | 用途 |
 | --- | --- |
 | `QG_PYTHON` | 指定呼叫 Kokoro 用的 Python |
+| `QG_MIXED_PYTHON` | 指定呼叫混用模型用的 Python（預設 `speech/mixed/.venv/bin/python`） |
 | `QG_RESULTS` | 把 `results/`（題組與輸出）放到別的位置，例如雲端硬碟或私有 repo |
 | `QG_CLAUDE_BIN` | 指定 `claude` 指令的位置（測試或自訂安裝） |

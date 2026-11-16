@@ -4,14 +4,14 @@
 """
 from pathlib import Path
 
-from ..providers.speech import get_speech_provider
+from ..providers.speech import DEFAULT_SPEECH, get_speech_provider
 from .base import Step
 
 
 def _run(ctx):
     flags = ctx["flags"]
     d = Path(ctx["args"][0] if ctx["args"] else ".").resolve()
-    provider = get_speech_provider(flags.get("speech", "kokoro"))
+    provider = get_speech_provider(flags.get("speech", DEFAULT_SPEECH))
     out = provider["synthesize"](
         set_dir=d, out_dir=d / "audio",
         pause_seconds=float(flags.get("pause", 20)), check_seconds=float(flags.get("check", 30)),

@@ -43,3 +43,39 @@ def prep(text):
     text = re.sub(r"(?<![\d£$.,])\d{4,}(?![\d,.]\d)", lambda m: " ".join(DIGIT[int(c)] for c in m.group(0)), text)
     # 金額：單位念在數字後面，數字交給語音引擎
     return MONEY_RE.sub(_money, text)
+
+
+ONES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
+TENS = "_ _ twenty thirty forty fifty sixty seventy eighty ninety".split()
+ORD = {"one": "first", "two": "second", "three": "third", "five": "fifth", "eight": "eighth", "nine": "ninth", "twelve": "twelfth"}
+
+
+def number_words(n):
+    """0 到 9999 的英式念法：480 → four hundred and eighty。"""
+    if n < 20:
+        return ONES[n]
+    if n < 100:
+        return TENS[n // 10] + ("-" + ONES[n % 10] if n % 10 else "")
+    if n < 1000:
+        return ONES[n // 100] + " hundred" + (" and " + number_words(n % 100) if n % 100 else "")
+    return number_words(n // 1000) + " thousand" + ((" and " if n % 1000 < 100 else " ") + number_words(n % 1000) if n % 1000 else "")
+
+
+def ordinal_words(n):
+    words = number_words(n)
+    head, sep, last = words.rpartition("-") if "-" in words.split(" ")[-1] else words.rpartition(" ")
+    if last.endswith("y"):
+        last = last[:-1] + "ieth"
+    else:
+        last = ORD.get(last, last + "th")
+    return head + sep + last
+
+
+def say_numbers(text):
+    """把 prep 之後還留著的阿拉伯數字改成英文字。新的語音模型看到數字常念錯，Kokoro 不需要。"""
+    def clock(m):
+        h, mm = int(m[1]), int(m[2])
+        return number_words(h) + (" o'clock" if mm == 0 else " oh " + number_words(mm) if mm < 10 else " " + number_words(mm))
+    text = re.sub(r"\b(\d{1,2}):(\d{2})\b", clock, text)
+    text = re.sub(r"\b(\d+)(?:st|nd|rd|th)\b", lambda m: ordinal_words(int(m[1])), text)
+    return re.sub(r"\b\d+\b", lambda m: number_words(int(m[0])), text)
