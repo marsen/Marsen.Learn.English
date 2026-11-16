@@ -12,7 +12,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "common"))
 from check import best_take  # noqa: E402
 from spoken import prep, say_numbers  # noqa: E402
-from timeline import SR, build, plan_groups, silence, split_turn, write  # noqa: E402
+from timeline import SR, build, build_monologue, one_group, plan_groups, silence, split_turn, write  # noqa: E402
 
 ANNOUNCER = {"id": "bm_george", "engine": "kokoro", "accent": "en-GB", "role": "announcer"}
 MAX_CHARS = 230            # 一次念太長容易漏字，照句子切開
@@ -67,7 +67,7 @@ class Segment:
 def voices_for(cast):
     if not cast:
         sys.exit("這套題沒有選角；先跑 cast 再錄音")
-    return {"announcer": ANNOUNCER, "A": dict(cast["A"], engine=cast["A"].get("engine", "kokoro")), "B": dict(cast["B"], engine=cast["B"].get("engine", "kokoro"))}
+    return {"announcer": ANNOUNCER, **{r: dict(cast[r], engine=cast[r].get("engine", "kokoro")) for r in ("A", "B") if cast.get(r)}}     # 一人獨白只有 A
 
 
 def lay_out(script, groups, a, voices, fetch, progress=False):
@@ -81,7 +81,11 @@ def lay_out(script, groups, a, voices, fetch, progress=False):
                 for c in chunks(val):
                     out += [fetch(Segment(voices[speaker], "say", c)), silence(CHUNK_GAP)]
         return np.concatenate(out[:-1] if len(out) > 1 else out)
-    return build(script, groups, a.scenario, a.pause, a.check, lambda t: fetch(Segment(voices["announcer"], "say", t)), turn, progress=progress)
+    def announce(t):
+        return fetch(Segment(voices["announcer"], "say", t))
+    if getattr(a, "section", 1) != 1:
+        return build_monologue(script, groups, a.section, a.scenario, a.pause, a.check, announce, turn, progress=progress)
+    return build(script, groups, a.scenario, a.pause, a.check, announce, turn, progress=progress)
 
 
 def synthesize(segments, hear, engines, log):
@@ -143,13 +147,18 @@ def main():
     ap.add_argument("--pause", type=float, default=20); ap.add_argument("--check", type=float, default=30)
     ap.add_argument("--scenario", default="You will hear a conversation.")
     ap.add_argument("--no-asr", action="store_true", help="不檢查、不重念（只用來快速試跑）")
+    ap.add_argument("--section", type=int, default=1, help="雅思聽力的 section；不是 1 時整場不中斷（一人獨白）")
+    ap.add_argument("--first-question", type=int, default=1, help="播報的題號從幾號開始（只有 section 不是 1 時用）")
     a = ap.parse_args()
     script = json.load(open(f"{a.set_dir}/script.json"))
     voice_file = Path(a.set_dir) / "voice.json"           # revoice 換過聲音就用它，否則用選角時的聲音
     voices = voices_for(json.load(open(voice_file)) if voice_file.exists() else json.load(open(f"{a.set_dir}/skeleton.json")).get("cast"))
-    for r in ("A", "B"):
+    for r in [r for r in ("A", "B") if r in voices]:
         print(f"{r}：{voices[r]['id']}（{voices[r]['engine']}）", flush=True)
-    groups = plan_groups(f"{a.set_dir}/paper.json", script)
+    strangers = sorted({t["speaker"] for t in script["turns"]} - set(voices))
+    if strangers:
+        sys.exit(f"逐字稿的說話者 {'、'.join(strangers)} 沒有選角")
+    groups = plan_groups(f"{a.set_dir}/paper.json", script) if a.section == 1 else one_group(script, a.first_question)
     segs = {}
 
     def collect(s):

@@ -77,6 +77,43 @@ def plan_groups(paper_path, script, min_size=2, max_size=5):
     return gs
 
 
+def one_group(script, first=1):
+    """整場不中斷的題組（Section 4 的演講）：所有題目一組，題號從 first 開始，中間不停下來看題。"""
+    return [{"section": "", "first": first, "last": first + len(script["evidence"]) - 1, "t0": 0, "t1": len(script["turns"]) - 1, "break_after": None}]
+
+
+def build_monologue(script, groups, section, scenario, pause_sec, check_sec, announce, turn, progress=True):
+    """一人獨白、整場不中斷的錄音（Section 4）：播報 → 看題一次 → 整場演講 → 結尾 → 檢查時間。
+    題號範圍取自 groups（由 section 的設定決定，不寫死）。回傳 (音訊, 事件)，事件格式和 build 一樣。"""
+    g = groups[0]
+    turns = script["turns"]
+    parts, events, pos, done = [], [], 0, 0
+    total = len(turns) + 3
+
+    def add(audio, ev):
+        nonlocal pos, done
+        ev = dict(ev, start=round(pos / SR, 2), end=round((pos + len(audio)) / SR, 2))
+        events.append(ev)
+        parts.append(audio)
+        pos += len(audio)
+        if progress and ev["type"] in ("turn", "announce"):
+            done += 1
+            print("  [%d/%d] %s：%s" % (done, total, ev.get("speaker", "播報"), ev["text"][:48]), flush=True)
+
+    def say(id_, text):
+        add(announce(text), {"type": "announce", "id": id_, "text": text})
+
+    say("intro", f"Section {section}. {scenario}")
+    add(silence(pause_sec), {"type": "pause", "id": "pause1", "seconds": pause_sec, "questions": [g["first"], g["last"]]})
+    say("now1", f"Now listen carefully and answer questions {qrange(g)}.")
+    for t in turns:
+        add(turn(t["text"], t["speaker"]), {"type": "turn", "id": t["id"], "speaker": t["speaker"], "text": t["text"], "group": 1})
+        add(silence(0.6), {"type": "gap"})
+    say("end", f"That is the end of Section {section}. You now have {check_sec:g} seconds to check your answers.")
+    add(silence(check_sec), {"type": "pause", "id": "check", "seconds": check_sec, "questions": [g["first"], g["last"]]})
+    return np.concatenate(parts), [e for e in events if e["type"] != "gap"]
+
+
 def build(script, groups, scenario, pause_sec, check_sec, announce, turn, progress=True):
     """照題組排出整份錄音。announce(text) 和 turn(text, speaker) 回傳音訊（numpy，SR 取樣）。回傳 (音訊, 事件)。"""
     turns = script["turns"]
