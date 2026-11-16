@@ -56,3 +56,11 @@ def test_phone_numbers_written_as_digits_still_match():
     assert check.miss_rate("It's oh double seven double oh, nine double oh, four one eight.", "It's 07700900418.") == 0
     assert check.miss_rate("seven three nine zero four eight two?", "739-0482.") == 0
     assert check.miss_rate("Oh, no problem at all.", "Oh, no problem at all.") == 0
+
+
+def test_pace_can_be_recorded_without_counting():
+    want = "Can I have your full name and phone number please?"
+    s, why = check.score("say", want, want, 1.0, pace=False)
+    assert s == 0 and "不計" in why
+    s, why = check.score("say", want, want, 1.0)
+    assert s > 0 and "不計" not in why

@@ -1,6 +1,8 @@
 """各語音模型的接法。每個引擎提供 say(text, voice, seed) -> numpy 音訊（24 kHz）。
 一次只載入一個模型（Breeze、Higgs 各要 8～10 GB），用完呼叫 close() 釋放。"""
 import gc
+import hashlib
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -18,9 +20,17 @@ class Kokoro:
         from kokoro_onnx import Kokoro as K
         self.k = K(str(KOKORO_MODELS / "kokoro-v1.0.onnx"), str(KOKORO_MODELS / "voices-v1.0.bin"))
 
+    @staticmethod
+    def speed_of(voice):
+        return voice.get("speed") or (0.92 if voice.get("role") == "announcer" else 0.95)
+
+    @classmethod
+    def settings(cls, voice):
+        """會影響念出來的聲音的設定；改了，錄音快取就不能再用。"""
+        return {"speed": cls.speed_of(voice), "lang": voice["accent"].lower()}
+
     def say(self, text, voice, seed=0):
-        speed = voice.get("speed") or (0.92 if voice.get("role") == "announcer" else 0.95)
-        s, sr = self.k.create(text, voice=voice["id"], speed=speed, lang=voice["accent"].lower())
+        s, sr = self.k.create(text, voice=voice["id"], speed=self.speed_of(voice), lang=voice["accent"].lower())
         assert sr == SR, sr
         return s.astype(np.float32)
 
@@ -28,9 +38,23 @@ class Kokoro:
         self.k = None
 
 
+@lru_cache(maxsize=None)
+def ref_hash(ref):
+    """參考錄音和逐字稿的指紋：換了參考錄音，錄音快取就不能再用。"""
+    h = hashlib.sha1()
+    for f in (VOICE_DIR / f"{ref}.wav", VOICE_DIR / f"{ref}.txt"):
+        h.update(f.read_bytes())
+    return h.hexdigest()[:16]
+
+
 class Mlx:
     """Breeze、Higgs：用參考錄音仿聲。"""
     repo, extra = None, {}
+
+    @classmethod
+    def settings(cls, voice):
+        """會影響念出來的聲音的設定；改了，錄音快取就不能再用。"""
+        return {"repo": cls.repo, **cls.extra, "ref": ref_hash(voice["ref"])}
 
     def __init__(self):
         from mlx_audio.tts.utils import load_model

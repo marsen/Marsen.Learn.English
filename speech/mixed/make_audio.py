@@ -59,7 +59,9 @@ class Segment:
         else:
             t = prep(raw)
             self.text, self.want = (t if voice["engine"] == "kokoro" else say_numbers(t)), raw
-        self.key = hashlib.sha1(json.dumps([voice["engine"], voice["id"], voice.get("ref"), kind, self.text]).encode()).hexdigest()[:16]
+        engine = ENGINE_CLASSES.get(voice["engine"])
+        settings = engine.settings(voice) if hasattr(engine, "settings") else {}     # 語速、模型參數、參考錄音：改了就要重念
+        self.key = hashlib.sha1(json.dumps([voice["engine"], voice["id"], voice.get("ref"), kind, self.text, settings], sort_keys=True).encode()).hexdigest()[:16]
 
 
 def voices_for(cast):
@@ -105,7 +107,7 @@ def synthesize(segments, hear, engines, log):
                 def make(seed, s=s):
                     a = trim(eng.say(s.text, s.voice, seed))
                     return a, len(a) / SR
-                take = best_take(make, hear or (lambda a: ""), s.kind, s.want, seeds) if hear else {"audio": make(0)[0], "heard": "", "score": 0.0, "why": "沒檢查", "seed": 0, "tries": 1, "ok": True}
+                take = best_take(make, hear or (lambda a: ""), s.kind, s.want, seeds, pace=name != "kokoro") if hear else {"audio": make(0)[0], "heard": "", "score": 0.0, "why": "沒檢查", "seed": 0, "tries": 1, "ok": True}
                 audio = level(take["audio"])
                 info = {"voice": s.voice["id"], "kind": s.kind, "text": s.text, "heard": take["heard"], "score": round(take["score"], 2),
                         "why": take["why"], "tries": take["tries"], "ok": take["ok"], "seconds": round(len(audio) / SR, 2)}

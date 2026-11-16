@@ -52,8 +52,9 @@ def spell_ok(letters, heard):
     return "".join(re.findall(r"[a-z]", heard.lower())) == "".join(letters).lower()
 
 
-def score(kind, want, heard, seconds):
-    """kind：say（一般說話）或 spell（拼字，want 是字母清單）。回傳 (分數, 說明)；分數越低越好，0 是完美。"""
+def score(kind, want, heard, seconds, pace=True):
+    """kind：say（一般說話）或 spell（拼字，want 是字母清單）。回傳 (分數, 說明)；分數越低越好，0 是完美。
+    pace=False：語速超出範圍只寫進說明，不扣分（Kokoro 的語速固定，Marsen 確認可以）。"""
     if kind == "spell":
         return (0.0, "") if spell_ok(want, heard) else (1.0, "字母不對")
     s, why = miss_rate(want, heard), []
@@ -63,19 +64,19 @@ def score(kind, want, heard, seconds):
     if n >= PACE_MIN_WORDS and seconds > 0:
         wpm = n / seconds * 60
         if not PACE[0] <= wpm <= PACE[1]:
-            s += PACE_PENALTY
-            why.append(f"語速 {wpm:.0f} 字／分")
+            s += PACE_PENALTY if pace else 0
+            why.append(f"語速 {wpm:.0f} 字／分" + ("" if pace else "（不計）"))
     return s, "、".join(why)
 
 
-def best_take(make, hear, kind, want, seeds=3):
+def best_take(make, hear, kind, want, seeds=3, pace=True):
     """make(seed) -> (音訊, 秒數)；hear(音訊) -> 聽到的文字。換種子重念到過門檻為止，留分數最低的一次。"""
     best, tries = None, 0
     for seed in range(seeds):
         tries += 1
         audio, sec = make(seed)
         heard = hear(audio)
-        s, why = score(kind, want, heard, sec)
+        s, why = score(kind, want, heard, sec, pace)
         if best is None or s < best["score"]:
             best = {"audio": audio, "heard": heard, "score": s, "why": why, "seed": seed}
         if s <= RETRY_AT:

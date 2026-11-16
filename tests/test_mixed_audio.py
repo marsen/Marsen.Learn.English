@@ -93,3 +93,47 @@ def test_set_without_cast_stops():
 def test_checks_log_is_json(tmp_path, monkeypatch):
     _, log, *_ = run(tmp_path, monkeypatch, hear=lambda a: "x")
     json.dumps(log, ensure_ascii=False)
+
+
+def test_changing_a_voice_setting_means_the_cached_take_is_not_reused(tmp_path, monkeypatch):
+    """review 20261116-01：快取要認語速、模型參數、參考錄音，改了設定才會生效。"""
+    monkeypatch.setattr(mk, "CACHE", tmp_path / "cache")
+    said = []
+    classes = fakes(said)
+    classes["kokoro"].settings = classmethod(lambda cls, v: {"speed": v.get("speed", 0.95)})
+    monkeypatch.setattr(mk, "ENGINE_CLASSES", classes)
+    v = {"id": "af_bella", "engine": "kokoro", "accent": "en-US"}
+    same = mk.Segment(v, "say", "Hello there.")
+    assert same.key == mk.Segment(dict(v), "say", "Hello there.").key
+    assert same.key != mk.Segment(dict(v, speed=0.8), "say", "Hello there.").key
+
+
+def test_real_engines_describe_speed_parameters_and_reference_recording():
+    spec = importlib.util.spec_from_file_location("mixed_engines", ROOT / "speech" / "mixed" / "engines.py")
+    eng = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(eng)
+    k = eng.ENGINES["kokoro"]
+    assert k.settings({"id": "af_bella", "accent": "en-US"})["speed"] == 0.95
+    assert k.settings({"id": "af_bella", "accent": "en-US", "speed": 0.8})["speed"] == 0.8
+    assert k.settings({"id": "bm_george", "accent": "en-GB", "role": "announcer"})["speed"] == 0.92
+    b, h = eng.ENGINES["breeze"], eng.ENGINES["higgs"]
+    one, two = {"ref": "gb-m-old-1"}, {"ref": "gb-m-old-2"}
+    assert b.settings(one)["ref"] != b.settings(two)["ref"] and b.settings(one) != h.settings(one)
+    assert b.settings(one)["cfg_scale"] == 4
+
+
+def test_kokoro_pace_is_logged_but_not_counted(tmp_path, monkeypatch):
+    """Kokoro 的語速固定、Marsen 確認可以：太快只記下來，不算沒過。新模型照樣算。"""
+    classes = fakes([])
+    for c in classes.values():          # 念得很快：每個字 0.1 秒，約 600 字／分
+        c.say = lambda self, text, voice, seed=0: np.ones(int(mk.SR * 0.1 * len(text.split())), dtype=np.float32) * 0.1
+    monkeypatch.setattr(mk, "CACHE", tmp_path / "cache")
+    monkeypatch.setattr(mk, "ENGINE_CLASSES", classes)
+    v = {"id": "af_bella", "engine": "kokoro", "accent": "en-US"}
+    h = {"id": "higgs-gb-m-old-1", "engine": "higgs", "ref": "gb-m-old-1", "accent": "en-GB"}
+    text = "Can I have your full name and phone number please?"
+    log = []
+    mk.synthesize([mk.Segment(v, "say", text), mk.Segment(h, "say", text)], lambda a: text, ["kokoro", "higgs"], log)
+    kok, hig = (next(x for x in log if x["voice"] == i) for i in ("af_bella", "higgs-gb-m-old-1"))
+    assert kok["ok"] and "不計" in kok["why"]
+    assert not hig["ok"] and "不計" not in hig["why"]
