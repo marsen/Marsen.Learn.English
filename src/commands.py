@@ -1,6 +1,7 @@
 """指令：prompt、assemble、generate、preview、status、accept、stamp — 查看與維護題組，不屬於流程步驟。
 指令和步驟用同一種介面（name、kind、run(ctx)），所以由同一個 runner 執行。"""
 import sys
+import webbrowser
 from pathlib import Path
 
 from .core.jsonio import dumps, read_json, write_json
@@ -81,8 +82,11 @@ def _preview(ctx):
 
     skeleton = load("skeleton.json")
     paper = load("paper.json") or build_paper(topic=next(t for t in ctx["content"]["topics"] if t["id"] == skeleton["topic"]), skeleton=skeleton)
-    (d / "preview.html").write_text(render_preview(paper, skeleton, load("plan.json"), load("script.json")), encoding="utf-8")
-    return {"stdout": f"已寫入 {d / 'preview.html'}"}
+    audio = "audio/full.mp3" if (d / "audio" / "full.mp3").exists() else None      # 有錄音才放播放器
+    (d / "preview.html").write_text(render_preview(paper, skeleton, load("plan.json"), load("script.json"), audio=audio), encoding="utf-8")
+    if ctx["flags"].get("open") is True:
+        webbrowser.open((d / "preview.html").as_uri())
+    return {"stdout": f"已寫入 {d / 'preview.html'}" + ("" if audio else "（還沒有錄音，沒有播放器）")}
 
 
 def _status(ctx):

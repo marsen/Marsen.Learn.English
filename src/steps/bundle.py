@@ -4,11 +4,12 @@
 規則：驗證要是最新且通過；有 audio/full.mp3 與 timing.json，且時間軸的每一輪都對得上逐字稿；
       不經人工審稿：AI 審稿的結論（provenance.ai_review.verdict）、AI 的其他發現（provenance.ai_review.findings）
       與程式的所有示警（provenance.warnings，附 AI 的裁決）隨成品帶走，有疑慮的題組照樣打包，由下游決定。
-版本：大版號 schema_version ＋ 小版號 schema_minor，合起來寫成 2.1。
+版本：大版號 schema_version ＋ 小版號 schema_minor，合起來寫成 2.2。
   - 大版號：不相容的改動（改名、刪除、改變意思）才升；下游要先能收新的大版號，才開始產出
   - 小版號：相容的改動（加欄位）才升；讀的一方不認得的欄位略過，新欄位當作可有可無
   - 2.0：ai_review 帶 findings（1 沒有）
   - 2.1：加 transcript（逐字稿與每題答案的出處），給老師審稿用；timing 照舊不含逐字稿
+  - 2.2：加 ielts_section（雅思聽力的第幾個 section，1–4）；讀的一方遇到沒有這個欄位的舊檔當成 1
 舊題組重新打包即可，不用重新出題。
 """
 import hashlib
@@ -17,14 +18,14 @@ from pathlib import Path
 from ..core.answer import full_key, note_of, read_fixes
 from ..core.artifact import GENERATOR_VERSION
 from ..core.jsonio import dumps, read_json
-from ..core.meta import check_chain, load_meta, read_set
+from ..core.meta import check_chain, load_meta, read_set, section_of_set
 from ..core.report import build_report, gate_line
 from ..errors import StepError
 from ..paths import out_dir
 from .base import Step
 
 BUNDLE_SCHEMA_VERSION = 2
-BUNDLE_SCHEMA_MINOR = 1
+BUNDLE_SCHEMA_MINOR = 2
 
 
 def _ruling(report, wid):
@@ -95,7 +96,8 @@ def prepare_bundle(d, content):
         return {"ok": False, "problems": problems, "warnings": warnings}
 
     meta = load_meta(d)
-    chain = check_chain(meta, read_set(d), content)
+    set_ = read_set(d)
+    chain = check_chain(meta, set_, content)
     st = {o["stage"]: o for o in chain}
     if st["validate"]["state"] != "ok":
         problems.append(f"驗證不是最新且通過（{st['validate']['state']}{'：' + st['validate']['reason'] if st['validate']['reason'] else ''}）")
@@ -131,6 +133,7 @@ def prepare_bundle(d, content):
         "schema_version": BUNDLE_SCHEMA_VERSION,
         "schema_minor": BUNDLE_SCHEMA_MINOR,
         "set_id": meta["set_id"],
+        "ielts_section": section_of_set(set_),
         "title": paper["title"],
         "topic": plan["topic"],
         "question_count": len(plan["answers"]),

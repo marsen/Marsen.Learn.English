@@ -41,7 +41,9 @@ def _js_replace_first(text, pattern, replacement):
     return before + "".join(out) + after
 
 
-def render_preview(paper, skeleton, plan=None, script=None):
+def render_preview(paper, skeleton, plan=None, script=None, audio=None):
+    """audio：錄音檔相對預覽頁的路徑；有給才多一個播放器（沒有錄音時輸出和以前一個字都不差）。"""
+    player = f'<h2>錄音</h2><audio controls preload="metadata" src="{esc(audio)}" style="width:100%"></audio>\n' if audio else ""
     ans_of = {a["question_id"]: a for a in ((plan or {}).get("answers") or [])}
     slot_of = {s["question_id"]: s for s in skeleton["slots"]}
 
@@ -93,6 +95,7 @@ def render_preview(paper, skeleton, plan=None, script=None):
         f"<h1>{esc(paper['title'])}</h1>\n"
         f'<p class="meta">主題 {esc(skeleton["topic"])} ・情境 {esc(skeleton["variant"])} ・配方 {esc(skeleton["recipe"])} ・種子 {esc(skeleton["seed"])}</p>\n'
         f"<p><i>{esc(paper['instruction'])}</i></p>\n"
+        f"{player}"
         f"<h2>題目卷（學生看到的）</h2><table>{rows}</table>\n"
         f"<h2>10 題骨架</h2><table><tr><th>題號</th><th>欄位</th><th>類型</th><th>陷阱</th><th>比對規則</th><th>答案</th></tr>{qtable}</table>\n"
         f"{transcript}\n"

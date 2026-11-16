@@ -22,9 +22,10 @@ COMMANDS = {
 
 USAGE = """用法：
   python -m src run <set 資料夾> [--from 步驟] [--until 步驟] [--dry-run] [--force]   照順序跑一段流程（沒做的才做）
-  python -m src draw --seed 42 [--topic library-card] [--variant student] [--out results/sets/<id>]
+  python -m src run --new --section 4 --text claude   抽一套 Section 4（學術演講）、自動取名，一路跑到打包；不加 --section 就是 Section 1
+  python -m src draw --seed 42 [--topic library-card] [--variant student] [--section 4] [--out results/sets/<id>]
   python -m src paper <set 資料夾>
-  python -m src preview <set 資料夾>   產生 preview.html
+  python -m src preview <set 資料夾> [--open]   產生 preview.html（題目卷、答案、逐字稿，有錄音就有播放器）；--open 直接用瀏覽器打開
   python -m src prompt plan|script|blind <set 資料夾>   印出給 AI 的 prompt
   python -m src assemble plan|script|check|ai_review <set 資料夾> <AI 回覆.json>
   python -m src generate plan|script|blind|ai_review <set 資料夾> [--text manual]   透過文字提供者跑一步

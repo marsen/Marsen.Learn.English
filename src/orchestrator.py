@@ -36,7 +36,8 @@ LABEL = {"skip": "略過", "run": "要跑", "apply": "要套用", "stale": "過�
 
 USAGE = f"""用法：run <set 資料夾> [--from 步驟] [--until 步驟] [--dry-run] [--force]
   步驟順序：{' → '.join(NAMES)}
-  第一次要抽籤：run results/sets/<id> --seed 42 [--topic 主題] [--variant 情境]
+  第一次要抽籤：run results/sets/<id> --seed 42 [--topic 主題] [--variant 情境] [--section 4]
+  不想自己取名：run --new [--section 4] [--topic 主題] [--seed 42]   抽一套新題、自動取名（s<section>-<主題簡稱>-NNNN），接著一路跑
   AI 回覆：預設手動（停下來等你放 responses/*.json）；--text claude 自動呼叫 claude -p（--model 指定模型），驗證沒過自動重寫最多 2 次
   沒有人工審稿：AI 審稿（--text claude 時預設會做，--no-ai-review 關掉）的結論與所有示警隨成品帶走
   AI 審稿報出答案不唯一或對話矛盾時：答案清單的問題自動補答案，對話的問題自動重寫 1 次，還是有問題就不打包，停下來等你處理（accept ai_review 可放行）；其他疑慮照樣打包
@@ -107,7 +108,7 @@ def decide(d, stage, content, flags):
 
 def _step_ctx(name, d, flags):
     if name == "draw":
-        f = {k: flags[k] for k in ("seed", "topic", "variant", "previous-recipe") if k in flags}
+        f = {k: flags[k] for k in ("seed", "topic", "variant", "previous-recipe", "section") if k in flags}
         return [], {**f, "out": str(d)}
     if name == "speak":
         return [str(d)], {k: flags[k] for k in SPEAK_FLAGS if k in flags}
@@ -324,8 +325,26 @@ def run_stages(set_dir, content, frm=None, until=None, flags=None, dry_run=False
     return 0
 
 
+def _new_set(ctx):
+    """run --new：抽一套新題並自動取名，回傳 (題組資料夾, 剩下要帶給流程的旗標)。"""
+    from .nb_state import new_set
+    from .paths import ref, sets_dir
+    flags = ctx["flags"]
+    given = {k: flags[k] for k in ("topic", "seed", "section", "variant") if isinstance(flags.get(k), str)}
+    try:
+        name = new_set(content=ctx["content"], select=False, **given)
+    except (ValueError, RuntimeError) as e:
+        raise StepError(str(e), 2)
+    d = sets_dir() / name
+    print(f"新題組：{ref(d)}", file=sys.stderr)
+    return str(d), {k: v for k, v in flags.items() if k not in ("new", "topic", "seed", "section", "variant")}
+
+
 def _run(ctx):
     args, flags = ctx["args"], ctx["flags"]
+    if flags.get("new") is True and not args:
+        d, flags = _new_set(ctx)
+        args = [d]
     if not args:
         raise StepError(USAGE, 2)
     for k in ("from", "until"):
