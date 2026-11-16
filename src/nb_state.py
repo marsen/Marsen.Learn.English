@@ -1,6 +1,6 @@
 """notebook 的「目前題組」與「AI 回覆方式」：存在 results/sets/.ui.json（results/ 不進版控），不放在變數裡，
 所以重開 notebook、重啟 kernel、亂序執行都不會忘記你選了哪一題。
-也負責「抽新題」：隨機抽、自動取名（s1-<主題>-0001、0002…）、建立題組資料夾。"""
+也負責「抽新題」：隨機抽、自動取名（s<section>-<主題>-0001、0002…）、建立題組資料夾。"""
 import contextlib
 import io
 import json
@@ -12,7 +12,7 @@ from .paths import out_dir, ref, resolve, sets_dir
 from .providers.text.claude_cli import available
 from .runner import run_step as run_command
 from .steps import step_by_name
-from .steps.draw import draw
+from .steps.draw import draw, pick_section
 
 STATUS_LABEL = {"none": "未開始", "drawn": "已抽籤", "planned": "plan 完成", "scripted": "逐字稿完成", "papered": "題目卷完成",
                 "validated": "驗證通過", "blind_passed": "盲答完成", "ai_reviewed": "AI 審稿完成", "voiced": "已錄音", "bundled": "已打包"}
@@ -70,28 +70,29 @@ def describe_set(name):
     return STATUS_LABEL.get(status, "進行中")
 
 
-def next_name(topic_id):
-    """s1-<主題簡稱>-<4 位數流水號>：同主題已有的最大號碼 + 1。"""
+def next_name(topic_id, section=1):
+    """s<section>-<主題簡稱>-<4 位數流水號>：同主題已有的最大號碼 + 1。"""
     short = topic_id.split("-")[0]
     top = 0
     for n in list_sets():
-        if n.startswith(f"s1-{short}-") and n.rsplit("-", 1)[-1].isdigit():
+        if n.startswith(f"s{section}-{short}-") and n.rsplit("-", 1)[-1].isdigit():
             top = max(top, int(n.rsplit("-", 1)[-1]))
-    return f"s1-{short}-{top + 1:04d}"
+    return f"s{section}-{short}-{top + 1:04d}"
 
 
-def new_set(topic=None, seed=None, content=None):
-    """隨機抽一題（可指定主題）、自動取名、建立題組並設為目前題組。回傳題組名稱。"""
+def new_set(topic=None, seed=None, content=None, section=None, variant=None, select=True):
+    """隨機抽一題（可指定主題）、自動取名、建立題組並設為目前題組。回傳題組名稱。
+    section 沒給就由主題推出來，都沒有就是 Section 1（notebook 只抽 Section 1）。select=False 不動 notebook 的目前題組。"""
     content = content or load_content()
     seed = int(seed) if seed is not None else int(time.time() * 1000) % 2 ** 31
-    topics = [t for t in content["topics"] if topic in (None, t["id"])]
-    if not topics:
-        raise ValueError(f"沒有這個主題：{topic}")
-    chosen = draw(seed, topics, content["recipes"], content["profile"])["topic"]
-    name = next_name(chosen)
+    section, topics, recipes, profile = pick_section(content, topic, section)
+    chosen = draw(seed, topics, recipes, profile, variant_id=variant)["topic"]
+    name = next_name(chosen, section)
+    flags = {"seed": str(seed), "topic": chosen, "out": str(sets_dir() / name), **({"variant": variant} if variant else {})}
     with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-        code = run_command(step_by_name("draw"), {"args": [], "flags": {"seed": str(seed), "topic": chosen, "out": str(sets_dir() / name)}, "content": content})
+        code = run_command(step_by_name("draw"), {"args": [], "flags": flags, "content": content})
     if code != 0:
         raise RuntimeError(f"抽籤失敗（結束碼 {code}）")
-    save_state(current=set_ref(name))
+    if select:
+        save_state(current=set_ref(name))
     return name

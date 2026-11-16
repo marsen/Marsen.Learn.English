@@ -13,8 +13,15 @@ def _distinct(a, b):
     return a["id"] != b["id"] and (a["gender"] != b["gender"] or a["age"] != b["age"] or a["accent"] != b["accent"])
 
 
-def assign_cast(skeleton, voices):
+SOLO_AGES = ("middle", "old")
+
+
+def assign_cast(skeleton, voices, speakers=("A", "B")):
     rng = create_rng(skeleton["seed"] ^ CAST_SEED)
+    if len(speakers) == 1:
+        # 一人獨白（例如 Section 4 的學術演講）：只選一個聲音，中年或老年，不是播報員，不拼字
+        pool = [v for v in voices["voices"] if v["id"] != voices["announcer"] and v["age"] in SOLO_AGES]
+        return {speakers[0]: rng.pick(pool), "speller": None}
     spells = any(s["type"] in NAME_TYPES or s["trap"] == "spelling" for s in skeleton["slots"])
     pool = [v for v in voices["voices"] if v["id"] != voices["announcer"]]
     ages = voices["customer_ages"].get(skeleton["variant"])

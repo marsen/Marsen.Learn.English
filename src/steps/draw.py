@@ -6,7 +6,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from ..content import SNAPSHOT, snapshot_of
+from ..content import OTHER_SECTIONS, SNAPSHOT, for_section, section_of, snapshot_of
 from ..core.artifact import make_artifact_info
 from ..core.cast import NAME_TYPES, assign_cast
 from ..core.jsonio import dumps
@@ -137,21 +137,45 @@ def _parse_time(s):
     return datetime.fromisoformat(s.replace("Z", "+00:00"))
 
 
+def pick_section(content, topic_id=None, section=None):
+    """先決定 section：--section 指定的，或由 --topic 的主題推出來，都沒有就是 1。
+    回傳 (section, 可抽的主題, 配方, 設定)；主題不存在、section 對不上或沒有那個 section 的設定就丟 ValueError。"""
+    everything = [t for n in (1, *OTHER_SECTIONS) for t in (for_section(content, n) or {}).get("topics", [])]
+    named = next((t for t in everything if t["id"] == topic_id), None) if topic_id else None
+    if topic_id and not named:
+        raise ValueError(f"沒有這個主題：{topic_id}")
+    if section is None:
+        section = section_of(named) if named else 1
+    try:
+        section = int(section)
+    except (TypeError, ValueError):
+        raise ValueError(f"--section 要是 1 到 4 的數字：{section}") from None
+    if named and section_of(named) != section:
+        raise ValueError(f"主題 {topic_id} 是 Section {section_of(named)}，不是 Section {section}")
+    rules = for_section(content, section)
+    topics = [named] if named else (rules or {}).get("topics")
+    if not rules or not topics:
+        raise ValueError(f"還沒有 Section {section} 的主題或設定")
+    return section, topics, rules["recipes"], rules["profile"]
+
+
 def _run(ctx):
     flags, content = ctx["flags"], ctx["content"]
     seed = int(float(flags["seed"])) if "seed" in flags else int(time.time() * 1000) % 2 ** 31
-    recipes, profile = content["recipes"], content["profile"]
-    topics = [t for t in content["topics"] if t["id"] == flags["topic"]] if "topic" in flags else content["topics"]
-    if not topics:
-        raise StepError(f"沒有這個主題：{flags['topic']}", 2)
+    try:
+        section, topics, recipes, profile = pick_section(content, flags.get("topic"), flags.get("section"))
+    except ValueError as e:
+        raise StepError(str(e), 2)
     try:
         skeleton = draw(seed, topics, recipes, profile, variant_id=flags.get("variant"), previous_recipe=flags.get("previous-recipe"))
     except DrawError as e:
         raise StepError(f"{e.code}: {e}", 2)
-    skeleton["cast"] = assign_cast(skeleton, content["voices"])
+    topic = next(t for t in topics if t["id"] == skeleton["topic"])
+    if section != 1:
+        skeleton["ielts_section"] = section                  # Section 1 不寫，骨架和以前一個字都不差
+    skeleton["cast"] = assign_cast(skeleton, content["voices"], speakers=[s["id"] for s in topic["speakers"]])
     result = {"stdout": dumps(skeleton)}
     if flags.get("out"):
-        topic = next(t for t in topics if t["id"] == skeleton["topic"])
         paper = build_paper(topic=topic, skeleton=skeleton)
         Path(flags["out"]).mkdir(parents=True, exist_ok=True)
         result.update({

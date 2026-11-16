@@ -1,0 +1,257 @@
+{
+  "id": "roman-concrete",
+  "title": "古羅馬混凝土為什麼耐久",
+  "section": 4,
+  "about": "Roman concrete and why it has lasted so long",
+  "speakers": [
+    {
+      "id": "A",
+      "role": "考古學講師，獨自講課"
+    }
+  ],
+  "form": {
+    "title": "Roman Concrete",
+    "instruction": "Write ONE WORD ONLY for each answer.",
+    "rows": [
+      {
+        "label": "Main use",
+        "field_id": "main_use",
+        "section": "Background",
+        "template": "The Romans used concrete widely when building {}."
+      },
+      {
+        "label": "Modern concrete",
+        "field_id": "modern_lifetime",
+        "section": "Background",
+        "template": "Modern concrete often starts to crack within a few {}."
+      },
+      {
+        "label": "Key ingredient",
+        "field_id": "volcanic_ingredient",
+        "section": "Ingredients",
+        "template": "The key ingredient was volcanic {}."
+      },
+      {
+        "label": "Liquid",
+        "field_id": "mixing_liquid",
+        "section": "Ingredients",
+        "template": "This was mixed with lime and {}."
+      },
+      {
+        "label": "Filler",
+        "field_id": "filler",
+        "section": "Ingredients",
+        "template": "Small pieces of {} were added as filler."
+      },
+      {
+        "label": "White lumps",
+        "field_id": "lump_belief",
+        "section": "Why it lasts",
+        "template": "White lumps in the material were once thought to be a sign of poor {}."
+      },
+      {
+        "label": "Self-repair",
+        "field_id": "repair_product",
+        "section": "Why it lasts",
+        "template": "When water gets into a crack, the lumps dissolve and form new {}."
+      },
+      {
+        "label": "In the sea",
+        "field_id": "sea_strength",
+        "section": "Why it lasts",
+        "template": "Structures standing in the sea actually grew stronger with {}."
+      },
+      {
+        "label": "Examining samples",
+        "field_id": "sample_tool",
+        "section": "Modern research and uses",
+        "template": "Scientists examined ancient samples using a powerful {}."
+      },
+      {
+        "label": "Test wall",
+        "field_id": "repair_time",
+        "section": "Modern research and uses",
+        "template": "A test wall made with the ancient recipe repaired itself within two {}."
+      },
+      {
+        "label": "Modern cement",
+        "field_id": "cement_need",
+        "section": "Modern research and uses",
+        "template": "Producing modern cement requires a great deal of {}."
+      },
+      {
+        "label": "First use",
+        "field_id": "first_use",
+        "section": "Modern research and uses",
+        "template": "The first commercial use is likely to be in {}."
+      },
+      {
+        "label": "Disadvantage",
+        "field_id": "disadvantage",
+        "section": "Modern research and uses",
+        "template": "The main disadvantage of the Roman method is its slow {}."
+      }
+    ],
+    "section_styles": {
+      "Background": "list",
+      "Ingredients": "list",
+      "Why it lasts": "list",
+      "Modern research and uses": "list"
+    }
+  },
+  "variants": [
+    {
+      "id": "undergraduate",
+      "setting": "大學部導論課的一堂課，聽眾是一年級學生"
+    },
+    {
+      "id": "public",
+      "setting": "大學對外開放的公開講座，聽眾是一般民眾"
+    }
+  ],
+  "fields_pool": [
+    {
+      "field_id": "main_use",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "modern_lifetime",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "volcanic_ingredient",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "mixing_liquid",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "filler",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "lump_belief",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "repair_product",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "sea_strength",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "sample_tool",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "repair_time",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "cement_need",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "first_use",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "disadvantage",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    }
+  ]
+}
