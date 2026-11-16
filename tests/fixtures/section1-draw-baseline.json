@@ -1,0 +1,2652 @@
+[
+{
+"seed": 1,
+"topic": "hotel-booking",
+"variant": "business",
+"recipe": "T1",
+"slots": [
+[
+"family_name",
+"none"
+],
+[
+"phone",
+"none"
+],
+[
+"arrival_date",
+"none"
+],
+[
+"guests",
+"none"
+],
+[
+"arrival_transport",
+"none"
+],
+[
+"room_type",
+"none"
+],
+[
+"view",
+"paraphrase"
+],
+[
+"room_rate",
+"none"
+],
+[
+"card_type",
+"none"
+],
+[
+"booking_reference",
+"none"
+]
+],
+"cast": [
+"af_bella",
+"higgs-us-f-old-1",
+"B"
+]
+},
+{
+"seed": 2,
+"topic": "library-card",
+"variant": "resident",
+"recipe": "T5",
+"slots": [
+[
+"house_number",
+"similar_numbers"
+],
+[
+"street_name",
+"none"
+],
+[
+"years_resident",
+"similar_numbers"
+],
+[
+"pickup_day",
+"self_correction"
+],
+[
+"reason",
+"none"
+],
+[
+"membership_type",
+"none"
+],
+[
+"interest",
+"none"
+],
+[
+"visit_frequency",
+"paraphrase"
+],
+[
+"heard_from",
+"none"
+],
+[
+"notification",
+"none"
+]
+],
+"cast": [
+"am_fenrir",
+"higgs-gb-m-middle-3",
+"B"
+]
+},
+{
+"seed": 3,
+"topic": "library-card",
+"variant": "resident",
+"recipe": "T2",
+"slots": [
+[
+"date_of_birth",
+"self_correction"
+],
+[
+"house_number",
+"similar_numbers"
+],
+[
+"street_name",
+"none"
+],
+[
+"phone",
+"none"
+],
+[
+"branch",
+"none"
+],
+[
+"reason",
+"none"
+],
+[
+"membership_type",
+"none"
+],
+[
+"interest",
+"none"
+],
+[
+"heard_from",
+"none"
+],
+[
+"notification",
+"none"
+]
+],
+"cast": [
+"bf_alice",
+"higgs-us-f-young-2",
+"B"
+]
+},
+{
+"seed": 4,
+"topic": "restaurant-booking",
+"variant": "work",
+"recipe": "T1",
+"slots": [
+[
+"phone",
+"none"
+],
+[
+"event_date",
+"none"
+],
+[
+"start_time",
+"none"
+],
+[
+"company",
+"none"
+],
+[
+"menu",
+"none"
+],
+[
+"vegetarians",
+"none"
+],
+[
+"dessert",
+"none"
+],
+[
+"drink",
+"none"
+],
+[
+"allergy",
+"paraphrase"
+],
+[
+"price_per_head",
+"none"
+]
+],
+"cast": [
+"bm_lewis",
+"breeze-us-m-old-3",
+"B"
+]
+},
+{
+"seed": 5,
+"topic": "job-agency",
+"variant": "career",
+"recipe": "T4",
+"slots": [
+[
+"family_name",
+"none"
+],
+[
+"date_of_birth",
+"self_correction"
+],
+[
+"phone",
+"none"
+],
+[
+"hours",
+"similar_numbers"
+],
+[
+"shift",
+"none"
+],
+[
+"min_pay",
+"none"
+],
+[
+"current_employer",
+"distractor"
+],
+[
+"skill",
+"none"
+],
+[
+"language",
+"none"
+],
+[
+"transport",
+"none"
+]
+],
+"cast": [
+"breeze-gb-f-young-2",
+"breeze-us-m-old-3",
+"B"
+]
+},
+{
+"seed": 6,
+"topic": "gym-membership",
+"variant": "retiree",
+"recipe": "T5",
+"slots": [
+[
+"date_of_birth",
+"self_correction"
+],
+[
+"house_number",
+"similar_numbers"
+],
+[
+"street_name",
+"none"
+],
+[
+"phone",
+"none"
+],
+[
+"preferred_time",
+"none"
+],
+[
+"goal",
+"none"
+],
+[
+"class_interest",
+"none"
+],
+[
+"locker_number",
+"similar_numbers"
+],
+[
+"visit_frequency",
+"paraphrase"
+],
+[
+"heard_from",
+"none"
+]
+],
+"cast": [
+"breeze-gb-m-middle-2",
+"higgs-gb-m-old-1",
+"B"
+]
+},
+{
+"seed": 7,
+"topic": "airport-customs",
+"variant": "student",
+"recipe": "T2",
+"slots": [
+[
+"family_name",
+"none"
+],
+[
+"first_name",
+"none"
+],
+[
+"passport_number",
+"similar_numbers"
+],
+[
+"occupation",
+"none"
+],
+[
+"course_months",
+"self_correction"
+],
+[
+"bags",
+"none"
+],
+[
+"food_item",
+"none"
+],
+[
+"duty_free_item",
+"none"
+],
+[
+"gift_for",
+"none"
+],
+[
+"contact_phone",
+"none"
+]
+],
+"cast": [
+"higgs-gb-m-young-1",
+"higgs-gb-m-middle-2",
+"B"
+]
+},
+{
+"seed": 8,
+"topic": "car-rental",
+"variant": "family",
+"recipe": "T3",
+"slots": [
+[
+"licence_number",
+"none"
+],
+[
+"passengers",
+"self_correction"
+],
+[
+"cottage",
+"none"
+],
+[
+"car_type",
+"none"
+],
+[
+"rental_days",
+"none"
+],
+[
+"insurance",
+"none"
+],
+[
+"extra_item",
+"none"
+],
+[
+"fuel_policy",
+"paraphrase"
+],
+[
+"deposit",
+"none"
+],
+[
+"payment_method",
+"none"
+]
+],
+"cast": [
+"breeze-gb-m-young-2",
+"breeze-gb-m-middle-2",
+"B"
+]
+},
+{
+"seed": 9,
+"topic": "car-rental",
+"variant": "family",
+"recipe": "T4",
+"slots": [
+[
+"house_number",
+"self_correction"
+],
+[
+"street_name",
+"none"
+],
+[
+"phone",
+"none"
+],
+[
+"licence_number",
+"none"
+],
+[
+"cottage",
+"none"
+],
+[
+"car_type",
+"distractor"
+],
+[
+"insurance",
+"none"
+],
+[
+"fuel_policy",
+"none"
+],
+[
+"deposit",
+"similar_numbers"
+],
+[
+"heard_from",
+"none"
+]
+],
+"cast": [
+"breeze-us-f-middle-3",
+"breeze-us-m-middle-3",
+"B"
+]
+},
+{
+"seed": 10,
+"topic": "gym-membership",
+"variant": "student",
+"recipe": "T4",
+"slots": [
+[
+"phone",
+"none"
+],
+[
+"emergency_contact",
+"none"
+],
+[
+"student_card_number",
+"similar_numbers"
+],
+[
+"campus",
+"distractor"
+],
+[
+"membership_plan",
+"none"
+],
+[
+"start_day",
+"self_correction"
+],
+[
+"preferred_time",
+"none"
+],
+[
+"class_interest",
+"none"
+],
+[
+"sport_background",
+"none"
+],
+[
+"payment_method",
+"none"
+]
+],
+"cast": [
+"af_aoede",
+"breeze-gb-f-young-2",
+"B"
+]
+},
+{
+"seed": 11,
+"topic": "gym-membership",
+"variant": "retiree",
+"recipe": "T5",
+"slots": [
+[
+"date_of_birth",
+"none"
+],
+[
+"house_number",
+"similar_numbers"
+],
+[
+"street_name",
+"none"
+],
+[
+"former_job",
+"none"
+],
+[
+"membership_plan",
+"none"
+],
+[
+"start_day",
+"self_correction"
+],
+[
+"sport_background",
+"none"
+],
+[
+"locker_number",
+"similar_numbers"
+],
+[
+"payment_method",
+"paraphrase"
+],
+[
+"heard_from",
+"none"
+]
+],
+"cast": [
+"bf_isabella",
+"higgs-us-f-old-1",
+"B"
+]
+},
+{
+"seed": 12,
+"topic": "course-enrolment",
+"variant": "beginner",
+"recipe": "T4",
+"slots": [
+[
+"first_name",
+"none"
+],
+[
+"phone",
+"none"
+],
+[
+"course_name",
+"none"
+],
+[
+"level",
+"none"
+],
+[
+"start_date",
+"self_correction"
+],
+[
+"equipment",
+"distractor"
+],
+[
+"reason",
+"none"
+],
+[
+"occupation",
+"none"
+],
+[
+"fee",
+"similar_numbers"
+],
+[
+"payment_method",
+"none"
+]
+],
+"cast": [
+"breeze-gb-f-young-2",
+"breeze-us-m-young-1",
+"B"
+]
+},
+{
+"seed": 13,
+"topic": "gym-membership",
+"variant": "student",
+"recipe": "T0",
+"slots": [
+[
+"house_number",
+"none"
+],
+[
+"street_name",
+"none"
+],
+[
+"emergency_contact",
+"none"
+],
+[
+"student_card_number",
+"none"
+],
+[
+"start_day",
+"none"
+],
+[
+"preferred_time",
+"none"
+],
+[
+"goal",
+"none"
+],
+[
+"sport_background",
+"none"
+],
+[
+"locker_number",
+"none"
+],
+[
+"visit_frequency",
+"none"
+]
+],
+"cast": [
+"higgs-us-f-old-2",
+"breeze-us-f-middle-2",
+"B"
+]
+},
+{
+"seed": 14,
+"topic": "flat-rental",
+"variant": "student",
+"recipe": "T4",
+"slots": [
+[
+"area",
+"none"
+],
+[
+"bedrooms",
+"none"
+],
+[
+"budget",
+"self_correction"
+],
+[
+"move_date",
+"none"
+],
+[
+"furniture",
+"none"
+],
+[
+"must_have",
+"distractor"
+],
+[
+"flatmates",
+"similar_numbers"
+],
+[
+"occupation",
+"none"
+],
+[
+"viewing_day",
+"none"
+],
+[
+"contact_time",
+"none"
+]
+],
+"cast": [
+"breeze-gb-m-young-2",
+"higgs-us-m-young-2",
+"B"
+]
+},
+{
+"seed": 15,
+"topic": "clinic-registration",
+"variant": "student",
+"recipe": "T2",
+"slots": [
+[
+"date_of_birth",
+"self_correction"
+],
+[
+"phone",
+"none"
+],
+[
+"previous_doctor",
+"none"
+],
+[
+"medication",
+"none"
+],
+[
+"condition",
+"none"
+],
+[
+"course",
+"none"
+],
+[
+"visa_months",
+"none"
+],
+[
+"appointment_day",
+"none"
+],
+[
+"contact_method",
+"none"
+],
+[
+"insurance_number",
+"similar_numbers"
+]
+],
+"cast": [
+"breeze-us-f-middle-1",
+"breeze-us-m-middle-1",
+"B"
+]
+},
+{
+"seed": 16,
+"topic": "hotel-booking",
+"variant": "holiday",
+"recipe": "T3",
+"slots": [
+[
+"family_name",
+"none"
+],
+[
+"arrival_date",
+"self_correction"
+],
+[
+"excursion_day",
+"none"
+],
+[
+"room_type",
+"none"
+],
+[
+"view",
+"none"
+],
+[
+"meal_plan",
+"none"
+],
+[
+"special_request",
+"paraphrase"
+],
+[
+"room_rate",
+"none"
+],
+[
+"card_type",
+"none"
+],
+[
+"booking_reference",
+"none"
+]
+],
+"cast": [
+"am_puck",
+"higgs-us-m-old-3",
+"B"
+]
+},
+{
+"seed": 17,
+"topic": "job-agency",
+"variant": "student",
+"recipe": "T4",
+"slots": [
+[
+"phone",
+"none"
+],
+[
+"start_day",
+"self_correction"
+],
+[
+"shift",
+"distractor"
+],
+[
+"min_pay",
+"none"
+],
+[
+"term_end",
+"none"
+],
+[
+"previous_job",
+"none"
+],
+[
+"skill",
+"none"
+],
+[
+"referee",
+"none"
+],
+[
+"transport",
+"none"
+],
+[
+"id_number",
+"similar_numbers"
+]
+],
+"cast": [
+"higgs-us-f-middle-3",
+"breeze-gb-f-young-1",
+"B"
+]
+},
+{
+"seed": 18,
+"topic": "delivery-service",
+"variant": "family",
+"recipe": "T4",
+"slots": [
+[
+"first_name",
+"none"
+],
+[
+"phone",
+"none"
+],
+[
+"new_town",
+"none"
+],
+[
+"move_date",
+"none"
+],
+[
+"rooms",
+"similar_numbers"
+],
+[
+"pet",
+"none"
+],
+[
+"fragile",
+"none"
+],
+[
+"boxes",
+"self_correction"
+],
+[
+"payment_method",
+"none"
+],
+[
+"heard_from",
+"distractor"
+]
+],
+"cast": [
+"breeze-gb-f-young-1",
+"breeze-us-f-middle-3",
+"B"
+]
+},
+{
+"seed": 19,
+"topic": "airport-customs",
+"variant": "business",
+"recipe": "T2",
+"slots": [
+[
+"passport_number",
+"similar_numbers"
+],
+[
+"nationality",
+"none"
+],
+[
+"return_date",
+"self_correction"
+],
+[
+"event",
+"none"
+],
+[
+"host_company",
+"none"
+],
+[
+"transport",
+"none"
+],
+[
+"bags",
+"none"
+],
+[
+"food_item",
+"none"
+],
+[
+"gift_for",
+"none"
+],
+[
+"contact_phone",
+"none"
+]
+],
+"cast": [
+"breeze-us-m-old-3",
+"breeze-gb-f-young-1",
+"B"
+]
+},
+{
+"seed": 20,
+"topic": "library-card",
+"variant": "parent",
+"recipe": "T6",
+"slots": [
+[
+"date_of_birth",
+"self_correction"
+],
+[
+"phone",
+"none"
+],
+[
+"occupation",
+"none"
+],
+[
+"child_age",
+"similar_numbers"
+],
+[
+"pickup_day",
+"self_correction"
+],
+[
+"branch",
+"none"
+],
+[
+"reason",
+"paraphrase"
+],
+[
+"membership_type",
+"distractor"
+],
+[
+"visit_frequency",
+"none"
+],
+[
+"notification",
+"none"
+]
+],
+"cast": [
+"breeze-us-m-young-1",
+"bm_daniel",
+null
+]
+},
+{
+"seed": 21,
+"topic": "flat-rental",
+"variant": "student",
+"recipe": "T0",
+"slots": [
+[
+"first_name",
+"none"
+],
+[
+"bedrooms",
+"none"
+],
+[
+"budget",
+"none"
+],
+[
+"move_date",
+"none"
+],
+[
+"furniture",
+"none"
+],
+[
+"must_have",
+"none"
+],
+[
+"flatmates",
+"none"
+],
+[
+"pet",
+"none"
+],
+[
+"viewing_day",
+"none"
+],
+[
+"contact_time",
+"none"
+]
+],
+"cast": [
+"breeze-gb-f-middle-2",
+"breeze-us-m-middle-1",
+"B"
+]
+},
+{
+"seed": 22,
+"topic": "hotel-booking",
+"variant": "business",
+"recipe": "T5",
+"slots": [
+[
+"arrival_date",
+"self_correction"
+],
+[
+"nights",
+"similar_numbers"
+],
+[
+"guests",
+"none"
+],
+[
+"company",
+"none"
+],
+[
+"room_type",
+"none"
+],
+[
+"view",
+"none"
+],
+[
+"meal_plan",
+"none"
+],
+[
+"special_request",
+"paraphrase"
+],
+[
+"room_rate",
+"similar_numbers"
+],
+[
+"booking_reference",
+"none"
+]
+],
+"cast": [
+"higgs-us-m-young-2",
+"breeze-us-m-old-3",
+"B"
+]
+},
+{
+"seed": 23,
+"topic": "bike-hire",
+"variant": "local",
+"recipe": "T4",
+"slots": [
+[
+"family_name",
+"none"
+],
+[
+"town",
+"none"
+],
+[
+"bikes",
+"none"
+],
+[
+"start_day",
+"self_correction"
+],
+[
+"bike_type",
+"distractor"
+],
+[
+"frame_size",
+"none"
+],
+[
+"route",
+"none"
+],
+[
+"return_place",
+"none"
+],
+[
+"daily_rate",
+"similar_numbers"
+],
+[
+"id_document",
+"none"
+]
+],
+"cast": [
+"higgs-gb-f-middle-3",
+"breeze-us-f-old-2",
+"B"
+]
+},
+{
+"seed": 24,
+"topic": "course-enrolment",
+"variant": "returning",
+"recipe": "T0",
+"slots": [
+[
+"first_name",
+"none"
+],
+[
+"house_number",
+"none"
+],
+[
+"street_name",
+"none"
+],
+[
+"phone",
+"none"
+],
+[
+"level",
+"none"
+],
+[
+"class_day",
+"none"
+],
+[
+"student_id",
+"none"
+],
+[
+"reason",
+"none"
+],
+[
+"fee",
+"none"
+],
+[
+"heard_from",
+"none"
+]
+],
+"cast": [
+"higgs-us-f-old-2",
+"higgs-us-f-young-3",
+"B"
+]
+},
+{
+"seed": 25,
+"topic": "hotel-booking",
+"variant": "business",
+"recipe": "T3",
+"slots": [
+[
+"phone",
+"none"
+],
+[
+"arrival_date",
+"none"
+],
+[
+"nights",
+"none"
+],
+[
+"guests",
+"none"
+],
+[
+"company",
+"none"
+],
+[
+"meeting_people",
+"self_correction"
+],
+[
+"room_type",
+"none"
+],
+[
+"view",
+"none"
+],
+[
+"special_request",
+"paraphrase"
+],
+[
+"card_type",
+"none"
+]
+],
+"cast": [
+"higgs-us-f-young-3",
+"higgs-gb-f-middle-3",
+"B"
+]
+},
+{
+"seed": 26,
+"topic": "gym-membership",
+"variant": "student",
+"recipe": "T1",
+"slots": [
+[
+"date_of_birth",
+"none"
+],
+[
+"house_number",
+"none"
+],
+[
+"street_name",
+"none"
+],
+[
+"student_card_number",
+"none"
+],
+[
+"preferred_time",
+"none"
+],
+[
+"goal",
+"paraphrase"
+],
+[
+"class_interest",
+"none"
+],
+[
+"sport_background",
+"none"
+],
+[
+"visit_frequency",
+"none"
+],
+[
+"heard_from",
+"none"
+]
+],
+"cast": [
+"bm_lewis",
+"higgs-gb-m-middle-2",
+"B"
+]
+},
+{
+"seed": 27,
+"topic": "delivery-service",
+"variant": "student",
+"recipe": "T0",
+"slots": [
+[
+"house_number",
+"none"
+],
+[
+"street_name",
+"none"
+],
+[
+"move_date",
+"none"
+],
+[
+"start_time",
+"none"
+],
+[
+"hall_name",
+"none"
+],
+[
+"fragile",
+"none"
+],
+[
+"boxes",
+"none"
+],
+[
+"storage",
+"none"
+],
+[
+"quote",
+"none"
+],
+[
+"heard_from",
+"none"
+]
+],
+"cast": [
+"breeze-us-f-old-2",
+"breeze-gb-m-middle-2",
+"B"
+]
+},
+{
+"seed": 28,
+"topic": "delivery-service",
+"variant": "family",
+"recipe": "T2",
+"slots": [
+[
+"house_number",
+"none"
+],
+[
+"street_name",
+"none"
+],
+[
+"phone",
+"none"
+],
+[
+"rooms",
+"none"
+],
+[
+"floor",
+"similar_numbers"
+],
+[
+"pet",
+"none"
+],
+[
+"large_item",
+"none"
+],
+[
+"fragile",
+"none"
+],
+[
+"boxes",
+"self_correction"
+],
+[
+"quote",
+"none"
+]
+],
+"cast": [
+"breeze-gb-m-middle-1",
+"breeze-us-m-middle-3",
+"B"
+]
+},
+{
+"seed": 29,
+"topic": "car-rental",
+"variant": "family",
+"recipe": "T5",
+"slots": [
+[
+"family_name",
+"none"
+],
+[
+"house_number",
+"similar_numbers"
+],
+[
+"street_name",
+"none"
+],
+[
+"licence_number",
+"similar_numbers"
+],
+[
+"pickup_day",
+"self_correction"
+],
+[
+"insurance",
+"none"
+],
+[
+"extra_item",
+"none"
+],
+[
+"fuel_policy",
+"none"
+],
+[
+"deposit",
+"none"
+],
+[
+"heard_from",
+"paraphrase"
+]
+],
+"cast": [
+"higgs-us-f-old-3",
+"higgs-us-m-middle-3",
+"B"
+]
+},
+{
+"seed": 30,
+"topic": "restaurant-booking",
+"variant": "work",
+"recipe": "T2",
+"slots": [
+[
+"phone",
+"none"
+],
+[
+"guests",
+"similar_numbers"
+],
+[
+"start_time",
+"none"
+],
+[
+"room",
+"none"
+],
+[
+"menu",
+"none"
+],
+[
+"vegetarians",
+"none"
+],
+[
+"dessert",
+"none"
+],
+[
+"drink",
+"none"
+],
+[
+"price_per_head",
+"self_correction"
+],
+[
+"extra",
+"none"
+]
+],
+"cast": [
+"breeze-us-m-old-1",
+"bm_daniel",
+null
+]
+},
+{
+"seed": 31,
+"topic": "job-agency",
+"variant": "career",
+"recipe": "T0",
+"slots": [
+[
+"family_name",
+"none"
+],
+[
+"date_of_birth",
+"none"
+],
+[
+"job_type",
+"none"
+],
+[
+"start_day",
+"none"
+],
+[
+"min_pay",
+"none"
+],
+[
+"current_employer",
+"none"
+],
+[
+"notice_weeks",
+"none"
+],
+[
+"years_experience",
+"none"
+],
+[
+"skill",
+"none"
+],
+[
+"language",
+"none"
+]
+],
+"cast": [
+"breeze-us-m-middle-3",
+"breeze-us-m-young-3",
+"B"
+]
+},
+{
+"seed": 32,
+"topic": "delivery-service",
+"variant": "student",
+"recipe": "T5",
+"slots": [
+[
+"house_number",
+"similar_numbers"
+],
+[
+"street_name",
+"none"
+],
+[
+"phone",
+"none"
+],
+[
+"move_date",
+"self_correction"
+],
+[
+"floor",
+"none"
+],
+[
+"start_time",
+"none"
+],
+[
+"course",
+"paraphrase"
+],
+[
+"large_item",
+"none"
+],
+[
+"quote",
+"similar_numbers"
+],
+[
+"payment_method",
+"none"
+]
+],
+"cast": [
+"breeze-us-f-old-2",
+"breeze-us-f-middle-2",
+"B"
+]
+},
+{
+"seed": 33,
+"topic": "gym-membership",
+"variant": "student",
+"recipe": "T4",
+"slots": [
+[
+"first_name",
+"none"
+],
+[
+"date_of_birth",
+"none"
+],
+[
+"phone",
+"none"
+],
+[
+"student_card_number",
+"similar_numbers"
+],
+[
+"campus",
+"distractor"
+],
+[
+"start_day",
+"self_correction"
+],
+[
+"preferred_time",
+"none"
+],
+[
+"sport_background",
+"none"
+],
+[
+"payment_method",
+"none"
+],
+[
+"visit_frequency",
+"none"
+]
+],
+"cast": [
+"higgs-gb-m-middle-1",
+"breeze-us-m-middle-1",
+"B"
+]
+},
+{
+"seed": 34,
+"topic": "hotel-booking",
+"variant": "holiday",
+"recipe": "T2",
+"slots": [
+[
+"first_name",
+"none"
+],
+[
+"home_town",
+"none"
+],
+[
+"phone",
+"none"
+],
+[
+"nights",
+"self_correction"
+],
+[
+"guests",
+"similar_numbers"
+],
+[
+"occasion",
+"none"
+],
+[
+"excursion_day",
+"none"
+],
+[
+"view",
+"none"
+],
+[
+"special_request",
+"none"
+],
+[
+"room_rate",
+"none"
+]
+],
+"cast": [
+"higgs-us-m-old-2",
+"breeze-us-f-middle-2",
+"B"
+]
+},
+{
+"seed": 35,
+"topic": "airport-customs",
+"variant": "tourist",
+"recipe": "T6",
+"slots": [
+[
+"date_of_birth",
+"self_correction"
+],
+[
+"passport_number",
+"similar_numbers"
+],
+[
+"nationality",
+"none"
+],
+[
+"occupation",
+"distractor"
+],
+[
+"flight_origin",
+"none"
+],
+[
+"return_date",
+"self_correction"
+],
+[
+"tour_booking",
+"none"
+],
+[
+"transport",
+"none"
+],
+[
+"gift_for",
+"paraphrase"
+],
+[
+"contact_phone",
+"none"
+]
+],
+"cast": [
+"am_michael",
+"higgs-gb-f-old-2",
+"B"
+]
+},
+{
+"seed": 36,
+"topic": "tour-booking",
+"variant": "couple",
+"recipe": "T0",
+"slots": [
+[
+"first_name",
+"none"
+],
+[
+"phone",
+"none"
+],
+[
+"departure_date",
+"none"
+],
+[
+"people",
+"none"
+],
+[
+"occasion",
+"none"
+],
+[
+"meal_need",
+"none"
+],
+[
+"activity",
+"none"
+],
+[
+"seat",
+"none"
+],
+[
+"insurance",
+"none"
+],
+[
+"heard_from",
+"none"
+]
+],
+"cast": [
+"breeze-us-m-old-3",
+"higgs-gb-m-middle-1",
+"B"
+]
+},
+{
+"seed": 37,
+"topic": "gym-membership",
+"variant": "student",
+"recipe": "T3",
+"slots": [
+[
+"date_of_birth",
+"none"
+],
+[
+"house_number",
+"self_correction"
+],
+[
+"street_name",
+"none"
+],
+[
+"phone",
+"none"
+],
+[
+"membership_plan",
+"none"
+],
+[
+"goal",
+"paraphrase"
+],
+[
+"sport_background",
+"none"
+],
+[
+"locker_number",
+"none"
+],
+[
+"payment_method",
+"none"
+],
+[
+"heard_from",
+"none"
+]
+],
+"cast": [
+"breeze-us-f-middle-2",
+"higgs-us-f-young-1",
+"B"
+]
+},
+{
+"seed": 38,
+"topic": "library-card",
+"variant": "parent",
+"recipe": "T2",
+"slots": [
+[
+"family_name",
+"none"
+],
+[
+"date_of_birth",
+"none"
+],
+[
+"child_age",
+"similar_numbers"
+],
+[
+"pickup_day",
+"self_correction"
+],
+[
+"reason",
+"none"
+],
+[
+"membership_type",
+"none"
+],
+[
+"interest",
+"none"
+],
+[
+"visit_frequency",
+"none"
+],
+[
+"heard_from",
+"none"
+],
+[
+"notification",
+"none"
+]
+],
+"cast": [
+"af_bella",
+"breeze-gb-f-middle-1",
+"B"
+]
+},
+{
+"seed": 39,
+"topic": "bike-hire",
+"variant": "tourist",
+"recipe": "T3",
+"slots": [
+[
+"first_name",
+"none"
+],
+[
+"hire_days",
+"self_correction"
+],
+[
+"start_day",
+"none"
+],
+[
+"bike_type",
+"none"
+],
+[
+"hotel",
+"none"
+],
+[
+"sight",
+"none"
+],
+[
+"return_place",
+"paraphrase"
+],
+[
+"daily_rate",
+"none"
+],
+[
+"deposit",
+"none"
+],
+[
+"id_document",
+"none"
+]
+],
+"cast": [
+"breeze-us-m-young-3",
+"higgs-us-f-old-2",
+"B"
+]
+},
+{
+"seed": 40,
+"topic": "hotel-booking",
+"variant": "holiday",
+"recipe": "T4",
+"slots": [
+[
+"family_name",
+"none"
+],
+[
+"phone",
+"none"
+],
+[
+"nights",
+"similar_numbers"
+],
+[
+"occasion",
+"none"
+],
+[
+"room_type",
+"none"
+],
+[
+"view",
+"none"
+],
+[
+"special_request",
+"none"
+],
+[
+"room_rate",
+"self_correction"
+],
+[
+"card_type",
+"distractor"
+],
+[
+"booking_reference",
+"none"
+]
+],
+"cast": [
+"breeze-gb-f-young-3",
+"higgs-gb-f-old-2",
+"B"
+]
+},
+{
+"seed": 41,
+"topic": "lost-property",
+"variant": "visitor",
+"recipe": "T3",
+"slots": [
+[
+"phone",
+"none"
+],
+[
+"item",
+"none"
+],
+[
+"colour",
+"paraphrase"
+],
+[
+"material",
+"none"
+],
+[
+"contents",
+"none"
+],
+[
+"value",
+"self_correction"
+],
+[
+"time_lost",
+"none"
+],
+[
+"place_lost",
+"none"
+],
+[
+"route_number",
+"none"
+],
+[
+"reference_number",
+"none"
+]
+],
+"cast": [
+"breeze-us-m-middle-1",
+"am_michael",
+null
+]
+},
+{
+"seed": 42,
+"topic": "hotel-booking",
+"variant": "business",
+"recipe": "T3",
+"slots": [
+[
+"home_town",
+"none"
+],
+[
+"phone",
+"none"
+],
+[
+"arrival_date",
+"none"
+],
+[
+"nights",
+"none"
+],
+[
+"arrival_transport",
+"paraphrase"
+],
+[
+"meeting_people",
+"self_correction"
+],
+[
+"room_type",
+"none"
+],
+[
+"view",
+"none"
+],
+[
+"special_request",
+"none"
+],
+[
+"room_rate",
+"none"
+]
+],
+"cast": [
+"breeze-us-m-young-1",
+"breeze-gb-m-young-2",
+"B"
+]
+},
+{
+"seed": 43,
+"topic": "tour-booking",
+"variant": "couple",
+"recipe": "T2",
+"slots": [
+[
+"home_town",
+"none"
+],
+[
+"phone",
+"none"
+],
+[
+"days",
+"similar_numbers"
+],
+[
+"occasion",
+"none"
+],
+[
+"room_request",
+"none"
+],
+[
+"activity",
+"none"
+],
+[
+"seat",
+"none"
+],
+[
+"price",
+"self_correction"
+],
+[
+"insurance",
+"none"
+],
+[
+"heard_from",
+"none"
+]
+],
+"cast": [
+"bm_fable",
+"higgs-gb-m-middle-2",
+"B"
+]
+},
+{
+"seed": 44,
+"topic": "lost-property",
+"variant": "commuter",
+"recipe": "T5",
+"slots": [
+[
+"house_number",
+"similar_numbers"
+],
+[
+"street_name",
+"none"
+],
+[
+"phone",
+"none"
+],
+[
+"contents",
+"none"
+],
+[
+"value",
+"similar_numbers"
+],
+[
+"lost_date",
+"self_correction"
+],
+[
+"time_lost",
+"none"
+],
+[
+"workplace",
+"none"
+],
+[
+"collect_day",
+"none"
+],
+[
+"contact_method",
+"paraphrase"
+]
+],
+"cast": [
+"breeze-us-m-young-1",
+"higgs-us-m-old-3",
+"B"
+]
+},
+{
+"seed": 45,
+"topic": "airport-customs",
+"variant": "business",
+"recipe": "T2",
+"slots": [
+[
+"family_name",
+"none"
+],
+[
+"date_of_birth",
+"none"
+],
+[
+"occupation",
+"none"
+],
+[
+"stay_length",
+"none"
+],
+[
+"return_date",
+"self_correction"
+],
+[
+"transport",
+"none"
+],
+[
+"food_item",
+"none"
+],
+[
+"cash_amount",
+"similar_numbers"
+],
+[
+"duty_free_item",
+"none"
+],
+[
+"gift_for",
+"none"
+]
+],
+"cast": [
+"breeze-gb-f-middle-1",
+"higgs-us-f-middle-1",
+"B"
+]
+},
+{
+"seed": 46,
+"topic": "airport-customs",
+"variant": "business",
+"recipe": "T4",
+"slots": [
+[
+"date_of_birth",
+"self_correction"
+],
+[
+"nationality",
+"none"
+],
+[
+"occupation",
+"none"
+],
+[
+"return_date",
+"none"
+],
+[
+"event",
+"distractor"
+],
+[
+"host_company",
+"none"
+],
+[
+"transport",
+"none"
+],
+[
+"food_item",
+"none"
+],
+[
+"cash_amount",
+"similar_numbers"
+],
+[
+"contact_phone",
+"none"
+]
+],
+"cast": [
+"breeze-gb-m-young-2",
+"higgs-gb-m-old-2",
+"B"
+]
+},
+{
+"seed": 47,
+"topic": "hotel-booking",
+"variant": "holiday",
+"recipe": "T2",
+"slots": [
+[
+"phone",
+"none"
+],
+[
+"nights",
+"none"
+],
+[
+"guests",
+"none"
+],
+[
+"occasion",
+"none"
+],
+[
+"excursion_day",
+"self_correction"
+],
+[
+"view",
+"none"
+],
+[
+"meal_plan",
+"none"
+],
+[
+"room_rate",
+"none"
+],
+[
+"card_type",
+"none"
+],
+[
+"booking_reference",
+"similar_numbers"
+]
+],
+"cast": [
+"breeze-us-m-young-2",
+"breeze-gb-f-young-1",
+null
+]
+},
+{
+"seed": 48,
+"topic": "lost-property",
+"variant": "visitor",
+"recipe": "T2",
+"slots": [
+[
+"first_name",
+"none"
+],
+[
+"phone",
+"none"
+],
+[
+"colour",
+"none"
+],
+[
+"value",
+"self_correction"
+],
+[
+"lost_date",
+"none"
+],
+[
+"time_lost",
+"none"
+],
+[
+"place_lost",
+"none"
+],
+[
+"collect_day",
+"none"
+],
+[
+"contact_method",
+"none"
+],
+[
+"reference_number",
+"similar_numbers"
+]
+],
+"cast": [
+"higgs-gb-m-middle-3",
+"breeze-us-m-young-1",
+"B"
+]
+},
+{
+"seed": 49,
+"topic": "delivery-service",
+"variant": "family",
+"recipe": "T0",
+"slots": [
+[
+"house_number",
+"none"
+],
+[
+"street_name",
+"none"
+],
+[
+"move_date",
+"none"
+],
+[
+"rooms",
+"none"
+],
+[
+"start_time",
+"none"
+],
+[
+"pet",
+"none"
+],
+[
+"large_item",
+"none"
+],
+[
+"fragile",
+"none"
+],
+[
+"quote",
+"none"
+],
+[
+"heard_from",
+"none"
+]
+],
+"cast": [
+"breeze-us-m-middle-1",
+"breeze-us-f-middle-1",
+"B"
+]
+},
+{
+"seed": 50,
+"topic": "gym-membership",
+"variant": "employee",
+"recipe": "T4",
+"slots": [
+[
+"town",
+"none"
+],
+[
+"phone",
+"none"
+],
+[
+"work_floor",
+"none"
+],
+[
+"membership_plan",
+"none"
+],
+[
+"start_day",
+"self_correction"
+],
+[
+"preferred_time",
+"none"
+],
+[
+"class_interest",
+"distractor"
+],
+[
+"locker_number",
+"similar_numbers"
+],
+[
+"payment_method",
+"none"
+],
+[
+"visit_frequency",
+"none"
+]
+],
+"cast": [
+"breeze-us-m-young-1",
+"higgs-gb-m-middle-2",
+"B"
+]
+}
+]
