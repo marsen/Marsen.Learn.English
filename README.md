@@ -1,6 +1,6 @@
 # Question.Generator
 
-雅思聽力 Section 1（表格填空）的出題工具。輸出一套題的**兩個檔案**：
+雅思聽力的出題工具：Section 1（兩人對話、表格填空）和 Section 4（一人學術演講、筆記填空，見〈Section 4〉）。輸出一套題的**兩個檔案**：
 
 - `set.json` — 題目卷、標準答案、時間軸（不含逐字稿）、來源紀錄
 - `audio.mp3` — 錄音
@@ -41,7 +41,7 @@ git config filter.nbstripout.smudge cat
 
 `notebooks/pipeline.py` 是正本（jupytext 格式），`pipeline.ipynb` 由它產生：`uv run jupytext --to ipynb notebooks/pipeline.py`。
 
-1. 最上面的控制區按「🎲 抽新題」（可先選主題），題組自動命名為 `s1-<主題簡稱>-0001`（例如 `s1-airport-0001`） 並設為目前題組；也可以從下拉選單選舊的題組。選擇存在 `results/sets/.ui.json`，重開也記得。
+1. 最上面的控制區按「🎲 抽新題」（可先選主題；notebook 只抽 Section 1），題組自動命名為 `s1-<主題簡稱>-0001`（例如 `s1-airport-0001`） 並設為目前題組；也可以從下拉選單選舊的題組。選擇存在 `results/sets/.ui.json`，重開也記得。
 2. 控制區選 AI 回覆方式：**自動**（呼叫 `claude -p`）或**手動**（停下來，在格子裡貼回覆）。
 3. 按工具列的 ▶▶ 全部執行，或一格一格跑。每格對應流程的一步，標頭顯示輸入檔、輸出檔、執行前狀態與執行秒數。
 4. 最後一格「試做／檢查」：題目卷（雅思答題卷樣式）、錄音播放器、答案、盲答核對、逐字稿放在同一個畫面。
@@ -56,16 +56,23 @@ uv run python -m src run results/sets/<id> --from script --until validate      #
 uv run python -m src run results/sets/<id> --dry-run                           # 只列出每一步會怎麼處理
 ```
 
+不想自己取名、或要抽別的 section，用 `run --new`（自動取名 `s<section>-<主題簡稱>-NNNN`，放在 `results/sets/`）：
+
+```bash
+uv run python -m src run --new --section 4 --text claude   # 抽一套 Section 4，一路跑到打包；不加 --section 就是 Section 1
+uv run python -m src preview results/sets/<id> --open      # 產生預覽頁並用瀏覽器打開：題目卷、答案、逐字稿，有錄音就有播放器
+```
+
 `run` 只靠檔案與指紋鏈判斷：已是最新的步驟略過；要 AI 回覆（手動）時停下來，結束碼 3，補完再跑同一行會接著往下；上游改過、被手動改過或驗證沒過時停下來說明，不會自己重做（`--force` 才重做）。結束碼：0 完成、1 失敗或卡住、2 用法錯誤、3 等人。
 
 單步指令（`python -m src` 不加參數會顯示完整用法）：
 
 | 指令 | 做什麼 |
 | --- | --- |
-| `draw --seed N [--topic …] [--variant …] --out results/sets/<id>` | 抽籤，產生骨架與題目卷；同一個 seed 抽出同樣的題 |
+| `draw --seed N [--topic …] [--variant …] [--section 4] --out results/sets/<id>` | 抽籤，產生骨架與題目卷；同一個 seed 抽出同樣的題。先決定 section（`--section`，或由 `--topic` 的主題推出，都沒有就是 1），只在那個 section 的主題裡抽 |
 | `generate plan／script／blind <資料夾> [--text manual／claude]` | 透過文字提供者跑一步 |
 | `prompt`、`assemble` | 手動版：印出給 AI 的 prompt；把 AI 的回覆組回題組檔案 |
-| `paper`、`preview`、`validate`、`blind` | 題目卷、預覽頁、驗證、盲答與標準答案比對 |
+| `paper`、`preview [--open]`、`validate`、`blind` | 題目卷、預覽頁（`--open` 直接打開）、驗證、盲答與標準答案比對 |
 | `report <資料夾>` | 產出審稿報告 `review-report.md`（程式示警＋AI 審稿結果） |
 | `speak <資料夾> [--speech mixed／kokoro]`、`bundle <資料夾> [--out <資料夾>]` | 錄音與時間軸（預設混用模型）；輸出 `set.json` ＋ `audio.mp3` |
 | `status`、`accept`、`stamp` | 看進度與指紋鏈、手改後重新認可、替舊題組補登記 |
@@ -74,6 +81,24 @@ uv run python -m src run results/sets/<id> --dry-run                           #
 | `revoice <資料夾>` | 只換錄音聲音：角色的口音、性別、年齡和拼字角色不變，題目和對話不用重寫。聲音寫在 `voice.json`，接著 `run <set> --from speak --force` 重錄 |
 | `cast <資料夾> [--recast]` | 給還沒選角的舊題組補選角（依題組的種子）；`--recast` 照目前的聲音名單重抽角色。**會換掉角色，對話要重寫**：補完要 `accept <set> skeleton --note "理由"`，再用 `run <set> --from plan --force` 重新出題和錄音。只想換聲音用 `revoice` |
 | `doctor` | 檢查環境：Python、題庫、ffmpeg、Kokoro 模型與套件、混用模型環境、聲音名單每類的數量、`claude` 指令、notebook 套件 |
+
+## Section 4（學術演講）
+
+一個人講的學術演講，題目卷是筆記填空 10 題（每格一個字）。流程和 Section 1 完全一樣，下面是不一樣的地方：
+
+```bash
+uv run python -m src run --new --section 4 --text claude        # 再抽一套：主題隨機、自動取名（例如 s4-coral-0001）、跑到打包
+uv run python -m src run --new --topic coral-reefs --text claude # 指定主題（section 由主題推出來）
+uv run python -m src preview results/sets/s4-coral-0001 --open   # 看題目卷、答案，聽錄音
+```
+
+- **主題**：主題檔的 `"section": 4` 是唯一依據，目前有 `coral-reefs`（海洋生物）、`memory-sleep`（心理學）、`roman-concrete`（考古與材料）。配方和考試設定在 `content/recipes/section4.json`、`content/exam-profile-section4.json`，Section 1 的檔案不受影響。新增主題：複製其中一個改寫，`speakers` 只放一位，`about` 是播報時「You will hear a lecture about …」後面那段。
+- **選角**：只選一個聲音（講者 A），中年或老年，不拼字。
+- **AI 寫稿和審稿**：plan、script、ai_review 用各自資料夾裡的 `prompt.s4.md`；盲答和補答案沿用 `prompt.md`。Section 1 的 `prompt.md` 沒有動，舊題組不會過期。
+- **驗證**：規則和 Section 1 同一套，設定不同：第一題之前至少一段開場、全文約 600–750 字。
+- **錄音**：「Section 4. You will hear a lecture about …」→ 看題 30 秒（設定檔的 `preview_seconds`）→「Now listen carefully and answer questions 1 to 10.」→ 整場演講不中斷 → 結尾 → 30 秒檢查。題號從設定檔的 `first_question` 開始算。
+- **成品**：`set.json` 的 `ielts_section` 是 4。
+- **還不支援**：notebook 的「抽新題」只抽 Section 1；`revoice`、`cast --recast` 只支援兩人的題組；`--speech kokoro` 不能錄 Section 4。
 
 ## AI 回覆：自動或手動
 
@@ -109,9 +134,9 @@ src/                程式（Python 套件，指令是 python -m src）
   providers/speech/ 語音提供者：mixed（預設）、kokoro
   nb.py nb_ui.py nb_state.py   notebook 的介面
 content/            原料與規則（你維護，進版控）
-  topics/           主題庫（每個主題一個 JSON）
-  recipes/          陷阱配方（拼字、相近數字、自我更正、干擾項、換句話說）
-  exam-profile.json 考試設定（題數、字數、停頓秒數等）
+  topics/           主題庫（每個主題一個 JSON；`section` 欄位決定它屬於哪個 section，沒寫當 1）
+  recipes/          陷阱配方（拼字、相近數字、自我更正、干擾項、換句話說）：section1.json、section4.json
+  exam-profile.json 考試設定（題數、字數、停頓秒數等）；Section 4 的在 exam-profile-section4.json
 results/            產物（整個不進版控）
   sets/             製作中的題組
   out/              打包輸出
@@ -139,14 +164,14 @@ tests/              測試（fixtures 測試資料、golden 回歸基準；golde
 ## 打包格式
 
 ```
-results/out/<set_id>/set.json    schema_version, schema_minor, set_id, title, topic, question_count,
+results/out/<set_id>/set.json    schema_version, schema_minor, set_id, ielts_section, title, topic, question_count,
                          paper, answers, timing, transcript, audio{file,bytes,sha256,seconds}, provenance
 results/out/<set_id>/audio.mp3
 ```
 
 格式的正式規格是 `schema/set.schema.json`（JSON Schema，`tests/test_schema.py` 用真實打包結果驗證）。
 
-版本＝大版號 `schema_version` ＋ 小版號 `schema_minor`，合起來寫成 2.1。改格式一定要升版：
+版本＝大版號 `schema_version` ＋ 小版號 `schema_minor`，合起來寫成 2.2。改格式一定要升版：
 
 - **相容的改動**（加欄位）：升 `schema_minor`。讀的一方不認得的欄位會略過，新欄位一律當作可有可無
 - **不相容的改動**（改名、刪除、改變意思）：升 `schema_version`，而且**下游（網站）要先能收新的大版號，才開始產出**；要停收舊的大版號前，舊題組要先重新打包
@@ -160,6 +185,7 @@ results/out/<set_id>/audio.mp3
 | 欄位 | 內容 |
 | --- | --- |
 | `set_id`、`title`、`topic`、`question_count` | 題組編號、標題、主題、題數 |
+| `ielts_section` | 這套題是雅思聽力的第幾個 section（1–4，2.2 起）。沒有這個欄位的舊檔當成 1 |
 | `paper` | 給考生看的題目卷。`rows` 一列一列；`parts` 是那一列的文字，`{"blank": "q01"}` 是要填的空格（編號對應 `answers`）；`section` 是分區標題（`section_styles` 說明分區樣式）；`says` 是錄音裡會提到的講法，不是給考生看的 |
 | `answers` | 標準答案。`answers.answers[]` 一題一筆：`question_id`（q01…）、`answer`（標準答案）、`accepted`（也算對的寫法）、`type`（number／word…）、`answer_policy`（怎麼比對：`digits_only` 只看數字、`exact_word` 要同一個字、`number_word` 數字或英文數字都可）、`trap`（這題的陷阱：自我更正、相近數字、干擾項、換句話說、拼字、無）、`wrong_value`（陷阱裡會被說出口的錯誤值）、`note`（出題備註，不給考生看；新題組只有陷阱題才有，說明陷阱實際落在對話哪幾句，由 script 步驟寫在 `script.json` 的 `evidence` 裡，打包時放回這裡）。`scenario` 是情境與口音 |
 | `timing` | 時間軸（秒）。`events[]` 依序是錄音的每一段：`announce` 旁白、`turn` 一句對話、`pause` 作答停頓（`questions` 是這段停頓涵蓋的題號範圍，`seconds` 是停頓長度）。**不含逐字稿**，只有開始與結束時間 |
@@ -173,7 +199,7 @@ results/out/<set_id>/audio.mp3
 - `warnings[]`：程式所有示警，每條有 `id`（w01…）、`source`（`validate` 驗證或 `blind` 盲答）、`rule`（規則編號）、`question_id`、`message`，以及 AI 的裁決 `ai_ruling`：`ok` 是誤報、`problem` 是真問題。
 - `plan`、`script`、`blind`、`validate`、`ai_review` 各記錄是誰做的（`model`、`mode`：手動或自動）與時間；`validate` 另有 `ok`、`block`、`warn` 計數。
 - `ai_review.findings[]`：AI 審稿發現的其他問題（例如答案卡缺少可接受寫法），每條有 `question_id`（整套的問題是 `null`）、`category`（ambiguity 模糊、evidence 證據、trap 陷阱、naturalness 自然度、consistency 一致性、difficulty 難度、other）、`severity`（info／warn／block）、`message`、`suggestion`。
-- 版本目前是 **2.1**（`schema_version` 2、`schema_minor` 1）：2.0 起才有 `findings`，2.1 起才有 `transcript`。舊的打包檔重新跑一次 `bundle` 就會升級，不用重新出題。
+- 版本目前是 **2.2**（`schema_version` 2、`schema_minor` 2）：2.0 起才有 `findings`，2.1 起才有 `transcript`，2.2 起才有 `ielts_section`。舊的打包檔重新跑一次 `bundle` 就會升級，不用重新出題。
 
 ## 錄音
 
@@ -199,7 +225,7 @@ plan 和 script 的 prompt 會列出每個人的性別、年齡和口音，對�
 
 ## 新增或替換
 
-- **新主題**：複製 `content/topics/` 裡一個既有檔案改寫（說話者、表單、情境、欄位池），之後抽籤會自動納入。
+- **新主題**：複製 `content/topics/` 裡同一個 section 的既有檔案改寫（說話者、表單、情境、欄位池），之後抽籤會自動納入。
 - **新的文字提供者**：在 `src/providers/text/` 新增一個檔案，介面是 `generate(kind, prompt, dir)` → `{"status": "done", "data": …}` 或 `{"status": "pending", "instructions": …}`，登記在該資料夾的 `__init__.py`，用 `--text <名>` 選用。
 - **新的語音提供者**：`src/providers/speech/`，輸出 `audio/full.mp3` 與 `audio/timing.json`。時間必須取自實際合成的音檔，不能用文字長度估算。
 
