@@ -4,6 +4,7 @@ import sys
 
 from .commands import accept, assemble, cast, revoice, doctor, generate, preview, prompt, report, snapshot, stamp_cmd, stats, status
 from .content import load_content
+from .exam import exam
 from .orchestrator import run
 from .runner import run_step
 from .steps import step_by_name
@@ -17,6 +18,7 @@ COMMANDS = {
     "speak": step_by_name("speak"),
     "bundle": step_by_name("bundle"),
     "run": run,
+    "exam": exam,
     "prompt": prompt, "assemble": assemble, "generate": generate, "preview": preview, "status": status, "accept": accept, "cast": cast, "revoice": revoice, "stamp": stamp_cmd, "stats": stats, "doctor": doctor, "snapshot": snapshot, "report": report,
 }
 
@@ -31,6 +33,7 @@ USAGE = """用法：
   python -m src generate plan|script|blind|ai_review <set 資料夾> [--text manual]   透過文字提供者跑一步
   python -m src speak <set 資料夾> [--speech mixed|kokoro] [--pause 20]   產生 audio/full.mp3 與 timing.json
   python -m src bundle <set 資料夾> [--out <資料夾>]   輸出 set.json + audio.mp3
+  python -m src exam <題組資料夾> [<題組資料夾>…] [--id 考卷編號] [--open]   把幾個 section 的題組合成一份完整考卷（格式 3.0 草案，不得上傳）；--open 打開預覽頁
   python -m src blind <set 資料夾>   盲答與標準答案比對
   python -m src validate <set 資料夾>
   python -m src status <set 資料夾>   看整條指紋鏈哪裡過期

@@ -12,6 +12,11 @@ def run_make_audio(name, engine_dir, python, popen, set_dir, out_dir, pause_seco
     args = [python, "make_audio.py", str(Path(set_dir).resolve()), str(out_dir), "--pause", jn(pause_seconds), "--check", jn(check_seconds), *extra]
     if scenario:
         args += ["--scenario", scenario]
+    return run_script(name, engine_dir, python, popen, args, out_dir)
+
+
+def run_script(name, engine_dir, python, popen, args, out_dir):
+    """跑一支錄音程式（args 是整行指令），成品是 out_dir 裡的 full.mp3 和 timing.json。"""
     try:
         proc = popen(args, cwd=str(engine_dir), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1,
                      env={**os.environ, "PYTHONUNBUFFERED": "1"})

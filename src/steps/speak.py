@@ -10,6 +10,9 @@ from ..providers.speech import DEFAULT_SPEECH, get_speech_provider
 from .base import Step
 
 
+S1_PAUSE_SECONDS, S1_CHECK_SECONDS = 20, 30      # Section 1 錄音實際用的看題、檢查秒數；合成完整考卷時沿用
+
+
 def section_options(d, content, flags):
     """Section 1 以外的題組錄音要多帶的參數；Section 1（和沒有骨架的舊題組）回傳 None，參數和以前完全一樣。
     看題秒數、檢查秒數、題號從幾號開始都取自那個 section 的考試設定，播報的主題取自主題檔。"""
@@ -37,7 +40,7 @@ def _run(ctx):
         return {"dir": d, "stamps": [{"stage": "speak"}], "stdout": f"已寫入 {out['audio_path']}、{out['timing_path']}"}
     out = provider["synthesize"](
         set_dir=d, out_dir=d / "audio",
-        pause_seconds=float(flags.get("pause", 20)), check_seconds=float(flags.get("check", 30)),
+        pause_seconds=float(flags.get("pause", S1_PAUSE_SECONDS)), check_seconds=float(flags.get("check", S1_CHECK_SECONDS)),
         scenario=flags.get("scenario"), asr=flags.get("asr") is True,
     )
     return {"dir": d, "stamps": [{"stage": "speak"}], "stdout": f"已寫入 {out['audio_path']}、{out['timing_path']}"}

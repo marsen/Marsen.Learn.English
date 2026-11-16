@@ -173,6 +173,8 @@ def matches_answer(policy, given, entry):
         return False
     if policy == "exact_word":
         return any(_dash_to_space(c) == _dash_to_space(given) for c in _candidates(entry))
+    if policy == "letter":                       # 單選、配對：只比選項的字母，大小寫和前後空白不算
+        return given.strip().upper() == entry["answer"].strip().upper()
     if policy == "date_equivalence":
         readings = _slash_dates(g) or [d for d in [parse_date(given)] if d]
         return any(cd and _same_date(cd, gd) for gd in readings for cd in map(parse_date, _candidates(entry)))

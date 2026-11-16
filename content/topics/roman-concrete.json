@@ -35,7 +35,7 @@
         "label": "Liquid",
         "field_id": "mixing_liquid",
         "section": "Ingredients",
-        "template": "This was mixed with lime and {}."
+        "template": "For harbor structures, this was mixed with lime and {}."
       },
       {
         "label": "Filler",

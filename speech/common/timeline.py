@@ -83,12 +83,12 @@ def one_group(script, first=1):
 
 
 def build_monologue(script, groups, section, scenario, pause_sec, check_sec, announce, turn, progress=True):
-    """一人獨白、整場不中斷的錄音（Section 4）：播報 → 看題一次 → 整場演講 → 結尾 → 檢查時間。
+    """一人獨白、整場不中斷的錄音（Section 4）：播報 → 預告看題 → 看題一次 → 整場演講 → 結尾 → 檢查時間。
     題號範圍取自 groups（由 section 的設定決定，不寫死）。回傳 (音訊, 事件)，事件格式和 build 一樣。"""
     g = groups[0]
     turns = script["turns"]
     parts, events, pos, done = [], [], 0, 0
-    total = len(turns) + 3
+    total = len(turns) + 4
 
     def add(audio, ev):
         nonlocal pos, done
@@ -104,6 +104,7 @@ def build_monologue(script, groups, section, scenario, pause_sec, check_sec, ann
         add(announce(text), {"type": "announce", "id": id_, "text": text})
 
     say("intro", f"Section {section}. {scenario}")
+    say("look1", f"First you have some time to look at questions {qrange(g)}.")
     add(silence(pause_sec), {"type": "pause", "id": "pause1", "seconds": pause_sec, "questions": [g["first"], g["last"]]})
     say("now1", f"Now listen carefully and answer questions {qrange(g)}.")
     for t in turns:
@@ -114,8 +115,11 @@ def build_monologue(script, groups, section, scenario, pause_sec, check_sec, ann
     return np.concatenate(parts), [e for e in events if e["type"] != "gap"]
 
 
-def build(script, groups, scenario, pause_sec, check_sec, announce, turn, progress=True):
-    """照題組排出整份錄音。announce(text) 和 turn(text, speaker) 回傳音訊（numpy，SR 取樣）。回傳 (音訊, 事件)。"""
+def build(script, groups, scenario, pause_sec, check_sec, announce, turn, progress=True, first_question=1):
+    """照題組排出整份錄音。announce(text) 和 turn(text, speaker) 回傳音訊（numpy，SR 取樣）。回傳 (音訊, 事件)。
+    first_question：這一段的第一題在整份考卷是第幾題（合成完整考卷用）；預設 1，播報和停頓的題號照 groups 原樣。"""
+    off = first_question - 1
+    groups = [dict(g, first=g["first"] + off, last=g["last"] + off) for g in groups] if off else groups
     turns = script["turns"]
     parts, events, pos, done = [], [], 0, 0
     total = len(turns) + 2 * len(groups) + 2          # 逐字稿每一輪 + 播報詞（開頭、每組各兩句、結尾）
@@ -136,7 +140,7 @@ def build(script, groups, scenario, pause_sec, check_sec, announce, turn, progre
     def pause(id_, sec, q):
         add(silence(sec), {"type": "pause", "id": id_, "seconds": sec, "questions": q})
 
-    say("intro", "Section 1. Listen and answer questions 1 to %d. " % groups[-1]["last"] + scenario)
+    say("intro", "Section 1. Listen and answer questions %d to %d. " % (first_question, groups[-1]["last"]) + scenario)
     for i, g in enumerate(groups):
         qs = qrange(g)
         if i == 0:
@@ -149,7 +153,7 @@ def build(script, groups, scenario, pause_sec, check_sec, announce, turn, progre
         if i < len(groups) - 1:
             say(f"look{i+2}", f"Before you hear the rest of the conversation, you have some time to look at questions {qrange(groups[i + 1])}.")
     say("end", "That is the end of Section 1. You now have 30 seconds to check your answers.")
-    pause("check", check_sec, [1, groups[-1]["last"]])
+    pause("check", check_sec, [first_question, groups[-1]["last"]])
     return np.concatenate(parts), [e for e in events if e["type"] != "gap"]
 
 

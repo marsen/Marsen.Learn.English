@@ -10,7 +10,7 @@ from .meta import iso
 
 FILE = "events.jsonl"
 # 這些指令只是檢視或輔助，不記
-SKIP = {"run", "status", "prompt", "assemble", "preview", "stamp"}
+SKIP = {"run", "status", "prompt", "assemble", "preview", "stamp", "exam"}      # exam 只讀題組資料夾，不在裡面留記錄
 
 
 def log_event(d, step, code, seconds, **extra):

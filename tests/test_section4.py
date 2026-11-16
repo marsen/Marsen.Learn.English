@@ -181,9 +181,10 @@ def _lay_out(first=1, pause=30, check=30):
 
 def test_lecture_recording_is_announced_previewed_once_and_never_interrupted():
     said, audio, events = _lay_out()
-    assert [e["id"] for e in events] == ["intro", "pause1", "now1", "t1", "t2", "t3", "t4", "end", "check"]
+    assert [e["id"] for e in events] == ["intro", "look1", "pause1", "now1", "t1", "t2", "t3", "t4", "end", "check"]
     by = {e["id"]: e for e in events}
     assert by["intro"]["text"] == "Section 4. You will hear a lecture about coral reefs."
+    assert by["look1"]["text"] == "First you have some time to look at questions 1 to 10."      # 看題前先預告（#281）
     assert by["now1"]["text"] == "Now listen carefully and answer questions 1 to 10."
     assert by["end"]["text"].startswith("That is the end of Section 4.") and "30 seconds" in by["end"]["text"]
     assert (by["pause1"]["seconds"], by["pause1"]["questions"]) == (30, [1, 10]) and by["check"]["seconds"] == 30

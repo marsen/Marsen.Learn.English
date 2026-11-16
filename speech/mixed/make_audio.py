@@ -18,6 +18,7 @@ ANNOUNCER = {"id": "bm_george", "engine": "kokoro", "accent": "en-GB", "role": "
 MAX_CHARS = 230            # 一次念太長容易漏字，照句子切開
 CHUNK_GAP, SPELL_BEFORE, SPELL_AFTER = 0.18, 0.35, 0.45
 CACHE = HERE / "slice_cache"
+DEFAULT_SCENARIO = "You will hear a conversation."
 
 
 def chunks(text):
@@ -85,7 +86,7 @@ def lay_out(script, groups, a, voices, fetch, progress=False):
         return fetch(Segment(voices["announcer"], "say", t))
     if getattr(a, "section", 1) != 1:
         return build_monologue(script, groups, a.section, a.scenario, a.pause, a.check, announce, turn, progress=progress)
-    return build(script, groups, a.scenario, a.pause, a.check, announce, turn, progress=progress)
+    return build(script, groups, a.scenario, a.pause, a.check, announce, turn, progress=progress, first_question=getattr(a, "first_question", 1))
 
 
 def synthesize(segments, hear, engines, log):
@@ -140,25 +141,32 @@ def whisper():
 ENGINE_CLASSES = {}
 
 
-def main():
-    from engines import ENGINES, ORDER
-    ENGINE_CLASSES.update(ENGINES)
-    ap = argparse.ArgumentParser(); ap.add_argument("set_dir"); ap.add_argument("out_dir")
-    ap.add_argument("--pause", type=float, default=20); ap.add_argument("--check", type=float, default=30)
-    ap.add_argument("--scenario", default="You will hear a conversation.")
-    ap.add_argument("--no-asr", action="store_true", help="不檢查、不重念（只用來快速試跑）")
-    ap.add_argument("--section", type=int, default=1, help="雅思聽力的 section；不是 1 時整場不中斷（一人獨白）")
-    ap.add_argument("--first-question", type=int, default=1, help="播報的題號從幾號開始（只有 section 不是 1 時用）")
-    a = ap.parse_args()
-    script = json.load(open(f"{a.set_dir}/script.json"))
-    voice_file = Path(a.set_dir) / "voice.json"           # revoice 換過聲音就用它，否則用選角時的聲音
-    voices = voices_for(json.load(open(voice_file)) if voice_file.exists() else json.load(open(f"{a.set_dir}/skeleton.json")).get("cast"))
+def load_set(set_dir, section, first_question):
+    """讀一套題組錄音要用的東西：逐字稿、聲音、題組分段。make_exam.py（合成完整考卷）共用。
+    Section 1 的分段題號從 1 開始（位移交給 build 的 first_question）；其他 section 整場一組，題號直接從 first_question 開始。"""
+    script = json.load(open(f"{set_dir}/script.json"))
+    voice_file = Path(set_dir) / "voice.json"           # revoice 換過聲音就用它，否則用選角時的聲音
+    voices = voices_for(json.load(open(voice_file)) if voice_file.exists() else json.load(open(f"{set_dir}/skeleton.json")).get("cast"))
     for r in [r for r in ("A", "B") if r in voices]:
         print(f"{r}：{voices[r]['id']}（{voices[r]['engine']}）", flush=True)
     strangers = sorted({t["speaker"] for t in script["turns"]} - set(voices))
     if strangers:
         sys.exit(f"逐字稿的說話者 {'、'.join(strangers)} 沒有選角")
-    groups = plan_groups(f"{a.set_dir}/paper.json", script) if a.section == 1 else one_group(script, a.first_question)
+    groups = plan_groups(f"{set_dir}/paper.json", script) if section == 1 else one_group(script, first_question)
+    return script, voices, groups
+
+
+def main():
+    from engines import ENGINES, ORDER
+    ENGINE_CLASSES.update(ENGINES)
+    ap = argparse.ArgumentParser(); ap.add_argument("set_dir"); ap.add_argument("out_dir")
+    ap.add_argument("--pause", type=float, default=20); ap.add_argument("--check", type=float, default=30)
+    ap.add_argument("--scenario", default=DEFAULT_SCENARIO)
+    ap.add_argument("--no-asr", action="store_true", help="不檢查、不重念（只用來快速試跑）")
+    ap.add_argument("--section", type=int, default=1, help="雅思聽力的 section；不是 1 時整場不中斷（一人獨白）")
+    ap.add_argument("--first-question", type=int, default=1, help="播報的題號從幾號開始（只有 section 不是 1 時用）")
+    a = ap.parse_args()
+    script, voices, groups = load_set(a.set_dir, a.section, a.first_question)
     segs = {}
 
     def collect(s):

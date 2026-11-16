@@ -27,6 +27,11 @@ def out_dir():
     return results_dir() / "out"
 
 
+def exams_dir():
+    """合成完整考卷的工作資料夾（成品在 out_dir() / "exams"）。"""
+    return results_dir() / "exams"
+
+
 def ref(p):
     """路徑的記錄寫法：在專案根目錄底下就存相對路徑（搬動整個專案也不會壞），不在底下就存絕對路徑。"""
     p = Path(p).resolve()
