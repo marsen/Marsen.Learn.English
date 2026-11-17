@@ -7,7 +7,7 @@ You are writing ORIGINAL practice material: a discussion between TWO people in a
 - Situation: {{VARIANT_SETTING}}
 - Setting: {{SETTING}}
 - Accent / variety of English: {{ACCENT}} (reflect it lightly through vocabulary; do not write phonetic spelling)
-- Spelling: use British spelling throughout (programme, centre, organise, colour), whatever the accent, because the question paper uses British spelling.
+- Spelling and usage: keep spelling and vocabulary consistent across the whole transcript and consistent with the question paper. British or American English are both fine, but do not mix them.
 - Speakers (exactly these two; nobody else talks):
 {{SPEAKERS}}
 

@@ -372,4 +372,4 @@ def test_script_prompt_names_at_most_one_wrong_option_but_keeps_one_answer(secti
     assert "AT MOST ONE wrong option is named and explicitly rejected" in text
     assert "only the keyed option may be defensible" in text
     assert "never say anything, anywhere in the transcript, that makes a wrong option true as well" in text
-    assert "use British spelling throughout" in text
+    assert "consistent with the question paper" in text and "do not mix them" in text
