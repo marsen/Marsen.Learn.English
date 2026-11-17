@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .artifact import GENERATOR_VERSION, SCHEMA_VERSION, hash_of, make_artifact_info, stale_inputs
+from .choice import is_choice
 from .jsonio import dumps, read_json, read_text
 from .prompt_kit import prompt_file
 
@@ -93,7 +94,8 @@ def stamp(meta, set_, stage, extra=None, now=None):
         "skeleton": lambda: {"hash": c["skeleton"]},
         "plan": lambda: {"hash": c["plan"], "from": {"skeleton": c["skeleton"]}, "prompt": prompt_hash("plan", sec)},
         "script": lambda: {"hash": c["script"], "from": {"plan": c["plan"]}, "prompt": prompt_hash("script", sec)},
-        "paper": lambda: {"hash": c["paper"], "from": {"skeleton": c["skeleton"]}},
+        # 單選、配對的題目卷是從 plan 組出來的（題目和選項是 plan 出的），plan 變了題目卷就過期；填空的題目卷只看骨架
+        "paper": lambda: {"hash": c["paper"], "from": {"skeleton": c["skeleton"], **({"plan": c["plan"]} if is_choice((set_.get("skeleton") or {}).get("slots")) else {})}},
         "validate": lambda: {"from": {"plan": c["plan"], "script": c["script"], "paper": c["paper"]}},
         "blind": lambda: {"from": {"plan": c["plan"], "script": c["script"], "paper": c["paper"], "check": c["check"]}, "prompt": prompt_hash("blind", sec)},
         "ai_review": lambda: {"hash": c["ai_review"], "from": {"plan": c["plan"], "script": c["script"], "paper": c["paper"], "check": c["check"], "answer_fix": c["answer_fix"]}, "prompt": prompt_hash("ai_review", sec)},

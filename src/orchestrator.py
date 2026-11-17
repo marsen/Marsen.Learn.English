@@ -103,6 +103,8 @@ def decide(d, stage, content, flags):
         if state == "ok":
             return "skip", "錄音已是最新"
         return "run", reason or "還沒錄音"
+    if name == "paper" and state != "ok" and _is_choice_set(d):
+        return "run", "照 plan 重組題目卷"                  # 單選、配對的題目卷取自 plan，plan 出來或重寫之後都要重組
     if name == "bundle":
         if _is_choice_set(d):
             return "skip", "單選、配對的題組不單獨打包（網站還不能收），用 exam 指令合成完整考卷"
