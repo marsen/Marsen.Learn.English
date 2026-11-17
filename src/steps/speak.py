@@ -25,7 +25,7 @@ def section_options(d, content, flags):
     return {"section": section, "first_question": profile["first_question"]["value"],
             "pause_seconds": float(flags.get("pause", profile["preview_seconds"]["value"])),
             "check_seconds": float(flags.get("check", profile["check_seconds"]["value"])),
-            "scenario": flags.get("scenario") or f"You will hear a lecture about {topic['about']}."}
+            "scenario": flags.get("scenario") or topic.get("announce") or f"You will hear a lecture about {topic['about']}."}
 
 
 def _run(ctx):

@@ -125,6 +125,9 @@ def check_exam(exam):
                 keys = [o["key"] for o in b["options"]]
                 if len(set(keys)) != len(keys) or len(keys) < len(b["items"]) + 2:
                     problems.append(f"{name} 的配對題：選項不能重複，而且至少要比題目多 2 個（選項 {len(keys)}、題目 {len(b['items'])}）")
+                used = [(answers.get(q["question_id"]) or {}).get("answer") for q in b["items"]]
+                for k in sorted({k for k in used if k and used.count(k) > 1}):
+                    problems.append(f"{name} 的配對題：選項 {k} 是不只一題的答案，一個選項最多用一次")
     turns = [t["id"] for s in exam["sections"] for t in s["transcript"]["turns"]]
     if turns != [e["id"] for e in exam["timing"]["events"] if e["type"] == "turn"]:
         problems.append("逐字稿的句子編號和時間軸對不上（句數或順序不同）")

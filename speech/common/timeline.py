@@ -82,13 +82,40 @@ def one_group(script, first=1):
     return [{"section": "", "first": first, "last": first + len(script["evidence"]) - 1, "t0": 0, "t1": len(script["turns"]) - 1, "break_after": None}]
 
 
+def block_groups(paper, script, first=1):
+    """單選、配對的題組（Section 2、3）：題目卷的每個區塊一組，題號從 first 開始；停頓放在該組最後一題的證據句之後。"""
+    idx = {t["id"]: i for i, t in enumerate(script["turns"])}
+    ev = {int(e["question_id"][1:]): idx[e["turn"]] for e in script["evidence"]}
+    sizes = [len(b["questions"] if b["type"] == "choice" else b["items"]) for b in paper["blocks"]]
+    gs, q = [], 1
+    for n in sizes:
+        turns = [ev[x] for x in range(q, q + n)]
+        gs.append({"section": "", "first": first + q - 1, "last": first + q + n - 2, "min_ev": min(turns), "max_ev": max(turns)})
+        q += n
+    for k, g in enumerate(gs):
+        g["t0"] = 0 if k == 0 else gs[k - 1]["t1"] + 1
+        if k < len(gs) - 1:
+            if g["max_ev"] >= gs[k + 1]["min_ev"]:
+                sys.exit(f"證據句順序與題組衝突：q{g['first']}-{g['last']} 的證據在第 {g['max_ev']+1} 句，下一組最早在第 {gs[k+1]['min_ev']+1} 句")
+            g["t1"] = g["max_ev"]
+            g["break_after"] = script["turns"][g["t1"]]["id"]
+        else:
+            g["t1"] = len(script["turns"]) - 1
+            g["break_after"] = None
+    return gs
+
+
+REST_OF = {2: "talk", 3: "discussion"}          # 「the rest of the …」怎麼稱呼這一段錄音；沒列的 section 用 recording
+
+
 def build_monologue(script, groups, section, scenario, pause_sec, check_sec, announce, turn, progress=True):
-    """一人獨白、整場不中斷的錄音（Section 4）：播報 → 預告看題 → 看題一次 → 整場演講 → 結尾 → 檢查時間。
+    """Section 1 以外的錄音：播報 → 預告看題 → 看題 → 聽 → 結尾 → 檢查時間。
+    只有一組（Section 4 的演講）就整場不中斷；有幾組（Section 2、3 的單選、配對）就每組之間停下來看下一組題目。
     題號範圍取自 groups（由 section 的設定決定，不寫死）。回傳 (音訊, 事件)，事件格式和 build 一樣。"""
-    g = groups[0]
     turns = script["turns"]
     parts, events, pos, done = [], [], 0, 0
-    total = len(turns) + 4
+    total = len(turns) + 2 + 2 * len(groups)
+    rest = REST_OF.get(section, "recording")
 
     def add(audio, ev):
         nonlocal pos, done
@@ -104,14 +131,18 @@ def build_monologue(script, groups, section, scenario, pause_sec, check_sec, ann
         add(announce(text), {"type": "announce", "id": id_, "text": text})
 
     say("intro", f"Section {section}. {scenario}")
-    say("look1", f"First you have some time to look at questions {qrange(g)}.")
-    add(silence(pause_sec), {"type": "pause", "id": "pause1", "seconds": pause_sec, "questions": [g["first"], g["last"]]})
-    say("now1", f"Now listen carefully and answer questions {qrange(g)}.")
-    for t in turns:
-        add(turn(t["text"], t["speaker"]), {"type": "turn", "id": t["id"], "speaker": t["speaker"], "text": t["text"], "group": 1})
-        add(silence(0.6), {"type": "gap"})
+    for i, g in enumerate(groups):
+        if i == 0:
+            say("look1", f"First you have some time to look at questions {qrange(g)}.")
+        add(silence(pause_sec), {"type": "pause", "id": f"pause{i + 1}", "seconds": pause_sec, "questions": [g["first"], g["last"]]})
+        say(f"now{i + 1}", f"Now listen carefully and answer questions {qrange(g)}." if i == 0 else f"Now listen to the rest of the {rest} and answer questions {qrange(g)}.")
+        for t in turns[g["t0"]:g["t1"] + 1]:
+            add(turn(t["text"], t["speaker"]), {"type": "turn", "id": t["id"], "speaker": t["speaker"], "text": t["text"], "group": i + 1})
+            add(silence(0.6), {"type": "gap"})
+        if i < len(groups) - 1:
+            say(f"look{i + 2}", f"Before you hear the rest of the {rest}, you have some time to look at questions {qrange(groups[i + 1])}.")
     say("end", f"That is the end of Section {section}. You now have {check_sec:g} seconds to check your answers.")
-    add(silence(check_sec), {"type": "pause", "id": "check", "seconds": check_sec, "questions": [g["first"], g["last"]]})
+    add(silence(check_sec), {"type": "pause", "id": "check", "seconds": check_sec, "questions": [groups[0]["first"], groups[-1]["last"]]})
     return np.concatenate(parts), [e for e in events if e["type"] != "gap"]
 
 

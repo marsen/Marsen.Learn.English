@@ -12,7 +12,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "common"))
 from check import best_take  # noqa: E402
 from spoken import prep, say_numbers  # noqa: E402
-from timeline import SR, build, build_monologue, one_group, plan_groups, silence, split_turn, write  # noqa: E402
+from timeline import SR, block_groups, build, build_monologue, one_group, plan_groups, silence, split_turn, write  # noqa: E402
 
 ANNOUNCER = {"id": "bm_george", "engine": "kokoro", "accent": "en-GB", "role": "announcer"}
 MAX_CHARS = 230            # 一次念太長容易漏字，照句子切開
@@ -152,7 +152,11 @@ def load_set(set_dir, section, first_question):
     strangers = sorted({t["speaker"] for t in script["turns"]} - set(voices))
     if strangers:
         sys.exit(f"逐字稿的說話者 {'、'.join(strangers)} 沒有選角")
-    groups = plan_groups(f"{set_dir}/paper.json", script) if section == 1 else one_group(script, first_question)
+    paper = json.load(open(f"{set_dir}/paper.json"))
+    if "blocks" in paper:                       # 單選、配對（Section 2、3）：每個區塊一組，中間停下來看題
+        groups = block_groups(paper, script, first_question)
+    else:
+        groups = plan_groups(f"{set_dir}/paper.json", script) if section == 1 else one_group(script, first_question)
     return script, voices, groups
 
 
