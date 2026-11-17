@@ -6,7 +6,8 @@ You are writing ORIGINAL practice material: an academic lecture given by ONE spe
 - Topic: {{TOPIC_TITLE}}
 - Situation: {{VARIANT_SETTING}}
 - Setting: {{SETTING}}
-- Accent / variety of English: {{ACCENT}} (reflect it lightly through vocabulary and spelling; do not write phonetic spelling)
+- Accent / variety of English: {{ACCENT}} (reflect it lightly through rhythm and phrasing; do not write phonetic spelling)
+- Spelling and usage: the whole exam paper uses British spelling and vocabulary (for example centre, programme, harbour, car park, flat, neighbours), whatever the accent, consistent with the question paper.
 - Speaker (the ONLY speaker):
 {{SPEAKERS}}
 

@@ -7,7 +7,7 @@ You are writing ORIGINAL practice material: ONE speaker giving a talk about an e
 - Situation: {{VARIANT_SETTING}}
 - Setting: {{SETTING}}
 - Accent / variety of English: {{ACCENT}} (reflect it lightly through vocabulary; do not write phonetic spelling)
-- Spelling and usage: keep spelling and vocabulary consistent across the whole transcript and consistent with the question paper. British or American English are both fine, but do not mix them.
+- Spelling and usage: the whole exam paper uses British spelling and vocabulary (for example centre, programme, harbour, car park, flat, neighbours), whatever the accent, consistent with the question paper.
 - Speaker (there is only ONE speaker; nobody else talks):
 {{SPEAKERS}}
 
