@@ -100,6 +100,21 @@ uv run python -m src preview results/sets/s4-coral-0001 --open   # 看題目卷�
 - **成品**：`set.json` 的 `ielts_section` 是 4。
 - **還不支援**：notebook 的「抽新題」只抽 Section 1；`revoice`、`cast --recast` 只支援兩人的題組；`--speech kokoro` 不能錄 Section 4。
 
+## 完整考卷（幾個 section 合成一份）
+
+```bash
+uv run python -m src exam results/sets/s1-tour-0002 results/sets/s4-roman-0002 --open   # 合成，並打開預覽頁
+```
+
+- **給什麼**：每個 section 一個已經錄音、能打包的題組資料夾，順序隨便；section 由題組自己決定，不能重複。不滿四段也能合，之後有了 Section 2、3 把資料夾加進同一行重跑就好。換另一個 Section 1 題組：把第一個資料夾換掉。
+- **產出**：`results/out/exams/<考卷編號>/set.json` ＋ `audio.mp3`（一段連續的錄音）。考卷編號預設是 Section 1 題組的編號，`--id` 可以另外指定。工作檔和預覽頁在 `results/exams/<考卷編號>/`。原本的題組資料夾只讀不寫。
+- **看結果**：加 `--open` 會打開預覽頁：整段錄音的播放器，各段的題目卷、答案、逐字稿。
+- **題號**：全卷唯一，每段照它在完整考卷的位置編號（Section 4 一定是 31–40，就算前面缺段）。時間軸和逐字稿的 id 加段落前綴（`s1-intro`、`s4-t5`）。
+- **播報**：每段開頭播報、「First you have some time to look at questions X to Y.」、看題（Section 1 是 20 秒，其他照那個 section 的設定）；全卷最後一句「That is the end of the listening test.」。
+- **錄音**：講話的片段沿用各題組單獨錄音時的快取，只有題號變了的播報句會重念；跑完會印 `cached segments: N / M`。
+- **格式是 3.0，還是草案**：規格在 `schema/exam.schema.json`，設計在 `docs/281-…/designs/design-full-paper.md`。現在的網站只收大版號 2，會拒收。這是〈打包格式〉「下游先能收才產出」的例外：**只在本機產出，網站那邊（#282）合併前不得上傳**。單一 section 的題組維持 2.2，照樣能上傳。
+- **還沒有**：單選、配對的出題流程和 Section 2、3（#283）；格式和合成已經支援這兩種題型（`tests/test_exam.py` 有樣本）。
+
 ## AI 回覆：自動或手動
 
 - **手動**（預設）：停下來，把 `results/sets/<id>/prompts/<步驟>.md` 交給任何 AI，回覆的 JSON 存成 `responses/<步驟>.json`，再跑一次。盲答要用**全新的對話**，且不能附上答案。
@@ -118,6 +133,15 @@ uv run python -m src preview results/sets/s4-coral-0001 --open   # 看題目卷�
 **語言**：打包進 set.json 的東西是給網站上的老師（看英文）看的，所以 AI 審稿的 `reason`、`message`、`suggestion`、`summary` 一律寫英文（prompt 有要求），程式示警也有英文版 `message_en`，打包時用英文。命令列、notebook、`review-report.md` 給出題的人看，程式示警維持中文。舊題組要變英文：重跑 AI 審稿（`run --from ai_review --force`，或在 notebook 那一格加 `force=True`）再重新打包，題目和錄音不用重做。
 
 結論 `verdict` **由程式依規則判定，不採信 AI 自己說的**。要全部符合才是 `pass`：驗證是最新且通過、AI 審稿是最新的（上游改過就過期）、每條示警都被裁決為 ok 且附理由、沒有 warn／block 級的 AI 發現；否則是 `needs_human`（有疑慮）。AI 審稿報出答案不唯一（`ambiguity`）或對話前後矛盾（`consistency`），等級 warn 以上時，自動處理 1 輪再審：先判斷問題在哪邊，答案清單太窄就補可接受答案（存在 `answer_fix.json`，不改 `plan.json`，對話和錄音不用重做），對話的問題就重寫對話；還是有問題就不打包，停下來等人處理。補上的字都要出現在對話裡、沒超過字數、不是陷阱答案，判斷不了的一律當對話問題。一般文字答案打包時會自動補上加冠詞的寫法（例如 `the ceramics`），加上去超過字數就不補，這是本專案的判斷，不是官方規定。人工確認沒問題可用 `accept <set> ai_review --note "理由"` 放行，重新審稿後放行失效。其他疑慮照樣打包，結論與示警隨成品帶走，由下游決定。
+
+### 被 AI 審稿擋下時怎麼辦
+
+`run` 停在「AI 審稿有問題，不能打包」時：
+
+1. 看 `results/sets/<id>/review-report.md` 的「疑慮的原因」，知道是哪一題、什麼問題。
+2. 要重寫對話：`uv run python -m src run results/sets/<id> --from script --force --text claude`（重寫、驗證、盲答、重新審稿，再錄音打包）。
+3. 只想改一兩句：手改 `script.json`（題目卷的句子改主題檔和題組的 `content.json`），`accept <set> script --note "改了什麼"`（改了骨架的輸入用 `accept <set> skeleton`），再 `run <set> --from validate --force --text claude`；錄音只會重念改到的片段。
+4. 人工確認其實沒問題才用 `accept <set> ai_review --note "理由"` 放行。
 
 ## 資料夾
 
