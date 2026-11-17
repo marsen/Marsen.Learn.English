@@ -7,6 +7,7 @@ import re
 from pathlib import Path
 
 from ...core.answer import number_word_to_digits, parse_date
+from ...core.choice import CHOICE_INSTRUCTION, CHOICE_KEYS, MATCHING_EXTRA, is_choice, matching_instruction
 from ...core.prompt_kit import fill, label_of, printed_text, read_prompt, speakers_text
 from ...errors import AssembleError
 from ..base import Step
@@ -33,7 +34,114 @@ def trap_requirement(s):
     return f"{text} The answer must be a whole number from 1 to {s['max_value']}." if s.get("max_value") else text
 
 
+# 單選、配對題每種陷阱在「出題」階段的要求
+CHOICE_PLAN_TRAP = {
+    "distractor": "DISTRACTOR: at least one wrong option will be explicitly mentioned close to the answer, in words close to the option, and clearly ruled out. Design a wrong option that can be mentioned this way.",
+    "paraphrase": "PARAPHRASE: the correct option will be expressed with completely different vocabulary, so write a correct option that has a natural paraphrase; wrong options are excluded by what is said.",
+}
+
+
+def build_choice_plan_prompt(topic, skeleton, profile):
+    variant = next(v for v in topic["variants"] if v["id"] == skeleton["variant"])
+    slots = "\n".join(["| question_id | type | trap requirement |", "|---|---|---|",
+                       *[f"| {s['question_id']} | {'multiple choice' if s['type'] == 'choice' else 'matching item'} | {CHOICE_PLAN_TRAP[s['trap']]} |" for s in skeleton["slots"]]])
+    return fill(read_prompt(HERE, skeleton.get("ielts_section", 1)), {
+        "TOPIC_TITLE": f"{topic['title']} ({topic['id']}): {topic['about']}",
+        "VARIANT_SETTING": variant["setting"],
+        "SPEAKERS": speakers_text(topic, skeleton.get("cast")),
+        "PAPER_TITLE": topic["paper_title"],
+        "SLOTS": slots,
+        "BLACKLIST": ", ".join(profile["fiction"]["name_blacklist"]),
+    })
+
+
+def _texts(options):
+    return options if isinstance(options, dict) else {}
+
+
+def choice_plan_problems(skeleton, values):
+    """單選、配對的 plan 回覆裡程式抓得到的問題（英文，會附在重寫的 prompt 後面）。"""
+    out = []
+    choice = {c.get("question_id"): c for c in values.get("choice") or [] if isinstance(c, dict)}
+    matching = values.get("matching") if isinstance(values.get("matching"), dict) else {}
+    items = {i.get("question_id"): i for i in matching.get("items") or [] if isinstance(i, dict)}
+    box = _texts(matching.get("options"))
+    want_items = [s["question_id"] for s in skeleton["slots"] if s["type"] == "matching"]
+    for s in skeleton["slots"]:
+        q = s["question_id"]
+        if s["type"] == "choice":
+            c = choice.get(q)
+            if not c:
+                out.append(f"{q}: missing from `choice`.")
+                continue
+            opts = _texts(c.get("options"))
+            if not str(c.get("stem") or "").strip() or list(opts) != CHOICE_KEYS or not all(str(opts[k]).strip() for k in opts):
+                out.append(f"{q}: needs a `stem` and exactly three non-empty options with the keys A, B, C in that order.")
+            elif len({str(v).strip().lower() for v in opts.values()}) != len(opts):
+                out.append(f"{q}: two options have the same text.")
+            if str(c.get("answer") or "").strip().upper() not in opts:
+                out.append(f"{q}: `answer` must be the letter of one of its options.")
+        else:
+            i = items.get(q)
+            if not i or not str(i.get("text") or "").strip():
+                out.append(f"{q}: missing from `matching.items`, or has no `text`.")
+            elif str(i.get("answer") or "").strip().upper() not in box:
+                out.append(f"{q}: `answer` must be the letter of one of the options in the box.")
+    if want_items:
+        keys = list(box)
+        if not str(matching.get("question") or "").strip():
+            out.append("matching: `question` is missing.")
+        if len(keys) < len(want_items) + MATCHING_EXTRA or any(not (len(k) == 1 and "A" <= k <= "Z") for k in keys) or keys != sorted(keys):
+            out.append(f"matching: the box needs at least {len(want_items) + MATCHING_EXTRA} options with single capital letters as keys, in alphabetical order.")
+        if len({str(v).strip().lower() for v in box.values()}) != len(box):
+            out.append("matching: two options in the box have the same text.")
+        used = [str(items[q].get("answer") or "").strip().upper() for q in want_items if q in items]
+        for k in sorted({k for k in used if k and used.count(k) > 1}):
+            out.append(f"matching: option {k} is the answer to more than one item; each option may be used at most once.")
+    extra = [q for q in [*choice, *items] if q not in {s["question_id"] for s in skeleton["slots"]}]
+    if extra:
+        out.append(f"These question ids are not in the list: {', '.join(map(str, extra))}.")
+    return out
+
+
+def assemble_choice_plan(skeleton, values, set_id):
+    """單選、配對：AI 出題目、選項、正確字母；題號、題型、陷阱、比對規則由骨架決定。
+    plan.json 多兩項：blocks（題目卷的區塊，paper 那一步直接取用）、design（每題選項怎麼安排，只給寫稿的人看）。"""
+    problems = choice_plan_problems(skeleton, values)
+    if problems:
+        raise AssembleError("plan 回覆有問題：" + " ".join(problems))
+    choice = {c["question_id"]: c for c in values["choice"]}
+    matching = values["matching"]
+    items = {i["question_id"]: i for i in matching["items"]}
+    answers, blocks, design = [], [], {}
+    for s in skeleton["slots"]:
+        q = s["question_id"]
+        src = choice[q] if s["type"] == "choice" else items[q]
+        answers.append({"question_id": q, "field_id": s["field_id"], "answer": src["answer"].strip().upper(), "accepted": [],
+                        "type": s["type"], "trap": s["trap"], "answer_policy": s["answer_policy"]})
+        design[q] = str(src.get("plan") or "").strip()
+        if not blocks or blocks[-1]["type"] != s["type"]:
+            if s["type"] == "choice":
+                blocks.append({"type": "choice", "instruction": CHOICE_INSTRUCTION, "questions": []})
+            else:
+                n = sum(1 for x in skeleton["slots"] if x["type"] == "matching")
+                blocks.append({"type": "matching", "instruction": matching_instruction(matching["question"], n, list(matching["options"])),
+                               "options": [{"key": k, "text": str(v).strip()} for k, v in matching["options"].items()], "items": []})
+        if s["type"] == "choice":
+            blocks[-1]["questions"].append({"question_id": q, "stem": src["stem"].strip(),
+                                            "options": [{"key": k, "text": str(v).strip()} for k, v in src["options"].items()]})
+        else:
+            blocks[-1]["items"].append({"question_id": q, "text": src["text"].strip()})
+    plan = {"set_id": set_id, "topic": skeleton["topic"], "variant": skeleton["variant"], "recipe": skeleton["recipe"], "seed": skeleton["seed"],
+            "scenario": values["scenario"] if values.get("scenario") is not None else {}, "answers": answers, "blocks": blocks, "design": design}
+    if skeleton.get("cast"):
+        plan["cast"] = skeleton["cast"]
+    return plan
+
+
 def build_plan_prompt(topic, skeleton, profile):
+    if is_choice(skeleton["slots"]):
+        return build_choice_plan_prompt(topic, skeleton, profile)
     variant = next(v for v in topic["variants"] if v["id"] == skeleton["variant"])
     slots = "\n".join([
         "| question_id | form label | type | answer_policy | max words | trap requirement |",
@@ -85,12 +193,16 @@ def too_big(skeleton, values):
 
 def plan_problems(skeleton, values):
     """回覆裡程式能抓出來、要 AI 重寫的問題（英文，會附在重寫的 prompt 後面）。"""
+    if is_choice(skeleton["slots"]):
+        return choice_plan_problems(skeleton, values)
     return [*[f"{q}: this question's trap needs `wrong_value`. Put the wrong value in the `wrong_value` key." for q in missing_wrong_values(skeleton, values)],
             *[f"{q}: the day of a date answer must be 13 or later, so that a date such as 23/5 can only be read one way." for q in early_dates(skeleton, values)],
             *[f"{q}: the answer must be a whole number from 1 to {top}." for q, top in too_big(skeleton, values)]]
 
 
 def assemble_plan(skeleton, values, set_id):
+    if is_choice(skeleton["slots"]):
+        return assemble_choice_plan(skeleton, values, set_id)
     given = {}
     for v in values.get("values") or []:
         if v["question_id"] in given:
