@@ -364,3 +364,12 @@ def test_volunteer_topic_announces_each_variant_its_own_audience():
     topic = next(t for t in for_section(C, 2)["topics"] if t["id"] == "volunteer-programme")
     said = {v["id"]: v["announce"] for v in topic["variants"]}
     assert "new volunteers" in said["welcome-evening"] and "open day" in said["open-day"] and "new volunteers" not in said["open-day"]
+
+
+@pytest.mark.parametrize("section", [2, 3])
+def test_script_prompt_names_at_most_one_wrong_option_but_keeps_one_answer(section):
+    text = (ROOT / f"src/steps/script/prompt.s{section}.md").read_text()
+    assert "AT MOST ONE wrong option is named and explicitly rejected" in text
+    assert "only the keyed option may be defensible" in text
+    assert "never say anything, anywhere in the transcript, that makes a wrong option true as well" in text
+    assert "use British spelling throughout" in text
