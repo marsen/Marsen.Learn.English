@@ -100,6 +100,24 @@ uv run python -m src preview results/sets/s4-coral-0001 --open   # 看題目卷�
 - **成品**：`set.json` 的 `ielts_section` 是 4。
 - **還不支援**：notebook 的「抽新題」只抽 Section 1；`revoice`、`cast --recast` 只支援兩人的題組；`--speech kokoro` 不能錄 Section 4。
 
+## Section 2、3（單選、配對）
+
+Section 2 是一個人講的日常說明，Section 3 是兩個人的學術討論。各 10 題：第 1–5 題單選（A、B、C 三選一），第 6–10 題配對（5 題、7 個選項，一個選項最多用一次）。步驟和 Section 1 一樣，下面是不一樣的地方：
+
+```bash
+uv run python -m src run --new --section 2 --text claude         # 抽一套 Section 2：自動取名（例如 s2-volunteer-0001），跑到錄音
+uv run python -m src run --new --section 3 --text claude         # 抽一套 Section 3（例如 s3-study-0001）
+uv run python -m src preview results/sets/s2-volunteer-0001 --open   # 看題目卷、答案，聽錄音
+```
+
+- **主題**：目前各一個（`volunteer-programme`、`study-spaces-project`）。主題檔只寫情境和講者，沒有欄位池和表格：`about`、`announce`（播報念的那句「You will hear …」）、`paper_title`、`speakers`（Section 2 一位、Section 3 兩位）、`variants`。配方和設定在 `content/recipes/section{2,3}.json`、`content/exam-profile-section{2,3}.json`（題型與題數在設定的 `question_types`）。
+- **題目是 AI 出的**：抽籤只排題號、題型、陷阱配額；plan 那一步由 AI 出題幹、選項、正確字母，以及每個干擾選項在稿子裡怎麼被提到又排除。題目卷 `paper.json` 是 `blocks`（格式見 `schema/exam.schema.json`），從 plan 組出來。答案是選項的字母，比對規則 `letter`。
+- **指示檔**：plan、script、ai_review 各有 `prompt.s2.md`、`prompt.s3.md`；盲答沿用 `prompt.md`（選項由程式畫進題目）。
+- **驗證**：填空專用的規則跳過，多了 V19（答案是選項的字母、選項數對、配對一個選項最多用一次）、V20（選項文字不重複）、V21（正確選項的文字原封不動出現在證據句，只警示）、V22（第 5、6 題的證據要在不同輪次，中間要停下來看題）。
+- **錄音**：分兩組。看第 1–5 題 30 秒 → 聽前半 →「Before you hear the rest of the talk／discussion, …」→ 看第 6–10 題 30 秒 → 聽後半 → 結尾。秒數是設定檔的 `preview_seconds`。
+- **不單獨打包**：2.2 格式沒有這兩種題型，現在的網站不能收，`run` 走到打包會略過。用下面的 `exam` 合成完整考卷。
+- **被 AI 審稿擋下**：見〈被 AI 審稿擋下時怎麼辦〉。選擇題沒有「補答案」這條路，自動處理一律是重寫稿子（一次）；還是不過就照那一節手動重寫，或 `run --new --section 2 --text claude` 重抽一套。
+
 ## 完整考卷（幾個 section 合成一份）
 
 ```bash
@@ -113,7 +131,7 @@ uv run python -m src exam results/sets/s1-tour-0002 results/sets/s4-roman-0002 -
 - **播報**：每段開頭播報、「First you have some time to look at questions X to Y.」、看題（Section 1 是 20 秒，其他照那個 section 的設定）；全卷最後一句「That is the end of the listening test.」。
 - **錄音**：講話的片段沿用各題組單獨錄音時的快取（`speech/mixed/slice_cache/`），命中的不重念，只有題號變了的播報句會重念；跑完會印 `cached segments: N / M`。**舊題組不會自動命中，見下面〈沿用舊題組的錄音〉。**
 - **格式是 3.0，還是草案**：規格在 `schema/exam.schema.json`，設計在 `docs/281-…/designs/design-full-paper.md`。現在的網站只收大版號 2，會拒收。這是〈打包格式〉「下游先能收才產出」的例外：**只在本機產出，網站那邊（#282）合併前不得上傳**。單一 section 的題組維持 2.2，照樣能上傳。
-- **還沒有**：單選、配對的出題流程和 Section 2、3（#283）；格式和合成已經支援這兩種題型（`tests/test_exam.py` 有樣本）。
+- **四段都有時**：把四個題組資料夾都給它，就是 40 題的完整考卷：`uv run python -m src exam results/sets/s1-tour-0002 results/sets/<Section 2 題組> results/sets/<Section 3 題組> results/sets/s4-roman-0002 --open`。
 
 ### 沿用舊題組的錄音
 
@@ -179,7 +197,8 @@ PY
 1. 看 `results/sets/<id>/review-report.md` 的「疑慮的原因」，知道是哪一題、什麼問題。
 2. 要重寫對話：`uv run python -m src run results/sets/<id> --from script --force --text claude`（重寫、驗證、盲答、重新審稿，再錄音打包）。
 3. 只想改一兩句：手改 `script.json`（題目卷的句子改主題檔和題組的 `content.json`），`accept <set> script --note "改了什麼"`（改了骨架的輸入用 `accept <set> skeleton`），再 `run <set> --from validate --force --text claude`；錄音只會重念改到的片段。
-4. 人工確認其實沒問題才用 `accept <set> ai_review --note "理由"` 放行。
+4. Section 2、3（單選、配對）答案不唯一、選項有兩個說得通時，通常是稿子沒把干擾選項排除乾淨：照第 2 步重寫稿子；題目或選項本身有問題（兩個選項意思重疊）就重出題 `run <set> --from plan --force --text claude`，或重抽一套。
+5. 人工確認其實沒問題才用 `accept <set> ai_review --note "理由"` 放行。
 
 ## 資料夾
 
