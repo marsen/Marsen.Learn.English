@@ -193,6 +193,8 @@ def _run(ctx):
     flags = ctx["flags"]
     d = Path(ctx["args"][0] if ctx["args"] else ".").resolve()
     out = flags["out"] if isinstance(flags.get("out"), str) else out_dir()      # 不給 --out 就放 results/out
+    if "blocks" in (read_json(d / "paper.json") if (d / "paper.json").exists() else {}):
+        raise StepError("單選、配對的題組不單獨打包：2.2 格式沒有這兩種題型，網站還不能收。用 exam 指令合成完整考卷", 2)
     prep = prepare_bundle(d, ctx["content"])
     if not prep["ok"]:
         raise StepError("\n".join([*[f"注意：{w}" for w in prep["warnings"]], *[f"不能打包：{p}" for p in prep["problems"]]]), 1)

@@ -7,6 +7,7 @@
 from pathlib import Path
 
 from ...core.answer import ARTICLE_RULE, full_key, note_of, read_fixes, takes_article
+from ...core.choice import option_text, paper_text, questions_of
 from ...core.jsonio import read_json
 from ...core.prompt_kit import fill, read_prompt
 from ...core.report import RULINGS, SEVERITIES, collect_warnings
@@ -17,6 +18,8 @@ HERE = Path(__file__).resolve().parent
 
 
 def _form(paper):
+    if "blocks" in paper:
+        return paper_text(paper)
     lines = [f"Title: {paper['title']}", f"Instruction: {paper['instruction']}"]
     for r in paper["rows"]:
         line = " ".join(f"[{p['blank']}] ______" if p.get("blank") else p["text"] for p in r["parts"])
@@ -30,13 +33,18 @@ def build_ai_review_prompt(load, content, d):
     blind = {b["question_id"]: b for b in (load("check.json").get("answers") if (d / "check.json").exists() else [])}
     evidence = {e["question_id"]: e for e in script.get("evidence", [])}
     answers, ev_lines, blind_lines = [], [], []
+    on_paper = {x["question_id"]: x for x in questions_of(paper)} if "blocks" in paper else {}
     for a in plan["answers"]:
         q = a["question_id"]
         e = evidence.get(q)
         note = note_of(a, e)
-        answers.append(f"- {q}: answer={a['answer']!r}; also accepted={a.get('accepted') or []}; marking={a['answer_policy']}; trap={a['trap']}"
-                       + (f"; {ARTICLE_RULE}" if takes_article(a) else "")
-                       + (f"; wrong value spoken first={a['wrong_value']!r}" if a.get("wrong_value") else "") + (f"; writer's note: {note}" if note else ""))
+        if q in on_paper:       # 單選、配對：答案是字母，把那個選項的文字一起給審稿的人
+            answers.append(f"- {q}: answer={a['answer']!r} ({option_text(on_paper[q], a['answer'])!r}); marking={a['answer_policy']}; trap={a['trap']}"
+                           + (f"; writer's note: {note}" if note else ""))
+        else:
+            answers.append(f"- {q}: answer={a['answer']!r}; also accepted={a.get('accepted') or []}; marking={a['answer_policy']}; trap={a['trap']}"
+                           + (f"; {ARTICLE_RULE}" if takes_article(a) else "")
+                           + (f"; wrong value spoken first={a['wrong_value']!r}" if a.get("wrong_value") else "") + (f"; writer's note: {note}" if note else ""))
         ev_lines.append(f"- {q}: turn {e['turn']}: {e['quote']!r}" if e else f"- {q}: (no evidence recorded)")
         b = blind.get(q)
         blind_lines.append(f"- {q}: {b['answer']!r} (alternatives {b.get('alternatives') or []}, confidence {b.get('confidence')})" if b else f"- {q}: (no blind answer)")

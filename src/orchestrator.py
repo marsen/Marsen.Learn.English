@@ -17,6 +17,7 @@ from pathlib import Path
 from .commands import generate as generate_cmd
 from .content import content_for
 from .core.artifact import hash_of
+from .core.choice import is_choice
 from .core.jsonio import read_json
 from .core.report import VERDICT_LABEL, build_report, gate_line, write_report
 from .core.meta import MAX_RETRIES, check_chain, has_meta, load_meta, read_set, retry_allowed
@@ -67,6 +68,11 @@ def _unapplied_response(d, stage, meta):
     return stage["chain"] not in (meta or {}).get("stages", {})
 
 
+def _is_choice_set(d):
+    f = Path(d) / "skeleton.json"
+    return f.exists() and is_choice(read_json(f)["slots"])
+
+
 def decide(d, stage, content, flags):
     """回傳 (動作, 原因)。動作：skip｜run｜apply｜stale 過期要處理｜blocked 卡住｜human 等人。"""
     name = stage["name"]
@@ -98,6 +104,8 @@ def decide(d, stage, content, flags):
             return "skip", "錄音已是最新"
         return "run", reason or "還沒錄音"
     if name == "bundle":
+        if _is_choice_set(d):
+            return "skip", "單選、配對的題組不單獨打包（網站還不能收），用 exam 指令合成完整考卷"
         return "run", "打包"
     if force:
         return "run", "--force"
@@ -209,11 +217,14 @@ def _review_gate(d, content, flags, out):
 
     if not is_auto(flags) or flags.get("review-final") is True:
         return stop()
-    try:
-        talk = fix_answers(d, gate, flags, out)
-    except ProviderError as e:
-        out(f"    判斷問題在哪一邊時失敗：{e}")
-        return 1
+    if _is_choice_set(d):
+        talk = gate                                        # 單選、配對的答案是字母，沒有可補的寫法：一律重寫稿子
+    else:
+        try:
+            talk = fix_answers(d, gate, flags, out)
+        except ProviderError as e:
+            out(f"    判斷問題在哪一邊時失敗：{e}")
+            return 1
     if not talk:
         return run_stages(d, content, "ai_review", "ai_review", {**flags, "force": True, "review-rewritten": True, "review-final": rewritten}, out=out)
     if rewritten:
