@@ -37,7 +37,7 @@ ARTICLE_RULE = "a leading a/an/the is also right if the whole answer stays withi
 
 def instruction_limit(paper):
     """題目卷說明寫的字數上限（數字不算）；沒寫就是沒有上限。"""
-    m = re.search(r"NO MORE THAN (ONE|TWO|THREE) WORD|\b(ONE|TWO|THREE) WORDS? ONLY", paper["instruction"], re.IGNORECASE)
+    m = re.search(r"NO MORE THAN (ONE|TWO|THREE) WORD|\b(ONE|TWO|THREE) WORDS? ONLY", paper.get("instruction") or "", re.IGNORECASE)   # 單選、配對的題目卷沒有整份的說明
     return INSTRUCTION_LIMITS[(m.group(1) or m.group(2)).upper()] if m else float("inf")
 
 
