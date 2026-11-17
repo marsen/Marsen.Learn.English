@@ -343,3 +343,24 @@ def test_answers_in_the_exam_carry_no_paper_blocks_or_writer_plan():
     assert "blocks" not in out and "design" not in out and "blocks" in plan            # 不改動傳進來的 plan
     assert out["answers"][0]["answer"] == "B" and out["answers"][0]["note"].endswith("decides it.")
     assert set(out) <= {"set_id", "topic", "variant", "recipe", "seed", "scenario", "answers", "cast"}       # 3.0 schema 的 answers 只收這幾項
+
+
+def test_speak_announcement_follows_the_drawn_variant_then_the_topic(tmp_path):
+    from src.steps.speak import section_options
+    sk, plan, script, paper, topic, s = a_set(2)
+    topic = copy.deepcopy(topic)
+    for v in topic["variants"]:
+        v["announce"] = f"You will hear about {v['id']}."
+    sk = {**sk, "variant": topic["variants"][1]["id"]}
+    (tmp_path / "skeleton.json").write_text(json.dumps(sk))
+    content = {"topics": [topic], "profile": s["profile"]}
+    assert section_options(tmp_path, content, {})["scenario"] == f"You will hear about {topic['variants'][1]['id']}."
+    del topic["variants"][1]["announce"]                    # 情境沒寫就退回主題的那句
+    assert section_options(tmp_path, content, {})["scenario"] == topic["announce"]
+    assert section_options(tmp_path, content, {"scenario": "Hi."})["scenario"] == "Hi."
+
+
+def test_volunteer_topic_announces_each_variant_its_own_audience():
+    topic = next(t for t in for_section(C, 2)["topics"] if t["id"] == "volunteer-programme")
+    said = {v["id"]: v["announce"] for v in topic["variants"]}
+    assert "new volunteers" in said["welcome-evening"] and "open day" in said["open-day"] and "new volunteers" not in said["open-day"]

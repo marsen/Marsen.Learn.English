@@ -15,17 +15,19 @@ S1_PAUSE_SECONDS, S1_CHECK_SECONDS = 20, 30      # Section 1 錄音實際用的�
 
 def section_options(d, content, flags):
     """Section 1 以外的題組錄音要多帶的參數；Section 1（和沒有骨架的舊題組）回傳 None，參數和以前完全一樣。
-    看題秒數、檢查秒數、題號從幾號開始都取自那個 section 的考試設定，播報的主題取自主題檔。"""
+    看題秒數、檢查秒數、題號從幾號開始都取自那個 section 的考試設定。
+    播報那句依「情境 → 主題 → 預設」讀：抽到的情境有自己的 announce 就用它，沒有才用主題檔的，再沒有用預設句。"""
     skeleton = read_json(d / "skeleton.json") if (d / "skeleton.json").exists() else {}
     section = skeleton.get("ielts_section", 1)
     if section == 1:
         return None
     profile = content["profile"]
     topic = next(t for t in content["topics"] if t["id"] == skeleton["topic"])
+    variant = next((v for v in topic.get("variants", []) if v["id"] == skeleton.get("variant")), {})
     return {"section": section, "first_question": profile["first_question"]["value"],
             "pause_seconds": float(flags.get("pause", profile["preview_seconds"]["value"])),
             "check_seconds": float(flags.get("check", profile["check_seconds"]["value"])),
-            "scenario": flags.get("scenario") or topic.get("announce") or f"You will hear a lecture about {topic['about']}."}
+            "scenario": flags.get("scenario") or variant.get("announce") or topic.get("announce") or f"You will hear a lecture about {topic['about']}."}
 
 
 def _run(ctx):
