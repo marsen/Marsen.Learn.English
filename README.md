@@ -111,9 +111,47 @@ uv run python -m src exam results/sets/s1-tour-0002 results/sets/s4-roman-0002 -
 - **看結果**：加 `--open` 會打開預覽頁：整段錄音的播放器，各段的題目卷、答案、逐字稿。
 - **題號**：全卷唯一，每段照它在完整考卷的位置編號（Section 4 一定是 31–40，就算前面缺段）。時間軸和逐字稿的 id 加段落前綴（`s1-intro`、`s4-t5`）。
 - **播報**：每段開頭播報、「First you have some time to look at questions X to Y.」、看題（Section 1 是 20 秒，其他照那個 section 的設定）；全卷最後一句「That is the end of the listening test.」。
-- **錄音**：講話的片段沿用各題組單獨錄音時的快取，只有題號變了的播報句會重念；跑完會印 `cached segments: N / M`。
+- **錄音**：講話的片段沿用各題組單獨錄音時的快取（`speech/mixed/slice_cache/`），命中的不重念，只有題號變了的播報句會重念；跑完會印 `cached segments: N / M`。**舊題組不會自動命中，見下面〈沿用舊題組的錄音〉。**
 - **格式是 3.0，還是草案**：規格在 `schema/exam.schema.json`，設計在 `docs/281-…/designs/design-full-paper.md`。現在的網站只收大版號 2，會拒收。這是〈打包格式〉「下游先能收才產出」的例外：**只在本機產出，網站那邊（#282）合併前不得上傳**。單一 section 的題組維持 2.2，照樣能上傳。
 - **還沒有**：單選、配對的出題流程和 Section 2、3（#283）；格式和合成已經支援這兩種題型（`tests/test_exam.py` 有樣本）。
+
+### 沿用舊題組的錄音
+
+**在 #271 改快取鍵值（`0c4d099`）之前錄的題組要先補快取。** 那次改版之後，快取的鍵值多算了語速、模型參數和參考錄音，舊題組（例如 `s1-tour-0002`）的片段還在 `speech/mixed/slice_cache/`，但檔名是舊鍵值，對不上。直接跑 `exam`，這一段會整段重念（Section 1 約 20 分鐘），念出來的聲音也可能和現有的單獨錄音不同。#271 之後錄的題組（例如 `s4-roman-0002`）不受影響，不用做下面的事。
+
+要沿用現有錄音，合成前對每個舊題組做一次（在錄那個題組的工作目錄做，舊片段才在它的 `slice_cache/` 裡）：
+
+1. 讀題組資料夾的逐字稿和聲音，照錄音時的排法列出要念的每一段（播報、對話、拼字）。
+2. 每一段算出舊鍵值：`sha1(json.dumps([engine, 聲音 id, ref, kind, 念的文字]))` 的前 16 個字；新鍵值是程式現在算的 `Segment.key`。
+3. `slice_cache/` 裡有舊鍵值的 `.npy`、`.json`，而新鍵值的還沒有，就複製一份成新鍵值的檔名。舊檔不刪。
+
+```bash
+cd speech/mixed && .venv/bin/python - ../../results/sets/s1-tour-0002 <<'PY'
+import hashlib, json, shutil, sys
+from types import SimpleNamespace
+import make_audio as mk
+from engines import ENGINES
+mk.ENGINE_CLASSES.update(ENGINES)
+script, voices, groups = mk.load_set(sys.argv[1], 1, 1)
+segs = {}
+def collect(s):
+    segs.setdefault(s.key, s)
+    return mk.silence(0.01)
+mk.lay_out(script, groups, SimpleNamespace(section=1, scenario=mk.DEFAULT_SCENARIO, pause=20, check=30), voices, collect)
+copied = 0
+for s in segs.values():
+    v = s.voice
+    old = hashlib.sha1(json.dumps([v["engine"], v["id"], v.get("ref"), s.kind, s.text]).encode()).hexdigest()[:16]   # 0c4d099 之前的鍵值
+    for ext in (".npy", ".json"):
+        src, dst = mk.CACHE / (old + ext), mk.CACHE / (s.key + ext)
+        if src.exists() and not dst.exists():
+            shutil.copy2(src, dst)
+            copied += ext == ".npy"
+print(f"{len(segs)} 段，補了 {copied} 段，還缺 {sum(not (mk.CACHE / (s.key + '.npy')).exists() for s in segs.values())} 段")
+PY
+```
+
+`s1-tour-0002` 該印出「38 段，補了 38 段，還缺 0 段」；補完再跑 `exam`，`cached segments` 應該只差題號變了的播報句（這次是 66 / 69）。這段指令只適用 Section 1 的題組（兩人對話、看題 20 秒）。舊快取在別的資料夾時（例如在另一個 git worktree 合成），把第 3 步的來源換成那個資料夾的 `slice_cache/`。這只對那次改版沒動到合成參數、參考錄音也沒換過的題組成立；參考錄音換過就該重念。要不要做成正式指令記在 #283 評估。
 
 ## AI 回覆：自動或手動
 

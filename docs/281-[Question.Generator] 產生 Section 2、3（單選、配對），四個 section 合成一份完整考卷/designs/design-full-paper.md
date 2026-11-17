@@ -87,7 +87,7 @@ results/exams/<exam-id>/                 合成的工作資料夾（exam.json、
 `python -m src exam <題組資料夾>… [--id <exam-id>] [--title …] [--open]`
 
 1. 每個題組資料夾用現有的打包檢查（`prepare_bundle`）讀出它的 2.2 內容：驗證、錄音要是最新，AI 審稿擋下的不能合。section 取自題組的骨架，不能重複；照 section 排序。
-2. 錄音：`speech/mixed/make_exam.py` 在同一個程式裡依序替每一段排版面（沿用 `make_audio.py` 的排法和錄音快取），每段傳入 `first_question` 和那一段自己的看題秒數（Section 1 是 20 秒，和它單獨錄音時一樣；Section 4 是設定檔的 30 秒），段和段之間空 2 秒，接成一段，最後轉一次 mp3。時間軸直接算出來，不是事後拼接。講話的片段都命中快取，只有題號變了的播報句要重念。
+2. 錄音：`speech/mixed/make_exam.py` 在同一個程式裡依序替每一段排版面（沿用 `make_audio.py` 的排法和錄音快取），每段傳入 `first_question` 和那一段自己的看題秒數（Section 1 是 20 秒，和它單獨錄音時一樣；Section 4 是設定檔的 30 秒），段和段之間空 2 秒，接成一段，最後轉一次 mp3。時間軸直接算出來，不是事後拼接。講話的片段命中快取就不重念，只有題號變了的播報句要重念。**例外**：在 #271 改快取鍵值（`0c4d099`）之前錄的題組（`s1-tour-0002` 就是），舊片段的鍵值對不上，直接跑 `exam` 時那一段會整段重念（Section 1 約 20 分鐘），聲音也可能和現有的單獨錄音不同；要沿用現有錄音，先照 README〈沿用舊題組的錄音〉把舊片段照新鍵值複製一份（讀題組的逐字稿和聲音列出每一段 → 用舊算法 `sha1([engine, 聲音 id, ref, kind, 文字])` 找到舊檔 → 在 `speech/mixed/slice_cache/` 複製成新鍵值的檔名）。這次實際合成的那一份就是這樣做的（38 段）。#271 之後錄的題組不受影響。
 3. 內容：把每段的題號位移、id 加前綴，組成 3.0 的 `set.json`；寫出前檢查（區塊規則、題號唯一、逐字稿和時間軸對得上）。
 4. 寫出 `results/out/exams/<exam-id>/` 和預覽頁 `results/exams/<exam-id>/preview.html`（播放器、各段題目卷、答案、逐字稿）；`--open` 直接打開。
 
