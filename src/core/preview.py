@@ -144,7 +144,19 @@ def render_exam_preview(exam, audio=None):
 def render_preview(paper, skeleton, plan=None, script=None, audio=None):
     """audio：錄音檔相對預覽頁的路徑；有給才多一個播放器（沒有錄音時輸出和以前一個字都不差）。"""
     player = _player(audio)
-    rows, qtable, transcript = _pieces(paper, skeleton, plan, script)
+    blocks = paper.get("blocks")                    # 單選、配對的題目卷（Section 2、3）；填空的題目卷沒有這一項，輸出不變
+    rows, qtable, transcript = _pieces({"rows": []} if blocks else paper, skeleton, plan, script)
+    if blocks:
+        ans_of = {a["question_id"]: a for a in ((plan or {}).get("answers") or [])}
+        return (
+            '<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+            f"<title>題目預覽 {esc(skeleton['topic'])}</title>\n<style>\n{_CSS}</style></head><body>\n"
+            f"<h1>{esc(paper['title'])}</h1>\n"
+            f'<p class="meta">主題 {esc(skeleton["topic"])} ・情境 {esc(skeleton["variant"])} ・配方 {esc(skeleton["recipe"])} ・種子 {esc(skeleton["seed"])}</p>\n'
+            f"{player}"
+            "<h2>題目卷（學生看到的）</h2>" + "".join(_block_html(b, "", ans_of) for b in blocks)
+            + f"<h2>10 題骨架</h2><table>{_QTABLE_HEAD}{qtable}</table>\n{transcript}\n</body></html>"
+        )
     return (
         '<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
         f"<title>題目預覽 {esc(skeleton['topic'])}</title>\n<style>\n{_CSS}</style></head><body>\n"

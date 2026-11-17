@@ -64,7 +64,31 @@ def _assign_traps(fields, counts, rng):
     return result if go(0) else None
 
 
+def draw_choice(seed, topic, recipes, profile, variant_id=None, previous_recipe=None):
+    """單選、配對的題組（Section 2、3）：主題沒有欄位池，骨架只排題號、題型和陷阱配額，題目由 plan 那一步出。"""
+    rng = create_rng(seed)
+    variant = next((v for v in topic["variants"] if v["id"] == variant_id), None) if variant_id else rng.pick(topic["variants"])
+    if not variant:
+        raise DrawError("UNKNOWN_VARIANT", f"沒有這個情境變體：{variant_id}")
+    kinds = [t["type"] for t in profile["question_types"]["value"] for _ in range(t["count"])]
+    total = profile["question_count"]["value"]
+    usable = [r for r in recipes if r["id"] != previous_recipe and sum(r["traps"].values()) == total == len(kinds)]
+    if not usable:
+        raise DrawError("NO_ELIGIBLE_CANDIDATE", f"排不出骨架：題型加起來 {len(kinds)} 題，沒有陷阱數量加起來是 {total} 的配方")
+    recipe = rng.pick(usable)
+    traps = rng.shuffle([t for t in sorted(recipe["traps"]) for _ in range(recipe["traps"][t])])
+    seen = {}
+    slots = []
+    for i, kind in enumerate(kinds):
+        seen[kind] = seen.get(kind, 0) + 1
+        slots.append({"question_id": f"q{i + 1:02d}", "field_id": f"{kind}_{seen[kind]}", "type": kind, "trap": traps[i], "answer_policy": "letter", "max_words": 1})
+    return {"seed": seed, "topic": topic["id"], "variant": variant["id"], "recipe": recipe["id"], "slots": slots,
+            "artifact": make_artifact_info(topic, recipes, profile)}
+
+
 def draw_from_topic(seed, topic, recipes, profile, variant_id=None, previous_recipe=None):
+    if "question_types" in profile:                           # 單選、配對的 section；Section 1、4 的設定沒有這一項，走原本的路
+        return draw_choice(seed, topic, recipes, profile, variant_id, previous_recipe)
     rng = create_rng(seed)
     total = profile["question_count"]["value"]
     max_attempts = profile["max_draw_attempts"]["value"]

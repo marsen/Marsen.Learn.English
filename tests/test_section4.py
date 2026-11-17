@@ -70,7 +70,7 @@ def test_section_is_decided_before_the_topic():
     assert pick_section(C)[0] == 1 and pick_section(C)[1] == C["topics"]                    # 沒指定就是 Section 1
     assert {t["id"] for t in pick_section(C, section="4")[1]} == {t["id"] for t in S4["topics"]}
     assert pick_section(C, "tour-booking")[0] == 1 and pick_section(C, "coral-reefs")[0] == 4   # 由主題推出來
-    for bad in (dict(topic_id="tour-booking", section=4), dict(topic_id="nope"), dict(section=3), dict(section="x")):
+    for bad in (dict(topic_id="tour-booking", section=4), dict(topic_id="nope"), dict(section=5), dict(section="x")):
         with pytest.raises(ValueError):
             pick_section(C, **bad)
 

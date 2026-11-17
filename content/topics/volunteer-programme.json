@@ -1,0 +1,24 @@
+{
+  "id": "volunteer-programme",
+  "title": "社區中心志工活動說明",
+  "section": 2,
+  "about": "the volunteer programme at a community centre",
+  "announce": "You will hear a coordinator talking to a group of new volunteers about the volunteer programme at a community centre.",
+  "paper_title": "Community Centre Volunteer Programme",
+  "speakers": [
+    {
+      "id": "A",
+      "role": "社區中心的志工協調員，獨自對新志工說明"
+    }
+  ],
+  "variants": [
+    {
+      "id": "welcome-evening",
+      "setting": "新志工的歡迎說明會，協調員介紹中心、志工的規定和各個志工工作"
+    },
+    {
+      "id": "open-day",
+      "setting": "社區中心開放日，協調員對有興趣當志工的居民介紹志工活動和各個志工工作"
+    }
+  ]
+}
