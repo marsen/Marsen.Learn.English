@@ -110,9 +110,10 @@ uv run python -m src run --new --section 3 --text claude         # 抽一套 Sec
 uv run python -m src preview results/sets/s2-volunteer-0001 --open   # 看題目卷、答案，聽錄音
 ```
 
-- **主題**：目前各一個（`volunteer-programme`、`study-spaces-project`）。主題檔只寫情境和講者，沒有欄位池和表格：`about`、`announce`（播報念的那句「You will hear …」）、`paper_title`、`speakers`（Section 2 一位、Section 3 兩位）、`variants`。配方和設定在 `content/recipes/section{2,3}.json`、`content/exam-profile-section{2,3}.json`（題型與題數在設定的 `question_types`）。
+- **主題**：目前各一個（`volunteer-programme`、`study-spaces-project`）。主題檔只寫情境和講者，沒有欄位池和表格：`about`、`announce`（播報念的那句「You will hear …」）、`paper_title`、`speakers`（Section 2 一位、Section 3 兩位）、`variants`。情境（`variants` 裡的一項）也可以帶自己的 `announce`：錄音的播報依「情境 → 主題 → 預設」讀，聽眾不同的情境（例如開放日對居民、歡迎會對新志工）要各寫一句。改了主題檔，進行中的題組要同步 `content.json` 再 `accept <set> skeleton --note …`。配方和設定在 `content/recipes/section{2,3}.json`、`content/exam-profile-section{2,3}.json`（題型與題數在設定的 `question_types`）。
 - **題目是 AI 出的**：抽籤只排題號、題型、陷阱配額；plan 那一步由 AI 出題幹、選項、正確字母，以及每個干擾選項在稿子裡怎麼被提到又排除。題目卷 `paper.json` 是 `blocks`（格式見 `schema/exam.schema.json`），從 plan 組出來。答案是選項的字母，比對規則 `letter`。
 - **指示檔**：plan、script、ai_review 各有 `prompt.s2.md`、`prompt.s3.md`；盲答沿用 `prompt.md`（選項由程式畫進題目）。
+- **答案唯一靠誰把關**：程式只檢查得到格式（字母、選項數、配對不重複用），選擇題「只有一個答案說得通」**主要靠盲答和 AI 審稿**把關。寫稿指示要求每題最多點名否定一個錯的選項，另一個靠內容自然排除，避免聽起來像在念選項。
 - **驗證**：填空專用的規則跳過，多了 V19（答案是選項的字母、選項數對、配對一個選項最多用一次）、V20（選項文字不重複）、V21（正確選項的文字原封不動出現在證據句，只警示）、V22（第 5、6 題的證據要在不同輪次，中間要停下來看題）。
 - **錄音**：分兩組。看第 1–5 題 30 秒 → 聽前半 →「Before you hear the rest of the talk／discussion, …」→ 看第 6–10 題 30 秒 → 聽後半 → 結尾。秒數是設定檔的 `preview_seconds`。
 - **不單獨打包**：2.2 格式沒有這兩種題型，現在的網站不能收，`run` 走到打包會略過。用下面的 `exam` 合成完整考卷。
@@ -174,7 +175,7 @@ PY
 ## AI 回覆：自動或手動
 
 - **手動**（預設）：停下來，把 `results/sets/<id>/prompts/<步驟>.md` 交給任何 AI，回覆的 JSON 存成 `responses/<步驟>.json`，再跑一次。盲答要用**全新的對話**，且不能附上答案。
-- **自動**（`--text claude`）：呼叫 Claude Code 的 `claude -p`，不需要 API key，走你的訂閱。每次都是全新的對話、在空的暫存資料夾執行（看不到專案檔案），所以盲答看不到答案。驗證沒過時，把問題清單附在 prompt 後面自動重寫逐字稿，最多 2 次，還不過就停下來。沒有 `claude` 指令就只能手動。
+- **自動**（`--text claude`）：呼叫 Claude Code 的 `claude -p`，不需要 API key，走你的訂閱。每次都是全新的對話、在空的暫存資料夾執行（看不到專案檔案），所以盲答看不到答案。驗證沒過時，把問題清單附在 prompt 後面自動重寫逐字稿，最多 2 次，還不過就停下來。AI 審稿擋下後自動重寫的那一次也記進 `meta.json` 的 `retries.script`（`status`、`stats` 的重寫次數會算到）。沒有 `claude` 指令就只能手動。
 
 指紋鏈會誠實記錄每一步的 `mode`（manual／claude）與 `model`。
 

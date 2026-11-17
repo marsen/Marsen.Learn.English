@@ -20,7 +20,7 @@ from .core.artifact import hash_of
 from .core.choice import is_choice
 from .core.jsonio import read_json
 from .core.report import VERDICT_LABEL, build_report, gate_line, write_report
-from .core.meta import MAX_RETRIES, check_chain, has_meta, load_meta, read_set, retry_allowed
+from .core.meta import MAX_RETRIES, check_chain, count_rewrite, has_meta, load_meta, read_set, retry_allowed
 from .errors import ProviderError, StepError
 from .runner import run_step
 from .steps import STEPS, step_by_name
@@ -240,6 +240,7 @@ def _review_gate(d, content, flags, out):
                            f"▶ script  AI 審稿報出 {len(talk)} 個對話問題，重寫對話")
     if code != 0:
         return code
+    count_rewrite(d, "script")
     return run_stages(d, content, "validate", "ai_review", {**flags, "force": True, "review-rewritten": True}, out=out)
 
 

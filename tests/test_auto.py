@@ -266,3 +266,10 @@ def test_script_feedback_stays_when_rewrite_fails(tmp_path, fake):
     assert cli("run", d, "--text", "claude", "--until", "validate")[0] != 0
     assert (d / "prompts" / "script.feedback.md").exists()             # 重寫失敗：還留著
 
+
+
+def test_gate_rewrite_counts_as_a_script_retry(gate):
+    d, seen = gate
+    (d / "meta.json").write_text(json.dumps({"retries": {"plan": 0, "script": 0}, "stages": {}}))
+    assert orchestrator._review_gate(d, {}, {"text": "claude"}, lambda m: None) == 0
+    assert json.loads((d / "meta.json").read_text())["retries"] == {"plan": 0, "script": 1}

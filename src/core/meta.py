@@ -109,6 +109,15 @@ def stamp(meta, set_, stage, extra=None, now=None):
     return meta
 
 
+def count_rewrite(d, stage):
+    """AI 審稿擋下後自動重寫也算一次重寫（驗證沒過的重寫在 stamp 裡算）。只動次數，不重算進度。"""
+    if not has_meta(d):
+        return
+    meta = load_meta(d)
+    meta["retries"][stage] += 1
+    meta_path(d).write_text(dumps(meta) + "\n", encoding="utf-8")
+
+
 def retry_allowed(meta, stage):
     """這個階段還能不能再重寫？驗證失敗且已重寫滿 MAX_RETRIES 次就不行（要人工處理）。"""
     v = meta["stages"].get("validate")
