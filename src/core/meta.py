@@ -152,6 +152,8 @@ def accept(meta, set_, stage, note, now=None, content=None):
         s["from"] = {"skeleton": c["skeleton"]}
     if stage == "script":
         s["from"] = {"plan": c["plan"]}
+    if stage in ("plan", "script"):
+        s["prompt"] = prompt_hash(stage, section_of_set(set_))   # 人認可的是「這份產物符合現在的指示」，指示改過也一併記下新指紋
     if stage == "ai_review":
         s["released"] = True                                   # 人看過，放行這次的審稿結果；重新審稿時 stamp 會換掉這筆
     s["at"] = iso(now)

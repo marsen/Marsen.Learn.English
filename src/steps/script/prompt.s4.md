@@ -36,7 +36,7 @@ Reply with ONE JSON object and nothing else (no code fences, no commentary):
 
 ## Requirements (a program checks every one of these)
 1. Length: about {{TARGET_WORDS}} English words in total. Fewer words is better than padding, but stay inside the range.
-2. Opening: at least {{WARMUP}} whole turn(s) of introduction BEFORE the first answer (greet the audience, say what the lecture will cover). The first answer must not be in t1.
+2. Opening: at least {{WARMUP}} whole turn(s) of introduction BEFORE the first answer (greet the audience, say what the lecture will cover). The first answer must not be in t1. The opening must sound like a university lecture: the speaker is a lecturer talking to students on a course (for example linking to an earlier session or to their coursework), not a speaker at a public evening talk for local residents.
 3. Spacing: at least {{MIN_GAP}} words between the end of one answer's quote and the start of the next answer's quote, so answers never crowd together.
 4. Order: the answers must be spoken in question order (q01 first, q10 last), matching the order of the notes. Follow the headings of the notes: signal each new part the way a lecturer does ("Let's turn to...", "So what did the researchers find?").
 5. Each answer is spoken exactly in the form given (same word, same singular or plural). Each answer word is said in ONE place only: do not use that word anywhere else in the lecture, before or after, not even in passing, because a listener could then write it for another gap.

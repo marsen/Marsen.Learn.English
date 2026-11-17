@@ -21,3 +21,17 @@ def test_full_run_is_voiced_and_needs_ai_review_before():
     assert derive_status(chain(**base, speak="ok")) == "blind_passed"   # 沒審稿就不算走過審稿
     assert derive_status(chain(**base, ai_review="ok")) == "ai_reviewed"
     assert derive_status(chain(**base, ai_review="ok", speak="ok")) == "voiced"
+
+
+def test_accept_script_records_the_current_prompt_fingerprint(tmp_path):
+    """指示改過、稿子手改後 accept：記下現在的指示指紋，稿子不再因「prompt 已改」過期。"""
+    from src.core.meta import accept, check_chain, prompt_hash
+    from tests.test_run import stamped_fixture
+    from src.core.meta import load_meta, read_set
+    d = stamped_fixture(tmp_path)
+    meta, set_ = load_meta(d), read_set(d)
+    meta["stages"]["script"]["prompt"] = "old-prompt"
+    assert any(o["stage"] == "script" and "prompt 已改" in o["reason"] for o in check_chain(meta, set_, None))
+    accept(meta, set_, "script", "手改開場")
+    assert meta["stages"]["script"]["prompt"] == prompt_hash("script", 1)
+    assert next(o for o in check_chain(meta, set_, None) if o["stage"] == "script")["state"] == "ok"
