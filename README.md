@@ -175,7 +175,7 @@ PY
 ## AI 回覆：自動或手動
 
 - **手動**（預設）：停下來，把 `results/sets/<id>/prompts/<步驟>.md` 交給任何 AI，回覆的 JSON 存成 `responses/<步驟>.json`，再跑一次。盲答要用**全新的對話**，且不能附上答案。
-- **自動**（`--text claude`）：呼叫 Claude Code 的 `claude -p`，不需要 API key，走你的訂閱。每次都是全新的對話、在空的暫存資料夾執行（看不到專案檔案），所以盲答看不到答案。驗證沒過時，把問題清單附在 prompt 後面自動重寫逐字稿，最多 2 次，還不過就停下來。AI 審稿擋下後自動重寫的那一次也記進 `meta.json` 的 `retries.script`（`status`、`stats` 的重寫次數會算到）。沒有 `claude` 指令就只能手動。
+- **自動**（`--text claude`）：呼叫 Claude Code 的 `claude -p`，不需要 API key，走你的訂閱。每次都是全新的對話、在空的暫存資料夾執行（看不到專案檔案），所以盲答看不到答案。驗證沒過時，把問題清單附在 prompt 後面自動重寫逐字稿，最多 2 次，還不過就停下來。AI 審稿擋下後自動重寫的那一次也記進 `meta.json` 的 `retries.script`（`status`、`stats` 的重寫次數會算到），另記在 `review_rewrites`，不佔驗證沒過時的 2 次重寫額度。沒有 `claude` 指令就只能手動。
 
 指紋鏈會誠實記錄每一步的 `mode`（manual／claude）與 `model`。
 

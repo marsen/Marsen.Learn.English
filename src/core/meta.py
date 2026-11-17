@@ -115,6 +115,8 @@ def count_rewrite(d, stage):
         return
     meta = load_meta(d)
     meta["retries"][stage] += 1
+    meta.setdefault("review_rewrites", {}).setdefault(stage, 0)
+    meta["review_rewrites"][stage] += 1                    # 另記一份：驗證沒過的重寫上限不扣這幾次
     meta_path(d).write_text(dumps(meta) + "\n", encoding="utf-8")
 
 
@@ -123,7 +125,8 @@ def retry_allowed(meta, stage):
     v = meta["stages"].get("validate")
     prev = meta["stages"].get(stage)
     failing = bool(v and not v.get("ok") and prev and (v.get("from") or {}).get(stage) == prev.get("hash"))
-    return not (failing and meta["retries"][stage] >= MAX_RETRIES)
+    used = meta["retries"][stage] - (meta.get("review_rewrites") or {}).get(stage, 0)
+    return not (failing and used >= MAX_RETRIES)
 
 
 def _current_inputs(set_, content):

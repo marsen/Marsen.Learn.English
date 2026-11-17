@@ -272,4 +272,9 @@ def test_gate_rewrite_counts_as_a_script_retry(gate):
     d, seen = gate
     (d / "meta.json").write_text(json.dumps({"retries": {"plan": 0, "script": 0}, "stages": {}}))
     assert orchestrator._review_gate(d, {}, {"text": "claude"}, lambda m: None) == 0
-    assert json.loads((d / "meta.json").read_text())["retries"] == {"plan": 0, "script": 1}
+    meta = json.loads((d / "meta.json").read_text())
+    assert meta["retries"] == {"plan": 0, "script": 1}
+    from src.core.meta import retry_allowed                     # 驗證沒過的重寫上限不扣審稿那次
+    meta["stages"] = {"script": {"hash": "h"}, "validate": {"ok": False, "from": {"script": "h"}}}
+    meta["retries"]["script"] = 2
+    assert retry_allowed(meta, "script") and not retry_allowed({**meta, "review_rewrites": {}}, "script")
