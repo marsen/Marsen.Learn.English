@@ -334,3 +334,12 @@ def test_exam_refuses_a_matching_option_used_twice(tmp_path):
     answers = broken["sections"][1]["answers"]["answers"]
     answers[6]["answer"] = answers[5]["answer"]
     assert any("最多用一次" in p for p in check_exam(broken)), check_exam(broken)
+
+
+def test_answers_in_the_exam_carry_no_paper_blocks_or_writer_plan():
+    from src.steps.bundle import answers_with_notes
+    sk, plan, script, paper, topic, s = a_set()
+    out = answers_with_notes(plan, script)
+    assert "blocks" not in out and "design" not in out and "blocks" in plan            # 不改動傳進來的 plan
+    assert out["answers"][0]["answer"] == "B" and out["answers"][0]["note"].endswith("decides it.")
+    assert set(out) <= {"set_id", "topic", "variant", "recipe", "seed", "scenario", "answers", "cast"}       # 3.0 schema 的 answers 只收這幾項
