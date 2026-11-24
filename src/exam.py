@@ -78,7 +78,8 @@ def compose_exam(exam_id, set_jsons, timing, audio, per_section, title=None):
     return {
         "schema_version": EXAM_SCHEMA_VERSION, "schema_minor": EXAM_SCHEMA_MINOR,
         "set_id": exam_id,
-        "title": title or f"IELTS Listening Test (Section{'s' if len(sections) > 1 else ''} {', '.join(str(s['ielts_section']) for s in sections)})",
+        # 標題用各段主題串起來：老師在清單上一眼看得出是哪一份（不寫「IELTS Listening Test」這種每份都一樣的字）
+        "title": title or " · ".join(s["title"] for s in sections),
         "question_count": sum(len(s["answers"]["answers"]) for s in sections),
         "sections": sections,
         "timing": {"set_id": exam_id, "total_seconds": timing.get("total_seconds"),

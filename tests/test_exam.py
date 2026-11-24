@@ -182,7 +182,7 @@ def test_fewer_than_four_sections_keep_their_place_in_the_full_exam(tmp_path):
     timing = {**timing, "events": [e for e in timing["events"] if e.get("section") in (1, 4)]}
     exam = compose_exam("x", [sets[0], sets[3]], timing, b"m", 10)
     assert list(V3.iter_errors(exam)) == [] and check_exam(exam) == []
-    assert exam["question_count"] == 20 and exam["title"] == "IELTS Listening Test (Sections 1, 4)"
+    assert exam["question_count"] == 20 and exam["title"] == f'{sets[0]["title"]} · {sets[3]["title"]}'
     assert [(s["first_question"], s["last_question"]) for s in exam["sections"]] == [(1, 10), (31, 40)]   # 補上 2、3 之後題號不用變
 
 

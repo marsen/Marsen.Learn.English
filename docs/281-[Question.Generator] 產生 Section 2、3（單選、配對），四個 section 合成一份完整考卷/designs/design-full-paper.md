@@ -24,7 +24,7 @@ results/exams/<exam-id>/                 合成的工作資料夾（exam.json、
 | --- | --- | --- |
 | `schema_version`、`schema_minor` | 整數 | `3`、`0`。讀的一方只比大版號；`schema_minor` 在 schema 裡是下限（≥0），不認得的欄位略過 |
 | `set_id` | 字串 | 完整考卷的 id（＝Section 1 題組的 id） |
-| `title` | 字串 | 例如 `IELTS Listening Test (Sections 1, 4)` |
+| `title` | 字串 | 各段標題用 ` · ` 串起來，例如 `Tour Booking Form · Roman Concrete`（2026-11-24 改：原本的 `IELTS Listening Test (Sections 1, 4)` 每份都一樣，老師分不出來） |
 | `question_count` | 整數 | 各段題數的總和（兩段時 20，四段時 40） |
 | `sections` | 陣列 | 照 `ielts_section` 由小到大，1 到 4 段，見下 |
 | `timing` | 物件 | 整段錄音的一條時間軸：`set_id`、`total_seconds`、`events[]` |
