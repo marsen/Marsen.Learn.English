@@ -23,7 +23,7 @@ Reply with ONE JSON object and nothing else (no code fences, no commentary):
       "stem": "<the question, or the first half of a sentence that the options complete>",
       "options": { "A": "<option text>", "B": "<option text>", "C": "<option text>" },
       "answer": "<A | B | C>",
-      "plan": "<one or two sentences for the transcript writer: what will be said that makes the correct option right (in different words from the option), and how EACH wrong option will be mentioned and ruled out>"
+      "plan": "<one or two sentences for the transcript writer: what will be said that makes the correct option right (in different words from the option); which ONE wrong option (the most tempting) will be named and how it is ruled out; the other wrong option is NOT named: say what content excludes it>"
     }
   ],
   "matching": {
@@ -45,5 +45,5 @@ Reply with ONE JSON object and nothing else (no code fences, no commentary):
 5. Matching: the five items are five comparable things (five activities, five rooms, five parts of a report ...), listed in the order they will be talked about. The box has exactly seven options A to G: short phrases of the same kind (at most 6 words each), each a comment, feature or decision that could apply to several of the items before listening. Each item has exactly ONE correct option, each option is used at most once, and two options stay unused. The correct letters must not be in alphabetical order down the list.
 6. The options must not overlap in meaning: if one option is true of an item, no other option may also be arguably true of it once the recording has been heard. Avoid pairs such as "is popular" / "is often full".
 7. The recording will express every correct option in DIFFERENT words (paraphrase), never by reading the option out. Write options that can be paraphrased naturally, and write each `plan` accordingly.
-8. Wrong options must be tempting for a reason you can state: the recording will mention something close to them and then rule it out (it used to be true, it applies to something else, the speaker considered it and decided against it). Say so in the `plan`. Follow the trap requirement of each question (last column of the table).
+8. Wrong options must be tempting for a reason you can state. In each multiple-choice question, ONE wrong option (the most tempting one) will be named in the recording and ruled out (it used to be true, it applies to something else, the speaker considered it and decided against it); the other wrong option is NOT named: it is excluded by what is said about the topic (for example, the talk makes clear the session is in the morning, so "in the evening" cannot be right). Say both in the `plan`. Never plan to go through the options one by one. Follow the trap requirement of each question (last column of the table).
 9. Everything in your plan must be consistent: the same fact must not be needed as true for one question and false for another.
