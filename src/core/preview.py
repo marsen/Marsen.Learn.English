@@ -136,7 +136,7 @@ def render_exam_preview(exam, audio=None):
         '<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
         f"<title>完整考卷預覽 {esc(exam['set_id'])}</title>\n<style>\n{_CSS}</style></head><body>\n"
         f"<h1>{esc(exam['title'])}</h1>\n"
-        f'<p class="meta">考卷 {esc(exam["set_id"])} ・{esc(exam["question_count"])} 題 ・錄音 {esc(round(exam["audio"]["seconds"] / 60, 1))} 分鐘 ・AI 審稿結論 {esc(exam["ai_review_verdict"])} ・格式 {esc(exam["schema_version"])}.{esc(exam["schema_minor"])}（草案，不得上傳）</p>\n'
+        f'<p class="meta">考卷 {esc(exam["set_id"])} ・{esc(exam["question_count"])} 題 ・錄音 {esc(round(exam["audio"]["seconds"] / 60, 1))} 分鐘 ・AI 審稿結論 {esc(exam["ai_review_verdict"])} ・格式 {esc(exam["schema_version"])}.{esc(exam["schema_minor"])}</p>\n'
         f"{_player(audio)}" + "".join(out) + "</body></html>"
     )
 

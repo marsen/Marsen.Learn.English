@@ -3,7 +3,7 @@
   results/out/exams/<exam-id>/audio.mp3   一段連續的錄音
 原本的題組資料夾只讀不寫。題號全卷唯一：每段照它在完整考卷的位置編號（Section 4 一定是 31–40），
 所以之後補上別的 section 只要重跑合成。時間軸和逐字稿的 id 加段落前綴（s1-intro、s4-t5）。
-3.0 是草案：網站能收（#282）之前只在本機產出，不得上傳。
+網站從 #282 起收 3.0，產出的考卷可以上傳；上傳前先打開預覽頁聽一遍。
 """
 import hashlib
 import re
@@ -187,7 +187,7 @@ def _run(ctx):
         webbrowser.open(page.as_uri())
     return {"stdout": f"{exam_id}「{exam['title']}」{len(order)} 段、{exam['question_count']} 題，錄音 {exam['audio']['seconds'] / 60:.1f} 分鐘，AI 審稿結論 {exam['ai_review_verdict']}\n"
                       f"  {out / 'set.json'}\n  {out / 'audio.mp3'}\n  預覽頁 {page}\n"
-                      "  3.0 是草案：網站能收之前（#282）不要上傳"}
+                      "  上傳到網站前，先打開預覽頁聽一遍、看過題目卷和答案"}
 
 
 exam = Step(name="exam", kind="command", needs=[], produces=["<out>/exams/<exam-id>/set.json", "<out>/exams/<exam-id>/audio.mp3"], run=_run)

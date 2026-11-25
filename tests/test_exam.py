@@ -320,7 +320,8 @@ def test_one_command_makes_the_exam_and_opens_the_preview(tmp_path, monkeypatch,
     assert by["s4-pause1"]["questions"] == [31, 40] and by["s4-pause1"]["seconds"] == 30 and by["s1-pause1"]["seconds"] == 20
     page = tmp_path / "results" / "exams" / "s1-fix-0001" / "preview.html"
     assert opened == [page.as_uri()] and "<audio" in page.read_text() and "Section 4：" in page.read_text()
-    assert "不要上傳" in capsys.readouterr().out
+    printed = capsys.readouterr().out
+    assert "不要上傳" not in printed and "上傳到網站前" in printed     # #282 已上線，網站收 3.0（#284 AC-H）
 
 
 def test_another_section1_set_makes_another_exam_with_the_same_command(tmp_path, monkeypatch):
