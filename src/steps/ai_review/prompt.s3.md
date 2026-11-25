@@ -30,7 +30,7 @@ A program marks every answer with the rule `letter`: the candidate writes one le
 4. Options: the three options of a question must be the same kind of thing and all plausible before listening; no option may be answerable from general knowledge or given away by the stem or by another question. Matching options must not overlap in meaning.
 5. The discussion must sound like two real people talking about their studies, both contributing, in a register that fits IELTS Section 3. When a question asks what the speakers agree or decide, both must clearly end up on the keyed option.
 6. Consistency: facts, numbers and decisions must not contradict each other anywhere in the transcript or the question paper.
-7. Order and difficulty: answers come in question order; the multiple-choice answers all come before the matching task begins; no question is unanswerable or answerable without listening. Nothing is spelled out letter by letter here; that is expected.
+7. Order and difficulty: answers come in question order; the multiple-choice answers all come before the matching task begins; no question is unanswerable or answerable without listening. Nothing is spelled out letter by letter here; that is expected. Do not comment on whether the whole set or section is too easy or too hard: overall difficulty level is not something to review. Use the difficulty category only for a specific question that cannot be answered, or can be answered without listening.
 8. For EVERY automatic warning above, decide whether it is a real problem ("problem") or a false alarm ("ok"). A ruling of "ok" must come with a concrete reason that points at the transcript. If you are unsure, rule "problem".
 
 ## What you must produce

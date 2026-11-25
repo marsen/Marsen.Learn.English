@@ -33,7 +33,7 @@ A program marks every answer, using the rule named by `marking` in the key. Capi
 3. The trap (paraphrase or distractor) must work as intended: noticeable to a careful listener, not impossible, not trivially obvious.
 4. The lecture must sound like a real lecturer speaking to an audience (not a read-out of the notes), with an academic register that fits IELTS Section 4. It must be a monologue: no second speaker.
 5. Consistency: facts and numbers must not contradict each other anywhere in the transcript or the notes. A statement that is plainly false as general knowledge of the subject is worth reporting as "other".
-6. Difficulty: no question should be unanswerable or answerable without listening (for example because the note itself gives the answer away). Nothing is spelled out letter by letter in a lecture; that is expected.
+6. Difficulty: no question should be unanswerable or answerable without listening (for example because the note itself gives the answer away). Nothing is spelled out letter by letter in a lecture; that is expected. Do not comment on whether the whole set or section is too easy or too hard: overall difficulty level is not something to review. Use the difficulty category only for a specific question that cannot be answered, or can be answered without listening.
 7. For EVERY automatic warning above, decide whether it is a real problem ("problem") or a false alarm ("ok"). A ruling of "ok" must come with a concrete reason that points at the transcript. If you are unsure, rule "problem".
 
 ## What you must produce
