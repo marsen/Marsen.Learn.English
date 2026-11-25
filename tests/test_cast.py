@@ -111,13 +111,16 @@ def test_new_voices_have_reference_recordings():
 def test_recast_replaces_an_existing_cast(tmp_path):
     from src.commands import cast as cast_step
     from src.errors import StepError
-    sk = dict(skeleton(7), cast={"A": {"id": "old"}, "B": {"id": "old2"}, "speller": "B"})
+    sk = dict(skeleton(7), topic="car-rental", cast={"A": {"id": "old"}, "B": {"id": "old2"}, "speller": "B"})
     (tmp_path / "skeleton.json").write_text(json.dumps(sk))
     ctx = {"args": [str(tmp_path)], "flags": {}, "content": load_content()}
     with pytest.raises(StepError):
         cast_step.run(ctx)
     cast_step.run(dict(ctx, flags={"recast": True}))
-    assert json.loads((tmp_path / "skeleton.json").read_text())["cast"] == assign_cast(skeleton(7), VOICES)
+    got = json.loads((tmp_path / "skeleton.json").read_text())
+    # #284：重抽也照主題的國家選 Host 的口音，並寫下 locale
+    assert got["cast"] == assign_cast(skeleton(7), VOICES, accent="en-GB") and got["cast"]["A"]["accent"] == "en-GB"
+    assert got["locale"] == {"country": "GB", "host": "A"}
 
 
 def test_revoice_keeps_every_role_and_only_changes_voices():

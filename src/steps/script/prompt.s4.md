@@ -7,8 +7,6 @@ You are writing ORIGINAL practice material: an academic lecture given by ONE spe
 - Situation: {{VARIANT_SETTING}}
 - Setting: {{SETTING}}
 - Accent / variety of English: {{ACCENT}} (reflect it lightly through rhythm and phrasing; do not write phonetic spelling)
-- Spelling: the question paper and the whole transcript use British spelling (for example neighbours, centre, harbour, programme), consistent with the question paper.
-- Word choice: each speaker uses the words that fit their own background and accent (an American says "apartment" and "gas station"). When one speaker has named something, anyone else who talks about the same thing uses that same word, instead of each using their own; a speaker asks about a word only if they genuinely do not understand it.
 - Speaker (the ONLY speaker):
 {{SPEAKERS}}
 

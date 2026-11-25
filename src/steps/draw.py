@@ -8,8 +8,9 @@ from pathlib import Path
 
 from ..content import OTHER_SECTIONS, SNAPSHOT, for_section, section_of, snapshot_of
 from ..core.artifact import make_artifact_info
-from ..core.cast import NAME_TYPES, assign_cast
+from ..core.cast import NAME_TYPES
 from ..core.jsonio import dumps
+from ..core.locale import cast_for_topic
 from ..core.preview import render_preview
 from ..core.prng import create_rng
 from ..core.template import field_order
@@ -197,7 +198,10 @@ def _run(ctx):
     topic = next(t for t in topics if t["id"] == skeleton["topic"])
     if section != 1:
         skeleton["ielts_section"] = section                  # Section 1 不寫，骨架和以前一個字都不差
-    skeleton["cast"] = assign_cast(skeleton, content["voices"], speakers=[s["id"] for s in topic["speakers"]])
+    try:
+        skeleton["cast"], skeleton["locale"] = cast_for_topic(skeleton, topic, content["voices"])
+    except ValueError as e:
+        raise StepError(str(e), 2)
     result = {"stdout": dumps(skeleton)}
     if flags.get("out"):
         paper = build_paper(topic=topic, skeleton=skeleton)

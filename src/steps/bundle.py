@@ -63,7 +63,8 @@ def answers_with_notes(plan, script):
         note = note_of(a, evidence.get(a["question_id"]))
         answers.append({**{k: v for k, v in a.items() if k != "note"}, **({"note": note} if note else {})})
     # 單選、配對的 plan 另外帶著題目卷的區塊和出題的安排：題目卷已經在 paper，出題的安排只給寫稿的人看，都不放進答案
-    return {**{k: v for k, v in plan.items() if k not in ("blocks", "design")}, "answers": answers}
+    # locale（國家、Host，#284）只給出題流程用，不進成品：set.json 2.2／完整考卷 3.0 的欄位不變
+    return {**{k: v for k, v in plan.items() if k not in ("blocks", "design", "locale")}, "answers": answers}
 
 
 def build_transcript(script, timing, question_ids):

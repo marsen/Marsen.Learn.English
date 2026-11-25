@@ -3,6 +3,7 @@ import re
 from pathlib import Path
 
 from .cast import cast_note, describe
+from .locale import locale_note
 from .jsonio import read_text
 from .template import fields_of, show_template
 
@@ -42,11 +43,13 @@ def label_of(topic, field_id):
     return r["label"]
 
 
-def speakers_text(topic, cast=None):
+def speakers_text(topic, cast=None, locale=None):
+    """說話者區塊：角色、聲音（性別、年齡、口音）、選角說明；有 locale 再加國家、Host、拼法、用詞（#284）。"""
     if not cast:
         return "\n".join(f"  - {s['id']}: {s['role']}" for s in topic["speakers"])
     lines = [f"  - {s['id']}: {s['role']} ({describe(cast[s['id']])})" for s in topic["speakers"]]
-    return "\n".join([*lines, cast_note(cast)])
+    note = locale_note(locale, cast, topic.get("section", 1))
+    return "\n".join([*lines, cast_note(cast), *([note] if note else [])])
 
 
 def printed_text(topic):

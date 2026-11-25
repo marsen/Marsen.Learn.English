@@ -372,9 +372,10 @@ def test_script_prompt_names_at_most_one_wrong_option_but_keeps_one_answer(secti
     assert "AT MOST ONE wrong option is named and explicitly rejected" in text
     assert "only the keyed option may be defensible" in text
     assert "never say anything, anywhere in the transcript, that makes a wrong option true as well" in text
-    assert "use British spelling" in text and "fit their own background and accent" in text
+    # #284：拼法、用詞不再寫死英式，改由程式依這份題目的國家產生（見 tests/test_locale.py）
+    assert "British spelling" not in text
 
 
-def test_section4_script_prompt_asks_for_british_spelling_and_speaker_word_choice():
+def test_section4_script_prompt_no_longer_hard_codes_british_spelling():
     text = (ROOT / "src/steps/script/prompt.s4.md").read_text()
-    assert "use British spelling" in text and "fit their own background and accent" in text
+    assert "British spelling" not in text and "fit their own background and accent" not in text

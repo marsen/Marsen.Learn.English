@@ -2,6 +2,8 @@
   "id": "airport-customs",
   "title": "機場入境檢查",
   "section": 1,
+  "country": "GB",
+  "host": "A",
   "speakers": [
     {
       "id": "A",

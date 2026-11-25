@@ -1,4 +1,4 @@
-"""步驟：validate（程式）— 驗證 V1–V15
+"""步驟：validate（程式）— 驗證 V1–V23
 讀：skeleton、plan、script、paper、主題庫、配方、考試設定　寫：驗證結果登記進 meta.json
 「擋」級問題不通過，要帶原因讓 AI 重寫；「警示」級只提醒。每條規則（V1–V15）在下面各函式的註解與訊息裡說明。
 """
@@ -9,6 +9,7 @@ from ..core.choice import CHOICE_KEYS, MATCHING_EXTRA, option_text, questions_of
 from ..core.answer import bare_last_word_turns, find_in_text, find_spelled, instruction_limit, note_of
 from ..core.jsonio import jn, read_json
 from ..core.normalize import normalize
+from ..core.spelling import describe_problems, paper_texts, spelling_problems
 from ..core.template import field_order
 from .base import Step
 from .draw import NAME_TYPES
@@ -423,6 +424,13 @@ def validate(skeleton, plan, script, paper, topic, recipes, profile):
         for t in script["turns"]:
             if t["speaker"] != speller and SPELLED.search(t["text"]):
                 block("V18", f"{t['id']} 由 {t['speaker']} 拼字，但這個角色的聲音念字母不清楚，只有 {speller} 能拼字")
+
+    # ---- V23 拼法跟著這份題目的國家（#284）：題目卷和逐字稿都查。只查有 locale 的題組（舊題組重新驗證不會被擋）----
+    country = (skeleton.get("locale") or {}).get("country")
+    if country:
+        found = spelling_problems([*paper_texts(paper), *[(t["id"], t["text"]) for t in script["turns"]]], country)
+        for line in describe_problems(found, country):
+            block("V23", line)
 
     if choice:
         _check_choice(skeleton, plan, script, paper, recipes, evidence_span, block, warn)

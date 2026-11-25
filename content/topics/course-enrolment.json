@@ -2,6 +2,8 @@
   "id": "course-enrolment",
   "title": "社區課程報名",
   "section": 1,
+  "country": "GB",
+  "host": "A",
   "speakers": [
     {
       "id": "A",

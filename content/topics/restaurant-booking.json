@@ -2,6 +2,8 @@
   "id": "restaurant-booking",
   "title": "餐廳包場訂位",
   "section": 1,
+  "country": "GB",
+  "host": "A",
   "speakers": [
     {
       "id": "A",

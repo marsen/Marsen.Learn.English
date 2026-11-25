@@ -6,6 +6,7 @@ from pathlib import Path
 
 from ...core.choice import is_choice, option_text, paper_text, questions_of
 from ...core.jsonio import jn
+from ...core.locale import locale_of
 from ...core.prompt_kit import fill, label_of, read_prompt, speakers_text
 from ...core.template import show_template
 from ...errors import AssembleError
@@ -59,7 +60,7 @@ def build_choice_script_prompt(topic, plan, profile):
         "VARIANT_SETTING": variant["setting"],
         "SETTING": scenario.get("setting") or "",
         "ACCENT": "as listed for each speaker below" if plan.get("cast") else scenario.get("accent") or "en-GB",
-        "SPEAKERS": speakers_text(topic, plan.get("cast")),
+        "SPEAKERS": speakers_text(topic, plan.get("cast"), locale_of(plan)),
         "PAPER": paper_text(paper),
         "ANSWERS": "\n".join(lines),
         "TARGET_WORDS": f"{jn(lo)} to {jn(hi)}",
@@ -106,7 +107,7 @@ def build_script_prompt(topic, plan, profile):
         "VARIANT_SETTING": variant["setting"],
         "SETTING": scenario["setting"] if scenario.get("setting") is not None else "",
         "ACCENT": "as listed for each speaker below" if plan.get("cast") else scenario["accent"] if scenario.get("accent") is not None else "en-GB",
-        "SPEAKERS": speakers_text(topic, plan.get("cast")),
+        "SPEAKERS": speakers_text(topic, plan.get("cast"), locale_of(plan)),
         "FORM_TITLE": topic["form"]["title"],
         "FORM_ROWS": "\n".join(lines),
         "ANSWERS": answers,

@@ -7,8 +7,6 @@ You are writing ORIGINAL practice material: a discussion between TWO people in a
 - Situation: {{VARIANT_SETTING}}
 - Setting: {{SETTING}}
 - Accent / variety of English: {{ACCENT}} (reflect it lightly through vocabulary; do not write phonetic spelling)
-- Spelling: the question paper and the whole transcript use British spelling (for example neighbours, centre, harbour, programme), consistent with the question paper.
-- Word choice: each speaker uses the words that fit their own background and accent (an American says "apartment" and "gas station"). When one speaker has named something, anyone else who talks about the same thing uses that same word, instead of each using their own; a speaker asks about a word only if they genuinely do not understand it.
 - Speakers (exactly these two; nobody else talks):
 {{SPEAKERS}}
 

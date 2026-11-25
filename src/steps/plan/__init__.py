@@ -8,7 +8,9 @@ from pathlib import Path
 
 from ...core.answer import number_word_to_digits, parse_date
 from ...core.choice import CHOICE_INSTRUCTION, CHOICE_KEYS, MATCHING_EXTRA, is_choice, matching_instruction
+from ...core.locale import locale_of
 from ...core.prompt_kit import fill, label_of, printed_text, read_prompt, speakers_text
+from ...core.spelling import spelling_problems
 from ...errors import AssembleError
 from ..base import Step
 from ..draw import NAME_TYPES
@@ -36,7 +38,7 @@ def trap_requirement(s):
 
 # 單選、配對題每種陷阱在「出題」階段的要求
 CHOICE_PLAN_TRAP = {
-    "distractor": "DISTRACTOR: at least one wrong option will be explicitly mentioned close to the answer, in words close to the option, and clearly ruled out. Design a wrong option that can be mentioned this way.",
+    "distractor": "DISTRACTOR: ONE wrong option (the tempting one) will be explicitly mentioned close to the answer, in words close to the option, and clearly ruled out; any other wrong option is excluded by what is said, without being named. Design a wrong option that can be mentioned this way.",
     "paraphrase": "PARAPHRASE: the correct option will be expressed with completely different vocabulary, so write a correct option that has a natural paraphrase; wrong options are excluded by what is said.",
 }
 
@@ -48,7 +50,7 @@ def build_choice_plan_prompt(topic, skeleton, profile):
     return fill(read_prompt(HERE, skeleton.get("ielts_section", 1)), {
         "TOPIC_TITLE": f"{topic['title']} ({topic['id']}): {topic['about']}",
         "VARIANT_SETTING": variant["setting"],
-        "SPEAKERS": speakers_text(topic, skeleton.get("cast")),
+        "SPEAKERS": speakers_text(topic, skeleton.get("cast"), locale_of(skeleton)),
         "PAPER_TITLE": topic["paper_title"],
         "SLOTS": slots,
         "BLACKLIST": ", ".join(profile["fiction"]["name_blacklist"]),
@@ -98,6 +100,13 @@ def choice_plan_problems(skeleton, values):
         used = [str(items[q].get("answer") or "").strip().upper() for q in want_items if q in items]
         for k in sorted({k for k in used if k and used.count(k) > 1}):
             out.append(f"matching: option {k} is the answer to more than one item; each option may be used at most once.")
+    country = (skeleton.get("locale") or {}).get("country")
+    if country:                                            # 題目卷是這一步寫的：拼法對不上，重寫稿子修不到，要在這裡擋（V23 的同一張表）
+        texts = [*[(c.get("question_id"), " ".join([str(c.get("stem") or ""), *map(str, _texts(c.get("options")).values())])) for c in choice.values()],
+                 ("matching", " ".join([str(matching.get("question") or ""), *map(str, box.values()), *[str(i.get("text") or "") for i in items.values()]]))]
+        for where, word, fix in spelling_problems(texts, country):
+            out.append(f"{where}: \"{word}\" is not {'British' if country == 'GB' else 'American'} spelling; this set uses {'British' if country == 'GB' else 'American'} spelling"
+                       + (f" (write \"{fix}\")." if fix else " (use another word)."))
     extra = [q for q in [*choice, *items] if q not in {s["question_id"] for s in skeleton["slots"]}]
     if extra:
         out.append(f"These question ids are not in the list: {', '.join(map(str, extra))}.")
@@ -136,6 +145,8 @@ def assemble_choice_plan(skeleton, values, set_id):
             "scenario": values["scenario"] if values.get("scenario") is not None else {}, "answers": answers, "blocks": blocks, "design": design}
     if skeleton.get("cast"):
         plan["cast"] = skeleton["cast"]
+    if skeleton.get("locale"):
+        plan["locale"] = skeleton["locale"]                 # 國家和 Host（#284）：寫稿和驗證拼法用，不打包
     return plan
 
 
@@ -152,7 +163,7 @@ def build_plan_prompt(topic, skeleton, profile):
     return fill(read_prompt(HERE, skeleton.get("ielts_section", 1)), {
         "TOPIC_TITLE": f"{topic['title']} ({topic['id']})",
         "VARIANT_SETTING": variant["setting"],
-        "SPEAKERS": speakers_text(topic, skeleton.get("cast")),
+        "SPEAKERS": speakers_text(topic, skeleton.get("cast"), locale_of(skeleton)),
         "FORM_TITLE": topic["form"]["title"],
         "FORM_INSTRUCTION": topic["form"]["instruction"],
         "PRINTED_ROWS": printed_text(topic),
@@ -238,6 +249,8 @@ def assemble_plan(skeleton, values, set_id):
             "scenario": values["scenario"] if values.get("scenario") is not None else {}, "answers": answers}
     if skeleton.get("cast"):
         plan["cast"] = skeleton["cast"]
+    if skeleton.get("locale"):
+        plan["locale"] = skeleton["locale"]                 # 國家和 Host（#284）：寫稿和驗證拼法用，不打包
     return plan
 
 

@@ -2,6 +2,8 @@
   "id": "bike-hire",
   "title": "租自行車",
   "section": 1,
+  "country": "GB",
+  "host": "A",
   "speakers": [
     {
       "id": "A",
