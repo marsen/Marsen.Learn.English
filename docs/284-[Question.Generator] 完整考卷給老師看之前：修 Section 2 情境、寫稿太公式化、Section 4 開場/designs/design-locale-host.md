@@ -96,4 +96,4 @@ Section 2～4 的寫稿指示檔原本寫死「British spelling」和舊的用�
 - [x] L5：AC-F plan 指示改成只點名一個誘答
 - [x] L6：AC-G Section 1 審稿指示＋釘住的雜湊
 - [x] L7：AC-H README：換掉完整考卷其中幾段；新 worktree 準備錄音環境；拿掉「#282 合併前不得上傳」（README、`exam` 的輸出）
-- [ ] L8：AC-I 在 `qg-accept` 重新產生 S1～S4、合成完整考卷，驗收紀錄寫進 `reviews/acceptance-20261126.md`
+- [x] L8：AC-I 在 `qg-accept` 重新產生 S1～S4、合成完整考卷，驗收紀錄寫進 `reviews/acceptance-20261126.md`
