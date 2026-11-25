@@ -86,14 +86,14 @@ Section 2～4 的寫稿指示檔原本寫死「British spelling」和舊的用�
 
 ## 任務
 
-- [ ] L1：`src/core/locale.py`（國家對照、讀主題／情境的國家、Host、`locale_of`）＋主題檔標 `country`、`host`
+- [x] L1：`src/core/locale.py`（國家對照、讀主題／情境的國家、Host、`locale_of`）＋主題檔標 `country`、`host`
   - 驗證：`tests/test_locale.py`
-- [ ] L2：選角照 Host 的國家選口音；`draw`、`cast --recast` 寫 `locale`；plan 帶 `locale`；打包不帶
+- [x] L2：選角照 Host 的國家選口音；`draw`、`cast --recast` 寫 `locale`；plan 帶 `locale`；打包不帶
   - 驗證：`tests/test_cast.py`、`tests/test_locale.py`、Section 1 基準重產
-- [ ] L3：寫稿、出題的說明加國家、Host、用詞、拼法；S2～S4 寫稿指示刪寫死的兩行
-- [ ] L4：V23 拼法檢查（validate）＋單選、配對 plan 的拼法檢查
+- [x] L3：寫稿、出題的說明加國家、Host、用詞、拼法；S2～S4 寫稿指示刪寫死的兩行
+- [x] L4：V23 拼法檢查（validate）＋單選、配對 plan 的拼法檢查
   - 驗證：`tests/test_spelling.py`
-- [ ] L5：AC-F plan 指示改成只點名一個誘答
-- [ ] L6：AC-G Section 1 審稿指示＋釘住的雜湊
-- [ ] L7：AC-H README：換掉完整考卷其中幾段；新 worktree 準備錄音環境；拿掉「#282 合併前不得上傳」（README、`exam` 的輸出）
+- [x] L5：AC-F plan 指示改成只點名一個誘答
+- [x] L6：AC-G Section 1 審稿指示＋釘住的雜湊
+- [x] L7：AC-H README：換掉完整考卷其中幾段；新 worktree 準備錄音環境；拿掉「#282 合併前不得上傳」（README、`exam` 的輸出）
 - [ ] L8：AC-I 在 `qg-accept` 重新產生 S1～S4、合成完整考卷，驗收紀錄寫進 `reviews/acceptance-20261126.md`
