@@ -20,7 +20,7 @@ from .core.artifact import hash_of
 from .core.choice import is_choice
 from .core.jsonio import read_json
 from .core.report import VERDICT_LABEL, build_report, gate_line, write_report
-from .core.meta import MAX_RETRIES, check_chain, count_rewrite, has_meta, load_meta, read_set, retry_allowed
+from .core.meta import MAX_RETRIES, check_chain, count_rewrite, has_meta, load_meta, read_set, reset_retries, retry_allowed
 from .errors import ProviderError, StepError
 from .runner import run_step
 from .steps import STEPS, step_by_name
@@ -319,7 +319,10 @@ def run_stages(set_dir, content, frm=None, until=None, flags=None, dry_run=False
                 if bak:
                     out(f"    舊回覆改名為 {bak.name}")
                 (d / "prompts" / f"{stage['response']}.feedback.md").unlink(missing_ok=True)   # 重新來過，不要帶著上次的回饋
+                reset_retries(d, stage["step"])            # 重寫次數也重新算（#297）
             code = run_step(generate_cmd, {"args": [stage["response"], str(d)], "flags": _gen_flags(flags, force), "content": content})
+            if action == "run" and force and code == 0:
+                reset_retries(d, stage["step"])            # 登記新回覆時會把「換掉驗證沒過的舊稿」算一次重寫；重做不算
             if name == "plan" and code == 1 and is_auto(flags):
                 code = _auto_replan(d, content, flags, out)
             if name == "ai_review" and code == 0:
