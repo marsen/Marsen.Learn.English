@@ -102,8 +102,9 @@ def stamp(meta, set_, stage, extra=None, now=None):
         "speak": lambda: {"from": {"script": c["script"], "paper": c["paper"], "voice": c["voice"]}, "audio": c["audio"]},
     }[stage]()
     v = meta["stages"].get("validate")
-    # 驗證沒過、而被換掉的正是失敗當時的產物，才算一次「重寫」
-    if stage in ("plan", "script") and prev and v and not v.get("ok") and (v.get("from") or {}).get(stage) == prev.get("hash"):
+    redo = _take_redo(meta, stage)
+    # 驗證沒過、而被換掉的正是失敗當時的產物，才算一次「重寫」；用 --force 重做的那一次不算（#297，見 reset_retries）
+    if stage in ("plan", "script") and not redo and prev and v and not v.get("ok") and (v.get("from") or {}).get(stage) == prev.get("hash"):
         meta["retries"][stage] += 1
     meta["stages"][stage] = {**base, **extra, "at": at, **({"edits": prev["edits"]} if prev and prev.get("edits") else {})}
     return meta
@@ -121,7 +122,9 @@ def count_rewrite(d, stage):
 
 
 def reset_retries(d, stage):
-    """用 --force 重做某一步時，這一步的重寫次數（含審稿擋下的那幾次）歸零。只動次數，不重算進度。"""
+    """用 --force 重做某一步時，這一步的重寫次數（含審稿擋下的那幾次）歸零，並記下「這一步在重做」：
+    之後登記新產物時（自動模式馬上、手動模式等人貼完再 run）不把「換掉驗證沒過的舊稿」算成一次重寫。
+    只動次數，不重算進度。"""
     if not has_meta(d):
         return
     meta = load_meta(d)
@@ -129,7 +132,19 @@ def reset_retries(d, stage):
         return
     meta["retries"][stage] = 0
     (meta.get("review_rewrites") or {}).pop(stage, None)
+    meta.setdefault("redo", {})[stage] = True
     meta_path(d).write_text(dumps(meta) + "\n", encoding="utf-8")
+
+
+def _take_redo(meta, stage):
+    """這一步是不是 --force 重做的那一次；看過就清掉，之後的重寫照常算。"""
+    redo = meta.get("redo")
+    if not isinstance(redo, dict) or stage not in redo:
+        return False
+    redo.pop(stage)
+    if not redo:
+        meta.pop("redo")
+    return True
 
 
 def retry_allowed(meta, stage):

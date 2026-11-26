@@ -319,10 +319,8 @@ def run_stages(set_dir, content, frm=None, until=None, flags=None, dry_run=False
                 if bak:
                     out(f"    舊回覆改名為 {bak.name}")
                 (d / "prompts" / f"{stage['response']}.feedback.md").unlink(missing_ok=True)   # 重新來過，不要帶著上次的回饋
-                reset_retries(d, stage["step"])            # 重寫次數也重新算（#297）
+                reset_retries(d, stage["step"])            # 重寫次數重新算，登記新回覆時這一次也不算重寫（#297）
             code = run_step(generate_cmd, {"args": [stage["response"], str(d)], "flags": _gen_flags(flags, force), "content": content})
-            if action == "run" and force and code == 0:
-                reset_retries(d, stage["step"])            # 登記新回覆時會把「換掉驗證沒過的舊稿」算一次重寫；重做不算
             if name == "plan" and code == 1 and is_auto(flags):
                 code = _auto_replan(d, content, flags, out)
             if name == "ai_review" and code == 0:
