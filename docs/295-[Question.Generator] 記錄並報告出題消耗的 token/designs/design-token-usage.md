@@ -91,3 +91,30 @@ README 加一節「看出題花了多少」：指令、欄位意思、「估計�
 
 - 只多記資料、多一個報告，不改出題結果、不改指紋鏈、不改 set.json（網站不受影響）
 - 做在 `wip/295-token-usage`（從 `feat/278-full-paper` 開，跟 #287、#297 平行），做完併回 `feat/278-full-paper`
+
+## 實作紀錄（2026-11-26）
+
+- [x] `claude_cli.py`：加 `--output-format json`，從 `result` 取回覆再 `extract_json`；`is_error`、外層 JSON 壞掉、回覆文字取不到 JSON 都照原本丟 `ProviderError`，原始輸出存 `responses/<kind>.failed.txt`
+- [x] 用量 `{input, cache_write, cache_read, output, cost_usd, model, api_seconds}` ＋ `prompt_hash`、`claude_version`、`claude_args` 記進 `events.jsonl` 的 generate 事件；沿用舊回覆、手動模式記 `usage: null`
+- [x] `stats`：一套題組、完整考卷（各段分列＋整份合計）、`--csv`；舊的 `events.jsonl` 寫「沒有記錄」
+- [x] README〈看出題花了多少〉
+- [x] 測試：`tests/test_usage.py`（12 個）；假的 claude 改成照 `--output-format json` 回 JSON（`tests/fake_claude.py`），`fake` fixture 搬到 `tests/conftest.py` 讓兩個測試檔共用；全部 500 個通過
+
+實際跑 `claude -p --output-format json`（Claude Code 2.1.332）記下的一筆：
+
+```json
+{"usage": {"input": 2, "cache_write": 17867, "cache_read": 9444, "output": 9, "cost_usd": 0.1450128, "model": "claude-opus-5-5", "api_seconds": 4.7},
+ "claude_version": "2.1.332 (Claude Code)", "claude_args": ["-p", "--output-format", "json"]}
+```
+
+實作時的決定：
+
+- **`api_seconds`** 取 `duration_api_ms`（API 本身花的時間）；畫面的「秒數」用事件原本就有的 `seconds`（含等待、舊事件也有），CSV 兩個都列
+- **`model`** 取 `modelUsage` 的鍵；用了不只一個模型時照費用由大到小用 `+` 串起來
+- **失敗的呼叫也記用量**：回覆不是合法 JSON、`is_error`、組裝失敗、重寫次數超過上限時，token 已經花了。用量掛在例外的 `event` 上（`ProviderError`、`AssembleError`、`RetryLimitError` → `StepError(event=…)`），runner 記失敗那一行時一起寫。外層 JSON 壞掉時 `usage: null`
+- **`prompt_hash`** 沿用 `core/meta.prompt_hash(步驟, section)`（指示檔的指紋），手動模式也記；`claude_version` 每個 claude 執行檔查一次（同一次執行裡快取）
+- **answer_fix 也記**：AI 審稿擋下後判斷問題在哪一邊會呼叫 AI，但這一步不經過 runner、原本沒有事件。改成在 `fix_answers` 裡記一行 `step: generate, kind: answer_fix`，不然完整考卷的總數會漏算。副作用：原本的 `stats`（整體統計）的 generate 次數會多算這幾次，這本來就是呼叫 AI
+- **`stats` 加進不記事件的名單**（`SKIP`）：原本給題組資料夾跑 `stats` 會在那套題組留一行 `stats` 事件，看報告不該改資料
+- **「次數」的備註**：同一步呼叫不只一次寫「含 N 次重做」，不分是驗證沒過、被審稿擋下還是 `run --force` 重做（要分就得讀 `meta.json` 的 `retries`，那裡 #297 正在改，這次不碰）；失敗另寫「N 次失敗」；一步裡有些次沒有用量寫「N 次沒有記錄」
+- **完整考卷找段落**：先讀工作資料夾的 `exam.json`（`sections[].set_dir`），沒有再讀成品 `set.json`（`sections[].source_set_id`，到 `results/sets/` 找），不看考卷編號的格式（#287 會改）；找不到某段的題組資料夾就那段寫「沒有記錄」，其他段照算
+- **`stats` 不給資料夾或給 sets 資料夾** 維持原本的整體統計；加 `--csv` 列出全部題組的每次呼叫
