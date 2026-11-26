@@ -139,6 +139,34 @@ def test_claude_runs_in_the_same_empty_dir_every_time(tmp_path, fake, monkeypatc
     assert c["cwd"] != str(fixed) and c["cwd_files"] == []
 
 
+@pytest.mark.parametrize("case", ["symlink", "group_writable", "other_writable", "not_owner"])
+def test_fixed_empty_dir_must_be_safe(tmp_path, fake, monkeypatch, case):
+    """固定資料夾是 symlink、群組／其他人可寫、擁有者不是自己：都不用，改用一次性的暫存資料夾。"""
+    from src.providers.text import claude_cli
+    fixed = tmp_path / "empty-cwd"
+    if case == "symlink":
+        real = tmp_path / "elsewhere"
+        real.mkdir(mode=0o700)
+        fixed.symlink_to(real)
+    else:
+        fixed.mkdir(mode=0o700)
+        if case == "group_writable":
+            fixed.chmod(0o770)
+        elif case == "other_writable":
+            fixed.chmod(0o703)
+        else:
+            monkeypatch.setattr(claude_cli.os, "getuid", lambda: os.stat(fixed).st_uid + 1)
+    monkeypatch.setattr(claude_cli, "EMPTY_CWD", fixed)
+    f = tmp_path / "r.json"
+    f.write_text('{"ok": true}')
+    fake.queue(f)
+    d = tmp_path / "set"
+    d.mkdir()
+    get_text_provider("claude")["generate"]("plan", "PROMPT", d)
+    (call,) = fake.calls()
+    assert call["cwd"] not in (str(fixed), str(fixed.resolve())) and call["cwd_files"] == []
+
+
 def test_fake_claude_rejects_unknown_option(tmp_path, fake):
     """假的 claude 跟真的一樣，參數打錯就失敗，所以上面那條測試擋得到參數名稱寫錯。"""
     fake.queue("GARBAGE")

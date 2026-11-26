@@ -2,7 +2,7 @@
 
 - 每次呼叫都是全新的對話，而且在一個空的暫存資料夾裡執行（看不到專案裡的任何檔案），
   每次都用同一個空資料夾 EMPTY_CWD（#311）：Claude Code 的系統提示裡有工作目錄的路徑，每次換一個隨機資料夾，
-  路徑後面的系統提示（約 2,400 token）就永遠讀不到快取、每次重寫。資料夾不是空的就不用它，改用一次性的暫存資料夾（隔離優先）。
+  路徑後面的系統提示（約 2,400 token）就永遠讀不到快取、每次重寫。資料夾不是空的、是 symlink、擁有者不是自己、群組／其他人可寫，就不用它，改用一次性的暫存資料夾（隔離優先）。
   所以盲答不會看到答案，其他步驟也不會被專案設定影響。
 - prompt 從標準輸入送進去；加 --output-format json，claude 回一個 JSON：AI 的回覆文字在 result，
   再從回覆文字取出 JSON（去掉 ``` 或前後說明）。同一個 JSON 裡的用量（token、估計費用、秒數、模型）回傳給呼叫的人記進 events.jsonl。
@@ -24,6 +24,7 @@ import json
 import os
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -75,12 +76,24 @@ def claude_env(prompt_cache):
     return {**env, **extra}, dict(extra)
 
 
+def _safe_empty_dir(path):
+    st = os.lstat(path)                                   # lstat：symlink 本身，不跟過去
+    if stat.S_ISLNK(st.st_mode) or not stat.S_ISDIR(st.st_mode):
+        return False
+    if hasattr(os, "getuid") and st.st_uid != os.getuid():
+        return False
+    if st.st_mode & (stat.S_IWGRP | stat.S_IWOTH):
+        return False
+    return not any(Path(path).iterdir())
+
+
 @contextmanager
 def empty_cwd():
-    """claude 的工作目錄：固定的空資料夾 EMPTY_CWD（系統提示每次一樣，快取讀得到）。裡面有東西就不用，改用一次性的暫存資料夾。"""
+    """claude 的工作目錄：固定的空資料夾 EMPTY_CWD（系統提示每次一樣，快取讀得到）。
+    不夠安全就不用，改用一次性的暫存資料夾：不是空的、是 symlink、擁有者不是自己、群組或其他人可以寫（別人可能放檔案進去讓 AI 看到）。"""
     try:
-        EMPTY_CWD.mkdir(parents=True, exist_ok=True)
-        usable = EMPTY_CWD.is_dir() and not any(EMPTY_CWD.iterdir())
+        EMPTY_CWD.mkdir(mode=0o700, parents=True, exist_ok=True)
+        usable = _safe_empty_dir(EMPTY_CWD)
     except OSError:
         usable = False
     if usable:
