@@ -22,11 +22,11 @@ def _guard(fn):
         try:
             return fn(ctx)
         except RetryLimitError as e:
-            raise StepError(str(e), 1)
+            raise StepError(str(e), 1, event=getattr(e, "event", None))
         except AssembleError as e:
-            raise StepError(f"組裝失敗：{e}", 1)
+            raise StepError(f"組裝失敗：{e}", 1, event=getattr(e, "event", None))
         except ProviderError as e:
-            raise StepError(str(e), 1)
+            raise StepError(str(e), 1, event=e.event)
 
     return wrapped
 
@@ -69,8 +69,8 @@ def _generate(ctx):
     out = run_text_step(provider, kind, Path(d).resolve(), ctx["content"], model=flags.get("model"), force=flags.get("force") is True)
     # 等人貼回覆時以結束碼 3 結束，方便腳本判斷「還沒做完」
     if out["status"] == "pending":
-        return {"stdout": out["instructions"], "exit_code": 3}
-    return {"stdout": f"已寫入 {out['file']}（{out['provider']}）"}
+        return {"stdout": out["instructions"], "exit_code": 3, "event": out["event"]}
+    return {"stdout": f"已寫入 {out['file']}（{out['provider']}）", "event": out["event"]}
 
 
 def _preview(ctx):
@@ -204,9 +204,22 @@ revoice = Step(name="revoice", kind="command", needs=[], produces=[], run=_revoi
 
 
 def _stats(ctx):
+    """一套題組或一份完整考卷：每一步用了多少 token（見 core/usage.py）；給 sets 資料夾（或不給）：整體統計。--csv 一行一次呼叫。"""
     from .core.events import format_summary, summarize
+    from .core.usage import exam_sets, format_exam, format_set, to_csv
     from .paths import sets_dir
-    d = ctx["args"][0] if ctx["args"] else sets_dir()
+    args, flags = list(ctx["args"]), ctx["flags"]
+    if isinstance(flags.get("csv"), str):          # stats --csv <資料夾>
+        args.append(flags["csv"])
+    as_csv = "csv" in flags
+    d = Path(args[0]).resolve() if args else sets_dir()
+    if (d / "meta.json").exists():
+        return {"stdout": to_csv([d]).rstrip("\n") if as_csv else format_set(d)}
+    exam = exam_sets(d)
+    if exam is not None:
+        return {"stdout": to_csv([s for _, s in exam if (s / "meta.json").exists()]).rstrip("\n") if as_csv else format_exam(d, exam)}
+    if as_csv:
+        return {"stdout": to_csv([p.parent for p in sorted(Path(d).glob("*/meta.json"))]).rstrip("\n")}
     return {"stdout": format_summary(summarize(d))}
 
 

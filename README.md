@@ -78,6 +78,7 @@ uv run python -m src preview results/sets/<id> --open      # 產生預覽頁並�
 | `status`、`accept`、`stamp` | 看進度與指紋鏈、手改後重新認可、替舊題組補登記 |
 | `snapshot <資料夾>` | 替舊題組補內容快照（見下方〈指紋鏈與過期〉） |
 | `stats [sets 資料夾]` | 統計：逐字稿重寫次數、盲答警示率、各步驟次數與平均耗時、驗證最常觸發的規則 |
+| `stats <題組或完整考卷資料夾> [--csv]` | 出題花了多少 token（見下方〈看出題花了多少〉） |
 | `revoice <資料夾>` | 只換錄音聲音：角色的口音、性別、年齡和拼字角色不變，題目和對話不用重寫。聲音寫在 `voice.json`，接著 `run <set> --from speak --force` 重錄 |
 | `cast <資料夾> [--recast]` | 給還沒選角的舊題組補選角（依題組的種子）；`--recast` 照目前的聲音名單重抽角色。**會換掉角色，對話要重寫**：補完要 `accept <set> skeleton --note "理由"`，再用 `run <set> --from plan --force` 重新出題和錄音。只想換聲音用 `revoice` |
 | `doctor` | 檢查環境：Python、題庫、ffmpeg、Kokoro 模型與套件、混用模型環境、聲音名單每類的數量、`claude` 指令、notebook 套件 |
@@ -211,6 +212,34 @@ PY
 
 指紋鏈會誠實記錄每一步的 `mode`（manual／claude）與 `model`。
 
+## 看出題花了多少
+
+自動模式每次呼叫 `claude -p` 都加 `--output-format json`，把 claude 回報的用量記在題組的 `events.jsonl`（`generate` 那一行的 `usage`）。重試、驗證沒過或被 AI 審稿擋下的重寫、失敗的那次都各記一行。
+
+```bash
+uv run python -m src stats results/sets/s2-volunteer-0003          # 一套題組：每一步、合計
+uv run python -m src stats results/exams/<考卷編號>                 # 完整考卷：各段分開列，再加總整份
+uv run python -m src stats results/sets/s2-volunteer-0003 --csv > usage.csv   # 一行一次呼叫，給試算表比較
+```
+
+完整考卷從考卷記的各段來源找題組：合成的工作資料夾（`results/exams/<id>/exam.json` 的 `set_dir`），或成品 `results/out/exams/<id>/set.json`（`source_set_id`，到 `results/sets/` 找）。組卷本身不呼叫 AI。`stats` 不給資料夾、或給 sets 資料夾，是原本的整體統計；加 `--csv` 列出全部題組的每次呼叫。
+
+| 欄位 | 意思 |
+| --- | --- |
+| 次數 | 這一步呼叫幾次（含重試、重寫、失敗）；「含 N 次重做」看得出哪一步最耗 |
+| 輸入 | 沒吃到提示快取的輸入 token |
+| 快取寫／快取讀 | 寫進快取、從快取讀的輸入 token（快取讀的價格約是一般輸入的一成） |
+| 輸出 | AI 回的 token |
+| 估計費用 | claude 回報的 `total_cost_usd` |
+| 秒數 | 這一步花的時間（含等待） |
+
+CSV 另有：時間、題組、section、第幾次（`attempt`）、結束碼、`api_seconds`（API 本身的秒數）、模型、`prompt_hash`（這一步指示檔的指紋）、`claude_version`、`claude_args`（這次呼叫加的參數）。後三個是比較條件：改了指示、升級 Claude Code 或改參數前後的數字才分得出來。
+
+- **估計費用是估計值**：claude 照牌價算的；訂閱方案實際扣的是用量額度，不是這個金額
+- 手動模式（貼 AI 回覆）、沿用已經有的 `responses/<步驟>.json`、開始記錄之前的舊題組：沒有用量，寫「沒有記錄」，不當成 0
+- 用量是每次呼叫回覆裡附的，同時跑別的題組不會算進來；但提示快取會互相影響（別的呼叫先寫了快取，這次就變快取讀），前後比較時單獨跑
+- 整台電腦、Claude Code 子代理的用量不在這裡，用 ccusage（讀 `~/.claude/projects/`）看
+
 ## AI 審稿與審稿報告
 
 這個 repo 沒有人工審稿，AI 審稿是唯一的把關。
@@ -242,7 +271,7 @@ src/                程式（Python 套件，指令是 python -m src）
   orchestrator.py   run：照順序跑一段、略過最新的、遇到要人做的就停
   steps/            流程步驟，順序在 steps/__init__.py；AI 步驟是資料夾（prompt.md ＋ __init__.py）
   commands.py       prompt、assemble、generate、preview、status、accept、stamp、snapshot、report、stats、doctor、cast、revoice
-  core/             共用零件：指紋鏈（meta）、事件記錄（events）、答案比對、題目卷、預覽、亂數
+  core/             共用零件：指紋鏈（meta）、事件記錄（events）、出題用量（usage）、答案比對、題目卷、預覽、亂數
   doctor.py         環境檢查
   providers/text/   文字提供者：manual、claude（claude -p）
   providers/speech/ 語音提供者：mixed（預設）、kokoro

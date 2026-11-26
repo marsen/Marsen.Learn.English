@@ -43,7 +43,8 @@ USAGE = """用法：
   python -m src report <set 資料夾>     產出審稿報告 review-report.md（程式示警＋AI 審稿結果）
   python -m src snapshot <set 資料夾>   給舊題組補內容快照（之後改題庫不影響它）
   python -m src doctor   檢查這台機器的環境（ffmpeg、Kokoro、claude 指令…）
-  python -m src stats [題組資料夾]   統計：重寫率、盲答警示率、各步耗時
+  python -m src stats [sets 資料夾]   統計：重寫率、盲答警示率、各步耗時
+  python -m src stats <題組資料夾|完整考卷資料夾> [--csv]   出題花了多少 token：每一步、每一段、合計；--csv 一行一次呼叫
   python -m src stamp <set 資料夾> [--model 名稱]   給舊題組補 meta.json"""
 
 

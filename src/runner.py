@@ -48,7 +48,7 @@ def run_step(step, ctx):
         r = step.run(ctx) or {}
     except StepError as e:
         print(e, file=sys.stderr)
-        _record(step, ctx, {}, e.exit_code, t0)
+        _record(step, ctx, {"event": e.event}, e.exit_code, t0)
         return e.exit_code
     d = r.get("dir")
     if r.get("files"):

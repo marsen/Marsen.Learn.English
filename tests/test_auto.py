@@ -1,10 +1,8 @@
 """自動模式（text=claude）：用假的 claude 驗證呼叫方式、取 JSON、失敗處理、驗證沒過的自動重寫。"""
 import json
 import os
-import stat
 import subprocess
 import sys
-from pathlib import Path
 
 import pytest
 
@@ -13,31 +11,6 @@ from src.errors import ProviderError
 from src.providers.text import get_text_provider
 from src.providers.text.claude_cli import extract_json
 from tests.test_run import FIX, ROOT, plan_response
-
-FAKE = Path(__file__).resolve().parent / "fake_claude.py"
-
-
-@pytest.fixture
-def fake(tmp_path, monkeypatch):
-    exe = tmp_path / "bin" / "claude"
-    exe.parent.mkdir()
-    exe.write_text(f"#!/bin/sh\nexec {sys.executable} {FAKE} \"$@\"\n")
-    exe.chmod(exe.stat().st_mode | stat.S_IEXEC)
-    log = tmp_path / "calls.jsonl"
-
-    class Fake:
-        def queue(self, *items):
-            monkeypatch.setenv("FAKE_QUEUE", json.dumps([str(i) for i in items]))
-            monkeypatch.setenv("FAKE_STATE", str(tmp_path / "state"))
-            (tmp_path / "state").unlink(missing_ok=True)
-
-        def calls(self):
-            return [json.loads(l) for l in log.read_text().splitlines()] if log.exists() else []
-
-    monkeypatch.setenv("QG_CLAUDE_BIN", str(exe))
-    monkeypatch.setenv("FAKE_LOG", str(log))
-    return Fake()
-
 
 def cli(*args):
     p = subprocess.run([sys.executable, "-m", "src", *map(str, args)], cwd=ROOT, capture_output=True, text=True, env=os.environ.copy())
@@ -62,7 +35,7 @@ def test_provider_calls_claude_in_empty_dir_and_saves_response(tmp_path, fake):
     assert out["status"] == "done" and out["data"] == {"ok": True} and out["model"] == "sonnet"
     assert json.loads((d / "responses" / "plan.json").read_text()) == {"ok": True}
     (call,) = fake.calls()
-    assert call["prompt"] == "PROMPT" and call["args"] == ["-p", "--model", "sonnet"]
+    assert call["prompt"] == "PROMPT" and call["args"] == ["-p", "--output-format", "json", "--model", "sonnet"]
     assert call["cwd_files"] == [] and not str(ROOT) in call["cwd"]       # 空的暫存資料夾，看不到專案檔案
 
 
