@@ -14,7 +14,7 @@ from src.cli import main
 from src.content import content_for, load_content
 from src.core.answer import matches_answer
 from src.core.preview import render_exam_preview
-from src.exam import check_exam, compose_exam, first_question_of, renumber
+from src.exam import check_exam, compose_exam, exam_id_of, first_question_of, prefix_turns, renumber
 from src.steps.bundle import prepare_bundle
 
 from .test_run import ROOT, stamp_ready, stamped_fixture
@@ -182,7 +182,7 @@ def test_fewer_than_four_sections_keep_their_place_in_the_full_exam(tmp_path):
     timing = {**timing, "events": [e for e in timing["events"] if e.get("section") in (1, 4)]}
     exam = compose_exam("x", [sets[0], sets[3]], timing, b"m", 10)
     assert list(V3.iter_errors(exam)) == [] and check_exam(exam) == []
-    assert exam["question_count"] == 20 and exam["title"] == f'{sets[0]["title"]} · {sets[3]["title"]}'
+    assert exam["question_count"] == 20 and exam["title"] == f'{sets[0]["title"]} · {sets[3]["title"]} (x)'
     assert [(s["first_question"], s["last_question"]) for s in exam["sections"]] == [(1, 10), (31, 40)]   # 補上 2、3 之後題號不用變
 
 
@@ -307,10 +307,11 @@ def test_one_command_makes_the_exam_and_opens_the_preview(tmp_path, monkeypatch,
     before = (_snapshot(s1), _snapshot(s4))
     assert main(["exam", str(s4), str(s1), "--open"]) == 0                                 # 順序隨便給
     assert (_snapshot(s1), _snapshot(s4)) == before                                        # 原本的題組資料夾一個檔都沒動
-    out = tmp_path / "results" / "out" / "exams" / "s1-fix-0001"
+    exam_id = exam_id_of(["s1-fix-0001", "s4-coral-0001"])
+    out = tmp_path / "results" / "out" / "exams" / exam_id
     exam = json.loads((out / "set.json").read_text())
     assert list(V3.iter_errors(exam)) == [] and check_exam(exam) == []
-    assert exam["set_id"] == "s1-fix-0001" and exam["question_count"] == 20                 # 考卷編號＝Section 1 題組的編號
+    assert exam["set_id"] == exam_id and exam["question_count"] == 20                       # 考卷編號由各段題組的編號算出來（#287）
     assert [(s["ielts_section"], s["source_set_id"], s["first_question"]) for s in exam["sections"]] == [(1, "s1-fix-0001", 1), (4, "s4-coral-0001", 31)]
     assert exam["audio"]["bytes"] == len((out / "audio.mp3").read_bytes()) == 16000
     plan1, plan4 = calls[0]["sections"]
@@ -318,7 +319,7 @@ def test_one_command_makes_the_exam_and_opens_the_preview(tmp_path, monkeypatch,
     assert (plan4["section"], plan4["first_question"], plan4["pause"]) == (4, 31, 30.0) and plan4["scenario"].startswith("You will hear a lecture about")
     by = {e["id"]: e for e in exam["timing"]["events"]}
     assert by["s4-pause1"]["questions"] == [31, 40] and by["s4-pause1"]["seconds"] == 30 and by["s1-pause1"]["seconds"] == 20
-    page = tmp_path / "results" / "exams" / "s1-fix-0001" / "preview.html"
+    page = tmp_path / "results" / "exams" / exam_id / "preview.html"
     assert opened == [page.as_uri()] and "<audio" in page.read_text() and "Section 4：" in page.read_text()
     printed = capsys.readouterr().out
     assert "不要上傳" not in printed and "上傳到網站前" in printed     # #282 已上線，網站收 3.0（#284 AC-H）
@@ -329,8 +330,9 @@ def test_another_section1_set_makes_another_exam_with_the_same_command(tmp_path,
     _fake_speech(monkeypatch, [])
     other, s4 = stamped_fixture(tmp_path, "s1-other-0007"), section4_set(tmp_path)
     assert main(["exam", str(other), str(s4)]) == 0
-    exam = json.loads((tmp_path / "results" / "out" / "exams" / "s1-other-0007" / "set.json").read_text())
-    assert exam["set_id"] == "s1-other-0007" and exam["sections"][0]["source_set_id"] == "s1-other-0007" and exam["sections"][1]["first_question"] == 31
+    exam_id = exam_id_of(["s1-other-0007", "s4-coral-0001"])
+    exam = json.loads((tmp_path / "results" / "out" / "exams" / exam_id / "set.json").read_text())
+    assert exam["set_id"] == exam_id != exam_id_of(["s1-fix-0001", "s4-coral-0001"]) and exam["sections"][0]["source_set_id"] == "s1-other-0007" and exam["sections"][1]["first_question"] == 31
     assert main(["exam", str(other), str(s4), "--id", "mock-test-1"]) == 0 and (tmp_path / "results" / "out" / "exams" / "mock-test-1" / "set.json").exists()
 
 
@@ -359,3 +361,68 @@ def test_provider_runs_make_exam_with_the_manifest(tmp_path):
     out = create_mixed_provider(python="py", popen=Popen, engine_dir=tmp_path)["compose"](tmp_path / "exam.json", tmp_path / "audio")
     assert seen == [(["py", "make_exam.py", str((tmp_path / "exam.json").resolve()), str((tmp_path / "audio").resolve())], str(tmp_path))]
     assert out["audio_path"] == (tmp_path / "audio").resolve() / "full.mp3"
+
+
+# ---- #287 考卷編號、標題、AI 意見的句子編號 ----
+
+def test_exam_id_is_eight_digits_computed_from_the_sections_in_order():
+    ids = ["s1-tour-0002", "s2-volunteer-0001", "s3-study-0001", "s4-roman-0002"]
+    a = exam_id_of(ids)
+    assert len(a) == 8 and a.isdigit() and a[0] != "0" and a == exam_id_of(list(ids))       # 同樣四段永遠同一個編號
+    assert exam_id_of(ids[:1] + ["s2-volunteer-0002"] + ids[2:]) != a                      # 換掉任何一段就是新編號
+    assert exam_id_of(list(reversed(ids))) != a                                            # 照段序算
+    assert all(len(exam_id_of([f"s1-x-{i:04d}"])) == 8 for i in range(300))
+    import re
+    assert re.fullmatch(r"^[a-z0-9-]+$", a)                                                # 網站的格式規則收得下
+
+
+def test_every_exam_title_is_different_even_with_the_same_topics(tmp_path):
+    sets, timing, _ = four_sections(tmp_path)
+    a = compose_exam(exam_id_of(["a"]), sets, timing, b"m", 10)
+    b = compose_exam(exam_id_of(["b"]), sets, timing, b"m", 10)                            # 同主題、標題一樣的題組
+    assert a["title"] != b["title"] and a["title"].startswith(" · ".join(s["title"] for s in sets))
+    assert a["title"].endswith(f'({a["set_id"]})') and list(V3.iter_errors(a)) == []
+    assert compose_exam("x", sets, timing, b"m", 10, title="Mock 1")["title"] == "Mock 1"   # --title 照給的
+
+
+@pytest.mark.parametrize("text,want", [
+    ("In t10, the clerk", "In s1-t10, the clerk"),
+    ("(t19-20, t23-24, t27-29)", "(s1-t19–s1-t20, s1-t23–s1-t24, s1-t27–s1-t29)"),
+    ("paragraph (t2–t11), and t1", "paragraph (s1-t2–s1-t11), and s1-t1"),
+    ("t5 — t6 and t7-t8", "s1-t5–s1-t6 and s1-t7–s1-t8"),
+    ("already s1-t10 and s3-t4-5", "already s1-t10 and s3-t4–s3-t5"),                     # 已經有段號的不重複加
+    ("t8's line; at 2026-11-05T17:51 art1 t1x q05 t-shirt", "s1-t8's line; at 2026-11-05T17:51 art1 t1x q05 t-shirt"),
+])
+def test_turn_refs_get_the_section_prefix(text, want):
+    assert prefix_turns(text, 1) == want
+    assert prefix_turns(want, 1) == want                                                   # 補過再補一次不變
+    assert prefix_turns(None, 1) is None
+
+
+def test_review_findings_in_the_exam_carry_full_turn_ids(tmp_path):
+    sets, timing, _ = four_sections(tmp_path)
+    sets[2]["provenance"]["ai_review"]["findings"] = [
+        {"question_id": "q05", "severity": "info", "message": "The decision (t19-20) and t3.", "suggestion": "Reword t19–t20."},
+        {"question_id": None, "severity": "info", "message": "Whole set: t2 to t4 are slow."}]
+    sets[2]["provenance"]["warnings"][0]["message"] = "quote in t6"
+    exam = compose_exam("x", sets, timing, b"m", 10)
+    s3 = exam["sections"][2]["provenance"]
+    assert [f["message"] for f in s3["ai_review"]["findings"]] == ["The decision (s3-t19–s3-t20) and s3-t3.", "Whole set: s3-t2 to s3-t4 are slow."]
+    assert s3["ai_review"]["findings"][0]["suggestion"] == "Reword s3-t19–s3-t20." and "suggestion" not in s3["ai_review"]["findings"][1]
+    assert s3["warnings"][0]["message"] == "quote in s3-t6" and s3["ai_review"]["findings"][0]["question_id"] == "q25"
+    assert sets[2]["provenance"]["ai_review"]["findings"][0]["message"] == "The decision (t19-20) and t3."   # 不改傳進來的資料
+    assert list(V3.iter_errors(exam)) == []
+
+
+def test_exam_id_collision_is_refused_not_overwritten(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("QG_RESULTS", str(tmp_path / "results"))
+    _fake_speech(monkeypatch, [])
+    s1, s4 = stamped_fixture(tmp_path), section4_set(tmp_path)
+    assert main(["exam", str(s1), str(s4)]) == 0
+    out = tmp_path / "results" / "out" / "exams" / exam_id_of(["s1-fix-0001", "s4-coral-0001"]) / "set.json"
+    assert main(["exam", str(s1), str(s4)]) == 0                                           # 同樣的組合重跑照常覆蓋
+    fake = json.loads(out.read_text())
+    fake["sections"][0]["source_set_id"] = "s1-someone-else"                               # 假裝別的組合算出同一個編號
+    out.write_text(json.dumps(fake))
+    assert main(["exam", str(s1), str(s4)]) == 1 and "--id" in capsys.readouterr().err
+    assert json.loads(out.read_text())["sections"][0]["source_set_id"] == "s1-someone-else"  # 沒被蓋掉

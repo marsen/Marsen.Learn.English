@@ -126,9 +126,9 @@ uv run python -m src exam results/sets/s1-tour-0002 results/sets/s4-roman-0002 -
 ```
 
 - **給什麼**：每個 section 一個已經錄音、能打包的題組資料夾，順序隨便；section 由題組自己決定，不能重複。不滿四段也能合，之後有了 Section 2、3 把資料夾加進同一行重跑就好。換另一個 Section 1 題組：把第一個資料夾換掉。
-- **產出**：`results/out/exams/<考卷編號>/set.json` ＋ `audio.mp3`（一段連續的錄音）。考卷編號預設是 Section 1 題組的編號，`--id` 可以另外指定。工作檔和預覽頁在 `results/exams/<考卷編號>/`。原本的題組資料夾只讀不寫。
+- **產出**：`results/out/exams/<考卷編號>/set.json` ＋ `audio.mp3`（一段連續的錄音）。考卷編號預設是 8 位數字，由各段題組的編號（照段序）算出來：同樣幾段永遠同一個編號，換掉任何一段就是新編號；`--id` 可以另外指定。算出來的編號已經被另一個組合用掉（雜湊碰撞，機會極小）時不會覆蓋，會請你用 `--id` 另給。標題是各段主題串起來再帶考卷編號，例如 `Tour Booking Form · … · Roman Concrete (48213907)`。工作檔和預覽頁在 `results/exams/<考卷編號>/`。原本的題組資料夾只讀不寫。
 - **看結果**：加 `--open` 會打開預覽頁：整段錄音的播放器，各段的題目卷、答案、逐字稿。
-- **題號**：全卷唯一，每段照它在完整考卷的位置編號（Section 4 一定是 31–40，就算前面缺段）。時間軸和逐字稿的 id 加段落前綴（`s1-intro`、`s4-t5`）。
+- **題號**：全卷唯一，每段照它在完整考卷的位置編號（Section 4 一定是 31–40，就算前面缺段）。時間軸和逐字稿的 id 加段落前綴（`s1-intro`、`s4-t5`）。AI 審稿意見和自動警告裡的句子編號也補段號：`t10` → `s1-t10`，範圍 `t19-20`、`t19–t20` → `s1-t19–s1-t20`，已經有段號的不動。
 - **播報**：每段開頭播報、「First you have some time to look at questions X to Y.」、看題（Section 1 是 20 秒，其他照那個 section 的設定）；全卷最後一句「That is the end of the listening test.」。
 - **錄音**：講話的片段沿用各題組單獨錄音時的快取（`speech/mixed/slice_cache/`），命中的不重念，只有題號變了的播報句會重念；跑完會印 `cached segments: N / M`。**舊題組不會自動命中，見下面〈沿用舊題組的錄音〉。**
 - **格式是 3.0**：規格在 `schema/exam.schema.json`，設計在 `docs/281-…/designs/design-full-paper.md`。網站從 #282 起收 3.0，可以上傳；上傳前先打開預覽頁聽一遍。單一 section 的題組維持 2.2，照樣能上傳。
@@ -144,12 +144,12 @@ uv run python -m src exam results/sets/s1-tour-0002 results/sets/s4-roman-0002 -
    uv run python -m src preview results/sets/s2-volunteer-0002 --open   # 先單獨聽、看
    ```
    只想改一兩句（不換整段）：照〈被 AI 審稿擋下時怎麼辦〉第 3 步手改再重跑，錄音只重念改到的片段。
-2. **重組**：同一行列出四段，換掉的那段給新資料夾，其他照舊；`--id` 給原本的考卷編號就會覆蓋原本的輸出，不給就用 Section 1 題組的編號：
+2. **重組**：同一行列出四段，換掉的那段給新資料夾，其他照舊；不給 `--id` 就是新的考卷編號（換了一段，編號就換）；要沿用原本的編號才給 `--id <原本的編號>`，會覆蓋原本的輸出：
    ```bash
    uv run python -m src exam results/sets/s1-car-0002 results/sets/s2-volunteer-0002 results/sets/s3-study-0001 results/sets/s4-coral-0001 --open
    ```
 3. 沒換的段落錄音全部命中快取，只有題號變了的播報句會重念；跑完看 `cached segments: N / M`。全卷結論 `ai_review_verdict` 會照新的組合重算。
-4. 網站上已經有舊版：重新上傳新的 `results/out/exams/<考卷編號>/set.json`、`audio.mp3`。
+4. 上傳新的 `results/out/exams/<考卷編號>/set.json`、`audio.mp3`。編號換了，網站上會是另一份考卷，舊的那份要另外下架。
 
 **注意**：快取在每個工作目錄自己的 `speech/mixed/slice_cache/`。在另一個 git worktree 重組時，沒換的段落要在同一個工作目錄錄過才會命中，否則整段重念（見下面〈沿用舊題組的錄音〉）。
 

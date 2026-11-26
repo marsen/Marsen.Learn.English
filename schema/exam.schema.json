@@ -26,7 +26,7 @@
       "minimum": 0
     },
     "set_id": {
-      "description": "Id of the exam. By default the id of its Section 1 set.",
+      "description": "Id of the exam. By default 8 digits computed from the source set ids in section order (same sections, same id; see #287).",
       "type": "string",
       "pattern": "^[a-z0-9][a-z0-9-]*$"
     },
