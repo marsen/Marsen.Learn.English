@@ -24,16 +24,16 @@
 
 ## 任務
 
-- [ ] T1：內容與抽籤（主題各 1 個、配方、設定、`draw` 排單選 5 配對 5） — AC-1、AC-2
+- [x] T1：內容與抽籤（主題各 1 個、配方、設定、`draw` 排單選 5 配對 5） — AC-1、AC-2
   - 驗證：`tests/test_choice.py`；`tests/test_section1_unchanged.py` 不改就通過
-- [ ] T2：plan、paper、script 的指示檔與組裝 — AC-1、AC-2
-- [ ] T3：驗證規則 V19–V22、盲答、AI 審稿、被擋下只重寫稿子 — AC-3
-- [ ] T4：`check_exam` 補「配對一個選項最多用一次」 — AC-3
-- [ ] T5：錄音分組播報 — AC-2、AC-4
+- [x] T2：plan、paper、script 的指示檔與組裝 — AC-1、AC-2
+- [x] T3：驗證規則 V19–V22、盲答、AI 審稿、被擋下只重寫稿子 — AC-3
+- [x] T4：`check_exam` 補「配對一個選項最多用一次」 — AC-3
+- [x] T5：錄音分組播報 — AC-2、AC-4
   - 驗證：`tests/test_choice.py`（假模型排出的事件順序）；`tests/test_section4.py`、`tests/test_mixed_audio.py` 不改就通過
-- [ ] T6：單一題組預覽頁畫得出單選、配對 — AC-4
-- [ ] T7：實際產生 Section 2、3 各一套，合成 40 題（`exam` 四個題組） — AC-4、AC-7
-- [ ] T8：README；用網站的檢查程式驗 Section 1 題組 — AC-5、AC-6、AC-8
+- [x] T6：單一題組預覽頁畫得出單選、配對 — AC-4
+- [x] T7：實際產生 Section 2、3 各一套，合成 40 題（`exam` 四個題組） — AC-4、AC-7
+- [x] T8：README；用網站的檢查程式驗 Section 1 題組 — AC-5、AC-6、AC-8
 
 ### 產出前對照
 - 未被任務負責的 AC：無

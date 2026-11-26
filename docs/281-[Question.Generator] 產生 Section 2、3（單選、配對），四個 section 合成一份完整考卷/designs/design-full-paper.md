@@ -4,7 +4,8 @@
 
 **分兩張做**：這份 design 涵蓋完整考卷的格式與合成（#281 這一輪）。單選、配對的出題流程和 Section 2、3 的實際出題是 **#283**，下面任務清單有標。
 
-**3.0 是草案**：現在的網站只收大版號 2，會拒收 3（預期中的事）。README 規定下游先能收才產出，這次是例外：**只在本機產出，#282 合併前不得上傳**。單一 section 的題組維持 2.2，一個字都不動，照樣能上傳。
+**3.0 已可上傳**：網站從 #282（已合併）起收大版號 3，產出的完整考卷可以上傳；上傳前先打開預覽頁聽一遍。單一 section 的題組維持 2.2，一個字都不動，照樣能上傳。
+（原設計：3.0 是草案、只在本機產出、#282 合併前不得上傳；#282 合併後改。）
 
 ## 內容
 
@@ -16,15 +17,16 @@ results/out/exams/<exam-id>/audio.mp3    一段連續的錄音
 results/exams/<exam-id>/                 合成的工作資料夾（exam.json、audio/、preview.html）
 ```
 
-`<exam-id>` 預設是 Section 1 題組的 id（例如 `s1-tour-0002`），所以完整考卷的 `set_id` 和 Section 1 題組相同；放在 `exams/` 底下，不會和單獨題組的成品撞名。原本的題組資料夾只讀不寫。
+`<exam-id>` 預設是 8 位數字（不會 0 開頭），由各段題組的 id 照段序雜湊算出（`exam_id_of`，`src/exam.py`）：同樣幾段永遠同一個編號，換掉任何一段就換編號；`--id` 可以自己指定。完整考卷的 `set_id` 就是這個編號，放在 `exams/` 底下，不會和單獨題組的成品撞名。原本的題組資料夾只讀不寫。
+（原設計：`<exam-id>` 等於 Section 1 題組的 id，例如 `s1-tour-0002`；#287 改。）
 
 ### set.json 3.0：最上層
 
 | 欄位 | 型別 | 說明 |
 | --- | --- | --- |
 | `schema_version`、`schema_minor` | 整數 | `3`、`0`。讀的一方只比大版號；`schema_minor` 在 schema 裡是下限（≥0），不認得的欄位略過 |
-| `set_id` | 字串 | 完整考卷的 id（＝Section 1 題組的 id） |
-| `title` | 字串 | 各段標題用 ` · ` 串起來，例如 `Tour Booking Form · Roman Concrete`（2026-11-24 改：原本的 `IELTS Listening Test (Sections 1, 4)` 每份都一樣，老師分不出來） |
+| `set_id` | 字串 | 完整考卷的 id（預設 8 位數字，見上；原設計＝Section 1 題組的 id，#287 改） |
+| `title` | 字串 | 各段標題用 ` · ` 串起來，後面帶考卷編號，例如 `Tour Booking Form · Roman Concrete (48213907)`；`--title` 可以整個換掉（2026-11-24 改：原本的 `IELTS Listening Test (Sections 1, 4)` 每份都一樣，老師分不出來；#287 再加編號：同主題的題組標題一樣，加編號每份才一定不同） |
 | `question_count` | 整數 | 各段題數的總和（兩段時 20，四段時 40） |
 | `sections` | 陣列 | 照 `ielts_section` 由小到大，1 到 4 段，見下 |
 | `timing` | 物件 | 整段錄音的一條時間軸：`set_id`、`total_seconds`、`events[]` |
@@ -91,7 +93,7 @@ results/exams/<exam-id>/                 合成的工作資料夾（exam.json、
 3. 內容：把每段的題號位移、id 加前綴，組成 3.0 的 `set.json`；寫出前檢查（區塊規則、題號唯一、逐字稿和時間軸對得上）。
 4. 寫出 `results/out/exams/<exam-id>/` 和預覽頁 `results/exams/<exam-id>/preview.html`（播放器、各段題目卷、答案、逐字稿）；`--open` 直接打開。
 
-換另一個 Section 1 題組：把指令裡的 Section 1 題組資料夾換掉即可，考卷 id 跟著變。
+換另一個 Section 1 題組：把指令裡的 Section 1 題組資料夾換掉即可，考卷編號跟著變。
 
 ### 播報
 
@@ -101,7 +103,7 @@ results/exams/<exam-id>/                 合成的工作資料夾（exam.json、
 
 ### 給 #282 用的欄位
 
-- 判斷是不是完整考卷：`schema_version === 3`（單一 section 的 2.x 沒有 `sections`）。網站的 `/admin/sets/s1-tour-0002` 用最上層 `set_id` 找到它，再照 `sections[]` 列出各段。
+- 判斷是不是完整考卷：`schema_version === 3`（單一 section 的 2.x 沒有 `sections`）。網站的 `/admin/sets/<set_id>`（例如 `/admin/sets/48213907`）用最上層 `set_id` 找到它，再照 `sections[]` 列出各段。（原設計的例子是 `/admin/sets/s1-tour-0002`，#287 改。）
 - 畫題目卷：逐段讀 `paper.blocks[]`，依 `type` 分三種畫法；`form` 區塊裡的 `form` 就是現有 2.2 的 `paper`，現有的畫法可以直接用。
 - 作答與批改：題目的鍵是 `question_id`（全卷唯一）；答案在 `sections[].answers.answers[]`，照 `answer_policy` 比對，新增 `letter`。
 - 播放與跳段：`timing.events[]` 的 `section` 和 `id` 前綴；每段的起點是 `id` 為 `s<n>-intro` 的事件。
@@ -115,39 +117,41 @@ results/exams/<exam-id>/                 合成的工作資料夾（exam.json、
 
 ## 任務
 
-- [ ] T1：這份 design（3.0 格式、給 #282 的欄位）
+- [x] T1：這份 design（3.0 格式、給 #282 的欄位）
   - 驗證：#282 照這份和 `schema/exam.schema.json` 就能實作
   - 對應：AC-10
-- [ ] T2：合成指令 `exam` ＋ `speech/mixed/make_exam.py`；`timeline.build` 加 `first_question`
+- [x] T2：合成指令 `exam` ＋ `speech/mixed/make_exam.py`；`timeline.build` 加 `first_question`
   - 影響：`src/exam.py`（新）、`src/cli.py`、`src/paths.py`、`speech/mixed/make_exam.py`（新）、`speech/mixed/make_audio.py`、`speech/common/timeline.py`、`src/providers/speech/{mixed,script_runner}.py`、`src/steps/speak.py`
   - 驗證：`tests/test_exam.py`（多段合成、題號位移、id 前綴、不滿四段、換 Section 1 題組）；`tests/test_section1_unchanged.py`、`tests/test_mixed_audio.py` 不改就通過
   - 對應：AC-4、AC-6、AC-7
-- [ ] T3：播報（各段看題前一句、題號照全卷位置、全卷結尾）
+- [x] T3：播報（各段看題前一句、題號照全卷位置、全卷結尾）
   - 影響：`speech/common/timeline.py`、`speech/mixed/make_exam.py`
   - 驗證：`tests/test_exam.py`、`tests/test_section4.py`
   - 對應：AC-4
-- [ ] T4：修 `s4-roman-0002` 第 3 題，AI 審稿重跑
+- [x] T4：修 `s4-roman-0002` 第 3 題，AI 審稿重跑
   - 影響：`content/topics/roman-concrete.json`；題組在 `results/`（不進版控）
   - 驗證：`review-report.md` 對第 3 題沒有 warn 以上的發現
   - 對應：AC-9
-- [ ] T5：3.0 的 schema、`letter` 比對規則
+- [x] T5：3.0 的 schema、`letter` 比對規則
   - 影響：`schema/exam.schema.json`（新）、`src/core/answer.py`
   - 驗證：`tests/test_exam.py`（真的合成結果過 schema；壞掉的被擋）、`tests/test_marking.py`
   - 對應：AC-4、AC-10
-- [ ] T6：測試：Section 4 單獨打包的端到端；四段樣本（Section 2、3 含單選、配對）
+- [x] T6：測試：Section 4 單獨打包的端到端；四段樣本（Section 2、3 含單選、配對）
   - 影響：`tests/test_exam.py`
   - 對應：AC-6、AC-7、AC-11
-- [ ] T7：實際合成 `s1-tour-0002` ＋ 修好的 `s4-roman-0002`（兩段、20 題）
+- [x] T7：實際合成 `s1-tour-0002` ＋ 修好的 `s4-roman-0002`（兩段、20 題）
   - 驗證：`results/out/exams/s1-tour-0002/` 兩個檔案在，過 schema
   - 對應：AC-5（Section 1、4 的部分）、AC-9
-- [ ] T8：一個指令看結果（`exam … --open`）
+- [x] T8：一個指令看結果（`exam … --open`）
   - 影響：`src/exam.py`、`src/core/preview.py`
   - 對應：AC-5、AC-12
-- [ ] T9：README（合成、看結果、3.0 是草案不得上傳、被 AI 審稿擋下怎麼辦）
+- [x] T9：README（合成、看結果、3.0 是草案不得上傳、被 AI 審稿擋下怎麼辦）
+  - 備註：「3.0 是草案不得上傳」在 #282 合併後改成「可以上傳」
   - 對應：AC-13
-- [ ] T10：用網站自己的檢查程式再驗一次單獨題組的 2.2；確認網站拒收 3.0
+- [x] T10：用網站自己的檢查程式再驗一次單獨題組的 2.2；確認網站拒收 3.0
+  - 備註：2.2 用網站的檢查程式驗過；「拒收 3.0」在 #282 合併後不再適用
   - 對應：AC-8
-- [ ] **#283**：單選、配對的出題流程（抽籤、plan、寫稿、驗證、盲答、AI 審稿）；Section 2、3 的主題與實際出題；重跑合成成 40 題
+- [x] **#283**：單選、配對的出題流程（抽籤、plan、寫稿、驗證、盲答、AI 審稿）；Section 2、3 的主題與實際出題；重跑合成成 40 題
   - 對應：AC-1、AC-2、AC-3、AC-4 與 AC-5 的「40 題、四段」
 
 ### 產出前對照

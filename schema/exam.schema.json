@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://demo.marsen.me/schema/ielts-listening-exam-3.json",
-  "title": "IELTS Listening full exam, several sections in one recording (bundle format 3.0: schema_version 3, schema_minor 0) - DRAFT",
-  "description": "Contract between Question.Generator (producer) and the website (consumer). python -m src exam writes exams/<set_id>/set.json (this schema) + exams/<set_id>/audio.mp3. DRAFT: the website does not accept major version 3 yet; files are produced locally only and must not be uploaded before the website change (#282) is merged. Single-section sets stay on 2.2 (set.schema.json). Question ids are unique across the exam (q01-q40); readers must use first_question/last_question and question_id and must not assume ids run from 1 to question_count without gaps (an exam may have fewer than four sections). Readers ignore fields they don't know.",
+  "title": "IELTS Listening full exam, several sections in one recording (bundle format 3.0: schema_version 3, schema_minor 0)",
+  "description": "Contract between Question.Generator (producer) and the website (consumer). python -m src exam writes exams/<set_id>/set.json (this schema) + exams/<set_id>/audio.mp3. The website accepts major version 3 since #282 (merged), so exams can be uploaded; set_id is the 8-digit exam id (see set_id). Single-section sets stay on 2.2 (set.schema.json). Question ids are unique across the exam (q01-q40); readers must use first_question/last_question and question_id and must not assume ids run from 1 to question_count without gaps (an exam may have fewer than four sections). Readers ignore fields they don't know.",
   "type": "object",
   "additionalProperties": false,
   "required": [
