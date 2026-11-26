@@ -3,6 +3,7 @@
 
 [ai]
 model = "opus"          # 必填：每次呼叫 claude -p 帶的 --model
+prompt_cache = "5m"     # 選填：提示快取時效 "5m"／"1h"／"off"，用環境變數帶給 claude；不寫就照 Claude Code 自己決定（訂閱方案 1 小時）（#311）
 
 # 預留：每一步覆寫（還沒實作，下一張 PBI）
 # [ai.steps.blind]

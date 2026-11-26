@@ -2,6 +2,7 @@
 環境變數：FAKE_QUEUE（JSON 陣列，每項是檔案路徑；"GARBAGE" 代表回非 JSON；"FAIL" 代表失敗結束；"ISERROR" 代表 is_error；
 "BROKEN" 代表 --output-format json 的外層就壞掉）、FAKE_LOG（log 檔）、FAKE_STATE（記進度）。
 加了 --output-format json 就照真的 claude 包成一個 JSON（result 是回覆文字，附用量）；--version 只印版本，不記 log。
+log 也記快取相關的環境變數（名稱含 PROMPT_CACH），用量的 cache_creation 跟著它分 5 分鐘／1 小時（沒設照訂閱方案，1 小時）。
 只認得出題工具會用的參數（跟真的 claude 一樣，參數打錯就失敗結束），--tools ""、--setting-sources "" 這種空字串值也要收。"""
 import json
 import os
@@ -11,7 +12,7 @@ if sys.argv[1:] == ["--version"]:
     print("9.9.9 (Fake Claude)")
     sys.exit(0)
 WITH_VALUE = {"--output-format", "--model", "--tools", "--setting-sources"}
-FLAGS = {"-p", "--strict-mcp-config", "--disable-slash-commands"}
+FLAGS = {"-p", "--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence"}
 argv = sys.argv[1:]
 i = 0
 while i < len(argv):
@@ -29,9 +30,11 @@ state = os.environ["FAKE_STATE"]
 n = int(open(state).read()) if os.path.exists(state) else 0
 open(state, "w").write(str(n + 1))
 with open(os.environ["FAKE_LOG"], "a") as f:
-    f.write(json.dumps({"args": sys.argv[1:], "cwd": os.getcwd(), "cwd_files": os.listdir("."), "prompt": prompt}) + "\n")
+    f.write(json.dumps({"args": sys.argv[1:], "env": {k: v for k, v in os.environ.items() if "PROMPT_CACH" in k}, "cwd": os.getcwd(), "cwd_files": os.listdir("."), "prompt": prompt}) + "\n")
 item = queue[min(n, len(queue) - 1)]
-USAGE = {"input_tokens": 3, "cache_creation_input_tokens": 1000, "cache_read_input_tokens": 2000, "output_tokens": 50}
+ttl = "5m" if os.environ.get("FORCE_PROMPT_CACHING_5M") or os.environ.get("CLAUDE_CODE_PROMPT_CACHE_TTL") == "5m" else "1h"
+USAGE = {"input_tokens": 3, "cache_creation_input_tokens": 1000, "cache_read_input_tokens": 2000, "output_tokens": 50,
+         "cache_creation": {"ephemeral_5m_input_tokens": 1000 if ttl == "5m" else 0, "ephemeral_1h_input_tokens": 1000 if ttl == "1h" else 0}}
 
 
 def reply(text, is_error=False):

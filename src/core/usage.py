@@ -17,7 +17,8 @@ from .meta import read_set, section_of_set
 TOKENS = ("input", "cache_write", "cache_read", "output")
 ORDER = ("plan", "script", "blind", "ai_review", "answer_fix")
 NO_RECORD = "沒有記錄"
-CSV_FIELDS = ["at", "set_id", "section", "kind", "attempt", "code", "reused", *TOKENS, "cost_usd", "seconds", "api_seconds", "model", "prompt_hash", "claude_version", "claude_args"]
+CSV_FIELDS = ["at", "set_id", "section", "kind", "attempt", "code", "reused", *TOKENS, "cost_usd", "seconds", "api_seconds", "model", "prompt_hash", "claude_version", "claude_args",
+              "cache_write_5m", "cache_write_1h", "claude_env"]
 
 
 def _section(d):
@@ -45,7 +46,7 @@ def calls(d):
         out.append({"at": e.get("at"), "set_id": d.name, "kind": kind, "attempt": None if reused else seen[kind], "reused": reused,
                     "code": e.get("code"), "seconds": e.get("seconds"),
                     "usage": u, "mode": e.get("mode"), "prompt_hash": e.get("prompt_hash"), "claude_version": e.get("claude_version"),
-                    "claude_args": e.get("claude_args")})
+                    "claude_args": e.get("claude_args"), "claude_env": e.get("claude_env")})
     return out
 
 
@@ -164,6 +165,13 @@ def format_exam(path, sets):
     return f"{Path(path).name}\n\n" + "\n\n".join(parts) + "\n\n" + FOOTNOTE
 
 
+def _env_text(env):
+    """事件記的 claude_env（這次特別帶給 claude 的環境變數）→ CSV 一格：A=1 B=2；沒帶是 "-"，舊事件沒記錄留空。"""
+    if not isinstance(env, dict):
+        return None
+    return " ".join(f"{k}={v}" for k, v in sorted(env.items())) or "-"
+
+
 def to_csv(dirs):
     """一行一次呼叫；沒有記錄的 token 欄留空。"""
     buf = io.StringIO()
@@ -178,5 +186,7 @@ def to_csv(dirs):
                         "reused": "yes" if c["reused"] else "",
                         **{k: u.get(k) for k in (*TOKENS, "cost_usd", "api_seconds", "model")}, "seconds": c["seconds"],
                         "prompt_hash": c["prompt_hash"], "claude_version": c["claude_version"],
-                        "claude_args": shlex.join(args) if isinstance(args, list) else args})   # shlex：空字串參數（--tools ""）印成 ''，看得出來
+                        "claude_args": shlex.join(args) if isinstance(args, list) else args,   # shlex：空字串參數（--tools ""）印成 ''，看得出來
+                        "cache_write_5m": u.get("cache_write_5m"), "cache_write_1h": u.get("cache_write_1h"),
+                        "claude_env": _env_text(c["claude_env"])})
     return buf.getvalue()

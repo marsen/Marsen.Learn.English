@@ -209,7 +209,7 @@ PY
 ## AI 回覆：自動或手動
 
 - **手動**（預設）：停下來，把 `results/sets/<id>/prompts/<步驟>.md` 交給任何 AI，回覆的 JSON 存成 `responses/<步驟>.json`，再跑一次。盲答要用**全新的對話**，且不能附上答案。
-- **自動**（`--text claude`）：呼叫 Claude Code 的 `claude -p`，不需要 API key，走你的訂閱。每次都是全新的對話、在空的暫存資料夾執行（看不到專案檔案），所以盲答看不到答案。出題只要 AI 回一段 JSON，所以呼叫時關掉用不到的東西：`--tools ""`（內建工具）、`--strict-mcp-config`（MCP 伺服器）、`--disable-slash-commands`（skill、slash 指令）、`--setting-sources ""`（不讀任何 Claude Code 設定檔，包括全域 CLAUDE.md 和 settings.json）。所以用哪個模型由出題工具自己的 `qgen.toml` 決定，每次呼叫都帶 `--model`，見〈AI 設定（qgen.toml）〉。每次呼叫的固定輸入從約 3 萬 token 降到約 3 千（#298）。`--bare` 更省但要 API key，訂閱方案不能用。驗證沒過時，把問題清單附在 prompt 後面自動重寫逐字稿，最多 2 次，還不過就停下來。AI 審稿擋下後自動重寫的那一次也記進 `meta.json` 的 `retries.script`（`status`、`stats` 的重寫次數會算到），另記在 `review_rewrites`，不佔驗證沒過時的 2 次重寫額度。沒有 `claude` 指令就只能手動。
+- **自動**（`--text claude`）：呼叫 Claude Code 的 `claude -p`，不需要 API key，走你的訂閱。每次都是全新的對話、在空的資料夾執行（看不到專案檔案），所以盲答看不到答案。每次都用同一個空資料夾（系統暫存區的 `qgen-claude-empty`）：Claude Code 的系統提示裡有工作目錄的路徑，每次換資料夾，系統提示約 2,400 token 就讀不到快取（#311）；那個資料夾不是空的、是 symlink、擁有者不是自己、或群組／其他人可以寫，就不用它，改用一次性的暫存資料夾。出題只要 AI 回一段 JSON，所以呼叫時關掉用不到的東西：`--tools ""`（內建工具）、`--strict-mcp-config`（MCP 伺服器）、`--disable-slash-commands`（skill、slash 指令）、`--setting-sources ""`（不讀任何 Claude Code 設定檔，包括全域 CLAUDE.md 和 settings.json）、`--no-session-persistence`（不把每次對話存到 `~/.claude/projects/`：回覆已存在題組的 `responses/`、用量在 `events.jsonl`，出題也從不接續對話，#311）。所以用哪個模型由出題工具自己的 `qgen.toml` 決定，每次呼叫都帶 `--model`，見〈AI 設定（qgen.toml）〉。每次呼叫的固定輸入從約 3 萬 token 降到約 3 千（#298）。`--bare` 更省但要 API key，訂閱方案不能用。驗證沒過時，把問題清單附在 prompt 後面自動重寫逐字稿，最多 2 次，還不過就停下來。AI 審稿擋下後自動重寫的那一次也記進 `meta.json` 的 `retries.script`（`status`、`stats` 的重寫次數會算到），另記在 `review_rewrites`，不佔驗證沒過時的 2 次重寫額度。沒有 `claude` 指令就只能手動。
 
 指紋鏈會誠實記錄每一步的 `mode`（manual／claude）與 `model`。
 
@@ -220,7 +220,23 @@ PY
 ```toml
 [ai]
 model = "opus"          # 必填：每次呼叫 claude -p 帶的 --model
+prompt_cache = "5m"     # 選填：提示快取時效 "5m"／"1h"／"off"（#311）
 ```
+
+**提示快取（`prompt_cache`）**：Claude Code 會把每次送出的輸入寫進提示快取，下次開頭一樣的部分就用便宜的「快取讀」。`claude` 沒有設時效的指令列參數（`--settings` 的 `promptCacheTtl` 也可以，但關掉快取只能用環境變數），出題工具用環境變數帶給 `claude -p`（Claude Code 2.1.332 實測，見 `docs/311-*/reviews/acceptance-20261126.md`）：
+
+| 值 | 帶給 claude 的環境變數 | 行為 | 快取寫入價（相對一般輸入） |
+| --- | --- | --- | --- |
+| 不寫 | 不動（照你自己的環境） | Claude Code 自己決定：訂閱方案在額度內是 1 小時，API key 是 5 分鐘 | 1 小時：2 倍 |
+| `"1h"` | `CLAUDE_CODE_PROMPT_CACHE_TTL=1h` | 1 小時快取 | 2 倍 |
+| `"5m"` | `CLAUDE_CODE_PROMPT_CACHE_TTL=5m` | 5 分鐘快取（每讀一次會重新計時） | 1.25 倍 |
+| `"off"` | `DISABLE_PROMPT_CACHING=1` | 完全不快取，全部算一般輸入；連每次都一樣的 Claude Code 系統提示（約 2,500 token）也讀不到 | — |
+
+- 有設定時，先拿掉從外面繼承來的其他快取環境變數（`FORCE_PROMPT_CACHING_5M`、`ENABLE_PROMPT_CACHING_1H`、`DISABLE_PROMPT_CACHING*`…），只留上表那一個，才是 `qgen.toml` 說了算；只改給 claude 的那份環境，不改你自己的
+- 寫錯值（例如 `"10m"`）：自動模式一開始就報錯，不呼叫 claude
+- 用量紀錄：事件的 `claude_env` 記這次帶了哪個環境變數（`stats --csv` 的 `claude_env` 欄，`-` 是沒帶）；`usage` 另記 claude 回報的實際寫入時效 `cache_write_5m`、`cache_write_1h`
+- 為什麼選 `"5m"`：讀得回來的只有每次都一樣的 Claude Code 系統提示（約 2,400 token，固定工作目錄之後才讀得到）；題組內容每次不同，user 訊息是一整塊，前面一樣也讀不到（連同一步重寫都讀不到）。所以寫進去的幾乎都是浪費，寫入價越低越好；系統提示每一兩分鐘就被下一次呼叫讀一次，5 分鐘不會過期。實測一套 S1 文字步驟（plan→ai_review）輸入那部分的估計費用：沒設定（1 小時）約 $0.44 → `"5m"` 約 $0.20；`"off"` 約 $0.24（系統提示也變全價）。數字見 `docs/311-*/reviews/acceptance-20261126.md`
+- 之後如果把固定指示搬進系統提示（#308 §2b），讀得回來的會變多，5 分鐘仍然適用；一小時內斷斷續續出題才需要考慮 `"1h"`
 
 - 程式要用自動模式時讀一次（`src/settings.py`），每次呼叫都帶 `--model <model>`；用量紀錄的 `claude_args`、指紋鏈的 `model` 都看得到
 - 指令列的 `--model` 優先於 `qgen.toml`（臨時換模型用）
@@ -248,7 +264,7 @@ uv run python -m src stats results/sets/s2-volunteer-0003 --csv > usage.csv   # 
 | 估計費用 | claude 回報的 `total_cost_usd` |
 | 秒數 | 這一步花的時間（含等待） |
 
-CSV 另有：時間、題組、section、第幾次（`attempt`，沿用的留空）、結束碼、是否沿用（`reused`）、`api_seconds`（API 本身的秒數）、模型、`prompt_hash`（這一步指示檔的指紋）、`claude_version`、`claude_args`（這次呼叫加的參數）。後三個是比較條件：改了指示、升級 Claude Code 或改參數前後的數字才分得出來。
+CSV 另有：時間、題組、section、第幾次（`attempt`，沿用的留空）、結束碼、是否沿用（`reused`）、`api_seconds`（API 本身的秒數）、模型、`prompt_hash`（這一步指示檔的指紋）、`claude_version`、`claude_args`（這次呼叫加的參數），最後是 `cache_write_5m`、`cache_write_1h`（快取寫分 5 分鐘／1 小時各多少）、`claude_env`（這次帶給 claude 的快取環境變數，見〈AI 設定（qgen.toml）〉）。`prompt_hash`、`claude_version`、`claude_args` 是比較條件：改了指示、升級 Claude Code 或改參數前後的數字才分得出來。
 
 - **估計費用是估計值**：claude 照牌價算的；訂閱方案實際扣的是用量額度，不是這個金額
 - 手動模式（貼 AI 回覆）、開始記錄之前的舊題組：沒有用量，寫「沒有記錄」，不當成 0
