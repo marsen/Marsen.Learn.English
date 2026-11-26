@@ -4,18 +4,16 @@ AI 只填「值」（答案、可接受寫法、wrong_value）。欄位、陷阱
 這裡把兩邊合起來。給 AI 的 prompt 樣板在同資料夾的 prompt.md。
 """
 import re
-from pathlib import Path
 
 from ...core.answer import number_word_to_digits, parse_date
 from ...core.choice import CHOICE_INSTRUCTION, CHOICE_KEYS, MATCHING_EXTRA, is_choice, matching_instruction
 from ...core.locale import locale_of
-from ...core.prompt_kit import fill, label_of, printed_text, read_prompt, speakers_text
+from ...core.prompt_kit import fill, label_of, printed_text, read_step_prompt, section_of, speakers_text
 from ...core.spelling import spelling_problems
 from ...errors import AssembleError
 from ..base import Step
 from ..draw import NAME_TYPES
 
-HERE = Path(__file__).resolve().parent
 
 # 每種陷阱在「填值」階段的要求
 PLAN_TRAP = {
@@ -47,7 +45,7 @@ def build_choice_plan_prompt(topic, skeleton, profile):
     variant = next(v for v in topic["variants"] if v["id"] == skeleton["variant"])
     slots = "\n".join(["| question_id | type | trap requirement |", "|---|---|---|",
                        *[f"| {s['question_id']} | {'multiple choice' if s['type'] == 'choice' else 'matching item'} | {CHOICE_PLAN_TRAP[s['trap']]} |" for s in skeleton["slots"]]])
-    return fill(read_prompt(HERE, skeleton.get("ielts_section", 1)), {
+    return fill(read_step_prompt("plan", section_of(skeleton)), {
         "TOPIC_TITLE": f"{topic['title']} ({topic['id']}): {topic['about']}",
         "VARIANT_SETTING": variant["setting"],
         "SPEAKERS": speakers_text(topic, skeleton.get("cast"), locale_of(skeleton)),
@@ -160,7 +158,7 @@ def build_plan_prompt(topic, skeleton, profile):
         *[f"| {s['question_id']} | {label_of(topic, s['field_id'])}{' (group: ' + s['group'] + ')' if s.get('group') else ''} | {s['type']} | {s['answer_policy']} | {s['max_words']} | {trap_requirement(s)} |"
           for s in skeleton["slots"]],
     ])
-    return fill(read_prompt(HERE, skeleton.get("ielts_section", 1)), {
+    return fill(read_step_prompt("plan", section_of(skeleton)), {
         "TOPIC_TITLE": f"{topic['title']} ({topic['id']})",
         "VARIANT_SETTING": variant["setting"],
         "SPEAKERS": speakers_text(topic, skeleton.get("cast"), locale_of(skeleton)),

@@ -2,18 +2,16 @@
 讀：plan.json　寫：script.json
 以答案清單為唯一依據寫對話，並為每個答案標出證據（evidence）。給 AI 的 prompt 樣板在同資料夾的 prompt.md。
 """
-from pathlib import Path
 
 from ...core.choice import is_choice, option_text, paper_text, questions_of
 from ...core.jsonio import jn
 from ...core.locale import locale_of
-from ...core.prompt_kit import fill, label_of, read_prompt, speakers_text
+from ...core.prompt_kit import fill, label_of, read_step_prompt, speakers_text
 from ...core.template import show_template
 from ...errors import AssembleError
 from ..base import Step
 from ..draw import NAME_TYPES
 
-HERE = Path(__file__).resolve().parent
 
 # 每種陷阱在「寫逐字稿」階段的要求（已在 prompt.md 完整說明，這裡只放簡短提醒）
 SCRIPT_TRAP = {
@@ -55,7 +53,7 @@ def build_choice_script_prompt(topic, plan, profile):
     if unused:
         lines.append(f"- Matching options that are NOT the answer to any item (they must not become true of any item): {', '.join(unused)}")
     scenario = plan.get("scenario") or {}
-    return fill(read_prompt(HERE, topic.get("section", 1)), {
+    return fill(read_step_prompt("script", topic.get("section", 1)), {
         "TOPIC_TITLE": f"{topic['title']} ({topic['id']}): {topic['about']}",
         "VARIANT_SETTING": variant["setting"],
         "SETTING": scenario.get("setting") or "",
@@ -102,7 +100,7 @@ def build_script_prompt(topic, plan, profile):
         must = f"   <- the conversation MUST say: {', '.join(r['says'])}" if r.get("says") else ""
         lines.append(f"  - {section}{show_template(r, lambda f: f'(question {qid_of(f)})')}{must}")
     scenario = plan.get("scenario") or {}
-    return fill(read_prompt(HERE, topic.get("section", 1)), {
+    return fill(read_step_prompt("script", topic.get("section", 1)), {
         "TOPIC_TITLE": f"{topic['title']} ({topic['id']})",
         "VARIANT_SETTING": variant["setting"],
         "SETTING": scenario["setting"] if scenario.get("setting") is not None else "",

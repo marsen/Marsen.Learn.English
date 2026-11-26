@@ -12,11 +12,10 @@ from ...core.answer import ARTICLE_RULE, count_words, full_key, instruction_limi
 from ...core.jsonio import dumps, read_json
 from ...core.normalize import normalize
 from ...errors import ProviderError
-from ...core.prompt_kit import fill, read_prompt
+from ...core.prompt_kit import fill, read_step_prompt, section_of
 from ...providers.text import get_text_provider
 from ..ai_review import _form
 
-HERE = Path(__file__).resolve().parent
 FIXABLE = "ambiguity"
 
 
@@ -33,13 +32,13 @@ def _allowed(form, answer, spoken, limit):
     return count_words(form) <= limit and set(_tokens(form)) <= spoken
 
 
-def build_prompt(problems, plan, script, paper):
+def build_prompt(problems, plan, script, paper, section=1):
     answers = "\n".join(f"- {a['question_id']}: answer={a['answer']!r}; also accepted={a['accepted']}; marking={a['answer_policy']}"
                         + (f"; {ARTICLE_RULE}" if takes_article(a) else "")
                         + (f"; wrong value spoken first={a['wrong_value']!r}" if a.get("wrong_value") else "") for a in plan["answers"])
     listed = "\n".join(f"{n}. {f['question_id']}: {f.get('message', '')}" for n, f in enumerate(problems, 1))
     transcript = "\n".join(f"{t['id']} {t['speaker']}: {t['text']}" for t in script["turns"])
-    return fill(read_prompt(HERE), {"FORM": _form(paper), "TRANSCRIPT": transcript, "ANSWERS": answers, "PROBLEMS": listed})
+    return fill(read_step_prompt("answer_fix", section), {"FORM": _form(paper), "TRANSCRIPT": transcript, "ANSWERS": answers, "PROBLEMS": listed})
 
 
 def _fixes_of(data):
@@ -70,7 +69,8 @@ def fix_answers(d, gate, flags, out):
     problems = [f for f in gate if f.get("category") == FIXABLE and f.get("question_id") in by_id]
     replies = {}
     if problems:
-        prompt = build_prompt(problems, plan, script, paper)
+        sk = d / "skeleton.json"
+        prompt = build_prompt(problems, plan, script, paper, section_of(read_json(sk) if sk.exists() else None))
         (d / "prompts").mkdir(exist_ok=True)
         (d / "prompts" / "answer_fix.md").write_text(prompt, encoding="utf-8")
         (d / "responses" / "answer_fix.json").unlink(missing_ok=True)      # 每次都要重新判斷
