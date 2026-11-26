@@ -2,9 +2,11 @@
 
 - 每次呼叫都是全新的對話，而且在一個空的暫存資料夾裡執行（看不到專案裡的任何檔案），
   所以盲答不會看到答案，其他步驟也不會被專案設定影響。
-- prompt 從標準輸入送進去；回覆是文字，從裡面取出 JSON（去掉 ``` 或前後說明）。
+- prompt 從標準輸入送進去；加 --output-format json，claude 回一個 JSON：AI 的回覆文字在 result，
+  再從回覆文字取出 JSON（去掉 ``` 或前後說明）。同一個 JSON 裡的用量（token、估計費用、秒數、模型）回傳給呼叫的人記進 events.jsonl。
 - 已經有 responses/<kind>.json（例如你手動放的）就直接用，不再呼叫；要重做先把它改名（run --force 會做）。
-- 取不到合法 JSON：原始輸出存成 responses/<kind>.failed.txt，丟 ProviderError，不會硬套用。
+- 取不到合法 JSON（或 claude 回報 is_error）：原始輸出存成 responses/<kind>.failed.txt，丟 ProviderError，不會硬套用。
+  ProviderError 的 event 帶著這次的用量（失敗也花了 token）。
 指紋鏈記下的 mode 是 "claude"，model 是 "claude-cli（預設模型）"；用 --model 指定時記指定的名稱。
 """
 import json
@@ -21,6 +23,28 @@ from ...core.jsonio import dumps, read_json
 from ...errors import ProviderError
 
 TIMEOUT_SECONDS = 900
+_VERSIONS = {}          # claude --version，一次執行查一次
+
+
+def claude_version(exe):
+    if exe not in _VERSIONS:
+        try:
+            p = subprocess.run([exe, "--version"], capture_output=True, text=True, timeout=30)
+            _VERSIONS[exe] = p.stdout.strip() or None
+        except (OSError, subprocess.SubprocessError):
+            _VERSIONS[exe] = None
+    return _VERSIONS[exe]
+
+
+def parse_usage(reply):
+    """claude -p --output-format json 的回覆 → 用量。缺的欄位記 None。"""
+    u = reply.get("usage") or {}
+    models = reply.get("modelUsage") or {}
+    names = sorted(models, key=lambda k: -((models[k] or {}).get("costUSD") or 0))      # 用了不只一個模型時，花最多的排前面
+    api_ms = reply.get("duration_api_ms")
+    return {"input": u.get("input_tokens"), "cache_write": u.get("cache_creation_input_tokens"), "cache_read": u.get("cache_read_input_tokens"),
+            "output": u.get("output_tokens"), "cost_usd": reply.get("total_cost_usd"), "model": "+".join(names) or None,
+            "api_seconds": round(api_ms / 1000, 1) if isinstance(api_ms, (int, float)) else None}
 
 
 def claude_command():
@@ -57,31 +81,46 @@ def create_claude_provider(model=None):
         d = Path(dir)
         response_file = d / "responses" / f"{kind}.json"
         if response_file.exists():
-            return {"status": "done", "data": read_json(response_file), "model": None}
+            return {"status": "done", "data": read_json(response_file), "model": None, "event": {"usage": None}}   # 沒呼叫 AI，沒花 token
         exe = claude_command()
         if not exe:
             raise ProviderError("找不到 claude 指令（要先安裝 Claude Code 並登入）。沒有的話請改用手動模式：不要傳 text=\"claude\"")
         feedback = d / "prompts" / f"{kind}.feedback.md"
         full = prompt + ("\n\n" + feedback.read_text(encoding="utf-8") if feedback.exists() else "")
-        cmd = [exe, "-p"] + (["--model", str(model)] if model and model is not True else [])
+        args = ["-p", "--output-format", "json"] + (["--model", str(model)] if model and model is not True else [])
         print(f"    呼叫 claude -p（{kind}），等它回覆，通常 1～2 分鐘…", file=sys.stderr, flush=True)
         t0 = time.time()
         with tempfile.TemporaryDirectory(prefix="qgen-claude-") as cwd:   # 空資料夾：什麼檔案都看不到
             try:
-                p = subprocess.run(cmd, input=full, capture_output=True, text=True, cwd=cwd, timeout=TIMEOUT_SECONDS)
+                p = subprocess.run([exe, *args], input=full, capture_output=True, text=True, cwd=cwd, timeout=TIMEOUT_SECONDS)
             except subprocess.TimeoutExpired:
                 raise ProviderError(f"claude 超過 {TIMEOUT_SECONDS} 秒沒回應")
+        try:
+            reply = json.loads(p.stdout)
+        except ValueError:
+            reply = None
+        reply = reply if isinstance(reply, dict) else None
+        event = {"usage": parse_usage(reply) if reply else None, "claude_version": claude_version(exe), "claude_args": args}
+
+        def fail(message):
+            e = ProviderError(message)
+            e.event = event
+            return e
+
+        text = reply.get("result") if reply and isinstance(reply.get("result"), str) else None
         if p.returncode != 0:
-            raise ProviderError(f"claude 執行失敗（結束碼 {p.returncode}）：{(p.stderr or p.stdout).strip()[:500]}")
+            raise fail(f"claude 執行失敗（結束碼 {p.returncode}）：{(p.stderr or text or p.stdout).strip()[:500]}")
         print(f"    claude 回覆了（{time.time() - t0:.0f} 秒），檢查格式…", file=sys.stderr, flush=True)
-        data = extract_json(p.stdout)
+        data = extract_json(text) if text is not None and not reply.get("is_error") else None
         if data is None:
             failed = d / "responses" / f"{kind}.failed.txt"
             failed.parent.mkdir(parents=True, exist_ok=True)
-            failed.write_text(p.stdout, encoding="utf-8")
-            raise ProviderError(f"claude 的回覆不是合法的 JSON，原始輸出存在 {failed}")
+            failed.write_text(text if text is not None else p.stdout, encoding="utf-8")
+            if reply and reply.get("is_error"):
+                raise fail(f"claude 回報錯誤（{reply.get('subtype') or 'is_error'}），原始輸出存在 {failed}")
+            raise fail(f"claude 的回覆不是合法的 JSON，原始輸出存在 {failed}")
         response_file.parent.mkdir(parents=True, exist_ok=True)
         response_file.write_text(dumps(data) + "\n", encoding="utf-8")
-        return {"status": "done", "data": data, "model": (str(model) if model and model is not True else "claude-cli（預設模型）")}
+        return {"status": "done", "data": data, "model": (str(model) if model and model is not True else "claude-cli（預設模型）"), "event": event}
 
     return {"name": "claude", "generate": generate}
