@@ -154,3 +154,15 @@
 | `usage-off.csv` | `prompt_cache = "off"` |
 | `usage-5m-fixedcwd-1.csv`、`usage-5m-fixedcwd-2.csv` | `5m`＋固定資料夾，連跑兩套 |
 | `usage-5m-aborted.csv` | 撞到 5 小時上限作廢的那次（`5m`，隨機資料夾） |
+
+## 追加：不存對話紀錄（`--no-session-persistence`）
+
+Marsen 同意的追加：`claude -p` 預設會把每次對話存成 `~/.claude/projects/<工作目錄>/<session>.jsonl`。出題用不到：回覆已存在題組的 `responses/`，用量記在 `events.jsonl`，也從不接續（resume）對話。
+
+- `claude_cli.py` 的固定參數 `LEAN_ARGS` 加上 `--no-session-persistence`（和 #298 那四個放一起），用量紀錄的 `claude_args` 看得到
+- `tests/fake_claude.py` 接受這個參數；`tests/test_auto.py`、`tests/test_usage.py` 的期望參數補上，另外確認有帶
+- 實跑 1 次（2026-11-26 14:49Z，在固定空資料夾，帶全部參數、`CLAUDE_CODE_PROMPT_CACHE_TTL=5m`、`--model opus`，短提示）：結束碼 0，`result` 是 `{"ok":true}`、`is_error` false；`usage` 正常（輸入 2、快取寫 2,431（全部 5 分鐘）、快取讀 649），`total_cost_usd` 有值
+- 跑前跑後比對 `~/.claude/projects/`：底下的資料夾清單、所有 `*.jsonl` 清單都沒有變化（沒有新增資料夾或 jsonl）。固定空資料夾裡也還是空的
+- 前面量測時（還沒加這個參數）已經在 `~/.claude/projects/-private-var-folders-…-T-qgen-claude-empty/` 留下對話紀錄，那是舊的，不影響之後
+- `uv run pytest -q` 574 passed；`uv run ruff check .` All checks passed
+- README〈AI 回覆：自動或手動〉補上這個參數和原因

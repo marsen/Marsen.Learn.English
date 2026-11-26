@@ -38,7 +38,7 @@ def test_provider_calls_claude_in_empty_dir_and_saves_response(tmp_path, fake):
     assert out["status"] == "done" and out["data"] == {"ok": True} and out["model"] == "sonnet"
     assert json.loads((d / "responses" / "plan.json").read_text()) == {"ok": True}
     (call,) = fake.calls()
-    assert call["prompt"] == "PROMPT" and call["args"] == ["-p", "--output-format", "json", "--tools", "", "--strict-mcp-config", "--disable-slash-commands", "--setting-sources", "", "--model", "sonnet"]
+    assert call["prompt"] == "PROMPT" and call["args"] == ["-p", "--output-format", "json", "--tools", "", "--strict-mcp-config", "--disable-slash-commands", "--setting-sources", "", "--no-session-persistence", "--model", "sonnet"]
     assert call["cwd_files"] == [] and not str(ROOT) in call["cwd"]       # 空的暫存資料夾，看不到專案檔案
 
 
@@ -52,9 +52,10 @@ def test_claude_is_called_without_unused_tools_and_settings(tmp_path, fake):
     get_text_provider("claude")["generate"]("plan", "PROMPT", d)
     (call,) = fake.calls()
     args = call["args"]
-    assert args == ["-p", "--output-format", "json", "--tools", "", "--strict-mcp-config", "--disable-slash-commands", "--setting-sources", "",
+    assert args == ["-p", "--output-format", "json", "--tools", "", "--strict-mcp-config", "--disable-slash-commands", "--setting-sources", "", "--no-session-persistence",
                     "--model", ai_model()]
     assert args[args.index("--tools") + 1] == "" and args[args.index("--setting-sources") + 1] == ""   # 空字串：一個都不要
+    assert "--no-session-persistence" in args                         # #311：不把出題的對話存到 ~/.claude/projects/
 
 
 def test_model_comes_from_qgen_toml_and_command_line_overrides(tmp_path, fake):

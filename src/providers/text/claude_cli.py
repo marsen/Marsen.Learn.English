@@ -11,6 +11,7 @@
   ProviderError 的 event 帶著這次的用量（失敗也花了 token）。
 - 只要 AI 回一段 JSON，所以關掉用不到的東西（LEAN_ARGS）：內建工具（--tools ""）、MCP 伺服器（--strict-mcp-config）、
   skill 和 slash 指令（--disable-slash-commands）、使用者／專案設定（--setting-sources ""）。每次呼叫的固定輸入從約 3 萬 token 降到約 3 千（#298）。
+  也不把對話存到 ~/.claude/projects/（--no-session-persistence，#311）：回覆已存在 responses/、用量在 events.jsonl，從不 resume。
   --bare 更省但要 API key，訂閱方案不能用。
 - 不讀設定檔，所以模型由出題工具自己的 qgen.toml 決定（src/settings.py）：建立提供者時讀一次，每次呼叫都帶 --model。
   指令列的 --model 優先於 qgen.toml。qgen.toml 沒有或沒寫 model 就報錯（ConfigError），不猜預設值。
@@ -37,7 +38,7 @@ from ...errors import ProviderError
 from ...settings import ai_model, ai_prompt_cache
 
 TIMEOUT_SECONDS = 900
-LEAN_ARGS = ["--tools", "", "--strict-mcp-config", "--disable-slash-commands", "--setting-sources", ""]
+LEAN_ARGS = ["--tools", "", "--strict-mcp-config", "--disable-slash-commands", "--setting-sources", "", "--no-session-persistence"]
 CACHE_ENV = {"5m": {"CLAUDE_CODE_PROMPT_CACHE_TTL": "5m"}, "1h": {"CLAUDE_CODE_PROMPT_CACHE_TTL": "1h"}, "off": {"DISABLE_PROMPT_CACHING": "1"}}
 _CACHE_VARS = ("FORCE_PROMPT_CACHING_5M", "ENABLE_PROMPT_CACHING_1H", "CLAUDE_CODE_PROMPT_CACHE_TTL", "CLAUDE_CODE_MESSAGES_PROMPT_CACHE_TTL")
 EMPTY_CWD = Path(tempfile.gettempdir()) / "qgen-claude-empty"

@@ -12,7 +12,7 @@ if sys.argv[1:] == ["--version"]:
     print("9.9.9 (Fake Claude)")
     sys.exit(0)
 WITH_VALUE = {"--output-format", "--model", "--tools", "--setting-sources"}
-FLAGS = {"-p", "--strict-mcp-config", "--disable-slash-commands"}
+FLAGS = {"-p", "--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence"}
 argv = sys.argv[1:]
 i = 0
 while i < len(argv):

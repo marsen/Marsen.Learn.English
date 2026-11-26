@@ -18,7 +18,7 @@ from src.steps.answer_fix import _generate_logged
 from tests.test_auto import cli
 from tests.test_run import FIX, plan_response, stamped_fixture
 
-LEAN = ["-p", "--output-format", "json", "--tools", "", "--strict-mcp-config", "--disable-slash-commands", "--setting-sources", "", "--model", ai_model()]
+LEAN = ["-p", "--output-format", "json", "--tools", "", "--strict-mcp-config", "--disable-slash-commands", "--setting-sources", "", "--no-session-persistence", "--model", ai_model()]
 TTL = "5m" if ai_prompt_cache() == "5m" else "1h"          # 假 claude 照帶的環境變數分 5 分鐘／1 小時
 FAKE_USAGE = {"input": 3, "cache_write": 1000, "cache_read": 2000, "output": 50, "cost_usd": 0.01, "model": "claude-fake-1", "api_seconds": 2.0,
               "cache_write_5m": 1000 if TTL == "5m" else 0, "cache_write_1h": 1000 if TTL == "1h" else 0}
@@ -144,7 +144,7 @@ def test_retries_are_counted_in_stats_and_csv(tmp_path, fake):
     code, out, _ = cli("stats", d, "--csv")
     rows = list(csv.DictReader(io.StringIO(out)))
     assert [(r["kind"], r["attempt"]) for r in rows] == [("plan", "1"), ("script", "1"), ("script", "2"), ("script", "3")]
-    assert rows[1]["cache_read"] == "2000" and rows[1]["model"] == "claude-fake-1" and rows[1]["claude_args"] == "-p --output-format json --tools '' --strict-mcp-config --disable-slash-commands --setting-sources '' --model " + shlex.quote(ai_model())
+    assert rows[1]["cache_read"] == "2000" and rows[1]["model"] == "claude-fake-1" and rows[1]["claude_args"] == "-p --output-format json --tools '' --strict-mcp-config --disable-slash-commands --setting-sources '' --no-session-persistence --model " + shlex.quote(ai_model())
     assert not any(e["step"] == "stats" for e in read_events(d))      # 看報告不留記錄
     assert rows[1]["claude_env"] == (" ".join(f"{k}={v}" for k, v in ENV.items()) or "-")             # 帶了哪個快取設定（#311）
     assert rows[1]["cache_write_5m"] == str(FAKE_USAGE["cache_write_5m"]) and rows[1]["cache_write_1h"] == str(FAKE_USAGE["cache_write_1h"])
