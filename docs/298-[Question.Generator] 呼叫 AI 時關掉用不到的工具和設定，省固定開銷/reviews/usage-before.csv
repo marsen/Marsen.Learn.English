@@ -1,0 +1,10 @@
+at,set_id,section,kind,attempt,code,reused,input,cache_write,cache_read,output,cost_usd,seconds,api_seconds,model,prompt_hash,claude_version,claude_args
+2026-11-25T22:41:38.804Z,s1-car-0003,1,plan,1,0,,,,,,,23.6,,,,,
+2026-11-25T22:42:58.875Z,s1-car-0003,1,script,1,0,,,,,,,80.1,,,,,
+2026-11-25T22:43:23.267Z,s1-car-0003,1,script,2,0,,,,,,,24.4,,,,,
+2026-11-25T22:43:30.250Z,s1-car-0003,1,blind,1,0,,,,,,,7.0,,,,,
+2026-11-25T22:44:05.161Z,s1-car-0003,1,ai_review,1,0,,,,,,,34.9,,,,,
+2026-11-26T09:25:14.682Z,s1-car-0003,1,plan,2,0,,2,22594,9444,1390,0.2104488,16.9,14.5,claude-opus-5-5,b3369eeef4ce1b5e,2.1.332 (Claude Code),-p --output-format json
+2026-11-26T09:26:41.816Z,s1-car-0003,1,script,3,0,,2,23489,9444,9170,0.3732088,87.1,84.5,claude-opus-5-5,3d812eac072c1e0b,2.1.332 (Claude Code),-p --output-format json
+2026-11-26T09:26:48.489Z,s1-car-0003,1,blind,2,0,,2,22063,9444,513,0.1886608,6.7,4.0,claude-opus-5-5,b2e164365699e6da,2.1.332 (Claude Code),-p --output-format json
+2026-11-26T09:27:15.622Z,s1-car-0003,1,ai_review,2,0,,2,24664,9444,2663,0.2524688,27.1,24.8,claude-opus-5-5,237cc354e2679cf0,2.1.332 (Claude Code),-p --output-format json

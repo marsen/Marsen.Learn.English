@@ -36,8 +36,29 @@ def test_provider_calls_claude_in_empty_dir_and_saves_response(tmp_path, fake):
     assert out["status"] == "done" and out["data"] == {"ok": True} and out["model"] == "sonnet"
     assert json.loads((d / "responses" / "plan.json").read_text()) == {"ok": True}
     (call,) = fake.calls()
-    assert call["prompt"] == "PROMPT" and call["args"] == ["-p", "--output-format", "json", "--model", "sonnet"]
+    assert call["prompt"] == "PROMPT" and call["args"] == ["-p", "--output-format", "json", "--tools", "", "--strict-mcp-config", "--disable-slash-commands", "--setting-sources", "", "--model", "sonnet"]
     assert call["cwd_files"] == [] and not str(ROOT) in call["cwd"]       # 空的暫存資料夾，看不到專案檔案
+
+
+def test_claude_is_called_without_unused_tools_and_settings(tmp_path, fake):
+    """#298：只要 AI 回一段 JSON，關掉內建工具、MCP、slash 指令、使用者／專案設定，省每次呼叫的固定開銷。"""
+    f = tmp_path / "r.json"
+    f.write_text('{"ok": true}')
+    fake.queue(f)
+    d = tmp_path / "set"
+    d.mkdir()
+    get_text_provider("claude")["generate"]("plan", "PROMPT", d)
+    (call,) = fake.calls()
+    args = call["args"]
+    assert args == ["-p", "--output-format", "json", "--tools", "", "--strict-mcp-config", "--disable-slash-commands", "--setting-sources", ""]
+    assert args[args.index("--tools") + 1] == "" and args[args.index("--setting-sources") + 1] == ""   # 空字串：一個都不要
+
+
+def test_fake_claude_rejects_unknown_option(tmp_path, fake):
+    """假的 claude 跟真的一樣，參數打錯就失敗，所以上面那條測試擋得到參數名稱寫錯。"""
+    fake.queue("GARBAGE")
+    p = subprocess.run([sys.executable, str(ROOT / "tests" / "fake_claude.py"), "-p", "--no-such-flag"], input="x", capture_output=True, text=True)
+    assert p.returncode == 2 and "unknown option" in p.stderr
 
 
 def test_existing_response_is_used_without_calling(tmp_path, fake):

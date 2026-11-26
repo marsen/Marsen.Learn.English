@@ -7,6 +7,9 @@
 - 已經有 responses/<kind>.json（例如你手動放的）就直接用，不再呼叫；要重做先把它改名（run --force 會做）。
 - 取不到合法 JSON（或 claude 回報 is_error）：原始輸出存成 responses/<kind>.failed.txt，丟 ProviderError，不會硬套用。
   ProviderError 的 event 帶著這次的用量（失敗也花了 token）。
+- 只要 AI 回一段 JSON，所以關掉用不到的東西（LEAN_ARGS）：內建工具（--tools ""）、MCP 伺服器（--strict-mcp-config）、
+  skill 和 slash 指令（--disable-slash-commands）、使用者／專案設定（--setting-sources ""）。每次呼叫的固定輸入從約 3 萬 token 降到約 3 千（#298）。
+  --bare 更省但要 API key，訂閱方案不能用。
 指紋鏈記下的 mode 是 "claude"，model 是 "claude-cli（預設模型）"；用 --model 指定時記指定的名稱。
 """
 import json
@@ -23,6 +26,7 @@ from ...core.jsonio import dumps, read_json
 from ...errors import ProviderError
 
 TIMEOUT_SECONDS = 900
+LEAN_ARGS = ["--tools", "", "--strict-mcp-config", "--disable-slash-commands", "--setting-sources", ""]
 _VERSIONS = {}          # claude --version，一次執行查一次
 
 
@@ -87,7 +91,7 @@ def create_claude_provider(model=None):
             raise ProviderError("找不到 claude 指令（要先安裝 Claude Code 並登入）。沒有的話請改用手動模式：不要傳 text=\"claude\"")
         feedback = d / "prompts" / f"{kind}.feedback.md"
         full = prompt + ("\n\n" + feedback.read_text(encoding="utf-8") if feedback.exists() else "")
-        args = ["-p", "--output-format", "json"] + (["--model", str(model)] if model and model is not True else [])
+        args = ["-p", "--output-format", "json", *LEAN_ARGS] + (["--model", str(model)] if model and model is not True else [])
         print(f"    呼叫 claude -p（{kind}），等它回覆，通常 1～2 分鐘…", file=sys.stderr, flush=True)
         t0 = time.time()
         with tempfile.TemporaryDirectory(prefix="qgen-claude-") as cwd:   # 空資料夾：什麼檔案都看不到

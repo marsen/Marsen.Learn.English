@@ -6,6 +6,7 @@
 """
 import csv
 import io
+import shlex
 import unicodedata
 from pathlib import Path
 
@@ -177,5 +178,5 @@ def to_csv(dirs):
                         "reused": "yes" if c["reused"] else "",
                         **{k: u.get(k) for k in (*TOKENS, "cost_usd", "api_seconds", "model")}, "seconds": c["seconds"],
                         "prompt_hash": c["prompt_hash"], "claude_version": c["claude_version"],
-                        "claude_args": " ".join(args) if isinstance(args, list) else args})
+                        "claude_args": shlex.join(args) if isinstance(args, list) else args})   # shlex：空字串參數（--tools ""）印成 ''，看得出來
     return buf.getvalue()

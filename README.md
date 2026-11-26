@@ -208,13 +208,13 @@ PY
 ## AI 回覆：自動或手動
 
 - **手動**（預設）：停下來，把 `results/sets/<id>/prompts/<步驟>.md` 交給任何 AI，回覆的 JSON 存成 `responses/<步驟>.json`，再跑一次。盲答要用**全新的對話**，且不能附上答案。
-- **自動**（`--text claude`）：呼叫 Claude Code 的 `claude -p`，不需要 API key，走你的訂閱。每次都是全新的對話、在空的暫存資料夾執行（看不到專案檔案），所以盲答看不到答案。驗證沒過時，把問題清單附在 prompt 後面自動重寫逐字稿，最多 2 次，還不過就停下來。AI 審稿擋下後自動重寫的那一次也記進 `meta.json` 的 `retries.script`（`status`、`stats` 的重寫次數會算到），另記在 `review_rewrites`，不佔驗證沒過時的 2 次重寫額度。沒有 `claude` 指令就只能手動。
+- **自動**（`--text claude`）：呼叫 Claude Code 的 `claude -p`，不需要 API key，走你的訂閱。每次都是全新的對話、在空的暫存資料夾執行（看不到專案檔案），所以盲答看不到答案。出題只要 AI 回一段 JSON，所以呼叫時關掉用不到的東西：`--tools ""`（內建工具）、`--strict-mcp-config`（MCP 伺服器）、`--disable-slash-commands`（skill、slash 指令）、`--setting-sources ""`（不讀使用者／專案設定，包括全域 CLAUDE.md 和 settings.json 的 `model`；要指定模型用 `--model`）。每次呼叫的固定輸入從約 3 萬 token 降到約 3 千（#298）。`--bare` 更省但要 API key，訂閱方案不能用。驗證沒過時，把問題清單附在 prompt 後面自動重寫逐字稿，最多 2 次，還不過就停下來。AI 審稿擋下後自動重寫的那一次也記進 `meta.json` 的 `retries.script`（`status`、`stats` 的重寫次數會算到），另記在 `review_rewrites`，不佔驗證沒過時的 2 次重寫額度。沒有 `claude` 指令就只能手動。
 
 指紋鏈會誠實記錄每一步的 `mode`（manual／claude）與 `model`。
 
 ## 看出題花了多少
 
-自動模式每次呼叫 `claude -p` 都加 `--output-format json`，把 claude 回報的用量記在題組的 `events.jsonl`（`generate` 那一行的 `usage`）。重試、驗證沒過或被 AI 審稿擋下的重寫、失敗的那次都各記一行。
+自動模式每次呼叫 `claude -p` 都加 `--output-format json`（和上一節那幾個關掉工具、設定的參數），把 claude 回報的用量記在題組的 `events.jsonl`（`generate` 那一行的 `usage`）。重試、驗證沒過或被 AI 審稿擋下的重寫、失敗的那次都各記一行。
 
 ```bash
 uv run python -m src stats results/sets/s2-volunteer-0003          # 一套題組：每一步、合計
