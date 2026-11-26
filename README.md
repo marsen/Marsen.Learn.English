@@ -132,7 +132,7 @@ uv run python -m src exam results/sets/s1-tour-0002 results/sets/s4-roman-0002 -
 - **題號**：全卷唯一，每段照它在完整考卷的位置編號（Section 4 一定是 31–40，就算前面缺段）。時間軸和逐字稿的 id 加段落前綴（`s1-intro`、`s4-t5`）。AI 審稿意見和自動警告裡的句子編號也補段號：`t10` → `s1-t10`，範圍 `t19-20`、`t19–t20`、`t19 – t20` → `s1-t19–s1-t20`（破折號前後有空白時後面要接 `t` 才算範圍，`t5 - 10 seconds` 只補 `s1-t5`），已經有段號的不動。
 - **播報**：每段開頭播報、「First you have some time to look at questions X to Y.」、看題（Section 1 是 20 秒，其他照那個 section 的設定）；全卷最後一句「That is the end of the listening test.」。
 - **錄音**：講話的片段沿用各題組單獨錄音時的快取（`speech/mixed/slice_cache/`），命中的不重念，只有題號變了的播報句會重念；跑完會印 `cached segments: N / M`。**舊題組不會自動命中，見下面〈沿用舊題組的錄音〉。**
-- **格式是 3.0**：規格在 `schema/exam.schema.json`，設計在 `docs/281-…/designs/design-full-paper.md`。網站從 #282 起收 3.0，可以上傳；上傳前先打開預覽頁聽一遍。單一 section 的題組維持 2.2，照樣能上傳。
+- **格式是 3.0**：規格在 `schema/exam.schema.json`，寫檔前會照它檢查，不合就停下、列出出錯的欄位，不寫任何檔（#300）；設計在 `docs/281-…/designs/design-full-paper.md`。網站從 #282 起收 3.0，可以上傳；上傳前先打開預覽頁聽一遍。單一 section 的題組維持 2.2，照樣能上傳。
 - **四段都有時**：把四個題組資料夾都給它，就是 40 題的完整考卷：`uv run python -m src exam results/sets/s1-tour-0002 results/sets/<Section 2 題組> results/sets/<Section 3 題組> results/sets/s4-roman-0002 --open`。
 
 ### 換掉完整考卷其中幾段
@@ -198,7 +198,7 @@ PY
 
 - **國家**：主題檔的 `country`（`GB`／`US`），情境（`variants[]`）可以帶自己的 `country` 蓋過主題的。都沒寫就以 Host 聲音的口音為準。目前所有主題都是 `GB`；聲音名單只有英國、美國口音，寫 `AU` 這類沒有聲音的國家，抽籤會直接報錯。
 - **Host**：主題檔的 `host`（說話者 id，沒寫當 `A`）。Section 1 是店員或服務人員，Section 2、4 是講者，Section 3 有導師是導師、兩個學生是先開口的那位（寫稿說明會要求 Host 先開口）。新增主題時照這個規則把 Host 放在 `host` 指的那個說話者。
-- **V24 Section 3 由 Host 先開口（擋）**：逐字稿第一輪（播報不在逐字稿裡，錄音時才加）的說話者要是 Host。Host 照 `skeleton.json` 的 `locale.host`；舊題組沒有 `locale` 當 `A`。
+- **V24 Section 3 由 Host 先開口（擋）**：逐字稿第一輪（播報不在逐字稿裡，錄音時才加）的說話者要是 Host。Host 照 `skeleton.json` 的 `locale.host`；舊題組沒有 `locale` 時從選角反推（舊題組都是 `A`），再沒有才用主題的 `host`。
 - **口音**：抽籤選角時，Host 只從跟國家同口音的聲音選；其他角色（客人、學生）哪一國都可以。
 - **用詞**：每個角色用自己國家的慣用詞；兩人說法不同時，一方改用對方的詞，或講到一半改口（"the flat, sorry, the apartment"）。
 - **拼法**：題目卷和整份稿子都照這份題目的國家拼，連另一國口音的角色說的話也是。
