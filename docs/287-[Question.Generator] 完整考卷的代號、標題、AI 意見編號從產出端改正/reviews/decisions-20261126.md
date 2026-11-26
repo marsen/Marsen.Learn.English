@@ -19,6 +19,7 @@
 
 - 網站（`Marsen.Learn.English/src/presentation/lib/reviewTime.ts`）認 `t12` 和 `s1-t12`，前後不能黏英數字；範圍只認得單一編號。所以輸出把範圍拆成兩個完整編號：`t19-20`、`t19–t20`、`t19 - t20` → `s1-t19–s1-t20`（中間用 en dash，跟編號裡的 `-` 分開），網站兩個都點得到。
 - 已經有段號的不再加：`s1-t10` 不動；`s3-t4-5` → `s3-t4–s3-t5`（照它自己的段號）。補過再跑一次結果不變。
+- （review 後補）破折號前後有空白時，後面一定要接 `t` 才算範圍：`t5 - 10 seconds`、`t5 — 3 distractors` 是一般文字，只補 `s1-t5`。連續三個以上 `t1-t2-t3` → `s1-t1–s1-t2–s1-t3`（每個都是完整編號，補兩次結果一樣）。
 - 補的段號就是那一段自己的段號：各段的 AI 審稿只看自己那段的逐字稿。
 - 範圍：`provenance.ai_review.findings[].message`、`suggestion`，以及 `provenance.warnings[].message`（自動警告也會給老師看，一起補）。題組原本的資料不改，只改完整考卷裡的那一份。`answers` 的 `note` 不在這張範圍，沒動（網站能從題目推出段號）。
 - `t2 to t4` 這種用字的寫法不當範圍，兩個各自補段號，網站一樣點得到。

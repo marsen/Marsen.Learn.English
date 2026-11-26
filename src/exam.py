@@ -28,8 +28,10 @@ CLOSING = "That is the end of the listening test."
 _QID = re.compile(r"\bq(\d{2})\b")
 _ID_KEYS = ("question_id", "blank")                 # 值是題號的欄位
 _TEXT_KEYS = ("note", "message", "suggestion")      # 給人看的文字，裡面提到的題號也要跟著改
-# 句子編號：t10、範圍 t19-20／t19–t20、已經有段號的 s1-t10。前後不能黏著英數字（和網站的 reviewTime.ts 同一套認法）
-_TURN_REF = re.compile(r"(?<![A-Za-z0-9-])(?:s(\d{1,2})-)?t(\d{1,3})(?:\s*[-–—]\s*t?(\d{1,3}))?(?![A-Za-z0-9])")
+# 句子編號：t10、範圍 t19-20／t19–t20／t5 – t6、連續的 t1-t2-t3、已經有段號的 s1-t10。前後不能黏著英數字（和網站的 reviewTime.ts 同一套認法）。
+# 破折號前後有空白時，後面一定要接 t 才算範圍：「t5 - 10 seconds」「t5 — 3 distractors」是一般文字（#287）
+_TURN_SEP = r"(?:[-–—]t?|\s*[-–—]\s*t)"
+_TURN_REF = re.compile(rf"(?<![A-Za-z0-9-])(?:s(\d{{1,2}})-)?t(\d{{1,3}})((?:{_TURN_SEP}\d{{1,3}})*)(?![A-Za-z0-9])")
 
 
 def exam_id_of(set_ids):
@@ -39,11 +41,12 @@ def exam_id_of(set_ids):
 
 
 def prefix_turns(text, section):
-    """AI 審稿意見裡的句子編號補上段號：t10 → s1-t10，t19-20 → s1-t19–s1-t20。已經有段號的照它自己的段號，不重複加。"""
+    """AI 審稿意見裡的句子編號補上段號：t10 → s1-t10，t19-20 → s1-t19–s1-t20，t1-t2-t3 → s1-t1–s1-t2–s1-t3。
+    已經有段號的照它自己的段號，不重複加；補過再補一次結果不變。"""
     def sub(m):
         pre = f"s{m.group(1) or section}-"
-        first = f"{pre}t{m.group(2)}"
-        return f"{first}–{pre}t{m.group(3)}" if m.group(3) else first
+        nums = [m.group(2)] + re.findall(r"\d{1,3}", m.group(3))
+        return "–".join(f"{pre}t{n}" for n in nums)
     return _TURN_REF.sub(sub, text) if isinstance(text, str) else text
 
 

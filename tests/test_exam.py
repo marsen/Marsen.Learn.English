@@ -392,6 +392,13 @@ def test_every_exam_title_is_different_even_with_the_same_topics(tmp_path):
     ("t5 — t6 and t7-t8", "s1-t5–s1-t6 and s1-t7–s1-t8"),
     ("already s1-t10 and s3-t4-5", "already s1-t10 and s3-t4–s3-t5"),                     # 已經有段號的不重複加
     ("t8's line; at 2026-11-05T17:51 art1 t1x q05 t-shirt", "s1-t8's line; at 2026-11-05T17:51 art1 t1x q05 t-shirt"),
+    # #287：有空白的破折號後面要接 t 才算範圍，不然是一般文字，只補單一編號
+    ("In t5 - 10 seconds later", "In s1-t5 - 10 seconds later"),
+    ("t5 — 3 distractors remain", "s1-t5 — 3 distractors remain"),
+    ("t5 -10 and t6- 2", "s1-t5 -10 and s1-t6- 2"),
+    # 連續三個以上：每個都補成完整編號，補兩次結果一樣
+    ("t1-t2-t3", "s1-t1–s1-t2–s1-t3"),
+    ("t1-2-3 and t4 – t5 – t6", "s1-t1–s1-t2–s1-t3 and s1-t4–s1-t5–s1-t6"),
 ])
 def test_turn_refs_get_the_section_prefix(text, want):
     assert prefix_turns(text, 1) == want
