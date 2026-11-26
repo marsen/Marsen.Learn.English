@@ -4,17 +4,15 @@
 放行與否不由 AI 說了算：由 core/report.py 的 judge() 依規則判定（每條示警都裁決為沒問題、且沒有 warn／block 級發現才算通過）。
 給 AI 的 prompt 樣板在同資料夾的 prompt.md。
 """
-from pathlib import Path
 
 from ...core.answer import ARTICLE_RULE, full_key, note_of, read_fixes, takes_article
 from ...core.choice import option_text, paper_text, questions_of
 from ...core.jsonio import read_json
-from ...core.prompt_kit import fill, read_prompt
+from ...core.prompt_kit import fill, read_step_prompt, section_of
 from ...core.report import RULINGS, SEVERITIES, collect_warnings
 from ...errors import AssembleError
 from ..base import Step
 
-HERE = Path(__file__).resolve().parent
 
 
 def _form(paper):
@@ -51,8 +49,8 @@ def build_ai_review_prompt(load, content, d):
     warnings = collect_warnings(d, content)
     w_lines = [f"- {w['id']} [{w['source']} {w['rule']}]" + (f" {w['question_id']}" if w.get("question_id") else "") + f": {w['message_en']}" for w in warnings] or ["(none)"]
     transcript = "\n".join(f"{t['id']} {t['speaker']}: {t['text']}" for t in script["turns"])
-    section = read_json(d / "skeleton.json").get("ielts_section", 1) if (d / "skeleton.json").exists() else 1
-    return fill(read_prompt(HERE, section), {"FORM": _form(paper), "TRANSCRIPT": transcript, "ANSWERS": "\n".join(answers),
+    section = section_of(read_json(d / "skeleton.json") if (d / "skeleton.json").exists() else None)
+    return fill(read_step_prompt("ai_review", section), {"FORM": _form(paper), "TRANSCRIPT": transcript, "ANSWERS": "\n".join(answers),
                                     "EVIDENCE": "\n".join(ev_lines), "BLIND": "\n".join(blind_lines), "WARNINGS": "\n".join(w_lines)})
 
 

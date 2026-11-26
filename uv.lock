@@ -1830,11 +1830,13 @@ name = "question-generator"
 version = "0.1.0"
 source = { virtual = "." }
 default-groups = ["dev", "speech"]
+dependencies = [
+    { name = "jsonschema" },
+]
 
 [package.dev-dependencies]
 dev = [
     { name = "ipywidgets" },
-    { name = "jsonschema" },
     { name = "jupyterlab" },
     { name = "jupytext" },
     { name = "nbstripout" },
@@ -1849,11 +1851,11 @@ speech = [
 ]
 
 [package.metadata]
+requires-dist = [{ name = "jsonschema", specifier = ">=4.26.0" }]
 
 [package.metadata.requires-dev]
 dev = [
     { name = "ipywidgets" },
-    { name = "jsonschema" },
     { name = "jupyterlab" },
     { name = "jupytext" },
     { name = "nbstripout" },

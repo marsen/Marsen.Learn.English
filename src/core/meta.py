@@ -7,11 +7,10 @@ from pathlib import Path
 from .artifact import GENERATOR_VERSION, SCHEMA_VERSION, hash_of, make_artifact_info, stale_inputs
 from .choice import is_choice
 from .jsonio import dumps, read_json, read_text
-from .prompt_kit import prompt_file
+from .prompt_kit import section_of, step_prompt_file
 
 MAX_RETRIES = 2
 STATUS_ORDER = ["drawn", "planned", "scripted", "papered", "validated", "blind_passed", "ai_reviewed", "voiced", "bundled"]
-STEPS_DIR = Path(__file__).resolve().parent.parent / "steps"
 FILES = {"skeleton": "skeleton.json", "plan": "plan.json", "script": "script.json", "paper": "paper.json", "check": "check.json", "ai_review": "ai_review.json", "answer_fix": "answer_fix.json", "voice": "voice.json"}
 
 
@@ -22,12 +21,13 @@ def iso(now=None):
 
 
 def prompt_hash(name, section=1):
-    return hash_of(read_text(prompt_file(STEPS_DIR / name, section)))
+    """指示檔的指紋；檔名由 step_prompt_file 決定，和步驟實際讀的是同一個檔。"""
+    return hash_of(read_text(step_prompt_file(name, section)))
 
 
 def section_of_set(set_):
-    """這套題是雅思聽力的哪個 section：骨架的 ielts_section，沒寫（Section 1 和舊題組）就是 1。"""
-    return (set_.get("skeleton") or {}).get("ielts_section", 1)
+    """這套題是雅思聽力的哪個 section（見 section_of）。"""
+    return section_of(set_.get("skeleton"))
 
 
 def audio_fingerprint(d):

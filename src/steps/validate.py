@@ -1,4 +1,4 @@
-"""步驟：validate（程式）— 驗證 V1–V23
+"""步驟：validate（程式）— 驗證 V1–V24
 讀：skeleton、plan、script、paper、主題庫、配方、考試設定　寫：驗證結果登記進 meta.json
 「擋」級問題不通過，要帶原因讓 AI 重寫；「警示」級只提醒。每條規則（V1–V15）在下面各函式的註解與訊息裡說明。
 """
@@ -8,6 +8,7 @@ from pathlib import Path
 from ..core.choice import CHOICE_KEYS, MATCHING_EXTRA, option_text, questions_of
 from ..core.answer import bare_last_word_turns, find_in_text, find_spelled, instruction_limit, note_of
 from ..core.jsonio import jn, read_json
+from ..core.locale import host_of, locale_of
 from ..core.normalize import normalize
 from ..core.spelling import describe_problems, paper_texts, spelling_problems
 from ..core.template import field_order
@@ -431,6 +432,14 @@ def validate(skeleton, plan, script, paper, topic, recipes, profile):
         found = spelling_problems([*paper_texts(paper), *[(t["id"], t["text"]) for t in script["turns"]]], country)
         for line in describe_problems(found, country):
             block("V23", line)
+
+    # ---- V24 Section 3 由 Host 先開口（#303）：逐字稿第一輪（播報不在逐字稿裡，是錄音時另外加的）要是 Host 說的。
+    # Host 照骨架的 locale；舊題組沒有 locale 就照 locale_of 反推（A），再沒有就用主題的 host ----
+    if skeleton.get("ielts_section") == 3 and script["turns"]:
+        host = (locale_of(skeleton) or {}).get("host") or host_of(topic)
+        first = script["turns"][0]
+        if first["speaker"] != host:
+            block("V24", f"Section 3 要由 Host（{host}）先開口，逐字稿第一輪 {first['id']} 是 {first['speaker']} 說的")
 
     if choice:
         _check_choice(skeleton, plan, script, paper, recipes, evidence_span, block, warn)
