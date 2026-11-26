@@ -1,10 +1,9 @@
 """自動模式（text=claude）：用假的 claude 驗證呼叫方式、取 JSON、失敗處理、驗證沒過的自動重寫。"""
 import json
 import os
-import stat
+import shutil
 import subprocess
 import sys
-from pathlib import Path
 
 import pytest
 
@@ -13,31 +12,6 @@ from src.errors import ProviderError
 from src.providers.text import get_text_provider
 from src.providers.text.claude_cli import extract_json
 from tests.test_run import FIX, ROOT, plan_response
-
-FAKE = Path(__file__).resolve().parent / "fake_claude.py"
-
-
-@pytest.fixture
-def fake(tmp_path, monkeypatch):
-    exe = tmp_path / "bin" / "claude"
-    exe.parent.mkdir()
-    exe.write_text(f"#!/bin/sh\nexec {sys.executable} {FAKE} \"$@\"\n")
-    exe.chmod(exe.stat().st_mode | stat.S_IEXEC)
-    log = tmp_path / "calls.jsonl"
-
-    class Fake:
-        def queue(self, *items):
-            monkeypatch.setenv("FAKE_QUEUE", json.dumps([str(i) for i in items]))
-            monkeypatch.setenv("FAKE_STATE", str(tmp_path / "state"))
-            (tmp_path / "state").unlink(missing_ok=True)
-
-        def calls(self):
-            return [json.loads(l) for l in log.read_text().splitlines()] if log.exists() else []
-
-    monkeypatch.setenv("QG_CLAUDE_BIN", str(exe))
-    monkeypatch.setenv("FAKE_LOG", str(log))
-    return Fake()
-
 
 def cli(*args):
     p = subprocess.run([sys.executable, "-m", "src", *map(str, args)], cwd=ROOT, capture_output=True, text=True, env=os.environ.copy())
@@ -62,7 +36,7 @@ def test_provider_calls_claude_in_empty_dir_and_saves_response(tmp_path, fake):
     assert out["status"] == "done" and out["data"] == {"ok": True} and out["model"] == "sonnet"
     assert json.loads((d / "responses" / "plan.json").read_text()) == {"ok": True}
     (call,) = fake.calls()
-    assert call["prompt"] == "PROMPT" and call["args"] == ["-p", "--model", "sonnet"]
+    assert call["prompt"] == "PROMPT" and call["args"] == ["-p", "--output-format", "json", "--model", "sonnet"]
     assert call["cwd_files"] == [] and not str(ROOT) in call["cwd"]       # 空的暫存資料夾，看不到專案檔案
 
 
@@ -266,3 +240,86 @@ def test_script_feedback_stays_when_rewrite_fails(tmp_path, fake):
     assert cli("run", d, "--text", "claude", "--until", "validate")[0] != 0
     assert (d / "prompts" / "script.feedback.md").exists()             # 重寫失敗：還留著
 
+
+
+def test_gate_rewrite_counts_as_a_script_retry(gate):
+    d, seen = gate
+    (d / "meta.json").write_text(json.dumps({"retries": {"plan": 0, "script": 0}, "stages": {}}))
+    assert orchestrator._review_gate(d, {}, {"text": "claude"}, lambda m: None) == 0
+    meta = json.loads((d / "meta.json").read_text())
+    assert meta["retries"] == {"plan": 0, "script": 1}
+    from src.core.meta import retry_allowed                     # 驗證沒過的重寫上限不扣審稿那次
+    meta["stages"] = {"script": {"hash": "h"}, "validate": {"ok": False, "from": {"script": "h"}}}
+    meta["retries"]["script"] = 2
+    assert retry_allowed(meta, "script") and not retry_allowed({**meta, "review_rewrites": {}}, "script")
+
+
+def test_force_redo_resets_retries_of_redone_steps_only(tmp_path, fake):
+    """#297：run --from … --force 重做時，重做的那一步重寫次數歸零；沒重做的步驟不變。"""
+    d = tmp_path / "s1-auto-0297"
+    assert cli("draw", "--seed", "7", "--out", d)[0] == 0
+    plan = tmp_path / "plan.json"
+    plan.write_text(json.dumps(plan_response(d)))
+    bad_script = FIX / "set-sample" / "script.json"            # 驗證一定不過
+    fake.queue(plan, bad_script, bad_script, bad_script)
+    assert cli("run", d, "--text", "claude", "--until", "validate")[0] == 1
+    meta = json.loads((d / "meta.json").read_text())
+    assert meta["retries"]["script"] == 2
+    meta["retries"]["plan"] = 1                                 # 前面的步驟有次數，重做 script 不能動到它
+    meta["review_rewrites"] = {"script": 1}
+    (d / "meta.json").write_text(json.dumps(meta))
+    n = len(fake.calls())
+    fake.queue(bad_script, bad_script, bad_script)
+    code, _, err = cli("run", d, "--text", "claude", "--from", "script", "--until", "validate", "--force")
+    assert code == 1
+    assert err.count("驗證沒過，自動重寫") == 2                 # 次數歸零：又能自動重寫 2 次
+    assert "自動重寫（第 1 次）" in err
+    assert len(fake.calls()) == n + 3                           # 重做 1 次 + 自動重寫 2 次
+    meta = json.loads((d / "meta.json").read_text())
+    assert meta["retries"] == {"plan": 1, "script": 2}
+    assert (meta.get("review_rewrites") or {}).get("script", 0) == 0
+
+
+def test_manual_force_redo_then_apply_keeps_retries_at_zero(tmp_path):
+    """#297：手動模式 --force 重做後，貼上新稿再 run 套用，重寫次數還是 0（重做不算重寫）。"""
+    d = tmp_path / "s1-man-0297"
+    assert cli("draw", "--seed", "7", "--out", d)[0] == 0
+    (d / "responses").mkdir(exist_ok=True)
+    (d / "responses" / "plan.json").write_text(json.dumps(plan_response(d)))
+    assert cli("run", d, "--until", "plan")[0] == 0
+    bad = FIX / "set-sample" / "script.json"                   # 驗證一定不過
+    shutil.copy(bad, d / "responses" / "script.json")
+    assert cli("run", d, "--until", "validate")[0] == 1
+    assert cli("run", d, "--from", "script", "--until", "script", "--force")[0] == 3     # 等人貼新稿
+    assert json.loads((d / "meta.json").read_text())["retries"]["script"] == 0
+    j = json.loads(bad.read_text())
+    j["turns"][0]["text"] += " Okay."
+    (d / "responses" / "script.json").write_text(json.dumps(j))
+    assert cli("run", d, "--until", "script")[0] == 0
+    meta = json.loads((d / "meta.json").read_text())
+    assert meta["retries"]["script"] == 0 and "redo" not in meta
+    # 重做套用完之後，再換掉驗證沒過的稿子照常算一次重寫
+    assert cli("run", d, "--from", "validate", "--until", "validate", "--force")[0] == 1
+    j["turns"][0]["text"] += " Right."
+    (d / "responses" / "script.json").write_text(json.dumps(j))
+    assert cli("run", d, "--until", "script")[0] == 0
+    assert json.loads((d / "meta.json").read_text())["retries"]["script"] == 1
+
+
+def test_force_redo_from_plan_resets_plan_and_script(tmp_path, fake):
+    """#297：--from plan --force 會依序重做 plan、script，兩步的重寫次數都歸零。"""
+    d = tmp_path / "s1-auto-0298"
+    assert cli("draw", "--seed", "7", "--out", d)[0] == 0
+    plan = tmp_path / "plan.json"
+    plan.write_text(json.dumps(plan_response(d)))
+    bad_script = FIX / "set-sample" / "script.json"
+    fake.queue(plan, bad_script, bad_script, bad_script)
+    assert cli("run", d, "--text", "claude", "--until", "validate")[0] == 1
+    meta = json.loads((d / "meta.json").read_text())
+    meta["retries"] = {"plan": 2, "script": 2}
+    meta["review_rewrites"] = {"plan": 1, "script": 1}
+    (d / "meta.json").write_text(json.dumps(meta))
+    fake.queue(plan, bad_script)
+    assert cli("run", d, "--text", "claude", "--from", "plan", "--until", "script", "--force")[0] == 0
+    meta = json.loads((d / "meta.json").read_text())
+    assert meta["retries"] == {"plan": 0, "script": 0} and not meta.get("review_rewrites") and "redo" not in meta

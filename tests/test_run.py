@@ -74,13 +74,18 @@ def test_stale_stops_and_force_archives(tmp_path):
     assert not (d / "responses" / "plan.json").exists() and list((d / "responses").glob("plan.*.bak.json"))
 
 
-def stamped_fixture(tmp_path):
+def stamped_fixture(tmp_path, name="s1-fix-0001"):
     """一套所有階段都最新、有假錄音、只差審稿的題組。"""
-    d = tmp_path / "s1-fix-0001"
+    d = tmp_path / name
     shutil.copytree(FIX / "set-sample", d)
     from src.content import load_content
+    return stamp_ready(d, load_content())
+
+
+def stamp_ready(d, content):
+    """把資料夾裡現有的題組檔案登記成每個階段都最新，並補上假錄音。"""
     from src.core.meta import _current_inputs, new_meta, read_set, save_meta, stamp
-    content, set_ = load_content(), read_set(d)
+    set_ = read_set(d)
     meta = new_meta(d, set_["skeleton"])
     meta["inputs"] = _current_inputs(set_, content)           # 題庫現況當作抽籤當時的輸入
     for st, extra in [("skeleton", {}), ("paper", {}), ("plan", {"model": "m", "mode": "manual"}), ("script", {"model": "m", "mode": "manual"}),

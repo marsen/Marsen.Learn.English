@@ -2,6 +2,8 @@
   "id": "clinic-registration",
   "title": "診所新病人登記",
   "section": 1,
+  "country": "GB",
+  "host": "A",
   "speakers": [
     {
       "id": "A",

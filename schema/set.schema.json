@@ -1,14 +1,15 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://demo.marsen.me/schema/ielts-listening-set-1.json",
-  "title": "IELTS Listening Section 1 set (bundle format 2.1: schema_version 2, schema_minor 1)",
-  "description": "Contract between Question.Generator (producer) and the website's publishing tool (consumer). qgen bundle writes <set_id>/set.json (this schema) + <set_id>/audio.mp3. Version = schema_version (major) + schema_minor (minor). Breaking changes (rename, remove, change meaning) bump schema_version, and the consumer must accept the new major before the producer emits it. Compatible changes (new fields) bump schema_minor; readers ignore fields they don't know. 2.1 adds transcript.",
+  "title": "IELTS Listening set, one section (bundle format 2.2: schema_version 2, schema_minor 2)",
+  "description": "Contract between Question.Generator (producer) and the website's publishing tool (consumer). qgen bundle writes <set_id>/set.json (this schema) + <set_id>/audio.mp3. Version = schema_version (major) + schema_minor (minor). Breaking changes (rename, remove, change meaning) bump schema_version, and the consumer must accept the new major before the producer emits it. Compatible changes (new fields) bump schema_minor; readers ignore fields they don't know. 2.1 adds transcript. 2.2 adds ielts_section.",
   "type": "object",
   "additionalProperties": false,
   "required": ["schema_version", "schema_minor", "set_id", "title", "topic", "question_count", "paper", "answers", "timing", "transcript", "audio", "provenance"],
   "properties": {
     "schema_version": { "const": 2 },
-    "schema_minor": { "description": "Compatible changes only. 1 = adds transcript.", "const": 1 },
+    "schema_minor": { "description": "Compatible changes only. 1 = adds transcript. 2 = adds ielts_section.", "const": 2 },
+    "ielts_section": { "description": "Which section of the IELTS listening test this set is (since 2.2). Readers treat a missing value as 1.", "type": "integer", "minimum": 1, "maximum": 4 },
     "set_id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
     "title": { "type": "string", "minLength": 1 },
     "topic": { "type": "string", "minLength": 1 },

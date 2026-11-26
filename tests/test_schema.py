@@ -55,7 +55,7 @@ def test_schema_rejects_broken_bundles(tmp_path, mutate, why):
 
 def test_bundle_carries_transcript_matching_the_timing(tmp_path):
     s = bundle_of(tmp_path)
-    assert s["schema_version"] == 2 and s["schema_minor"] == 1
+    assert s["schema_version"] == 2 and s["schema_minor"] == 2 and s["ielts_section"] == 1
     timing_ids = [e["id"] for e in s["timing"]["events"] if e["type"] == "turn"]
     assert [t["id"] for t in s["transcript"]["turns"]] == timing_ids
     assert {e["question_id"] for e in s["transcript"]["evidence"]} == {a["question_id"] for a in s["answers"]["answers"]}

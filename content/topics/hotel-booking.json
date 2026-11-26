@@ -2,6 +2,8 @@
   "id": "hotel-booking",
   "title": "飯店訂房",
   "section": 1,
+  "country": "GB",
+  "host": "A",
   "speakers": [
     {
       "id": "A",

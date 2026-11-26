@@ -33,7 +33,7 @@ A program marks every answer, using the rule named by `marking` in the key. Capi
 3. The trap (spelling, similar numbers, paraphrase, self-correction, distractor) must work as intended: noticeable to a careful listener, not impossible, not trivially obvious.
 4. The conversation must sound like natural spoken English between the speakers (not a read-out list), and the register should fit IELTS Section 1.
 5. Consistency: facts, names and numbers must not contradict each other anywhere in the transcript or the form.
-6. Difficulty: no question should be unanswerable or answerable without listening.
+6. Difficulty: no question should be unanswerable or answerable without listening. Do not comment on whether the whole set or section is too easy or too hard: overall difficulty level is not something to review. Use the difficulty category only for a specific question that cannot be answered, or can be answered without listening.
    Every answer that is a person's name or a place must be spelled out letter by letter in the transcript (for example "H-A-R-L-O-W"), whatever its trap. A name or place that is not spelled out is a problem.
 7. For EVERY automatic warning above, decide whether it is a real problem ("problem") or a false alarm ("ok"). A ruling of "ok" must come with a concrete reason that points at the transcript. If you are unsure, rule "problem".
 

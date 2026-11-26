@@ -6,11 +6,11 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from .jsonio import read_json
-from .meta import iso
+from .meta import iso, prompt_hash, read_set, section_of_set
 
 FILE = "events.jsonl"
 # 這些指令只是檢視或輔助，不記
-SKIP = {"run", "status", "prompt", "assemble", "preview", "stamp"}
+SKIP = {"run", "status", "prompt", "assemble", "preview", "stamp", "exam", "stats"}      # exam、stats 只讀題組資料夾，不在裡面留記錄
 
 
 def log_event(d, step, code, seconds, **extra):
@@ -18,12 +18,24 @@ def log_event(d, step, code, seconds, **extra):
     d = Path(d)
     if not (d / "meta.json").exists():
         return
-    row = {"at": iso(), "step": step, "code": code, "seconds": round(seconds, 1), **{k: v for k, v in extra.items() if v is not None}}
+    # usage 是 None 也要記（沒呼叫 AI、手動模式：報告寫「沒有記錄」），其他欄位是 None 就不記
+    row = {"at": iso(), "step": step, "code": code, "seconds": round(seconds, 1), **{k: v for k, v in extra.items() if v is not None or k == "usage"}}
     try:
         with open(d / FILE, "a", encoding="utf-8") as f:
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
     except OSError:
         pass
+
+
+def usage_event(kind, d, event):
+    """要記進 events.jsonl 的用量欄位：提供者給的（usage、claude_version、claude_args）加上這一步 prompt 的指紋。
+    提供者沒給（手動模式）就是 usage: null。"""
+    event = {"usage": None, **(event or {})}
+    try:
+        event["prompt_hash"] = prompt_hash(kind, section_of_set(read_set(d)))
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return event
 
 
 def read_events(d):

@@ -2,6 +2,8 @@
   "id": "gym-membership",
   "title": "健身房入會",
   "section": 1,
+  "country": "GB",
+  "host": "A",
   "speakers": [
     {
       "id": "A",

@@ -4,7 +4,9 @@
 """
 from pathlib import Path
 
+from ...core.choice import is_choice, option_text, paper_text, questions_of
 from ...core.jsonio import jn
+from ...core.locale import locale_of
 from ...core.prompt_kit import fill, label_of, read_prompt, speakers_text
 from ...core.template import show_template
 from ...errors import AssembleError
@@ -30,7 +32,46 @@ def what_to_do(a):
     return SCRIPT_NAME_NONE if a["type"] in NAME_TYPES and a["trap"] == "none" else SCRIPT_TRAP[a["trap"]]
 
 
+CHOICE_SCRIPT_TRAP = {
+    "distractor": "mention a wrong option nearby in words close to it, and clearly rule it out",
+    "paraphrase": "express the correct option in completely different words",
+}
+
+
+def build_choice_script_prompt(topic, plan, profile):
+    """單選、配對：題目卷和每題的安排都在 plan 裡（blocks、design），不看主題的表格。"""
+    variant = next(v for v in topic["variants"] if v["id"] == plan["variant"])
+    lo, hi = profile["target_words"]["value"]
+    paper = {"title": topic["paper_title"], "blocks": plan["blocks"]}
+    by_id = {q["question_id"]: q for q in questions_of(paper)}
+    lines = []
+    for a in plan["answers"]:
+        q = by_id[a["question_id"]]
+        what = "multiple choice" if a["type"] == "choice" else f"matching item \"{q['text']}\""
+        lines.append(f"- {a['question_id']} ({what}): correct answer {a['answer']} = \"{option_text(q, a['answer'])}\"; trap: {a['trap']} ({CHOICE_SCRIPT_TRAP[a['trap']]}); "
+                     f"question writer's plan: {(plan.get('design') or {}).get(a['question_id']) or '-'}")
+    used = {a["answer"] for a in plan["answers"] if a["type"] == "matching"}
+    unused = [f"{o['key']} \"{o['text']}\"" for b in plan["blocks"] if b["type"] == "matching" for o in b["options"] if o["key"] not in used]
+    if unused:
+        lines.append(f"- Matching options that are NOT the answer to any item (they must not become true of any item): {', '.join(unused)}")
+    scenario = plan.get("scenario") or {}
+    return fill(read_prompt(HERE, topic.get("section", 1)), {
+        "TOPIC_TITLE": f"{topic['title']} ({topic['id']}): {topic['about']}",
+        "VARIANT_SETTING": variant["setting"],
+        "SETTING": scenario.get("setting") or "",
+        "ACCENT": "as listed for each speaker below" if plan.get("cast") else scenario.get("accent") or "en-GB",
+        "SPEAKERS": speakers_text(topic, plan.get("cast"), locale_of(plan)),
+        "PAPER": paper_text(paper),
+        "ANSWERS": "\n".join(lines),
+        "TARGET_WORDS": f"{jn(lo)} to {jn(hi)}",
+        "WARMUP": jn(profile["min_warmup_turns"]["value"]),
+        "MIN_GAP": jn(profile["min_gap_words"]["value"]),
+    })
+
+
 def build_script_prompt(topic, plan, profile):
+    if is_choice(plan["answers"]):
+        return build_choice_script_prompt(topic, plan, profile)
     variant = next(v for v in topic["variants"] if v["id"] == plan["variant"])
     lo, hi = profile["target_words"]["value"]
 
@@ -61,12 +102,12 @@ def build_script_prompt(topic, plan, profile):
         must = f"   <- the conversation MUST say: {', '.join(r['says'])}" if r.get("says") else ""
         lines.append(f"  - {section}{show_template(r, lambda f: f'(question {qid_of(f)})')}{must}")
     scenario = plan.get("scenario") or {}
-    return fill(read_prompt(HERE), {
+    return fill(read_prompt(HERE, topic.get("section", 1)), {
         "TOPIC_TITLE": f"{topic['title']} ({topic['id']})",
         "VARIANT_SETTING": variant["setting"],
         "SETTING": scenario["setting"] if scenario.get("setting") is not None else "",
         "ACCENT": "as listed for each speaker below" if plan.get("cast") else scenario["accent"] if scenario.get("accent") is not None else "en-GB",
-        "SPEAKERS": speakers_text(topic, plan.get("cast")),
+        "SPEAKERS": speakers_text(topic, plan.get("cast"), locale_of(plan)),
         "FORM_TITLE": topic["form"]["title"],
         "FORM_ROWS": "\n".join(lines),
         "ANSWERS": answers,
@@ -76,14 +117,19 @@ def build_script_prompt(topic, plan, profile):
     })
 
 
-def assemble_script(script, set_id):
+def assemble_script(script, set_id, cast=None):
     if not isinstance(script.get("turns"), list) or not isinstance(script.get("evidence"), list):
         raise AssembleError("script 需要 turns 與 evidence 兩個陣列")
+    if cast:                                                   # 有選角的題組：說話者只能是選了聲音的人，不然錄音沒有聲音可用
+        known = [k for k in cast if k != "speller"]
+        strangers = sorted({str(t.get("speaker")) for t in script["turns"] if isinstance(t, dict) and t.get("speaker") not in known})
+        if strangers:
+            raise AssembleError(f"逐字稿的說話者 {'、'.join(strangers)} 不在這套題的名單裡（只能是 {'、'.join(known)}）")
     return {"set_id": set_id, "turns": script["turns"], "evidence": script["evidence"]}
 
 
 STEP = Step(
     name="script", kind="ai", needs=["plan.json"], produces="script.json", stage="script", chain="script", response="script", retries=True,
     prompt=lambda load, topic, profile: build_script_prompt(topic, load("plan.json"), profile),
-    assemble=lambda load, input, set_id: assemble_script(input, set_id),
+    assemble=lambda load, input, set_id: assemble_script(input, set_id, load("skeleton.json").get("cast")),
 )

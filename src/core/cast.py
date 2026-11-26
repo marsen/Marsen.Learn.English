@@ -13,15 +13,33 @@ def _distinct(a, b):
     return a["id"] != b["id"] and (a["gender"] != b["gender"] or a["age"] != b["age"] or a["accent"] != b["accent"])
 
 
-def assign_cast(skeleton, voices):
+SOLO_AGES = ("middle", "old")
+
+
+def assign_cast(skeleton, voices, speakers=("A", "B"), host="A", accent=None):
+    """accent：Host 的口音要跟這份題目的國家一樣（#284）；None 表示不限（主題沒寫國家，國家反過來由 Host 決定）。
+    只在 Host 的候選名單多一個條件，亂數抽取的次數和順序不變。"""
     rng = create_rng(skeleton["seed"] ^ CAST_SEED)
+
+    def fits(role, pool):
+        if role != host or not accent:
+            return pool
+        picked = [v for v in pool if v["accent"] == accent]
+        if not picked:
+            raise ValueError(f"Host {role} 要 {accent} 口音，聲音名單裡沒有符合其他條件的聲音")
+        return picked
+
+    if len(speakers) == 1:
+        # 一人獨白（例如 Section 4 的學術演講）：只選一個聲音，中年或老年，不是播報員，不拼字
+        pool = [v for v in voices["voices"] if v["id"] != voices["announcer"] and v["age"] in SOLO_AGES]
+        return {speakers[0]: rng.pick(fits(speakers[0], pool)), "speller": None}
     spells = any(s["type"] in NAME_TYPES or s["trap"] == "spelling" for s in skeleton["slots"])
     pool = [v for v in voices["voices"] if v["id"] != voices["announcer"]]
     ages = voices["customer_ages"].get(skeleton["variant"])
     gender_a, gender_b = rng.pick([("m", "m"), ("m", "f"), ("f", "m"), ("f", "f")])
     customers = [v for v in pool if v["gender"] == gender_b and (not ages or v["age"] in ages) and (not spells or v["can_spell"])]
-    b = rng.pick(customers)
-    a = rng.pick([v for v in pool if v["gender"] == gender_a and _distinct(v, b)])
+    b = rng.pick(fits("B", customers))
+    a = rng.pick(fits("A", [v for v in pool if v["gender"] == gender_a and _distinct(v, b)]))
     return {"A": a, "B": b, "speller": "B" if spells else None}
 
 
@@ -35,7 +53,7 @@ def revoice(skeleton, voices):
     rng = create_rng(skeleton["seed"] ^ REVOICE_SEED)
     pool = [v for v in voices["voices"] if v["id"] != voices["announcer"]]
     out = {"speller": cast["speller"]}
-    for role in ("A", "B"):
+    for role in [r for r in ("A", "B") if r in cast]:      # 一人獨白（Section 2、4）只有 A
         old = cast[role]
         same = [v for v in pool if (v["accent"], v["gender"], v["age"]) == (old["accent"], old["gender"], old["age"])
                 and (cast["speller"] != role or v["can_spell"]) and v["id"] != (out.get("A") or {}).get("id")]

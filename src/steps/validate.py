@@ -1,13 +1,15 @@
-"""步驟：validate（程式）— 驗證 V1–V15
+"""步驟：validate（程式）— 驗證 V1–V23
 讀：skeleton、plan、script、paper、主題庫、配方、考試設定　寫：驗證結果登記進 meta.json
 「擋」級問題不通過，要帶原因讓 AI 重寫；「警示」級只提醒。每條規則（V1–V15）在下面各函式的註解與訊息裡說明。
 """
 import re
 from pathlib import Path
 
+from ..core.choice import CHOICE_KEYS, MATCHING_EXTRA, option_text, questions_of
 from ..core.answer import bare_last_word_turns, find_in_text, find_spelled, instruction_limit, note_of
 from ..core.jsonio import jn, read_json
 from ..core.normalize import normalize
+from ..core.spelling import describe_problems, paper_texts, spelling_problems
 from ..core.template import field_order
 from .base import Step
 from .draw import NAME_TYPES
@@ -79,8 +81,74 @@ def _check_consistency(skeleton, plan, topic, recipes, total, slot_of, block):
                 block("V13", f"{a['question_id']} 的 {k} 與骨架不一致（plan: {a.get(k)}，骨架: {s.get(k)}）", a["question_id"])
 
 
+def _check_choice(skeleton, plan, script, paper, recipes, evidence_span, block, warn):
+    """單選、配對專用的規則（V19–V22），以及骨架對 plan、配方的一致（V13 裡不靠欄位池的部分）。"""
+    recipe = next((r for r in recipes if r["id"] == skeleton["recipe"]), None)
+    if not recipe:
+        block("V13", f"找不到配方 {skeleton['recipe']}")
+    counts = {}
+    for s in skeleton["slots"]:
+        counts[s["trap"]] = counts.get(s["trap"], 0) + 1
+    for t in sorted(set(counts) | set((recipe or {}).get("traps", {}))):
+        if recipe and counts.get(t, 0) != recipe["traps"].get(t, 0):
+            block("V13", f"陷阱 {t} 有 {counts.get(t, 0)} 題，配方 {recipe['id']} 要 {recipe['traps'].get(t, 0)}")
+    slot_of = {s["question_id"]: s for s in skeleton["slots"]}
+    on_paper = {q["question_id"]: q for q in questions_of(paper)}
+    for a in plan["answers"]:
+        s, q = slot_of.get(a["question_id"]), on_paper.get(a["question_id"])
+        if not s:
+            block("V13", f"plan 的 {a['question_id']} 不在骨架裡", a["question_id"])
+            continue
+        for k in ["field_id", "type", "trap", "answer_policy"]:
+            if a.get(k) != s.get(k):
+                block("V13", f"{a['question_id']} 的 {k} 與骨架不一致（plan: {a.get(k)}，骨架: {s.get(k)}）", a["question_id"])
+        if not q:
+            continue
+        if q["type"] != a["type"]:
+            block("V19", f"{a['question_id']} 在題目卷是 {q['type']}，答案卡是 {a['type']}", a["question_id"])
+        keys = [o["key"] for o in q["options"]]
+        # ---- V19 答案是選項的字母、選項數對 ----
+        if a["answer"] not in keys or a["answer_policy"] != "letter":
+            block("V19", f"答案「{a['answer']}」不是這題選項的字母（{'、'.join(keys)}），或比對規則不是 letter", a["question_id"])
+        if q["type"] == "choice":
+            if keys != CHOICE_KEYS:
+                block("V19", f"單選題要剛好 {'、'.join(CHOICE_KEYS)} 三個選項，現在是 {'、'.join(keys) or '沒有選項'}", a["question_id"])
+            # ---- V20 選項之間不重複 ----
+            texts = [normalize(o["text"]) for o in q["options"]]
+            if len(set(texts)) != len(texts) or not all(texts):
+                block("V20", "選項的文字重複或是空的", a["question_id"])
+        if not normalize(q["text"]):
+            block("V19", "題目的文字是空的", a["question_id"])
+        # ---- V21 正確選項的文字原封不動出現在證據句（要換句話說；只警示）----
+        span = evidence_span.get(a["question_id"])
+        text = normalize(option_text(q, a["answer"]) or "").rstrip(".")
+        if span and text and text in normalize(script["turns"][span["ti"]]["text"][span["start"]:span["end"]]):
+            warn("V21", f"正確選項「{option_text(q, a['answer'])}」原封不動出現在證據句，沒有換句話說", a["question_id"],
+                 message_en=f"The correct option \"{option_text(q, a['answer'])}\" appears word for word in the evidence sentence instead of being paraphrased.")
+    blocks = [b for b in paper["blocks"] if b["type"] in ("choice", "matching")]
+    for b in blocks:
+        if b["type"] != "matching":
+            continue
+        keys, texts = [o["key"] for o in b["options"]], [normalize(o["text"]) for o in b["options"]]
+        if len(set(keys)) != len(keys) or len(keys) < len(b["items"]) + MATCHING_EXTRA or any(not re.fullmatch(r"[A-Z]", k) for k in keys):
+            block("V19", f"配對題的選項要是不重複的大寫字母，而且至少比題目多 {MATCHING_EXTRA} 個（選項 {len(keys)}、題目 {len(b['items'])}）")
+        if len(set(texts)) != len(texts) or not all(texts):
+            block("V20", "配對題選項的文字重複或是空的")
+        used = [a["answer"] for a in plan["answers"] if a["question_id"] in {i["question_id"] for i in b["items"]}]
+        for k in sorted({k for k in used if used.count(k) > 1}):
+            block("V19", f"配對題的選項 {k} 是不只一題的答案，一個選項最多用一次")
+    # ---- V22 兩個區塊中間要停下來看題：前一塊最後一題的證據，要在後一塊第一題的證據之前，而且不同一輪 ----
+    ids = [[q["question_id"] for q in (b["questions"] if b["type"] == "choice" else b["items"])] for b in blocks]
+    for prev, nxt in zip(ids, ids[1:]):
+        last = max((evidence_span[q]["ti"] for q in prev if q in evidence_span), default=None)
+        first = min((evidence_span[q]["ti"] for q in nxt if q in evidence_span), default=None)
+        if last is not None and first is not None and last >= first:
+            block("V22", f"{prev[-1]} 和 {nxt[0]} 的證據要在不同輪次（中間要停下來看題），而且前一組的證據要全部在 {nxt[0]} 之前", nxt[0])
+
+
 def validate(skeleton, plan, script, paper, topic, recipes, profile):
     issues = []
+    choice = "blocks" in (paper or {})                # 單選、配對的題目卷（Section 2、3）：填空專用的規則跳過，另有 V19–V22
 
     def add(rule, level, message, question_id=None, message_en=None):
         issue = {"rule": rule, "level": level, "message": message}
@@ -110,7 +178,7 @@ def validate(skeleton, plan, script, paper, topic, recipes, profile):
 
     need(plan, ["set_id", "answers"], "plan")
     need(script, ["turns", "evidence"], "script")
-    need(paper, ["title", "instruction", "rows"], "paper")
+    need(paper, ["title", "blocks"] if choice else ["title", "instruction", "rows"], "paper")
     need(skeleton, ["slots", "recipe", "topic", "variant"], "skeleton")
     if not struct_ok[0]:
         return _finish(issues)
@@ -123,7 +191,11 @@ def validate(skeleton, plan, script, paper, topic, recipes, profile):
     if not struct_ok[0]:
         return _finish(issues)
 
-    blanks = [{"qid": p["blank"], "field_id": p.get("field_id", r.get("field_id"))} for r in paper["rows"] for p in r["parts"] if p.get("blank")]
+    if choice:
+        field_of = {a["question_id"]: a["field_id"] for a in plan["answers"]}
+        blanks = [{"qid": q["question_id"], "field_id": field_of.get(q["question_id"])} for q in questions_of(paper)]
+    else:
+        blanks = [{"qid": p["blank"], "field_id": p.get("field_id", r.get("field_id"))} for r in paper["rows"] for p in r["parts"] if p.get("blank")]
     plan_ids = [a["question_id"] for a in plan["answers"]]
     if not _same_set(plan_ids, [e["question_id"] for e in script["evidence"]]):
         block("V1", "plan 與 evidence 的 question_id 不一致")
@@ -147,7 +219,7 @@ def validate(skeleton, plan, script, paper, topic, recipes, profile):
     slot_of = {s["question_id"]: s for s in skeleton["slots"]}
     evidence_of = {e["question_id"]: e for e in script["evidence"]}
     row_of_field = {}
-    for r in paper["rows"]:
+    for r in paper.get("rows", []):
         for p in r["parts"]:
             if p.get("blank"):
                 row_of_field[p.get("field_id", r.get("field_id"))] = r
@@ -173,7 +245,7 @@ def validate(skeleton, plan, script, paper, topic, recipes, profile):
         right_m = re.search(r"[.!?](\s|\Z)", text[qend - 1:])
         right = qend - 1 + right_m.start() + 1 if right_m else len(text)
         sentence = text[min(left, at):max(right, qend)]
-        if not find_in_text(a["answer_policy"], a, sentence):
+        if not choice and not find_in_text(a["answer_policy"], a, sentence):
             block("V3b", f"答案「{a['answer']}」沒有出現在證據句：{sentence.strip()}", a["question_id"])
 
     # ---- V4 順序 ----
@@ -185,7 +257,8 @@ def validate(skeleton, plan, script, paper, topic, recipes, profile):
 
     # ---- V5 字數 ----
     word_limit = instruction_limit(paper)
-    for a in plan["answers"]:
+    fill_in = [] if choice else plan["answers"]       # 填空專用的規則（V5–V10、V17）只看填空題
+    for a in fill_in:
         toks = _words(a["answer"])
         numeric = any(re.fullmatch(r"[0-9]+", t) for t in toks)
         word_count = sum(1 for t in toks if not re.fullmatch(r"[0-9]+", t))
@@ -197,7 +270,7 @@ def validate(skeleton, plan, script, paper, topic, recipes, profile):
             block("V5", f"答案「{a['answer']}」超過欄位上限 {jn(field_max)}", a["question_id"])
 
     # ---- V6 洩漏：只看學生看得到的文字 ----
-    for a in plan["answers"]:
+    for a in fill_in:
         row = row_of_field.get(a["field_id"])
         visible = " | ".join(x for x in [paper["title"], paper["instruction"], row.get("label") if row else None,
                                          *[p.get("text") for p in (row["parts"] if row else [])]] if x)
@@ -209,7 +282,7 @@ def validate(skeleton, plan, script, paper, topic, recipes, profile):
     def window_text(ti, before, after):
         return " ".join(t["text"] for t in script["turns"][max(0, ti - before):ti + after + 1])
 
-    for a in plan["answers"]:
+    for a in fill_in:
         span = evidence_span.get(a["question_id"])
         if not span:
             continue
@@ -268,9 +341,9 @@ def validate(skeleton, plan, script, paper, topic, recipes, profile):
     def norm_dash(x):
         return normalize(x).replace("-", " ")
 
-    for i in range(len(plan["answers"])):
-        for j in range(i + 1, len(plan["answers"])):
-            a, b = plan["answers"][i], plan["answers"][j]
+    for i in range(len(fill_in)):
+        for j in range(i + 1, len(fill_in)):
+            a, b = fill_in[i], fill_in[j]
             if a["type"] != b["type"]:
                 continue
             set_a = [norm_dash(x) for x in [a["answer"], *(a.get("accepted") or [])]]
@@ -309,7 +382,7 @@ def validate(skeleton, plan, script, paper, topic, recipes, profile):
                  message_en=f"{a['question_id']} has a trap but no note explaining it.")
 
     # ---- V17 兩個字的答案，最後一個字不能單獨講（否則填那個字也說得通，答案不唯一）----
-    for a in plan["answers"]:
+    for a in fill_in:
         turns = bare_last_word_turns(a, script["turns"])
         if turns:
             last = normalize(a["answer"]).split()[-1]
@@ -331,7 +404,7 @@ def validate(skeleton, plan, script, paper, topic, recipes, profile):
 
     # ---- V14 題目卷印出的事實，逐字稿一定要講到（says 的每個關鍵字都要出現）----
     spoken = " ".join(t["text"] for t in script["turns"]).lower()
-    for r in paper["rows"]:
+    for r in paper.get("rows", []):
         for k in r.get("says") or []:
             if str(k).lower() not in spoken:
                 shown = " ".join(p["text"] if p.get("text") is not None else "____" for p in r["parts"])
@@ -352,7 +425,17 @@ def validate(skeleton, plan, script, paper, topic, recipes, profile):
             if t["speaker"] != speller and SPELLED.search(t["text"]):
                 block("V18", f"{t['id']} 由 {t['speaker']} 拼字，但這個角色的聲音念字母不清楚，只有 {speller} 能拼字")
 
-    _check_consistency(skeleton, plan, topic, recipes, total, slot_of, block)
+    # ---- V23 拼法跟著這份題目的國家（#284）：題目卷和逐字稿都查。只查有 locale 的題組（舊題組重新驗證不會被擋）----
+    country = (skeleton.get("locale") or {}).get("country")
+    if country:
+        found = spelling_problems([*paper_texts(paper), *[(t["id"], t["text"]) for t in script["turns"]]], country)
+        for line in describe_problems(found, country):
+            block("V23", line)
+
+    if choice:
+        _check_choice(skeleton, plan, script, paper, recipes, evidence_span, block, warn)
+    else:
+        _check_consistency(skeleton, plan, topic, recipes, total, slot_of, block)
 
     return _finish(issues)
 

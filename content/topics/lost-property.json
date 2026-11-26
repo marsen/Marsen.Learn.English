@@ -2,6 +2,8 @@
   "id": "lost-property",
   "title": "失物招領",
   "section": 1,
+  "country": "GB",
+  "host": "A",
   "speakers": [
     {
       "id": "A",

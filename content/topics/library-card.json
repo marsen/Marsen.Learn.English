@@ -2,6 +2,8 @@
   "id": "library-card",
   "title": "圖書館辦證",
   "section": 1,
+  "country": "GB",
+  "host": "A",
   "speakers": [
     {
       "id": "A",

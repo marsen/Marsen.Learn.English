@@ -2,7 +2,8 @@
 
   provider["name"]                                   字串，會記進題組的 meta（mode）
   provider["generate"](kind, prompt, dir)            kind：plan | script | blind
-    → { "status": "done", "data": ..., "model": ? }  data 是已解析的 JSON
+    → { "status": "done", "data": ..., "model": ?, "event": ? }  data 是已解析的 JSON；event 是要記進 events.jsonl 的用量
+                                                     （{"usage": {...}|None, "claude_version", "claude_args"}，沒有就是沒有記錄）
     → { "status": "pending", "instructions": ... }   還需要人做事（人工模式）
 """
 from .claude_cli import create_claude_provider

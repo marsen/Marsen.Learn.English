@@ -4,6 +4,7 @@ import sys
 
 from .commands import accept, assemble, cast, revoice, doctor, generate, preview, prompt, report, snapshot, stamp_cmd, stats, status
 from .content import load_content
+from .exam import exam
 from .orchestrator import run
 from .runner import run_step
 from .steps import step_by_name
@@ -17,19 +18,22 @@ COMMANDS = {
     "speak": step_by_name("speak"),
     "bundle": step_by_name("bundle"),
     "run": run,
+    "exam": exam,
     "prompt": prompt, "assemble": assemble, "generate": generate, "preview": preview, "status": status, "accept": accept, "cast": cast, "revoice": revoice, "stamp": stamp_cmd, "stats": stats, "doctor": doctor, "snapshot": snapshot, "report": report,
 }
 
 USAGE = """用法：
   python -m src run <set 資料夾> [--from 步驟] [--until 步驟] [--dry-run] [--force]   照順序跑一段流程（沒做的才做）
-  python -m src draw --seed 42 [--topic library-card] [--variant student] [--out results/sets/<id>]
+  python -m src run --new --section 4 --text claude   抽一套 Section 4（學術演講）、自動取名，一路跑到打包；不加 --section 就是 Section 1
+  python -m src draw --seed 42 [--topic library-card] [--variant student] [--section 4] [--out results/sets/<id>]
   python -m src paper <set 資料夾>
-  python -m src preview <set 資料夾>   產生 preview.html
+  python -m src preview <set 資料夾> [--open]   產生 preview.html（題目卷、答案、逐字稿，有錄音就有播放器）；--open 直接用瀏覽器打開
   python -m src prompt plan|script|blind <set 資料夾>   印出給 AI 的 prompt
   python -m src assemble plan|script|check|ai_review <set 資料夾> <AI 回覆.json>
   python -m src generate plan|script|blind|ai_review <set 資料夾> [--text manual]   透過文字提供者跑一步
   python -m src speak <set 資料夾> [--speech mixed|kokoro] [--pause 20]   產生 audio/full.mp3 與 timing.json
   python -m src bundle <set 資料夾> [--out <資料夾>]   輸出 set.json + audio.mp3
+  python -m src exam <題組資料夾> [<題組資料夾>…] [--id 考卷編號] [--open]   把幾個 section 的題組合成一份完整考卷（格式 3.0）；--open 打開預覽頁
   python -m src blind <set 資料夾>   盲答與標準答案比對
   python -m src validate <set 資料夾>
   python -m src status <set 資料夾>   看整條指紋鏈哪裡過期
@@ -39,7 +43,8 @@ USAGE = """用法：
   python -m src report <set 資料夾>     產出審稿報告 review-report.md（程式示警＋AI 審稿結果）
   python -m src snapshot <set 資料夾>   給舊題組補內容快照（之後改題庫不影響它）
   python -m src doctor   檢查這台機器的環境（ffmpeg、Kokoro、claude 指令…）
-  python -m src stats [題組資料夾]   統計：重寫率、盲答警示率、各步耗時
+  python -m src stats [sets 資料夾]   統計：重寫率、盲答警示率、各步耗時
+  python -m src stats <題組資料夾|完整考卷資料夾> [--csv]   出題花了多少 token：每一步、每一段、合計；--csv 一行一次呼叫
   python -m src stamp <set 資料夾> [--model 名稱]   給舊題組補 meta.json"""
 
 

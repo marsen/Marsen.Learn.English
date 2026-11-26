@@ -2,6 +2,8 @@
   "id": "job-agency",
   "title": "人力仲介登記",
   "section": 1,
+  "country": "GB",
+  "host": "A",
   "speakers": [
     {
       "id": "A",

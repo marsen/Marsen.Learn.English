@@ -5,6 +5,7 @@
 """
 from pathlib import Path
 
+from ...core.choice import paper_text
 from ...core.prompt_kit import fill, read_prompt
 from ..base import Step
 
@@ -13,6 +14,10 @@ HERE = Path(__file__).resolve().parent
 
 def build_blind_prompt(paper, script):
     """盲答只拿到題目卷與逐字稿的 turns，不給 evidence、不給答案。"""
+    transcript = "\n".join(f"{t['speaker']}: {t['text']}" for t in script["turns"])
+    if "blocks" in paper:        # 單選、配對：選項由程式畫進題目，blind/prompt.md 不動；每題回一個字母
+        form = paper_text(paper) + "\n\nFor every question above, the answer you write is ONE LETTER only (the letter of the option you choose)."
+        return fill(read_prompt(HERE), {"FORM": form, "TRANSCRIPT": transcript})
     lines = [f"Title: {paper['title']}", f"Instruction: {paper['instruction']}"]
     for r in paper["rows"]:
         line = " ".join(f"[{p['blank']}] ______" if p.get("blank") else p["text"] for p in r["parts"])

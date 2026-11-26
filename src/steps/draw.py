@@ -6,10 +6,11 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from ..content import SNAPSHOT, snapshot_of
+from ..content import OTHER_SECTIONS, SNAPSHOT, for_section, section_of, snapshot_of
 from ..core.artifact import make_artifact_info
-from ..core.cast import NAME_TYPES, assign_cast
+from ..core.cast import NAME_TYPES
 from ..core.jsonio import dumps
+from ..core.locale import cast_for_topic
 from ..core.preview import render_preview
 from ..core.prng import create_rng
 from ..core.template import field_order
@@ -64,7 +65,31 @@ def _assign_traps(fields, counts, rng):
     return result if go(0) else None
 
 
+def draw_choice(seed, topic, recipes, profile, variant_id=None, previous_recipe=None):
+    """單選、配對的題組（Section 2、3）：主題沒有欄位池，骨架只排題號、題型和陷阱配額，題目由 plan 那一步出。"""
+    rng = create_rng(seed)
+    variant = next((v for v in topic["variants"] if v["id"] == variant_id), None) if variant_id else rng.pick(topic["variants"])
+    if not variant:
+        raise DrawError("UNKNOWN_VARIANT", f"沒有這個情境變體：{variant_id}")
+    kinds = [t["type"] for t in profile["question_types"]["value"] for _ in range(t["count"])]
+    total = profile["question_count"]["value"]
+    usable = [r for r in recipes if r["id"] != previous_recipe and sum(r["traps"].values()) == total == len(kinds)]
+    if not usable:
+        raise DrawError("NO_ELIGIBLE_CANDIDATE", f"排不出骨架：題型加起來 {len(kinds)} 題，沒有陷阱數量加起來是 {total} 的配方")
+    recipe = rng.pick(usable)
+    traps = rng.shuffle([t for t in sorted(recipe["traps"]) for _ in range(recipe["traps"][t])])
+    seen = {}
+    slots = []
+    for i, kind in enumerate(kinds):
+        seen[kind] = seen.get(kind, 0) + 1
+        slots.append({"question_id": f"q{i + 1:02d}", "field_id": f"{kind}_{seen[kind]}", "type": kind, "trap": traps[i], "answer_policy": "letter", "max_words": 1})
+    return {"seed": seed, "topic": topic["id"], "variant": variant["id"], "recipe": recipe["id"], "slots": slots,
+            "artifact": make_artifact_info(topic, recipes, profile)}
+
+
 def draw_from_topic(seed, topic, recipes, profile, variant_id=None, previous_recipe=None):
+    if "question_types" in profile:                           # 單選、配對的 section；Section 1、4 的設定沒有這一項，走原本的路
+        return draw_choice(seed, topic, recipes, profile, variant_id, previous_recipe)
     rng = create_rng(seed)
     total = profile["question_count"]["value"]
     max_attempts = profile["max_draw_attempts"]["value"]
@@ -137,21 +162,48 @@ def _parse_time(s):
     return datetime.fromisoformat(s.replace("Z", "+00:00"))
 
 
+def pick_section(content, topic_id=None, section=None):
+    """先決定 section：--section 指定的，或由 --topic 的主題推出來，都沒有就是 1。
+    回傳 (section, 可抽的主題, 配方, 設定)；主題不存在、section 對不上或沒有那個 section 的設定就丟 ValueError。"""
+    everything = [t for n in (1, *OTHER_SECTIONS) for t in (for_section(content, n) or {}).get("topics", [])]
+    named = next((t for t in everything if t["id"] == topic_id), None) if topic_id else None
+    if topic_id and not named:
+        raise ValueError(f"沒有這個主題：{topic_id}")
+    if section is None:
+        section = section_of(named) if named else 1
+    try:
+        section = int(section)
+    except (TypeError, ValueError):
+        raise ValueError(f"--section 要是 1 到 4 的數字：{section}") from None
+    if named and section_of(named) != section:
+        raise ValueError(f"主題 {topic_id} 是 Section {section_of(named)}，不是 Section {section}")
+    rules = for_section(content, section)
+    topics = [named] if named else (rules or {}).get("topics")
+    if not rules or not topics:
+        raise ValueError(f"還沒有 Section {section} 的主題或設定")
+    return section, topics, rules["recipes"], rules["profile"]
+
+
 def _run(ctx):
     flags, content = ctx["flags"], ctx["content"]
     seed = int(float(flags["seed"])) if "seed" in flags else int(time.time() * 1000) % 2 ** 31
-    recipes, profile = content["recipes"], content["profile"]
-    topics = [t for t in content["topics"] if t["id"] == flags["topic"]] if "topic" in flags else content["topics"]
-    if not topics:
-        raise StepError(f"沒有這個主題：{flags['topic']}", 2)
+    try:
+        section, topics, recipes, profile = pick_section(content, flags.get("topic"), flags.get("section"))
+    except ValueError as e:
+        raise StepError(str(e), 2)
     try:
         skeleton = draw(seed, topics, recipes, profile, variant_id=flags.get("variant"), previous_recipe=flags.get("previous-recipe"))
     except DrawError as e:
         raise StepError(f"{e.code}: {e}", 2)
-    skeleton["cast"] = assign_cast(skeleton, content["voices"])
+    topic = next(t for t in topics if t["id"] == skeleton["topic"])
+    if section != 1:
+        skeleton["ielts_section"] = section                  # Section 1 不寫，骨架和以前一個字都不差
+    try:
+        skeleton["cast"], skeleton["locale"] = cast_for_topic(skeleton, topic, content["voices"])
+    except ValueError as e:
+        raise StepError(str(e), 2)
     result = {"stdout": dumps(skeleton)}
     if flags.get("out"):
-        topic = next(t for t in topics if t["id"] == skeleton["topic"])
         paper = build_paper(topic=topic, skeleton=skeleton)
         Path(flags["out"]).mkdir(parents=True, exist_ok=True)
         result.update({

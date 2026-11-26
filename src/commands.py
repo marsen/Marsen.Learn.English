@@ -1,6 +1,7 @@
 """指令：prompt、assemble、generate、preview、status、accept、stamp — 查看與維護題組，不屬於流程步驟。
 指令和步驟用同一種介面（name、kind、run(ctx)），所以由同一個 runner 執行。"""
 import sys
+import webbrowser
 from pathlib import Path
 
 from .core.jsonio import dumps, read_json, write_json
@@ -21,11 +22,11 @@ def _guard(fn):
         try:
             return fn(ctx)
         except RetryLimitError as e:
-            raise StepError(str(e), 1)
+            raise StepError(str(e), 1, event=getattr(e, "event", None))
         except AssembleError as e:
-            raise StepError(f"組裝失敗：{e}", 1)
+            raise StepError(f"組裝失敗：{e}", 1, event=getattr(e, "event", None))
         except ProviderError as e:
-            raise StepError(str(e), 1)
+            raise StepError(str(e), 1, event=e.event)
 
     return wrapped
 
@@ -68,8 +69,8 @@ def _generate(ctx):
     out = run_text_step(provider, kind, Path(d).resolve(), ctx["content"], model=flags.get("model"), force=flags.get("force") is True)
     # 等人貼回覆時以結束碼 3 結束，方便腳本判斷「還沒做完」
     if out["status"] == "pending":
-        return {"stdout": out["instructions"], "exit_code": 3}
-    return {"stdout": f"已寫入 {out['file']}（{out['provider']}）"}
+        return {"stdout": out["instructions"], "exit_code": 3, "event": out["event"]}
+    return {"stdout": f"已寫入 {out['file']}（{out['provider']}）", "event": out["event"]}
 
 
 def _preview(ctx):
@@ -81,8 +82,11 @@ def _preview(ctx):
 
     skeleton = load("skeleton.json")
     paper = load("paper.json") or build_paper(topic=next(t for t in ctx["content"]["topics"] if t["id"] == skeleton["topic"]), skeleton=skeleton)
-    (d / "preview.html").write_text(render_preview(paper, skeleton, load("plan.json"), load("script.json")), encoding="utf-8")
-    return {"stdout": f"已寫入 {d / 'preview.html'}"}
+    audio = "audio/full.mp3" if (d / "audio" / "full.mp3").exists() else None      # 有錄音才放播放器
+    (d / "preview.html").write_text(render_preview(paper, skeleton, load("plan.json"), load("script.json"), audio=audio), encoding="utf-8")
+    if ctx["flags"].get("open") is True:
+        webbrowser.open((d / "preview.html").as_uri())
+    return {"stdout": f"已寫入 {d / 'preview.html'}" + ("" if audio else "（還沒有錄音，沒有播放器）")}
 
 
 def _status(ctx):
@@ -159,15 +163,33 @@ status = Step(name="status", kind="command", needs=[], produces=[], run=_status)
 accept = Step(name="accept", kind="command", needs=[], produces=[], run=_accept)
 def _cast(ctx):
     """給還沒選角的題組補選角（依題組的種子）；加 --recast 照目前的聲音名單重抽。補完要 accept skeleton，再從 plan 重跑。"""
-    from .core.cast import assign_cast, describe
+    from .content import content_for, load_content
+    from .core.cast import describe
+    from .core.locale import cast_for_topic, fill_old_topic
     d = Path(ctx["args"][0]).resolve()
     skeleton = read_json(d / "skeleton.json")
     if skeleton.get("cast") and ctx["flags"].get("recast") is not True:
         raise StepError("這套題已經選過角；要照目前的聲音名單重抽，加 --recast", 2)
-    skeleton["cast"] = assign_cast(skeleton, ctx["content"]["voices"])
+    topic = next((t for t in content_for(d, ctx["content"])["topics"] if t["id"] == skeleton["topic"]), None)
+    if not topic:
+        raise StepError(f"找不到主題 {skeleton['topic']}", 1)
+    library = load_content()                               # 目前的題庫（ctx 的 content 已經換成題組自己的快照）
+    current = next((t for t in [*library["topics"], *(t for s in library["sections"].values() for t in s["topics"])]
+                    if t["id"] == skeleton["topic"]), None)
+    topic = fill_old_topic(topic, current, skeleton)       # #284 以前的快照沒有國家、Host（#284）
+    try:
+        skeleton["cast"], skeleton["locale"] = cast_for_topic(skeleton, topic, ctx["content"]["voices"])
+    except ValueError as e:
+        raise StepError(str(e), 1)
+    out = _cast_lines(skeleton["cast"], describe)          # 先算好輸出再寫檔：出錯時不留下半套寫入
     write_json(d / "skeleton.json", skeleton)
-    c = skeleton["cast"]
-    return {"stdout": f"A：{c['A']['id']}（{describe(c['A'])}）\nB：{c['B']['id']}（{describe(c['B'])}）\n拼字：{c['speller'] or '無'}"}
+    return {"stdout": out}
+
+
+def _cast_lines(c, describe):
+    """選角的每個說話者一行（一人獨白只有 A），最後一行是誰拼字。"""
+    roles = [r for r in c if r != "speller"]
+    return "\n".join([f"{r}：{c[r]['id']}（{describe(c[r])}）" for r in roles] + [f"拼字：{c['speller'] or '無'}"])
 
 
 cast = Step(name="cast", kind="command", needs=[], produces=[], run=_cast)
@@ -184,17 +206,31 @@ def _revoice(ctx):
         v = pick(skeleton, ctx["content"]["voices"])
     except ValueError as e:
         raise StepError(str(e), 1)
+    out = _cast_lines(v, describe)
     write_json(d / "voice.json", v)
-    return {"stdout": f"A：{v['A']['id']}（{describe(v['A'])}）\nB：{v['B']['id']}（{describe(v['B'])}）\n拼字：{v['speller'] or '無'}\n接著重跑 speak"}
+    return {"stdout": f"{out}\n接著重跑 speak"}
 
 
 revoice = Step(name="revoice", kind="command", needs=[], produces=[], run=_revoice)
 
 
 def _stats(ctx):
+    """一套題組或一份完整考卷：每一步用了多少 token（見 core/usage.py）；給 sets 資料夾（或不給）：整體統計。--csv 一行一次呼叫。"""
     from .core.events import format_summary, summarize
+    from .core.usage import exam_sets, format_exam, format_set, to_csv
     from .paths import sets_dir
-    d = ctx["args"][0] if ctx["args"] else sets_dir()
+    args, flags = list(ctx["args"]), ctx["flags"]
+    if isinstance(flags.get("csv"), str):          # stats --csv <資料夾>
+        args.append(flags["csv"])
+    as_csv = "csv" in flags
+    d = Path(args[0]).resolve() if args else sets_dir()
+    if (d / "meta.json").exists():
+        return {"stdout": to_csv([d]).rstrip("\n") if as_csv else format_set(d)}
+    exam = exam_sets(d)
+    if exam is not None:
+        return {"stdout": to_csv([s for _, s in exam if (s / "meta.json").exists()]).rstrip("\n") if as_csv else format_exam(d, exam)}
+    if as_csv:
+        return {"stdout": to_csv([p.parent for p in sorted(Path(d).glob("*/meta.json"))]).rstrip("\n")}
     return {"stdout": format_summary(summarize(d))}
 
 

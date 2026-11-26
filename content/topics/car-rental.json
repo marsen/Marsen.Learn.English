@@ -2,6 +2,8 @@
   "id": "car-rental",
   "title": "租車",
   "section": 1,
+  "country": "GB",
+  "host": "A",
   "speakers": [
     {
       "id": "A",

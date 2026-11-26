@@ -1,0 +1,259 @@
+{
+  "id": "memory-sleep",
+  "title": "睡眠與記憶",
+  "section": 4,
+  "country": "GB",
+  "host": "A",
+  "about": "sleep and memory",
+  "speakers": [
+    {
+      "id": "A",
+      "role": "心理學講師，獨自講課"
+    }
+  ],
+  "form": {
+    "title": "Sleep and Memory",
+    "instruction": "Write ONE WORD ONLY for each answer.",
+    "rows": [
+      {
+        "label": "Old view",
+        "field_id": "old_view",
+        "section": "Early ideas",
+        "template": "Early researchers thought sleep simply protected memories from {}."
+      },
+      {
+        "label": "Classic experiment",
+        "field_id": "classic_material",
+        "section": "Early ideas",
+        "template": "In a classic experiment, students learned lists of {} before going to sleep."
+      },
+      {
+        "label": "Deep sleep",
+        "field_id": "deep_sleep_memory",
+        "section": "Stages of sleep",
+        "template": "Deep sleep mainly strengthens our memory for {}."
+      },
+      {
+        "label": "Dream sleep",
+        "field_id": "dream_sleep_learning",
+        "section": "Stages of sleep",
+        "template": "Dream sleep seems more important for learning physical {}."
+      },
+      {
+        "label": "Replay",
+        "field_id": "replay_feature",
+        "section": "Stages of sleep",
+        "template": "During deep sleep, the brain replays the day's events at high {}."
+      },
+      {
+        "label": "Task",
+        "field_id": "study_task",
+        "section": "A key study",
+        "template": "Participants had to learn the layout of a virtual {}."
+      },
+      {
+        "label": "Rest",
+        "field_id": "rest_type",
+        "section": "A key study",
+        "template": "Those who took a short {} did better than those who stayed awake."
+      },
+      {
+        "label": "Biggest gain",
+        "field_id": "gain_link",
+        "section": "A key study",
+        "template": "The improvement was greatest for information linked to a {}."
+      },
+      {
+        "label": "Weaker results",
+        "field_id": "bedroom_problem",
+        "section": "A key study",
+        "template": "Results were weaker when the bedroom had too much {}."
+      },
+      {
+        "label": "Evenings",
+        "field_id": "evening_avoid",
+        "section": "Practical advice",
+        "template": "Students should avoid {} in the evening."
+      },
+      {
+        "label": "Before bed",
+        "field_id": "bedtime_revision",
+        "section": "Practical advice",
+        "template": "Revising just before bed is most useful for learning {}."
+      },
+      {
+        "label": "What matters",
+        "field_id": "regular_thing",
+        "section": "Practical advice",
+        "template": "Keeping a regular {} matters more than the total hours slept."
+      },
+      {
+        "label": "Next project",
+        "field_id": "next_group",
+        "section": "Practical advice",
+        "template": "The speaker's next project will look at sleep in older {}."
+      }
+    ],
+    "section_styles": {
+      "Early ideas": "list",
+      "Stages of sleep": "list",
+      "A key study": "list",
+      "Practical advice": "list"
+    }
+  },
+  "variants": [
+    {
+      "id": "undergraduate",
+      "setting": "大學部導論課的一堂課，聽眾是一年級學生"
+    },
+    {
+      "id": "public",
+      "setting": "大學對外開放的公開講座，聽眾是一般民眾"
+    }
+  ],
+  "fields_pool": [
+    {
+      "field_id": "old_view",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "classic_material",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "deep_sleep_memory",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "dream_sleep_learning",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "replay_feature",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "study_task",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "rest_type",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "gain_link",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "bedroom_problem",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "evening_avoid",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "bedtime_revision",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "regular_thing",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "next_group",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    }
+  ]
+}

@@ -4,8 +4,9 @@ from pathlib import Path
 
 from .core.artifact import hash_of
 from .core.jsonio import read_json, write_json
+from .core.events import usage_event
 from .core.meta import MAX_RETRIES, has_meta, load_meta, read_set, retry_allowed, save_meta, stamp
-from .errors import RetryLimitError
+from .errors import AssembleError, ProviderError, RetryLimitError
 from .steps import AI_STEPS
 
 # prompt 的種類（給 AI 的）與組回檔案的種類（盲答的回覆存成 check）
@@ -69,11 +70,21 @@ def mark_applied(d, kind, data):
 
 
 def run_text_step(provider, kind, d, content, model=None, force=False):
-    """用「文字提供者」跑一步：組 prompt → 交給提供者 → 有回覆就組回檔案；還在等（人工模式）就回報要做什麼。"""
+    """用「文字提供者」跑一步：組 prompt → 交給提供者 → 有回覆就組回檔案；還在等（人工模式）就回報要做什麼。
+    回傳的 event 是這次的用量（見 usage_event）；失敗時掛在例外的 event 上，一樣會記下來（失敗也花了 token）。"""
     prompt = build_prompt(kind, d, content)
-    out = provider["generate"](kind, prompt, d)
+    try:
+        out = provider["generate"](kind, prompt, d)
+    except ProviderError as e:
+        e.event = usage_event(kind, d, e.event) if e.event else None
+        raise
+    event = usage_event(kind, d, out.get("event"))
     if out["status"] == "pending":
-        return out
-    file = apply_response(d, assemble_kind_of(kind), out["data"], model=out.get("model") or model or provider["name"], mode=provider["name"], force=force)
+        return {**out, "event": event}
+    try:
+        file = apply_response(d, assemble_kind_of(kind), out["data"], model=out.get("model") or model or provider["name"], mode=provider["name"], force=force)
+    except (AssembleError, RetryLimitError) as e:
+        e.event = event
+        raise
     mark_applied(d, kind, out["data"])
-    return {"status": "done", "file": file, "provider": provider["name"]}
+    return {"status": "done", "file": file, "provider": provider["name"], "event": event}

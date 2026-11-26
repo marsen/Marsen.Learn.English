@@ -3,13 +3,20 @@ import re
 from pathlib import Path
 
 from .cast import cast_note, describe
+from .locale import locale_note
 from .jsonio import read_text
 from .template import fields_of, show_template
 
 
-def read_prompt(step_dir):
-    """讀某個步驟資料夾裡的 prompt.md。"""
-    return read_text(Path(step_dir) / "prompt.md")
+def prompt_file(step_dir, section=1):
+    """某個步驟給 AI 的指示檔。Section 1 用 prompt.md；其他 section 有專用檔 prompt.s<N>.md 就用它，沒有就沿用 prompt.md。"""
+    own = Path(step_dir) / f"prompt.s{section}.md"
+    return own if section != 1 and own.exists() else Path(step_dir) / "prompt.md"
+
+
+def read_prompt(step_dir, section=1):
+    """讀某個步驟資料夾裡的指示檔（見 prompt_file）。"""
+    return read_text(prompt_file(step_dir, section))
 
 
 def fill(tpl, variables):
@@ -36,11 +43,13 @@ def label_of(topic, field_id):
     return r["label"]
 
 
-def speakers_text(topic, cast=None):
+def speakers_text(topic, cast=None, locale=None):
+    """說話者區塊：角色、聲音（性別、年齡、口音）、選角說明；有 locale 再加國家、Host、拼法、用詞（#284）。"""
     if not cast:
         return "\n".join(f"  - {s['id']}: {s['role']}" for s in topic["speakers"])
     lines = [f"  - {s['id']}: {s['role']} ({describe(cast[s['id']])})" for s in topic["speakers"]]
-    return "\n".join([*lines, cast_note(cast)])
+    note = locale_note(locale, cast, topic.get("section", 1))
+    return "\n".join([*lines, cast_note(cast), *([note] if note else [])])
 
 
 def printed_text(topic):

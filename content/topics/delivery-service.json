@@ -2,6 +2,8 @@
   "id": "delivery-service",
   "title": "搬家服務預約",
   "section": 1,
+  "country": "GB",
+  "host": "A",
   "speakers": [
     {
       "id": "A",

@@ -2,6 +2,8 @@
   "id": "tour-booking",
   "title": "報名旅行團",
   "section": 1,
+  "country": "GB",
+  "host": "A",
   "speakers": [
     {
       "id": "A",

@@ -5,7 +5,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .artifact import GENERATOR_VERSION, SCHEMA_VERSION, hash_of, make_artifact_info, stale_inputs
+from .choice import is_choice
 from .jsonio import dumps, read_json, read_text
+from .prompt_kit import prompt_file
 
 MAX_RETRIES = 2
 STATUS_ORDER = ["drawn", "planned", "scripted", "papered", "validated", "blind_passed", "ai_reviewed", "voiced", "bundled"]
@@ -19,8 +21,13 @@ def iso(now=None):
     return now.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.") + f"{now.microsecond // 1000:03d}Z"
 
 
-def prompt_hash(name):
-    return hash_of(read_text(STEPS_DIR / name / "prompt.md"))
+def prompt_hash(name, section=1):
+    return hash_of(read_text(prompt_file(STEPS_DIR / name, section)))
+
+
+def section_of_set(set_):
+    """這套題是雅思聽力的哪個 section：骨架的 ielts_section，沒寫（Section 1 和舊題組）就是 1。"""
+    return (set_.get("skeleton") or {}).get("ielts_section", 1)
 
 
 def audio_fingerprint(d):
@@ -80,24 +87,64 @@ def stamp(meta, set_, stage, extra=None, now=None):
     """登記某個階段的產物。extra：model、mode、by、note 等；回傳 meta。"""
     extra = extra or {}
     c = current_hashes(set_)
+    sec = section_of_set(set_)
     at = iso(now)
     prev = meta["stages"].get(stage)
     base = {
         "skeleton": lambda: {"hash": c["skeleton"]},
-        "plan": lambda: {"hash": c["plan"], "from": {"skeleton": c["skeleton"]}, "prompt": prompt_hash("plan")},
-        "script": lambda: {"hash": c["script"], "from": {"plan": c["plan"]}, "prompt": prompt_hash("script")},
-        "paper": lambda: {"hash": c["paper"], "from": {"skeleton": c["skeleton"]}},
+        "plan": lambda: {"hash": c["plan"], "from": {"skeleton": c["skeleton"]}, "prompt": prompt_hash("plan", sec)},
+        "script": lambda: {"hash": c["script"], "from": {"plan": c["plan"]}, "prompt": prompt_hash("script", sec)},
+        # 單選、配對的題目卷是從 plan 組出來的（題目和選項是 plan 出的），plan 變了題目卷就過期；填空的題目卷只看骨架
+        "paper": lambda: {"hash": c["paper"], "from": {"skeleton": c["skeleton"], **({"plan": c["plan"]} if is_choice((set_.get("skeleton") or {}).get("slots")) else {})}},
         "validate": lambda: {"from": {"plan": c["plan"], "script": c["script"], "paper": c["paper"]}},
-        "blind": lambda: {"from": {"plan": c["plan"], "script": c["script"], "paper": c["paper"], "check": c["check"]}, "prompt": prompt_hash("blind")},
-        "ai_review": lambda: {"hash": c["ai_review"], "from": {"plan": c["plan"], "script": c["script"], "paper": c["paper"], "check": c["check"], "answer_fix": c["answer_fix"]}, "prompt": prompt_hash("ai_review")},
+        "blind": lambda: {"from": {"plan": c["plan"], "script": c["script"], "paper": c["paper"], "check": c["check"]}, "prompt": prompt_hash("blind", sec)},
+        "ai_review": lambda: {"hash": c["ai_review"], "from": {"plan": c["plan"], "script": c["script"], "paper": c["paper"], "check": c["check"], "answer_fix": c["answer_fix"]}, "prompt": prompt_hash("ai_review", sec)},
         "speak": lambda: {"from": {"script": c["script"], "paper": c["paper"], "voice": c["voice"]}, "audio": c["audio"]},
     }[stage]()
     v = meta["stages"].get("validate")
-    # 驗證沒過、而被換掉的正是失敗當時的產物，才算一次「重寫」
-    if stage in ("plan", "script") and prev and v and not v.get("ok") and (v.get("from") or {}).get(stage) == prev.get("hash"):
+    redo = _take_redo(meta, stage)
+    # 驗證沒過、而被換掉的正是失敗當時的產物，才算一次「重寫」；用 --force 重做的那一次不算（#297，見 reset_retries）
+    if stage in ("plan", "script") and not redo and prev and v and not v.get("ok") and (v.get("from") or {}).get(stage) == prev.get("hash"):
         meta["retries"][stage] += 1
     meta["stages"][stage] = {**base, **extra, "at": at, **({"edits": prev["edits"]} if prev and prev.get("edits") else {})}
     return meta
+
+
+def count_rewrite(d, stage):
+    """AI 審稿擋下後自動重寫也算一次重寫（驗證沒過的重寫在 stamp 裡算）。只動次數，不重算進度。"""
+    if not has_meta(d):
+        return
+    meta = load_meta(d)
+    meta["retries"][stage] += 1
+    meta.setdefault("review_rewrites", {}).setdefault(stage, 0)
+    meta["review_rewrites"][stage] += 1                    # 另記一份：驗證沒過的重寫上限不扣這幾次
+    meta_path(d).write_text(dumps(meta) + "\n", encoding="utf-8")
+
+
+def reset_retries(d, stage):
+    """用 --force 重做某一步時，這一步的重寫次數（含審稿擋下的那幾次）歸零，並記下「這一步在重做」：
+    之後登記新產物時（自動模式馬上、手動模式等人貼完再 run）不把「換掉驗證沒過的舊稿」算成一次重寫。
+    只動次數，不重算進度。"""
+    if not has_meta(d):
+        return
+    meta = load_meta(d)
+    if stage not in meta.get("retries", {}):
+        return
+    meta["retries"][stage] = 0
+    (meta.get("review_rewrites") or {}).pop(stage, None)
+    meta.setdefault("redo", {})[stage] = True
+    meta_path(d).write_text(dumps(meta) + "\n", encoding="utf-8")
+
+
+def _take_redo(meta, stage):
+    """這一步是不是 --force 重做的那一次；看過就清掉，之後的重寫照常算。"""
+    redo = meta.get("redo")
+    if not isinstance(redo, dict) or stage not in redo:
+        return False
+    redo.pop(stage)
+    if not redo:
+        meta.pop("redo")
+    return True
 
 
 def retry_allowed(meta, stage):
@@ -105,7 +152,8 @@ def retry_allowed(meta, stage):
     v = meta["stages"].get("validate")
     prev = meta["stages"].get(stage)
     failing = bool(v and not v.get("ok") and prev and (v.get("from") or {}).get(stage) == prev.get("hash"))
-    return not (failing and meta["retries"][stage] >= MAX_RETRIES)
+    used = meta["retries"][stage] - (meta.get("review_rewrites") or {}).get(stage, 0)
+    return not (failing and used >= MAX_RETRIES)
 
 
 def _current_inputs(set_, content):
@@ -134,8 +182,11 @@ def accept(meta, set_, stage, note, now=None, content=None):
         s["from"] = {"skeleton": c["skeleton"]}
     if stage == "script":
         s["from"] = {"plan": c["plan"]}
+    if stage in ("plan", "script"):
+        s["prompt"] = prompt_hash(stage, section_of_set(set_))   # 人認可的是「這份產物符合現在的指示」，指示改過也一併記下新指紋
     if stage == "ai_review":
         s["released"] = True                                   # 人看過，放行這次的審稿結果；重新審稿時 stamp 會換掉這筆
+    _take_redo(meta, stage)                                    # 人認可的這份就是重做的結果，之後的重寫照常算（#297）
     s["at"] = iso(now)
     return meta
 
@@ -143,6 +194,7 @@ def accept(meta, set_, stage, note, now=None, content=None):
 def check_chain(meta, set_, content):
     """逐階段檢查：ok / stale / missing / failed / warned。"""
     c = current_hashes(set_)
+    sec = section_of_set(set_)
     out = []
 
     def add(stage, state, reason=""):
@@ -172,7 +224,7 @@ def check_chain(meta, set_, content):
         d = diff(s.get("from"), c)
         if d:
             return add(stage, "stale", f"上游已變：{'、'.join(d)}")
-        if prompt_name and s.get("prompt") and s["prompt"] != prompt_hash(prompt_name):
+        if prompt_name and s.get("prompt") and s["prompt"] != prompt_hash(prompt_name, sec):
             return add(stage, "stale", f"{prompt_name} prompt 已改")
         add(stage, "ok", "prompt 版本未記錄" if prompt_name and not s.get("prompt") else "")
 
@@ -195,7 +247,7 @@ def check_chain(meta, set_, content):
         add("blind", "missing")
     elif diff(b.get("from"), c):
         add("blind", "stale", f"上游已變：{'、'.join(diff(b.get('from'), c))}")
-    elif b.get("prompt") and b["prompt"] != prompt_hash("blind"):
+    elif b.get("prompt") and b["prompt"] != prompt_hash("blind", sec):
         add("blind", "stale", "blind prompt 已改")
     elif b.get("warnings") is None:
         add("blind", "missing", "尚未比對（跑 blind）")
@@ -211,7 +263,7 @@ def check_chain(meta, set_, content):
         add("ai_review", "stale", "檔案被改過")
     elif diff(a.get("from"), c):
         add("ai_review", "stale", f"上游已變：{'、'.join(diff(a.get('from'), c))}")
-    elif a.get("prompt") and a["prompt"] != prompt_hash("ai_review"):
+    elif a.get("prompt") and a["prompt"] != prompt_hash("ai_review", sec):
         add("ai_review", "stale", "ai_review prompt 已改")
     else:
         add("ai_review", "ok")
