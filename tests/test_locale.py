@@ -172,3 +172,49 @@ def test_paper_texts_reads_forms_and_blocks():
     sk = drawn("car-rental", 4)
     texts = " ".join(t for _, t in paper_texts(build_paper(topic=topic, skeleton=sk)))
     assert "Car Rental Booking Form" in texts and "Driving licence" in texts
+
+
+# ---- V24 Section 3 由 Host 先開口（#303）----
+
+def _v24(sk, plan, script, paper, topic, s):
+    return [i for i in validate(sk, plan, script, paper, topic, s["recipes"], s["profile"])["issues"] if i["rule"] == "V24"]
+
+
+def test_v24_passes_when_the_host_speaks_first():
+    sk, plan, script, paper, topic, s = a_set(3)
+    sk = {**sk, "locale": {"country": "GB", "host": "A"}}
+    assert script["turns"][0]["speaker"] == "A"
+    assert validate(sk, plan, script, paper, topic, s["recipes"], s["profile"])["ok"]
+    assert not _v24(sk, plan, script, paper, topic, s)
+
+
+def test_v24_blocks_section3_when_another_speaker_opens():
+    sk, plan, script, paper, topic, s = a_set(3)
+    sk = {**sk, "locale": {"country": "GB", "host": "A"}}
+    script["turns"][0]["speaker"] = "B"
+    result = validate(sk, plan, script, paper, topic, s["recipes"], s["profile"])
+    v24 = _v24(sk, plan, script, paper, topic, s)
+    assert not result["ok"] and len(v24) == 1 and v24[0]["level"] == "block"
+    assert "t1" in v24[0]["message"] and "B" in v24[0]["message"] and "A" in v24[0]["message"]
+
+
+def test_v24_follows_the_host_named_in_the_locale():
+    sk, plan, script, paper, topic, s = a_set(3)
+    sk = {**sk, "locale": {"country": "GB", "host": "B"}}
+    assert _v24(sk, plan, script, paper, topic, s)                     # A 先開口，但 Host 是 B
+    script["turns"][0]["speaker"] = "B"
+    assert not _v24(sk, plan, script, paper, topic, s)
+
+
+def test_v24_old_sets_without_locale_take_a_as_host():
+    sk, plan, script, paper, topic, s = a_set(3)
+    sk.pop("locale", None)
+    script["turns"][0]["speaker"] = "B"
+    assert _v24(sk, plan, script, paper, topic, s)
+
+
+def test_v24_only_checks_section3():
+    sk, plan, script, paper, topic, s = a_set(2)
+    sk = {**sk, "locale": {"country": "GB", "host": "A"}}
+    script["turns"][0]["speaker"] = "B"
+    assert not _v24(sk, plan, script, paper, topic, s)
