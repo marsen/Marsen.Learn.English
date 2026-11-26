@@ -1,0 +1,10 @@
+# 出題工具自己的 AI 設定。claude -p 呼叫時不讀任何 Claude Code 設定檔（--setting-sources ""），
+# 用哪個模型由這裡決定，程式啟動時讀一次，每次呼叫帶 --model。說明見 README〈AI 設定（qgen.toml）〉。
+
+[ai]
+model = "opus"          # 必填：每次呼叫 claude -p 帶的 --model
+
+# 預留：每一步覆寫（還沒實作，下一張 PBI）
+# [ai.steps.blind]
+# model = "sonnet"
+# effort = "low"

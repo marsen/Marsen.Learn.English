@@ -7,7 +7,12 @@
 - 已經有 responses/<kind>.json（例如你手動放的）就直接用，不再呼叫；要重做先把它改名（run --force 會做）。
 - 取不到合法 JSON（或 claude 回報 is_error）：原始輸出存成 responses/<kind>.failed.txt，丟 ProviderError，不會硬套用。
   ProviderError 的 event 帶著這次的用量（失敗也花了 token）。
-指紋鏈記下的 mode 是 "claude"，model 是 "claude-cli（預設模型）"；用 --model 指定時記指定的名稱。
+- 只要 AI 回一段 JSON，所以關掉用不到的東西（LEAN_ARGS）：內建工具（--tools ""）、MCP 伺服器（--strict-mcp-config）、
+  skill 和 slash 指令（--disable-slash-commands）、使用者／專案設定（--setting-sources ""）。每次呼叫的固定輸入從約 3 萬 token 降到約 3 千（#298）。
+  --bare 更省但要 API key，訂閱方案不能用。
+- 不讀設定檔，所以模型由出題工具自己的 qgen.toml 決定（src/settings.py）：建立提供者時讀一次，每次呼叫都帶 --model。
+  指令列的 --model 優先於 qgen.toml。qgen.toml 沒有或沒寫 model 就報錯（ConfigError），不猜預設值。
+指紋鏈記下的 mode 是 "claude"，model 是這次帶的 --model。
 """
 import json
 import os
@@ -21,8 +26,10 @@ from pathlib import Path
 
 from ...core.jsonio import dumps, read_json
 from ...errors import ProviderError
+from ...settings import ai_model
 
 TIMEOUT_SECONDS = 900
+LEAN_ARGS = ["--tools", "", "--strict-mcp-config", "--disable-slash-commands", "--setting-sources", ""]
 _VERSIONS = {}          # claude --version，一次執行查一次
 
 
@@ -77,6 +84,7 @@ def extract_json(text):
 
 
 def create_claude_provider(model=None):
+    model = str(model) if model and model is not True else ai_model()      # 指令列 --model 優先，否則 qgen.toml；啟動時就讀，設定缺了馬上報錯
     def generate(kind, prompt, dir):
         d = Path(dir)
         response_file = d / "responses" / f"{kind}.json"
@@ -87,7 +95,7 @@ def create_claude_provider(model=None):
             raise ProviderError("找不到 claude 指令（要先安裝 Claude Code 並登入）。沒有的話請改用手動模式：不要傳 text=\"claude\"")
         feedback = d / "prompts" / f"{kind}.feedback.md"
         full = prompt + ("\n\n" + feedback.read_text(encoding="utf-8") if feedback.exists() else "")
-        args = ["-p", "--output-format", "json"] + (["--model", str(model)] if model and model is not True else [])
+        args = ["-p", "--output-format", "json", *LEAN_ARGS, "--model", model]
         print(f"    呼叫 claude -p（{kind}），等它回覆，通常 1～2 分鐘…", file=sys.stderr, flush=True)
         t0 = time.time()
         with tempfile.TemporaryDirectory(prefix="qgen-claude-") as cwd:   # 空資料夾：什麼檔案都看不到
@@ -121,6 +129,6 @@ def create_claude_provider(model=None):
             raise fail(f"claude 的回覆不是合法的 JSON，原始輸出存在 {failed}")
         response_file.parent.mkdir(parents=True, exist_ok=True)
         response_file.write_text(dumps(data) + "\n", encoding="utf-8")
-        return {"status": "done", "data": data, "model": (str(model) if model and model is not True else "claude-cli（預設模型）"), "event": event}
+        return {"status": "done", "data": data, "model": model, "event": event}
 
     return {"name": "claude", "generate": generate}

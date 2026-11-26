@@ -81,7 +81,7 @@ uv run python -m src preview results/sets/<id> --open      # 產生預覽頁並�
 | `stats <題組或完整考卷資料夾> [--csv]` | 出題花了多少 token（見下方〈看出題花了多少〉） |
 | `revoice <資料夾>` | 只換錄音聲音：角色的口音、性別、年齡和拼字角色不變，題目和對話不用重寫。聲音寫在 `voice.json`，接著 `run <set> --from speak --force` 重錄 |
 | `cast <資料夾> [--recast]` | 給還沒選角的舊題組補選角（依題組的種子）；`--recast` 照目前的聲音名單重抽角色。**會換掉角色，對話要重寫**：補完要 `accept <set> skeleton --note "理由"`，再用 `run <set> --from plan --force` 重新出題和錄音。只想換聲音用 `revoice` |
-| `doctor` | 檢查環境：Python、題庫、ffmpeg、Kokoro 模型與套件、混用模型環境、聲音名單每類的數量、`claude` 指令、notebook 套件 |
+| `doctor` | 檢查環境：Python、題庫、ffmpeg、Kokoro 模型與套件、混用模型環境、聲音名單每類的數量、`claude` 指令、AI 設定（`qgen.toml`）、notebook 套件 |
 
 ## Section 4（學術演講）
 
@@ -208,13 +208,27 @@ PY
 ## AI 回覆：自動或手動
 
 - **手動**（預設）：停下來，把 `results/sets/<id>/prompts/<步驟>.md` 交給任何 AI，回覆的 JSON 存成 `responses/<步驟>.json`，再跑一次。盲答要用**全新的對話**，且不能附上答案。
-- **自動**（`--text claude`）：呼叫 Claude Code 的 `claude -p`，不需要 API key，走你的訂閱。每次都是全新的對話、在空的暫存資料夾執行（看不到專案檔案），所以盲答看不到答案。驗證沒過時，把問題清單附在 prompt 後面自動重寫逐字稿，最多 2 次，還不過就停下來。AI 審稿擋下後自動重寫的那一次也記進 `meta.json` 的 `retries.script`（`status`、`stats` 的重寫次數會算到），另記在 `review_rewrites`，不佔驗證沒過時的 2 次重寫額度。沒有 `claude` 指令就只能手動。
+- **自動**（`--text claude`）：呼叫 Claude Code 的 `claude -p`，不需要 API key，走你的訂閱。每次都是全新的對話、在空的暫存資料夾執行（看不到專案檔案），所以盲答看不到答案。出題只要 AI 回一段 JSON，所以呼叫時關掉用不到的東西：`--tools ""`（內建工具）、`--strict-mcp-config`（MCP 伺服器）、`--disable-slash-commands`（skill、slash 指令）、`--setting-sources ""`（不讀任何 Claude Code 設定檔，包括全域 CLAUDE.md 和 settings.json）。所以用哪個模型由出題工具自己的 `qgen.toml` 決定，每次呼叫都帶 `--model`，見〈AI 設定（qgen.toml）〉。每次呼叫的固定輸入從約 3 萬 token 降到約 3 千（#298）。`--bare` 更省但要 API key，訂閱方案不能用。驗證沒過時，把問題清單附在 prompt 後面自動重寫逐字稿，最多 2 次，還不過就停下來。AI 審稿擋下後自動重寫的那一次也記進 `meta.json` 的 `retries.script`（`status`、`stats` 的重寫次數會算到），另記在 `review_rewrites`，不佔驗證沒過時的 2 次重寫額度。沒有 `claude` 指令就只能手動。
 
 指紋鏈會誠實記錄每一步的 `mode`（manual／claude）與 `model`。
 
+## AI 設定（qgen.toml）
+
+自動模式呼叫 `claude -p` 時不讀任何 Claude Code 設定檔（`--setting-sources ""`），AI 設定由出題工具自己保管：repo 根目錄的 `qgen.toml`（進版控）。
+
+```toml
+[ai]
+model = "opus"          # 必填：每次呼叫 claude -p 帶的 --model
+```
+
+- 程式要用自動模式時讀一次（`src/settings.py`），每次呼叫都帶 `--model <model>`；用量紀錄的 `claude_args`、指紋鏈的 `model` 都看得到
+- 指令列的 `--model` 優先於 `qgen.toml`（臨時換模型用）
+- 檔案不在、格式錯、沒寫 `model`：自動模式一開始就報錯，說明要在 `qgen.toml` 填什麼，不猜預設值；手動模式不需要。`doctor` 也會檢查
+- 每一步分開設定（`[ai.steps.<步驟>]` 的 `model`、`effort`）已預留位置，還沒實作
+
 ## 看出題花了多少
 
-自動模式每次呼叫 `claude -p` 都加 `--output-format json`，把 claude 回報的用量記在題組的 `events.jsonl`（`generate` 那一行的 `usage`）。重試、驗證沒過或被 AI 審稿擋下的重寫、失敗的那次都各記一行。
+自動模式每次呼叫 `claude -p` 都加 `--output-format json`（和上一節那幾個關掉工具、設定的參數），把 claude 回報的用量記在題組的 `events.jsonl`（`generate` 那一行的 `usage`）。重試、驗證沒過或被 AI 審稿擋下的重寫、失敗的那次都各記一行。
 
 ```bash
 uv run python -m src stats results/sets/s2-volunteer-0003          # 一套題組：每一步、合計
