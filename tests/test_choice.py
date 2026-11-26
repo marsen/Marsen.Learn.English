@@ -232,11 +232,11 @@ def test_ai_review_sees_the_paper_the_letters_and_the_option_text(tmp_path, sect
 
 
 def test_section1_instruction_files_are_not_the_ones_used():
-    from src.core.prompt_kit import prompt_file
-    for mod in (importlib.import_module(f"src.steps.{n}") for n in ("plan", "script", "ai_review")):
+    from src.core.prompt_kit import step_prompt_file
+    for name in ("plan", "script", "ai_review"):
         for n in (2, 3):
-            assert prompt_file(mod.HERE, n).name == f"prompt.s{n}.md"
-        assert prompt_file(mod.HERE, 1).name == "prompt.md"
+            assert step_prompt_file(name, n).name == f"prompt.s{n}.md"
+        assert step_prompt_file(name, 1).name == "prompt.md"
 
 
 # ---- 流程：題目卷跟著 plan、不單獨打包 ----
