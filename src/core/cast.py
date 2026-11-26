@@ -53,7 +53,7 @@ def revoice(skeleton, voices):
     rng = create_rng(skeleton["seed"] ^ REVOICE_SEED)
     pool = [v for v in voices["voices"] if v["id"] != voices["announcer"]]
     out = {"speller": cast["speller"]}
-    for role in ("A", "B"):
+    for role in [r for r in ("A", "B") if r in cast]:      # 一人獨白（Section 2、4）只有 A
         old = cast[role]
         same = [v for v in pool if (v["accent"], v["gender"], v["age"]) == (old["accent"], old["gender"], old["age"])
                 and (cast["speller"] != role or v["can_spell"]) and v["id"] != (out.get("A") or {}).get("id")]

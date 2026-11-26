@@ -177,9 +177,15 @@ def _cast(ctx):
         skeleton["cast"], skeleton["locale"] = cast_for_topic(skeleton, topic, ctx["content"]["voices"])
     except ValueError as e:
         raise StepError(str(e), 1)
+    out = _cast_lines(skeleton["cast"], describe)          # 先算好輸出再寫檔：出錯時不留下半套寫入
     write_json(d / "skeleton.json", skeleton)
-    c = skeleton["cast"]
-    return {"stdout": f"A：{c['A']['id']}（{describe(c['A'])}）\nB：{c['B']['id']}（{describe(c['B'])}）\n拼字：{c['speller'] or '無'}"}
+    return {"stdout": out}
+
+
+def _cast_lines(c, describe):
+    """選角的每個說話者一行（一人獨白只有 A），最後一行是誰拼字。"""
+    roles = [r for r in c if r != "speller"]
+    return "\n".join([f"{r}：{c[r]['id']}（{describe(c[r])}）" for r in roles] + [f"拼字：{c['speller'] or '無'}"])
 
 
 cast = Step(name="cast", kind="command", needs=[], produces=[], run=_cast)
@@ -196,8 +202,9 @@ def _revoice(ctx):
         v = pick(skeleton, ctx["content"]["voices"])
     except ValueError as e:
         raise StepError(str(e), 1)
+    out = _cast_lines(v, describe)
     write_json(d / "voice.json", v)
-    return {"stdout": f"A：{v['A']['id']}（{describe(v['A'])}）\nB：{v['B']['id']}（{describe(v['B'])}）\n拼字：{v['speller'] or '無'}\n接著重跑 speak"}
+    return {"stdout": f"{out}\n接著重跑 speak"}
 
 
 revoice = Step(name="revoice", kind="command", needs=[], produces=[], run=_revoice)

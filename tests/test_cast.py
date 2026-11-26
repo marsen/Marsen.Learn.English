@@ -159,3 +159,42 @@ def test_changing_voices_marks_the_recording_out_of_date(tmp_path):
     assert old and read_set(tmp_path)["voice"] != json.loads('{"A": 1}')
     stamp(meta, read_set(tmp_path), "speak")
     assert meta["stages"]["speak"]["from"]["voice"] != old
+
+
+@pytest.mark.parametrize("section, topic_id", [(2, "volunteer-programme"), (4, "roman-concrete")])
+def test_recast_a_monologue_lists_only_its_speaker(tmp_path, section, topic_id):
+    """#284：一人獨白（Section 2、4）只有 A，重抽不能因為找不到 B 當掉。"""
+    from src.commands import cast as cast_step
+    sec = load_content()["sections"][str(section)]
+    topic = next(t for t in sec["topics"] if t["id"] == topic_id)
+    snap = {"topic": topic, "recipes": sec["recipes"], "profile": sec["profile"]}
+    (tmp_path / "content.json").write_text(json.dumps(snap), encoding="utf-8")
+    sk = dict(skeleton(7, topic["variants"][0]["id"], spells=False), topic=topic_id, ielts_section=section,
+              cast={"A": {"id": "old"}, "speller": None})
+    (tmp_path / "skeleton.json").write_text(json.dumps(sk), encoding="utf-8")
+    out = cast_step.run({"args": [str(tmp_path)], "flags": {"recast": True}, "content": load_content()})["stdout"]
+    got = json.loads((tmp_path / "skeleton.json").read_text(encoding="utf-8"))
+    assert set(got["cast"]) == {"A", "speller"} and got["cast"]["A"]["id"] != "old"
+    assert f"A：{got['cast']['A']['id']}" in out and "B：" not in out
+
+
+def test_recast_leaves_the_skeleton_alone_when_it_fails(tmp_path, monkeypatch):
+    """#284：選角或輸出出錯時，skeleton.json 不能留下半套寫入。"""
+    from src.commands import cast as cast_step
+    import src.core.cast as cast_mod
+    sk = dict(skeleton(7), topic="car-rental", cast={"A": {"id": "old"}, "B": {"id": "old2"}, "speller": "B"})
+    (tmp_path / "skeleton.json").write_text(json.dumps(sk), encoding="utf-8")
+    before = (tmp_path / "skeleton.json").read_text(encoding="utf-8")
+    monkeypatch.setattr(cast_mod, "describe", lambda p: 1 / 0)
+    with pytest.raises(ZeroDivisionError):
+        cast_step.run({"args": [str(tmp_path)], "flags": {"recast": True}, "content": load_content()})
+    assert (tmp_path / "skeleton.json").read_text(encoding="utf-8") == before
+
+
+def test_revoice_a_monologue_keeps_its_one_speaker():
+    """#284：一人獨白只有 A，換聲音也只換 A。"""
+    from src.core.cast import revoice
+    sk = dict(skeleton(5, spells=False))
+    sk["cast"] = assign_cast(sk, VOICES, speakers=["A"])
+    v = revoice(sk, VOICES)
+    assert set(v) == {"A", "speller"} and describe(v["A"]) == describe(sk["cast"]["A"])
