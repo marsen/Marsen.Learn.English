@@ -95,7 +95,7 @@ uv run python -m src preview results/sets/s4-coral-0001 --open   # 看題目卷�
 
 - **主題**：主題檔的 `"section": 4` 是唯一依據，目前有 `coral-reefs`（海洋生物）、`memory-sleep`（心理學）、`roman-concrete`（考古與材料）。配方和考試設定在 `content/recipes/section4.json`、`content/exam-profile-section4.json`，Section 1 的檔案不受影響。新增主題：複製其中一個改寫，`speakers` 只放一位，`about` 是播報時「You will hear a lecture about …」後面那段。
 - **選角**：只選一個聲音（講者 A），中年或老年，不拼字。
-- **AI 寫稿和審稿**：plan、script、ai_review 用各自資料夾裡的 `prompt.s4.md`；盲答和補答案沿用 `prompt.md`。Section 1 的 `prompt.md` 沒有動，舊題組不會過期。
+- **AI 寫稿和審稿**：plan、script、ai_review 用各自資料夾裡的 `prompt.s4.md`；盲答和補答案沿用 `prompt.md`。#284 改了 Section 1 的 `ai_review/prompt.md`（審稿指示第 6 條），現有 Section 1 題組的 AI 審稿會標過期，要重跑 AI 審稿（`run --from ai_review --force`）；Section 1 的 plan、script、盲答指示沒有動。
 - **驗證**：規則和 Section 1 同一套，設定不同：第一題之前至少一段開場、全文約 600–750 字。
 - **錄音**：「Section 4. You will hear a lecture about …」→ 看題 30 秒（設定檔的 `preview_seconds`）→「Now listen carefully and answer questions 1 to 10.」→ 整場演講不中斷 → 結尾 → 30 秒檢查。題號從設定檔的 `first_question` 開始算。
 - **成品**：`set.json` 的 `ielts_section` 是 4。
