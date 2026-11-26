@@ -7,15 +7,19 @@ AI 審稿意見裡的句子編號也跟著補段號（t10 → s1-t10）。考卷
 網站從 #282 起收 3.0，產出的考卷可以上傳；上傳前先打開預覽頁聽一遍。
 """
 import hashlib
+import json
 import re
 import webbrowser
+from functools import cache
 from pathlib import Path
+
+import jsonschema
 
 from .content import content_for, load_content
 from .core.jsonio import dumps, read_json
 from .core.preview import render_exam_preview
 from .errors import StepError
-from .paths import exams_dir, out_dir
+from .paths import ROOT, exams_dir, out_dir
 from .providers.speech import get_speech_provider
 from .steps.base import Step
 from .steps.bundle import _pick, prepare_bundle
@@ -123,6 +127,23 @@ def compose_exam(exam_id, set_jsons, timing, audio, per_section, title=None):
     }
 
 
+@cache
+def _exam_validator():
+    return jsonschema.Draft202012Validator(json.loads((ROOT / "schema" / "exam.schema.json").read_text(encoding="utf-8")))
+
+
+def schema_problems(exam):
+    """照 schema/exam.schema.json 檢查（#300）。回傳問題清單，每條帶出錯的位置（例如 sections/1/paper/blocks/0）。"""
+    # oneOf（區塊類型）不合時，best_match 往下找到真正出錯的欄位，不只報「整個區塊都不合」
+    errors = [jsonschema.exceptions.best_match([e]) for e in _exam_validator().iter_errors(exam)]
+    errors.sort(key=lambda e: list(map(str, e.absolute_path)))
+    return [f"{'/'.join(map(str, e.absolute_path)) or '（最上層）'}：{_short(e.message)}" for e in errors]
+
+
+def _short(text, limit=200):
+    return text if len(text) <= limit else text[:limit] + "…"
+
+
 def _block_questions(block):
     if block["type"] == "form":
         return [p["blank"] for r in block["form"]["rows"] for p in r["parts"] if p.get("blank")]
@@ -226,6 +247,10 @@ def _run(ctx):
     audio = Path(made["audio_path"]).read_bytes()
     exam = compose_exam(exam_id, [picked[n]["set_json"] for n in order], read_json(made["timing_path"]), audio, per_section,
                         title=flags["title"] if isinstance(flags.get("title"), str) else None)
+    # 先照 schema 檢查格式：格式不合的考卷不寫檔，也不再跑 check_exam（它假設形狀是對的）
+    problems = schema_problems(exam)
+    if problems:
+        raise StepError("\n".join(f"不能合成，格式不合 exam.schema.json：{p}" for p in problems), 1)
     problems = check_exam(exam)
     if problems:
         raise StepError("\n".join(f"不能合成：{p}" for p in problems), 1)

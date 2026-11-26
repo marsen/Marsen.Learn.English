@@ -433,3 +433,42 @@ def test_exam_id_collision_is_refused_not_overwritten(tmp_path, monkeypatch, cap
     out.write_text(json.dumps(fake))
     assert main(["exam", str(s1), str(s4)]) == 1 and "--id" in capsys.readouterr().err
     assert json.loads(out.read_text())["sections"][0]["source_set_id"] == "s1-someone-else"  # 沒被蓋掉
+
+
+# ---- #300：寫檔前先用 schema/exam.schema.json 檢查 ----
+
+def test_schema_problems_lists_where_the_exam_breaks_the_schema(tmp_path):
+    from src.exam import schema_problems
+    sets, timing, _ = four_sections(tmp_path)
+    exam = compose_exam("x", sets, timing, b"m", 10)
+    assert schema_problems(exam) == []
+    exam.pop("ai_review_verdict")
+    exam["sections"][1]["paper"]["blocks"][0]["questions"][0]["options"].pop()
+    problems = schema_problems(exam)
+    assert any("ai_review_verdict" in p for p in problems), problems
+    assert any("sections/1/paper/blocks/0/questions/0/options" in p for p in problems), problems   # 列出哪裡不合
+
+
+def test_exam_that_breaks_the_schema_is_not_written(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("QG_RESULTS", str(tmp_path / "results"))
+    _fake_speech(monkeypatch, [])
+    real = exam_mod.compose_exam
+
+    def broken(*a, **kw):
+        e = real(*a, **kw)
+        e["sections"][0]["transcript"]["turns"][0]["id"] = "t1"                      # 少了段落前綴：check_exam 看不出來，只有 schema 擋得住
+        e["timing"]["events"] = [{**ev, "id": "t1"} if ev["id"] == "s1-t1" else ev for ev in e["timing"]["events"]]
+        return e
+    monkeypatch.setattr(exam_mod, "compose_exam", broken)
+    s1, s4 = stamped_fixture(tmp_path), section4_set(tmp_path)
+    assert main(["exam", str(s1), str(s4)]) == 1
+    err = capsys.readouterr().err
+    assert "格式不合" in err and "sections/0/transcript/turns/0/id" in err
+    assert not (tmp_path / "results" / "out").exists()                                   # 不寫檔
+
+
+def test_jsonschema_is_a_runtime_dependency():
+    import tomllib
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    assert any(d.split("[")[0].split(">")[0].split("=")[0].strip() == "jsonschema" for d in project["project"]["dependencies"])
+    assert "jsonschema" not in project["dependency-groups"]["dev"]
