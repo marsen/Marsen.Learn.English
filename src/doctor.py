@@ -7,6 +7,7 @@ import sys
 
 from .providers.speech.kokoro import KOKORO_DIR
 from .providers.speech.mixed import MIXED_DIR
+from .settings import ConfigError, ai_model
 
 OK, WARN, FAIL = "OK", "提醒", "缺"
 
@@ -22,7 +23,7 @@ def checks(content_loader, sets_dir, which=shutil.which, run=subprocess.run, env
         rows.append((level, label, msg))
 
     v = sys.version_info
-    add(OK if v >= (3, 10) else FAIL, "Python", f"{v.major}.{v.minor}.{v.micro}" + ("" if v >= (3, 10) else "（需要 3.10 以上）"))
+    add(OK if v >= (3, 11) else FAIL, "Python", f"{v.major}.{v.minor}.{v.micro}" + ("" if v >= (3, 11) else "（需要 3.11 以上）"))
     try:
         c = content_loader()
         add(OK, "題庫", f"{len(c['topics'])} 個主題、{len(c['recipes'])} 組配方")
@@ -54,6 +55,11 @@ def checks(content_loader, sets_dir, which=shutil.which, run=subprocess.run, env
 
     claude = env.get("QG_CLAUDE_BIN") or "claude"
     add(OK if which(claude) else WARN, "claude 指令", "找到了（可用 --text claude 自動模式）" if which(claude) else "找不到；只能用手動模式（貼 AI 回覆）。自動模式需要先安裝並登入 Claude Code")
+
+    try:
+        add(OK, "AI 設定（qgen.toml）", f"模型 {ai_model()}")
+    except ConfigError as e:
+        add(WARN, "AI 設定（qgen.toml）", f"{e}；自動模式（--text claude）會停下來")
 
     add(OK if _module("ipywidgets") and _module("jupyterlab") else WARN, "Notebook 介面", "已安裝" if _module("ipywidgets") and _module("jupyterlab") else "沒裝 jupyterlab／ipywidgets；用 uv sync 安裝，或只用指令列")
 

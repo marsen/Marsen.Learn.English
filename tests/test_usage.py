@@ -2,6 +2,7 @@
 import csv
 import io
 import json
+import shlex
 import shutil
 
 import pytest
@@ -11,11 +12,12 @@ from src.core.meta import prompt_hash
 from src.core.usage import calls, exam_sets, format_exam, format_set, tally, to_csv
 from src.errors import ProviderError
 from src.providers.text import get_text_provider
+from src.settings import ai_model
 from src.steps.answer_fix import _generate_logged
 from tests.test_auto import cli
 from tests.test_run import FIX, plan_response, stamped_fixture
 
-LEAN = ["-p", "--output-format", "json", "--tools", "", "--strict-mcp-config", "--disable-slash-commands", "--setting-sources", ""]
+LEAN = ["-p", "--output-format", "json", "--tools", "", "--strict-mcp-config", "--disable-slash-commands", "--setting-sources", "", "--model", ai_model()]
 FAKE_USAGE = {"input": 3, "cache_write": 1000, "cache_read": 2000, "output": 50, "cost_usd": 0.01, "model": "claude-fake-1", "api_seconds": 2.0}
 
 
@@ -138,7 +140,7 @@ def test_retries_are_counted_in_stats_and_csv(tmp_path, fake):
     code, out, _ = cli("stats", d, "--csv")
     rows = list(csv.DictReader(io.StringIO(out)))
     assert [(r["kind"], r["attempt"]) for r in rows] == [("plan", "1"), ("script", "1"), ("script", "2"), ("script", "3")]
-    assert rows[1]["cache_read"] == "2000" and rows[1]["model"] == "claude-fake-1" and rows[1]["claude_args"] == "-p --output-format json --tools '' --strict-mcp-config --disable-slash-commands --setting-sources ''"
+    assert rows[1]["cache_read"] == "2000" and rows[1]["model"] == "claude-fake-1" and rows[1]["claude_args"] == "-p --output-format json --tools '' --strict-mcp-config --disable-slash-commands --setting-sources '' --model " + shlex.quote(ai_model())
     assert not any(e["step"] == "stats" for e in read_events(d))      # 看報告不留記錄
 
 

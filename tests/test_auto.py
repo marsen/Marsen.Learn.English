@@ -11,6 +11,8 @@ from src import orchestrator
 from src.errors import ProviderError
 from src.providers.text import get_text_provider
 from src.providers.text.claude_cli import extract_json
+from src import settings
+from src.settings import ai_model
 from tests.test_run import FIX, ROOT, plan_response
 
 def cli(*args):
@@ -50,8 +52,32 @@ def test_claude_is_called_without_unused_tools_and_settings(tmp_path, fake):
     get_text_provider("claude")["generate"]("plan", "PROMPT", d)
     (call,) = fake.calls()
     args = call["args"]
-    assert args == ["-p", "--output-format", "json", "--tools", "", "--strict-mcp-config", "--disable-slash-commands", "--setting-sources", ""]
+    assert args == ["-p", "--output-format", "json", "--tools", "", "--strict-mcp-config", "--disable-slash-commands", "--setting-sources", "",
+                    "--model", ai_model()]
     assert args[args.index("--tools") + 1] == "" and args[args.index("--setting-sources") + 1] == ""   # 空字串：一個都不要
+
+
+def test_model_comes_from_qgen_toml_and_command_line_overrides(tmp_path, fake):
+    """不讀 Claude Code 設定檔，模型由 qgen.toml 決定，每次都帶 --model；指令列的 --model 優先。"""
+    f = tmp_path / "r.json"
+    f.write_text('{"ok": true}')
+    fake.queue(f, f)
+    for i, (model, expected) in enumerate([(None, ai_model()), ("sonnet", "sonnet")]):
+        d = tmp_path / f"set{i}"
+        d.mkdir()
+        out = get_text_provider("claude", model=model)["generate"]("plan", "PROMPT", d)
+        assert out["model"] == expected                                    # 指紋鏈記的就是這次帶的模型
+        args = fake.calls()[i]["args"]
+        assert args.count("--model") == 1 and args[args.index("--model") + 1] == expected
+
+
+def test_missing_qgen_toml_stops_claude_mode(tmp_path, fake, monkeypatch):
+    """qgen.toml 不在：建立 claude 提供者時就報錯，不猜預設模型，也不呼叫 claude。"""
+    fake.queue("FAIL")
+    monkeypatch.setattr(settings, "CONFIG_FILE", tmp_path / "nothing" / "qgen.toml")
+    with pytest.raises(settings.ConfigError, match="qgen.toml"):
+        get_text_provider("claude")
+    assert fake.calls() == []
 
 
 def test_fake_claude_rejects_unknown_option(tmp_path, fake):
@@ -107,7 +133,7 @@ def test_run_auto_plan_then_script_retries_then_stops(tmp_path, fake):
     assert "automatic checker" not in calls[1]["prompt"]                 # 第一次還沒有回饋
     meta = json.loads((d / "meta.json").read_text())
     assert meta["retries"]["script"] == 2
-    assert meta["stages"]["plan"]["mode"] == "claude" and meta["stages"]["plan"]["model"].startswith("claude-cli")
+    assert meta["stages"]["plan"]["mode"] == "claude" and meta["stages"]["plan"]["model"] == ai_model()          # 指紋鏈記 qgen.toml 的模型
     assert len(list((d / "responses").glob("script.*.bak.json"))) == 2
     assert set(meta["applied"]) == {"plan", "script"} and not (d / ".qgen").exists()      # 「已套用」記在 meta.json，不另開隱藏資料夾
     # 再跑一次不會繼續燒額度

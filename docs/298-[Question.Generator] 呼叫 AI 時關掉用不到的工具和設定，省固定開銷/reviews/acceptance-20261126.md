@@ -80,7 +80,7 @@
 
 ## 要注意的地方
 
-- `--setting-sources ""` 也不讀 `~/.claude/settings.json` 的 `model`（Marsen 設的是 `opus`）。現在 Claude Code 的預設模型就是 Opus，所以改前改後一樣；哪天預設模型換了，出題用的模型會跟著換，不會照設定檔。要固定模型用 `run --model`（指紋鏈會記指定的名稱）
+- `--setting-sources ""` 也不讀 `~/.claude/settings.json` 的 `model`（Marsen 設的是 `opus`）。量測時 Claude Code 的預設模型剛好也是 Opus，所以改前改後一樣。這個風險後來由〈追加：AI 設定由出題工具自己保管〉處理
 - 呼叫時一樣在空的暫存資料夾執行，原本的隔離（盲答看不到答案）不變
 
 ## AC-1、AC-4
@@ -98,3 +98,24 @@
 - `tests/test_usage.py`：事件、CSV 的 `claude_args` 改成新參數，CSV 的空字串值顯示成 `''`
 
 README〈AI 回覆：自動或手動〉、〈看出題花了多少〉補上這些參數、原因，以及不讀設定檔的影響。
+
+## 追加：AI 設定由出題工具自己保管（qgen.toml）
+
+Marsen 同意的收尾：claude 照樣不讀任何設定檔（保留 `--setting-sources ""`），模型改由出題工具自己的設定決定，不靠 Claude Code 的預設模型。
+
+- 新增 repo 根目錄 `qgen.toml`（進版控），`[ai] model = "opus"`
+- `src/settings.py`：用 `tomllib` 讀，同一個檔案只讀一次。檔案不在、格式錯、沒寫 `model`（或是空字串、不是字串）都會丟 `ConfigError`，訊息說明要在 `qgen.toml` 填什麼。不寫預設值
+- `claude_cli.py`：建立 claude 提供者時讀設定，設定有問題就在呼叫 AI 之前停下來，`generate`／`run` 的結束碼是 2。每次呼叫都帶 `--model <model>`，放在 `LEAN_ARGS` 後面；指令列的 `--model` 優先。指紋鏈的 `model` 原本記「claude-cli（預設模型）」，改成記這次帶的模型名稱
+- 用量紀錄的 `claude_args` 會看到 `--model opus`
+- 每一步覆寫：`[ai.steps.<步驟>]` 先預留位置。`load_ai_settings` 會讀出 `steps`、`ai_model(step)` 收 `step` 參數，但目前一律回全域 model；每一步的 model／effort 等下一張 PBI 做
+- `doctor` 多一列「AI 設定（qgen.toml）」。設定缺了只標「提醒」，因為手動模式用不到
+- `tomllib` 是 Python 3.11 才有的，`pyproject.toml` 的 `requires-python` 從 `>=3.10` 改成 `>=3.11`，`uv.lock` 跟著重新產生，只刪掉 3.10 專用的套件版本。`doctor` 的 Python 檢查也改成 3.11。專案的 `.venv` 本來就是 3.12
+- 沒有重新量 token：只多一個參數，不影響固定開銷
+
+測試（`uv run pytest -q` 542 passed，`uv run ruff check .` All checks passed）：
+- `tests/test_settings.py`（新增）：repo 有 `qgen.toml` 而且有寫 model；能讀全域 model，預留的 `steps` 讀得出來；只讀一次；檔案不在、沒寫 model（5 種寫法）、格式錯都報錯
+- `tests/test_auto.py`：指令最後帶 `--model <qgen.toml 的模型>`；不給 `--model` 時用 `qgen.toml` 的模型，給了就用指令列的，而且 `--model` 只出現一次；`qgen.toml` 不在時建立提供者就報錯，也沒有呼叫 claude；指紋鏈記的是 `qgen.toml` 的模型
+- `tests/test_usage.py`：`claude_args` 的期望值加上 `--model`
+- `tests/fake_claude.py`：本來就接受 `--model`，沒改
+
+README 新增〈AI 設定（qgen.toml）〉一節；〈AI 回覆：自動或手動〉原本寫「不讀 settings.json 的 model，要指定用 --model」，改成「模型由 qgen.toml 決定」；`doctor` 那一列補上 AI 設定。
