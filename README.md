@@ -94,12 +94,12 @@ uv run python -m src preview results/sets/s4-coral-0001 --open   # 看題目卷�
 ```
 
 - **主題**：主題檔的 `"section": 4` 是唯一依據，目前有 `coral-reefs`（海洋生物）、`memory-sleep`（心理學）、`roman-concrete`（考古與材料）。配方和考試設定在 `content/recipes/section4.json`、`content/exam-profile-section4.json`，Section 1 的檔案不受影響。新增主題：複製其中一個改寫，`speakers` 只放一位，`about` 是播報時「You will hear a lecture about …」後面那段。
-- **選角**：只選一個聲音（講者 A），中年或老年，不拼字。
+- **選角**：只選一個聲音（講者 A），中年或老年，不拼字；`revoice`、`cast --recast` 也只換講者 A。
 - **AI 寫稿和審稿**：plan、script、ai_review 用各自資料夾裡的 `prompt.s4.md`；盲答和補答案沿用 `prompt.md`。#284 改了 Section 1 的 `ai_review/prompt.md`（審稿指示第 6 條），現有 Section 1 題組的 AI 審稿會標過期，要重跑 AI 審稿（`run --from ai_review --force`）；Section 1 的 plan、script、盲答指示沒有動。
 - **驗證**：規則和 Section 1 同一套，設定不同：第一題之前至少一段開場、全文約 600–750 字。
 - **錄音**：「Section 4. You will hear a lecture about …」→ 看題 30 秒（設定檔的 `preview_seconds`）→「Now listen carefully and answer questions 1 to 10.」→ 整場演講不中斷 → 結尾 → 30 秒檢查。題號從設定檔的 `first_question` 開始算。
 - **成品**：`set.json` 的 `ielts_section` 是 4。
-- **還不支援**：notebook 的「抽新題」只抽 Section 1；`revoice`、`cast --recast` 只支援兩人的題組；`--speech kokoro` 不能錄 Section 4。
+- **還不支援**：notebook 的「抽新題」只抽 Section 1；`--speech kokoro` 不能錄 Section 4。
 
 ## Section 2、3（單選、配對）
 
@@ -371,7 +371,7 @@ Breeze、Higgs 的模型在 Hugging Face 的快取（家目錄），各 worktree
 
 抽籤時依種子替店員 A、客人 B 選聲音，存在 `skeleton.json` 的 `cast`，同一個種子選到的角色不變。聲音名單和規則在 `content/voices.json`，每個聲音有 `engine`、`accent`、`gender`、`age`、`can_spell`、`spell_checked`，新模型另有 `ref`（參考錄音）。年齡和性別是人工試聽分類的；`spell_checked: false` 是拼字還沒經人聽過、暫時當可以拼字。Kokoro 的聲音都不拼字。`doctor` 會列出每一類（口音 × 性別 × 年齡）有幾個聲音。
 
-- 男男、男女、女男、女女平均抽，可以美英混搭。
+- 男男、男女、女男、女女平均抽。店員（Host）的口音跟著題目的國家（英國場景就只從英國口音選），客人哪一國口音都可以，見〈國家、Host、用詞、拼法〉。
 - 同一套裡一個聲音只配一個角色，播報固定用 `bm_george`，店員和客人不會選到它。
 - 同性別時，年齡或口音至少一項不同。
 - 有姓名、地名題時，由客人拼字，客人只從 `can_spell` 的聲音選。店員拼字會被 V18 擋下。
