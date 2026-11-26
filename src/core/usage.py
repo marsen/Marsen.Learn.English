@@ -1,6 +1,7 @@
 """出題花了多少：從 events.jsonl 的 generate 事件（每次呼叫 AI 一行）算 token 與估計費用。
 一套題組、完整考卷（各段分開列再加總）、或 CSV（一行一次呼叫）。
 舊的事件沒有 usage 欄位、手動模式記 usage: null：算「沒有記錄」，不當成 0。
+只算真的呼叫 AI 的事件：手動模式等人貼回覆（code 3）不算；沿用 responses/<kind>.json 的（reused: true）沒呼叫 AI，另列「沿用」。
 估計費用是 claude 照牌價算的；訂閱方案實際扣的是用量額度。
 """
 import csv
@@ -15,7 +16,7 @@ from .meta import read_set, section_of_set
 TOKENS = ("input", "cache_write", "cache_read", "output")
 ORDER = ("plan", "script", "blind", "ai_review", "answer_fix")
 NO_RECORD = "沒有記錄"
-CSV_FIELDS = ["at", "set_id", "section", "kind", "attempt", "code", *TOKENS, "cost_usd", "seconds", "api_seconds", "model", "prompt_hash", "claude_version", "claude_args"]
+CSV_FIELDS = ["at", "set_id", "section", "kind", "attempt", "code", "reused", *TOKENS, "cost_usd", "seconds", "api_seconds", "model", "prompt_hash", "claude_version", "claude_args"]
 
 
 def _section(d):
@@ -25,24 +26,37 @@ def _section(d):
         return None
 
 
+PENDING = 3          # 手動模式：prompt 寫好了，等人貼回覆（還沒有 AI 回覆）
+
+
 def calls(d):
-    """題組裡每次呼叫 AI（generate 事件）一筆，照時間順序；attempt 是同一步的第幾次。usage 是 None 表示沒有記錄。"""
+    """題組裡每次呼叫 AI（generate 事件）一筆，照時間順序；attempt 是同一步真的呼叫的第幾次。usage 是 None 表示沒有記錄。
+    等人貼回覆的事件不列；沿用舊回覆的列出來但 reused 為 True、attempt 為 None（沒呼叫 AI）。"""
     d = Path(d)
     seen, out = {}, []
     for e in read_events(d):
-        if e.get("step") != "generate" or not e.get("kind"):
+        if e.get("step") != "generate" or not e.get("kind") or e.get("code") == PENDING:
             continue
-        kind = e["kind"]
-        seen[kind] = seen.get(kind, 0) + 1
+        kind, reused = e["kind"], e.get("reused") is True
+        if not reused:
+            seen[kind] = seen.get(kind, 0) + 1
         u = e.get("usage") if isinstance(e.get("usage"), dict) else None
-        out.append({"at": e.get("at"), "set_id": d.name, "kind": kind, "attempt": seen[kind], "code": e.get("code"), "seconds": e.get("seconds"),
+        out.append({"at": e.get("at"), "set_id": d.name, "kind": kind, "attempt": None if reused else seen[kind], "reused": reused,
+                    "code": e.get("code"), "seconds": e.get("seconds"),
                     "usage": u, "mode": e.get("mode"), "prompt_hash": e.get("prompt_hash"), "claude_version": e.get("claude_version"),
                     "claude_args": e.get("claude_args")})
     return out
 
 
+def _empty():
+    return {"runs": 0, "reused": 0, "recorded": 0, "failed": 0, "seconds": 0.0, **{k: 0 for k in TOKENS}, "cost_usd": 0.0}
+
+
 def _add(rows, c):
-    r = rows.setdefault(c["kind"], {"runs": 0, "recorded": 0, "failed": 0, "seconds": 0.0, **{k: 0 for k in TOKENS}, "cost_usd": 0.0})
+    r = rows.setdefault(c["kind"], _empty())
+    if c["reused"]:
+        r["reused"] += 1
+        return
     r["runs"] += 1
     r["failed"] += 1 if c["code"] not in (0, 3, None) else 0
     r["seconds"] += c["seconds"] or 0
@@ -58,7 +72,7 @@ def tally(cs):
     for c in cs:
         _add(rows, c)
     rows = {k: rows[k] for k in sorted(rows, key=lambda k: (ORDER.index(k) if k in ORDER else len(ORDER), k))}
-    total = {"runs": 0, "recorded": 0, "failed": 0, "seconds": 0.0, **{k: 0 for k in TOKENS}, "cost_usd": 0.0}
+    total = _empty()
     for r in rows.values():
         for k in total:
             total[k] += r[k]
@@ -82,13 +96,15 @@ def _line(name, r, total=False):
     else:
         cells += ["-".rjust(10)] * len(TOKENS) + ["-".rjust(9)]
     cells.append(str(round(r["seconds"])).rjust(6))
-    notes = [] if r["recorded"] else [NO_RECORD]
+    notes = [NO_RECORD] if r["runs"] and not r["recorded"] else []
     if r["runs"] > 1 and not total:
         notes.append(f"含 {r['runs'] - 1} 次重做")
     if r["failed"]:
         notes.append(f"{r['failed']} 次失敗")
     if r["recorded"] and r["recorded"] < r["runs"]:
         notes.append(f"{r['runs'] - r['recorded']} 次{NO_RECORD}")
+    if r["reused"]:
+        notes.append(f"{r['reused']} 次沿用舊回覆，沒呼叫 AI")
     return " ".join(cells) + (f"  （{'，'.join(notes)}）" if notes else "")
 
 
@@ -120,12 +136,17 @@ def exam_sets(path):
     if manifest.exists():
         secs = read_json(manifest).get("sections") or []
         if secs and all(s.get("set_dir") for s in secs):
-            return [(s.get("section"), Path(s["set_dir"])) for s in secs]
+            return [(s.get("section"), _local(Path(s["set_dir"]), sets_dir())) for s in secs]
     if out.exists():
         secs = read_json(out).get("sections")
         if isinstance(secs, list) and secs and all(s.get("source_set_id") for s in secs):
             return [(s.get("ielts_section"), sets_dir() / s["source_set_id"]) for s in secs]
     return None
+
+
+def _local(d, sets):
+    """exam.json 記的是合成當時的絕對路徑；在別的 worktree 合成、那邊清掉後就不在了，退回本機 sets 資料夾的同名題組。"""
+    return d if d.exists() or not (sets / d.name).exists() else sets / d.name
 
 
 def format_exam(path, sets):
@@ -153,6 +174,7 @@ def to_csv(dirs):
             u = c["usage"] or {}
             args = c["claude_args"]
             w.writerow({"at": c["at"], "set_id": c["set_id"], "section": sec, "kind": c["kind"], "attempt": c["attempt"], "code": c["code"],
+                        "reused": "yes" if c["reused"] else "",
                         **{k: u.get(k) for k in (*TOKENS, "cost_usd", "api_seconds", "model")}, "seconds": c["seconds"],
                         "prompt_hash": c["prompt_hash"], "claude_version": c["claude_version"],
                         "claude_args": " ".join(args) if isinstance(args, list) else args})

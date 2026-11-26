@@ -222,21 +222,22 @@ uv run python -m src stats results/exams/<考卷編號>                 # 完整
 uv run python -m src stats results/sets/s2-volunteer-0003 --csv > usage.csv   # 一行一次呼叫，給試算表比較
 ```
 
-完整考卷從考卷記的各段來源找題組：合成的工作資料夾（`results/exams/<id>/exam.json` 的 `set_dir`），或成品 `results/out/exams/<id>/set.json`（`source_set_id`，到 `results/sets/` 找）。組卷本身不呼叫 AI。`stats` 不給資料夾、或給 sets 資料夾，是原本的整體統計；加 `--csv` 列出全部題組的每次呼叫。
+完整考卷從考卷記的各段來源找題組：合成的工作資料夾（`results/exams/<id>/exam.json` 的 `set_dir`；那個路徑不在了，例如在別的 worktree 合成，就找 `results/sets/` 的同名題組），或成品 `results/out/exams/<id>/set.json`（`source_set_id`，到 `results/sets/` 找）。組卷本身不呼叫 AI。`stats` 不給資料夾、或給 sets 資料夾，是原本的整體統計；加 `--csv` 列出全部題組的每次呼叫。
 
 | 欄位 | 意思 |
 | --- | --- |
-| 次數 | 這一步呼叫幾次（含重試、重寫、失敗）；「含 N 次重做」看得出哪一步最耗 |
+| 次數 | 這一步真的呼叫 AI 幾次（含重試、重寫、失敗；手動模式貼回覆算一次，等人貼的那一行不算）；「含 N 次重做」看得出哪一步最耗。沿用舊回覆不算，另寫「N 次沿用舊回覆，沒呼叫 AI」 |
 | 輸入 | 沒吃到提示快取的輸入 token |
 | 快取寫／快取讀 | 寫進快取、從快取讀的輸入 token（快取讀的價格約是一般輸入的一成） |
 | 輸出 | AI 回的 token |
 | 估計費用 | claude 回報的 `total_cost_usd` |
 | 秒數 | 這一步花的時間（含等待） |
 
-CSV 另有：時間、題組、section、第幾次（`attempt`）、結束碼、`api_seconds`（API 本身的秒數）、模型、`prompt_hash`（這一步指示檔的指紋）、`claude_version`、`claude_args`（這次呼叫加的參數）。後三個是比較條件：改了指示、升級 Claude Code 或改參數前後的數字才分得出來。
+CSV 另有：時間、題組、section、第幾次（`attempt`，沿用的留空）、結束碼、是否沿用（`reused`）、`api_seconds`（API 本身的秒數）、模型、`prompt_hash`（這一步指示檔的指紋）、`claude_version`、`claude_args`（這次呼叫加的參數）。後三個是比較條件：改了指示、升級 Claude Code 或改參數前後的數字才分得出來。
 
 - **估計費用是估計值**：claude 照牌價算的；訂閱方案實際扣的是用量額度，不是這個金額
-- 手動模式（貼 AI 回覆）、沿用已經有的 `responses/<步驟>.json`、開始記錄之前的舊題組：沒有用量，寫「沒有記錄」，不當成 0
+- 手動模式（貼 AI 回覆）、開始記錄之前的舊題組：沒有用量，寫「沒有記錄」，不當成 0
+- 自動模式沿用已經有的 `responses/<步驟>.json`：沒呼叫 AI、沒花 token，事件記 `usage: null, reused: true`，報告寫「沿用」，不算次數
 - 用量是每次呼叫回覆裡附的，同時跑別的題組不會算進來；但提示快取會互相影響（別的呼叫先寫了快取，這次就變快取讀），前後比較時單獨跑
 - 整台電腦、Claude Code 子代理的用量不在這裡，用 ccusage（讀 `~/.claude/projects/`）看
 

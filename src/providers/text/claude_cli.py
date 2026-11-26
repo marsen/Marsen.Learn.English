@@ -81,7 +81,7 @@ def create_claude_provider(model=None):
         d = Path(dir)
         response_file = d / "responses" / f"{kind}.json"
         if response_file.exists():
-            return {"status": "done", "data": read_json(response_file), "model": None, "event": {"usage": None}}   # 沒呼叫 AI，沒花 token
+            return {"status": "done", "data": read_json(response_file), "model": None, "event": {"usage": None, "reused": True}}   # 沿用舊回覆：沒呼叫 AI，沒花 token
         exe = claude_command()
         if not exe:
             raise ProviderError("找不到 claude 指令（要先安裝 Claude Code 並登入）。沒有的話請改用手動模式：不要傳 text=\"claude\"")

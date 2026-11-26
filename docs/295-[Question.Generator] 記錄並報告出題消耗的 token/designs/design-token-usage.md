@@ -28,7 +28,7 @@
   - 理由：`claude -p` 會載入當下資料夾的 CLAUDE.md 和設定，子代理在不同 worktree 跑，固定開銷會不同；#298 改參數前後比較，要看得出是不是同一個條件
 - 不另開檔案：寫進現有的 `events.jsonl`。每次 `generate` 本來就會記一行（步驟、耗時、模式），這行多加上面的欄位
   - 理由：事件記錄本來就是「每做一步追加一行」，重試、被擋重寫都會各記一行（AC-3 自然成立）；不用碰指紋鏈和 `responses/`
-- 已經有 `responses/<kind>.json` 直接沿用、沒呼叫 AI 的：記 `usage: null`（沒花 token）
+- 已經有 `responses/<kind>.json` 直接沿用、沒呼叫 AI 的：記 `usage: null, reused: true`（沒花 token；報告寫「沿用」、不算次數。原設計只記 `usage: null`，review 後補）
 - 手動模式（貼回覆）：`usage: null`，報告寫「沒有記錄」（AC-4）
 - `claude` 回的 JSON 壞掉或 `is_error`：照原本的錯誤處理，原始輸出存 `responses/<kind>.failed.txt`
 
@@ -118,3 +118,10 @@ README 加一節「看出題花了多少」：指令、欄位意思、「估計�
 - **「次數」的備註**：同一步呼叫不只一次寫「含 N 次重做」，不分是驗證沒過、被審稿擋下還是 `run --force` 重做（要分就得讀 `meta.json` 的 `retries`，那裡 #297 正在改，這次不碰）；失敗另寫「N 次失敗」；一步裡有些次沒有用量寫「N 次沒有記錄」
 - **完整考卷找段落**：先讀工作資料夾的 `exam.json`（`sections[].set_dir`），沒有再讀成品 `set.json`（`sections[].source_set_id`，到 `results/sets/` 找），不看考卷編號的格式（#287 會改）；找不到某段的題組資料夾就那段寫「沒有記錄」，其他段照算
 - **`stats` 不給資料夾或給 sets 資料夾** 維持原本的整體統計；加 `--csv` 列出全部題組的每次呼叫
+
+review 後補（2026-11-26，[review](../reviews/review-20261126-01.md) 建議 1–3）：
+
+- [x] **次數只算真的呼叫 AI 的**：手動模式等人貼回覆的那一行（`code: 3`）不列、不算；手動模式貼回覆套用的那一行算一次（AI 是人去叫的，用量「沒有記錄」）
+- [x] **沿用舊回覆另列**：`claude_cli.py` 讀到現成的 `responses/<kind>.json` 時事件記 `usage: null, reused: true`；報告不算次數、寫「N 次沿用舊回覆，沒呼叫 AI」，和「沒有記錄」分開；CSV 多一欄 `reused`，`attempt` 留空。手動模式讀回覆不標沿用（那就是人貼的這一次）
+- [x] **完整考卷找段落**：`exam.json` 的 `set_dir` 不存在（在別的 worktree 合成、那邊清掉了）就退回 `results/sets/<同名>`；本機也沒有才寫「找不到」
+- [x] 測試：`tests/test_usage.py` 補沿用、手動模式次數、路徑退回

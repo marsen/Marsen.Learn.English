@@ -53,7 +53,8 @@ def test_existing_response_records_no_usage(tmp_path, fake):
     d = tmp_path / "set"
     (d / "responses").mkdir(parents=True)
     (d / "responses" / "plan.json").write_text('{"x": 1}')
-    assert get_text_provider("claude")["generate"]("plan", "P", d)["event"] == {"usage": None}
+    assert get_text_provider("claude")["generate"]("plan", "P", d)["event"] == {"usage": None, "reused": True}   # 沿用，和「沒有記錄」分開
+    assert fake.calls() == []
 
 
 def _generates(d):
@@ -93,6 +94,30 @@ def test_manual_mode_and_reused_reply_record_null(tmp_path):
     assert [e["code"] for e in ev] == [3, 0] and all("usage" in e and e["usage"] is None for e in ev)
     code, out, _ = cli("stats", d)
     assert code == 0 and "沒有記錄" in out
+    # 等人貼回覆那一行不是一次呼叫：plan 只產生一次，不算重做
+    assert tally(calls(d))["steps"]["plan"]["runs"] == 1 and "重做" not in out
+
+
+def test_reused_reply_is_listed_as_reused_not_as_a_call(tmp_path, fake):
+    """#295：自動模式沿用 responses/<kind>.json 沒呼叫 AI，不算次數，報告寫「沿用」，和「沒有記錄」分開。"""
+    d = tmp_path / "s1-use-0005"
+    assert cli("draw", "--seed", "7", "--out", d)[0] == 0
+    plan = tmp_path / "plan.json"
+    plan.write_text(json.dumps(plan_response(d)))
+    fake.queue(plan)
+    assert cli("generate", "plan", d, "--text", "claude")[0] == 0
+    (d / "responses").mkdir(exist_ok=True)
+    (d / "responses" / "plan.json").write_text(json.dumps(plan_response(d)))
+    assert cli("generate", "plan", d, "--text", "claude", "--force")[0] == 0
+    assert len(fake.calls()) == 1
+    ev = _generates(d)
+    assert ev[1]["reused"] is True and ev[1]["usage"] is None and "reused" not in ev[0]
+    r = tally(calls(d))["steps"]["plan"]
+    assert r["runs"] == 1 and r["reused"] == 1 and r["recorded"] == 1
+    text = format_set(d)
+    assert "沿用" in text and "重做" not in text and "沒有記錄" not in text
+    rows = list(csv.DictReader(io.StringIO(to_csv([d]))))
+    assert [(r["attempt"], r["reused"]) for r in rows] == [("1", ""), ("", "yes")]
 
 
 def test_retries_are_counted_in_stats_and_csv(tmp_path, fake):
@@ -160,6 +185,21 @@ def test_full_exam_lists_each_section_then_total(tmp_path, monkeypatch):
     (out_dir / "set.json").write_text(json.dumps({"set_id": "x", "sections": [{"ielts_section": 1, "source_set_id": "s1-aaa-0001"}, {"ielts_section": 4, "source_set_id": "s4-gone-0001"}]}))
     text = format_exam(out_dir, exam_sets(out_dir))
     assert "Section 1：s1-aaa-0001" in text and "Section 4：s4-gone-0001" in text and "找不到題組資料夾" in text
+
+
+def test_full_exam_falls_back_to_local_sets_when_the_recorded_path_is_gone(tmp_path, monkeypatch):
+    """#295：考卷在別的 worktree 合成，exam.json 記的絕對路徑不在了，就用本機 sets 資料夾的同名題組。"""
+    monkeypatch.setenv("QG_RESULTS", str(tmp_path))
+    a = _set_with(tmp_path, "s1-aaa-0001", [("plan", FAKE_USAGE)])
+    work = tmp_path / "exams" / "12345678"
+    work.mkdir(parents=True)
+    gone = tmp_path / "other-worktree" / "results" / "sets"
+    (work / "exam.json").write_text(json.dumps({"set_id": "12345678", "sections": [
+        {"section": 1, "set_dir": str(gone / "s1-aaa-0001")}, {"section": 4, "set_dir": str(gone / "s4-gone-0001")}]}))
+    sets = exam_sets(work)
+    assert sets[0] == (1, a) and sets[1] == (4, gone / "s4-gone-0001")       # 本機也沒有的照原路徑，報告寫找不到
+    text = format_exam(work, sets)
+    assert "$0.010" in text.split("Section 4")[0] and "找不到題組資料夾" in text
 
 
 def test_not_an_exam(tmp_path):
