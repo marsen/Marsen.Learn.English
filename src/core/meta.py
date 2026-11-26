@@ -120,6 +120,18 @@ def count_rewrite(d, stage):
     meta_path(d).write_text(dumps(meta) + "\n", encoding="utf-8")
 
 
+def reset_retries(d, stage):
+    """用 --force 重做某一步時，這一步的重寫次數（含審稿擋下的那幾次）歸零。只動次數，不重算進度。"""
+    if not has_meta(d):
+        return
+    meta = load_meta(d)
+    if stage not in meta.get("retries", {}):
+        return
+    meta["retries"][stage] = 0
+    (meta.get("review_rewrites") or {}).pop(stage, None)
+    meta_path(d).write_text(dumps(meta) + "\n", encoding="utf-8")
+
+
 def retry_allowed(meta, stage):
     """這個階段還能不能再重寫？驗證失敗且已重寫滿 MAX_RETRIES 次就不行（要人工處理）。"""
     v = meta["stages"].get("validate")

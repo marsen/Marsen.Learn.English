@@ -278,3 +278,29 @@ def test_gate_rewrite_counts_as_a_script_retry(gate):
     meta["stages"] = {"script": {"hash": "h"}, "validate": {"ok": False, "from": {"script": "h"}}}
     meta["retries"]["script"] = 2
     assert retry_allowed(meta, "script") and not retry_allowed({**meta, "review_rewrites": {}}, "script")
+
+
+def test_force_redo_resets_retries_of_redone_steps_only(tmp_path, fake):
+    """#297：run --from … --force 重做時，重做的那一步重寫次數歸零；沒重做的步驟不變。"""
+    d = tmp_path / "s1-auto-0297"
+    assert cli("draw", "--seed", "7", "--out", d)[0] == 0
+    plan = tmp_path / "plan.json"
+    plan.write_text(json.dumps(plan_response(d)))
+    bad_script = FIX / "set-sample" / "script.json"            # 驗證一定不過
+    fake.queue(plan, bad_script, bad_script, bad_script)
+    assert cli("run", d, "--text", "claude", "--until", "validate")[0] == 1
+    meta = json.loads((d / "meta.json").read_text())
+    assert meta["retries"]["script"] == 2
+    meta["retries"]["plan"] = 1                                 # 前面的步驟有次數，重做 script 不能動到它
+    meta["review_rewrites"] = {"script": 1}
+    (d / "meta.json").write_text(json.dumps(meta))
+    n = len(fake.calls())
+    fake.queue(bad_script, bad_script, bad_script)
+    code, _, err = cli("run", d, "--text", "claude", "--from", "script", "--until", "validate", "--force")
+    assert code == 1
+    assert err.count("驗證沒過，自動重寫") == 2                 # 次數歸零：又能自動重寫 2 次
+    assert "自動重寫（第 1 次）" in err
+    assert len(fake.calls()) == n + 3                           # 重做 1 次 + 自動重寫 2 次
+    meta = json.loads((d / "meta.json").read_text())
+    assert meta["retries"] == {"plan": 1, "script": 2}
+    assert (meta.get("review_rewrites") or {}).get("script", 0) == 0
