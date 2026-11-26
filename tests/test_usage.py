@@ -12,13 +12,17 @@ from src.core.meta import prompt_hash
 from src.core.usage import calls, exam_sets, format_exam, format_set, tally, to_csv
 from src.errors import ProviderError
 from src.providers.text import get_text_provider
-from src.settings import ai_model
+from src.providers.text.claude_cli import CACHE_ENV
+from src.settings import ai_model, ai_prompt_cache
 from src.steps.answer_fix import _generate_logged
 from tests.test_auto import cli
 from tests.test_run import FIX, plan_response, stamped_fixture
 
 LEAN = ["-p", "--output-format", "json", "--tools", "", "--strict-mcp-config", "--disable-slash-commands", "--setting-sources", "", "--model", ai_model()]
-FAKE_USAGE = {"input": 3, "cache_write": 1000, "cache_read": 2000, "output": 50, "cost_usd": 0.01, "model": "claude-fake-1", "api_seconds": 2.0}
+TTL = "5m" if ai_prompt_cache() == "5m" else "1h"          # 假 claude 照帶的環境變數分 5 分鐘／1 小時
+FAKE_USAGE = {"input": 3, "cache_write": 1000, "cache_read": 2000, "output": 50, "cost_usd": 0.01, "model": "claude-fake-1", "api_seconds": 2.0,
+              "cache_write_5m": 1000 if TTL == "5m" else 0, "cache_write_1h": 1000 if TTL == "1h" else 0}
+ENV = CACHE_ENV.get(ai_prompt_cache(), {})                  # qgen.toml 的 prompt_cache 帶給 claude 的環境變數
 
 
 def test_provider_reads_reply_from_result_and_returns_usage(tmp_path, fake):
@@ -29,7 +33,7 @@ def test_provider_reads_reply_from_result_and_returns_usage(tmp_path, fake):
     d.mkdir()
     out = get_text_provider("claude")["generate"]("plan", "P", d)
     assert out["data"] == {"ok": True}                               # 從 result 的文字裡照舊取出 JSON（```json 包著也行）
-    assert out["event"] == {"usage": FAKE_USAGE, "claude_version": "9.9.9 (Fake Claude)", "claude_args": LEAN}
+    assert out["event"] == {"usage": FAKE_USAGE, "claude_version": "9.9.9 (Fake Claude)", "claude_args": LEAN, "claude_env": ENV}
     assert len(fake.calls()) == 1                                     # 查版本不算一次呼叫
 
 
@@ -142,6 +146,8 @@ def test_retries_are_counted_in_stats_and_csv(tmp_path, fake):
     assert [(r["kind"], r["attempt"]) for r in rows] == [("plan", "1"), ("script", "1"), ("script", "2"), ("script", "3")]
     assert rows[1]["cache_read"] == "2000" and rows[1]["model"] == "claude-fake-1" and rows[1]["claude_args"] == "-p --output-format json --tools '' --strict-mcp-config --disable-slash-commands --setting-sources '' --model " + shlex.quote(ai_model())
     assert not any(e["step"] == "stats" for e in read_events(d))      # 看報告不留記錄
+    assert rows[1]["claude_env"] == (" ".join(f"{k}={v}" for k, v in ENV.items()) or "-")             # 帶了哪個快取設定（#311）
+    assert rows[1]["cache_write_5m"] == str(FAKE_USAGE["cache_write_5m"]) and rows[1]["cache_write_1h"] == str(FAKE_USAGE["cache_write_1h"])
 
 
 def _set_with(tmp_path, name, usages):

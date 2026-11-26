@@ -2,7 +2,7 @@
 import pytest
 
 from src import settings
-from src.settings import ConfigError, ai_model, load_ai_settings
+from src.settings import ConfigError, ai_model, ai_prompt_cache, load_ai_settings
 
 
 def test_repo_has_qgen_toml_with_model():
@@ -43,4 +43,24 @@ def test_broken_toml_is_an_error(tmp_path):
     f = tmp_path / "qgen.toml"
     f.write_text("[ai\nmodel = opus\n", encoding="utf-8")
     with pytest.raises(ConfigError, match="格式錯誤"):
+        load_ai_settings(f)
+
+
+def test_prompt_cache_is_optional(tmp_path):
+    """#311：不寫 prompt_cache 就是 None（不動 claude 的環境變數），寫了就讀出來。"""
+    f = tmp_path / "qgen.toml"
+    f.write_text('[ai]\nmodel = "opus"\n', encoding="utf-8")
+    assert ai_prompt_cache(f) is None
+    for value in ("5m", "1h", "off"):
+        g = tmp_path / f"{value}.toml"
+        g.write_text(f'[ai]\nmodel = "opus"\nprompt_cache = "{value}"\n', encoding="utf-8")
+        assert ai_prompt_cache(g) == value
+
+
+@pytest.mark.parametrize("value", ['"5min"', '"1H"', '""', "5", "true", '["5m"]'])
+def test_bad_prompt_cache_is_an_error(tmp_path, value):
+    """claude 收到不認得的值可能默默照預設跑，所以讀設定時就擋下來。"""
+    f = tmp_path / "qgen.toml"
+    f.write_text(f'[ai]\nmodel = "opus"\nprompt_cache = {value}\n', encoding="utf-8")
+    with pytest.raises(ConfigError, match="prompt_cache"):
         load_ai_settings(f)

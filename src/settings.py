@@ -5,6 +5,7 @@ claude -p 呼叫時不讀任何 Claude Code 設定檔（--setting-sources ""）�
 
   [ai]
   model = "opus"            # 必填：全域模型
+  prompt_cache = "5m"       # 選填：提示快取時效 "5m"／"1h"／"off"；不寫就照 Claude Code 自己決定（訂閱方案是 1 小時）（#311）
   [ai.steps.<步驟>]          # 預留：每一步覆寫 model／effort（還沒實作）
 """
 import tomllib
@@ -16,12 +17,15 @@ CONFIG_FILE = ROOT / "qgen.toml"
 _LOADED = {}
 
 
+PROMPT_CACHE_VALUES = ("5m", "1h", "off")
+
+
 class ConfigError(ValueError):
     """qgen.toml 不存在、格式錯，或少了必填的設定。"""
 
 
 def load_ai_settings(path=None):
-    """讀 qgen.toml 的 [ai] → {"model": str, "steps": dict}。同一個檔案只讀一次。"""
+    """讀 qgen.toml 的 [ai] → {"model": str, "prompt_cache": str | None, "steps": dict}。同一個檔案只讀一次。"""
     path = Path(path) if path else CONFIG_FILE
     key = str(path.resolve())
     if key in _LOADED:
@@ -36,11 +40,19 @@ def load_ai_settings(path=None):
     model = ai.get("model") if isinstance(ai, dict) else None
     if not isinstance(model, str) or not model.strip():
         raise ConfigError(f"{path} 沒有設定模型：請在 [ai] 底下填 model（例如 model = \"opus\"）")
+    cache = ai.get("prompt_cache")
+    if cache is not None and cache not in PROMPT_CACHE_VALUES:
+        raise ConfigError(f"{path} 的 prompt_cache 只能是 {'、'.join(PROMPT_CACHE_VALUES)}（或不寫），收到 {cache!r}")
     steps = ai.get("steps") or {}
-    _LOADED[key] = {"model": model.strip(), "steps": steps if isinstance(steps, dict) else {}}
+    _LOADED[key] = {"model": model.strip(), "prompt_cache": cache, "steps": steps if isinstance(steps, dict) else {}}
     return _LOADED[key]
 
 
 def ai_model(step=None, path=None):
     """這一步要用的模型。目前只有全域 model；step 是預留給每一步覆寫的位置（下一張 PBI）。"""
     return load_ai_settings(path)["model"]
+
+
+def ai_prompt_cache(path=None):
+    """提示快取時效："5m"、"1h"、"off"，沒寫是 None（不動 claude 的環境變數，照 Claude Code 自己決定）。"""
+    return load_ai_settings(path)["prompt_cache"]

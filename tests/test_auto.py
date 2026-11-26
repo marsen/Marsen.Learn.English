@@ -80,6 +80,65 @@ def test_missing_qgen_toml_stops_claude_mode(tmp_path, fake, monkeypatch):
     assert fake.calls() == []
 
 
+@pytest.mark.parametrize("value, expected", [("5m", {"CLAUDE_CODE_PROMPT_CACHE_TTL": "5m"}), ("1h", {"CLAUDE_CODE_PROMPT_CACHE_TTL": "1h"}),
+                                             ("off", {"DISABLE_PROMPT_CACHING": "1"}), (None, None)])
+def test_prompt_cache_from_qgen_toml_is_passed_as_env(tmp_path, fake, monkeypatch, value, expected):
+    """#311：claude 沒有快取參數，qgen.toml 的 prompt_cache 用環境變數帶；有設定時拿掉繼承來的其他快取變數，只留這一個。
+    沒設定就照原樣繼承（不動）。帶了哪個記在事件的 claude_env，參數不變。"""
+    cfg = tmp_path / "qgen.toml"
+    cfg.write_text('[ai]\nmodel = "opus"\n' + (f'prompt_cache = "{value}"\n' if value else ""), encoding="utf-8")
+    monkeypatch.setattr(settings, "CONFIG_FILE", cfg)
+    monkeypatch.setenv("FORCE_PROMPT_CACHING_5M", "1")                # 外面環境本來有的，優先順序比 CLAUDE_CODE_PROMPT_CACHE_TTL 高
+    monkeypatch.setenv("DISABLE_PROMPT_CACHING_OPUS", "1")
+    f = tmp_path / "r.json"
+    f.write_text('{"ok": true}')
+    fake.queue(f)
+    d = tmp_path / "set"
+    d.mkdir()
+    out = get_text_provider("claude")["generate"]("plan", "PROMPT", d)
+    (call,) = fake.calls()
+    if expected is None:
+        assert call["env"] == {k: v for k, v in os.environ.items() if "PROMPT_CACH" in k} and out["event"]["claude_env"] == {}
+        assert call["env"]["FORCE_PROMPT_CACHING_5M"] == "1"
+    else:
+        assert call["env"] == expected and out["event"]["claude_env"] == expected
+    assert "--model" in call["args"] and not any("cach" in a.lower() for a in call["args"])
+    assert os.environ["FORCE_PROMPT_CACHING_5M"] == "1"               # 只改給 claude 的那份，不改自己的環境
+
+
+def test_bad_prompt_cache_stops_claude_mode(tmp_path, fake, monkeypatch):
+    fake.queue("FAIL")
+    cfg = tmp_path / "qgen.toml"
+    cfg.write_text('[ai]\nmodel = "opus"\nprompt_cache = "10m"\n', encoding="utf-8")
+    monkeypatch.setattr(settings, "CONFIG_FILE", cfg)
+    with pytest.raises(settings.ConfigError, match="prompt_cache"):
+        get_text_provider("claude")
+    assert fake.calls() == []
+
+
+def test_claude_runs_in_the_same_empty_dir_every_time(tmp_path, fake, monkeypatch):
+    """#311：系統提示裡有工作目錄，每次同一個空資料夾，系統提示才讀得到快取；資料夾裡有東西就改用一次性的暫存資料夾。"""
+    from src.providers.text import claude_cli
+    fixed = tmp_path / "empty-cwd"
+    monkeypatch.setattr(claude_cli, "EMPTY_CWD", fixed)
+    f = tmp_path / "r.json"
+    f.write_text('{"ok": true}')
+    fake.queue(f)
+    gen = get_text_provider("claude")["generate"]
+    for i in range(2):
+        d = tmp_path / f"set{i}"
+        d.mkdir()
+        gen("plan", "PROMPT", d)
+    a, b = fake.calls()
+    assert a["cwd"] == b["cwd"] == str(fixed) and a["cwd_files"] == b["cwd_files"] == []
+    (fixed / "answer.txt").write_text("leak")                          # 有人放了東西：不用它
+    d = tmp_path / "set2"
+    d.mkdir()
+    gen("plan", "PROMPT", d)
+    c = fake.calls()[2]
+    assert c["cwd"] != str(fixed) and c["cwd_files"] == []
+
+
 def test_fake_claude_rejects_unknown_option(tmp_path, fake):
     """假的 claude 跟真的一樣，參數打錯就失敗，所以上面那條測試擋得到參數名稱寫錯。"""
     fake.queue("GARBAGE")

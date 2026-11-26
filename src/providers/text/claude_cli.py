@@ -1,6 +1,8 @@
 """文字提供者「claude」：用 Claude Code 的非互動模式（claude -p）自動取得回覆，不需要 API key，走你的 Claude 訂閱。
 
 - 每次呼叫都是全新的對話，而且在一個空的暫存資料夾裡執行（看不到專案裡的任何檔案），
+  每次都用同一個空資料夾 EMPTY_CWD（#311）：Claude Code 的系統提示裡有工作目錄的路徑，每次換一個隨機資料夾，
+  路徑後面的系統提示（約 2,400 token）就永遠讀不到快取、每次重寫。資料夾不是空的就不用它，改用一次性的暫存資料夾（隔離優先）。
   所以盲答不會看到答案，其他步驟也不會被專案設定影響。
 - prompt 從標準輸入送進去；加 --output-format json，claude 回一個 JSON：AI 的回覆文字在 result，
   再從回覆文字取出 JSON（去掉 ``` 或前後說明）。同一個 JSON 裡的用量（token、估計費用、秒數、模型）回傳給呼叫的人記進 events.jsonl。
@@ -12,6 +14,10 @@
   --bare 更省但要 API key，訂閱方案不能用。
 - 不讀設定檔，所以模型由出題工具自己的 qgen.toml 決定（src/settings.py）：建立提供者時讀一次，每次呼叫都帶 --model。
   指令列的 --model 優先於 qgen.toml。qgen.toml 沒有或沒寫 model 就報錯（ConfigError），不猜預設值。
+- 提示快取時效也由 qgen.toml 的 prompt_cache 決定（#311）。用環境變數帶（優先順序最高；--settings 的 promptCacheTtl 也行，但環境變數才關得掉快取）（2.1.332 實測）：
+  "5m"／"1h" → CLAUDE_CODE_PROMPT_CACHE_TTL，"off" → DISABLE_PROMPT_CACHING=1。有設定時先拿掉繼承來的其他快取環境變數
+  （例如 FORCE_PROMPT_CACHING_5M 優先順序比較高），只留這一個，才是 qgen.toml 說了算。沒設定就不動環境變數（訂閱方案 claude 自己用 1 小時）。
+  帶了哪個記在事件的 claude_env；usage 另記 claude 回報的 5 分鐘／1 小時快取寫入各多少（cache_write_5m、cache_write_1h）。
 指紋鏈記下的 mode 是 "claude"，model 是這次帶的 --model。
 """
 import json
@@ -21,15 +27,19 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from contextlib import contextmanager
 import time
 from pathlib import Path
 
 from ...core.jsonio import dumps, read_json
 from ...errors import ProviderError
-from ...settings import ai_model
+from ...settings import ai_model, ai_prompt_cache
 
 TIMEOUT_SECONDS = 900
 LEAN_ARGS = ["--tools", "", "--strict-mcp-config", "--disable-slash-commands", "--setting-sources", ""]
+CACHE_ENV = {"5m": {"CLAUDE_CODE_PROMPT_CACHE_TTL": "5m"}, "1h": {"CLAUDE_CODE_PROMPT_CACHE_TTL": "1h"}, "off": {"DISABLE_PROMPT_CACHING": "1"}}
+_CACHE_VARS = ("FORCE_PROMPT_CACHING_5M", "ENABLE_PROMPT_CACHING_1H", "CLAUDE_CODE_PROMPT_CACHE_TTL", "CLAUDE_CODE_MESSAGES_PROMPT_CACHE_TTL")
+EMPTY_CWD = Path(tempfile.gettempdir()) / "qgen-claude-empty"
 _VERSIONS = {}          # claude --version，一次執行查一次
 
 
@@ -49,9 +59,35 @@ def parse_usage(reply):
     models = reply.get("modelUsage") or {}
     names = sorted(models, key=lambda k: -((models[k] or {}).get("costUSD") or 0))      # 用了不只一個模型時，花最多的排前面
     api_ms = reply.get("duration_api_ms")
+    cc = u.get("cache_creation") if isinstance(u.get("cache_creation"), dict) else {}
     return {"input": u.get("input_tokens"), "cache_write": u.get("cache_creation_input_tokens"), "cache_read": u.get("cache_read_input_tokens"),
+            "cache_write_5m": cc.get("ephemeral_5m_input_tokens"), "cache_write_1h": cc.get("ephemeral_1h_input_tokens"),
             "output": u.get("output_tokens"), "cost_usd": reply.get("total_cost_usd"), "model": "+".join(names) or None,
             "api_seconds": round(api_ms / 1000, 1) if isinstance(api_ms, (int, float)) else None}
+
+
+def claude_env(prompt_cache):
+    """qgen.toml 的 prompt_cache → (給 claude 的完整環境變數或 None＝照原樣繼承, 這次特別帶的變數)。"""
+    if prompt_cache is None:
+        return None, {}
+    extra = CACHE_ENV[prompt_cache]
+    env = {k: v for k, v in os.environ.items() if k not in _CACHE_VARS and not k.startswith("DISABLE_PROMPT_CACHING")}
+    return {**env, **extra}, dict(extra)
+
+
+@contextmanager
+def empty_cwd():
+    """claude 的工作目錄：固定的空資料夾 EMPTY_CWD（系統提示每次一樣，快取讀得到）。裡面有東西就不用，改用一次性的暫存資料夾。"""
+    try:
+        EMPTY_CWD.mkdir(parents=True, exist_ok=True)
+        usable = EMPTY_CWD.is_dir() and not any(EMPTY_CWD.iterdir())
+    except OSError:
+        usable = False
+    if usable:
+        yield str(EMPTY_CWD)
+        return
+    with tempfile.TemporaryDirectory(prefix="qgen-claude-") as cwd:
+        yield cwd
 
 
 def claude_command():
@@ -85,6 +121,7 @@ def extract_json(text):
 
 def create_claude_provider(model=None):
     model = str(model) if model and model is not True else ai_model()      # 指令列 --model 優先，否則 qgen.toml；啟動時就讀，設定缺了馬上報錯
+    prompt_cache = ai_prompt_cache()        # 啟動時讀一次；環境變數在每次呼叫時才組（拿當時的環境）
     def generate(kind, prompt, dir):
         d = Path(dir)
         response_file = d / "responses" / f"{kind}.json"
@@ -97,10 +134,11 @@ def create_claude_provider(model=None):
         full = prompt + ("\n\n" + feedback.read_text(encoding="utf-8") if feedback.exists() else "")
         args = ["-p", "--output-format", "json", *LEAN_ARGS, "--model", model]
         print(f"    呼叫 claude -p（{kind}），等它回覆，通常 1～2 分鐘…", file=sys.stderr, flush=True)
+        env, extra_env = claude_env(prompt_cache)
         t0 = time.time()
-        with tempfile.TemporaryDirectory(prefix="qgen-claude-") as cwd:   # 空資料夾：什麼檔案都看不到
+        with empty_cwd() as cwd:   # 空資料夾：什麼檔案都看不到
             try:
-                p = subprocess.run([exe, *args], input=full, capture_output=True, text=True, cwd=cwd, timeout=TIMEOUT_SECONDS)
+                p = subprocess.run([exe, *args], input=full, capture_output=True, text=True, cwd=cwd, env=env, timeout=TIMEOUT_SECONDS)
             except subprocess.TimeoutExpired:
                 raise ProviderError(f"claude 超過 {TIMEOUT_SECONDS} 秒沒回應")
         try:
@@ -108,7 +146,7 @@ def create_claude_provider(model=None):
         except ValueError:
             reply = None
         reply = reply if isinstance(reply, dict) else None
-        event = {"usage": parse_usage(reply) if reply else None, "claude_version": claude_version(exe), "claude_args": args}
+        event = {"usage": parse_usage(reply) if reply else None, "claude_version": claude_version(exe), "claude_args": args, "claude_env": extra_env}
 
         def fail(message):
             e = ProviderError(message)
