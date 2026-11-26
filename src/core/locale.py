@@ -36,6 +36,29 @@ def make_locale(topic, variant_id, cast):
     return {"country": country, "host": host}
 
 
+def fill_old_topic(topic, current, skeleton):
+    """#284 以前建的快照主題沒有 country／host：重抽選角時不能讓它變成「不限口音、再由抽到的 Host 反推國家」。
+    先用目前題庫的同一個主題（current）補上；題庫也沒有（或也沒寫國家）就用題組原本選角的國家（locale_of）；都沒有才照預設。
+    只補缺的欄位，快照有寫的照快照；回傳新的 dict，不改傳進來的。"""
+    topic = {**topic, "variants": [dict(v) for v in topic.get("variants", [])]}
+    variant = (skeleton or {}).get("variant")
+    if current:
+        if "host" not in topic and "host" in current:
+            topic["host"] = current["host"]
+        if "country" not in topic and current.get("country"):
+            topic["country"] = current["country"]
+        cv = {v.get("id"): v for v in current.get("variants", [])}
+        for v in topic["variants"]:
+            if "country" not in v and (cv.get(v.get("id")) or {}).get("country"):
+                v["country"] = cv[v["id"]]["country"]
+    if not declared_country(topic, variant):
+        old = locale_of(skeleton)
+        if old and old.get("country") in COUNTRIES:
+            topic["country"] = old["country"]
+            topic.setdefault("host", old.get("host", "A"))
+    return topic
+
+
 def cast_for_topic(skeleton, topic, voices):
     """選角（Host 的口音跟著國家）並算出 locale。回傳 (cast, locale)；國家沒有對應口音、或抽不到聲音就丟 ValueError。"""
     from .cast import assign_cast

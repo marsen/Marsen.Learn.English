@@ -163,9 +163,9 @@ status = Step(name="status", kind="command", needs=[], produces=[], run=_status)
 accept = Step(name="accept", kind="command", needs=[], produces=[], run=_accept)
 def _cast(ctx):
     """給還沒選角的題組補選角（依題組的種子）；加 --recast 照目前的聲音名單重抽。補完要 accept skeleton，再從 plan 重跑。"""
-    from .content import content_for
+    from .content import content_for, load_content
     from .core.cast import describe
-    from .core.locale import cast_for_topic
+    from .core.locale import cast_for_topic, fill_old_topic
     d = Path(ctx["args"][0]).resolve()
     skeleton = read_json(d / "skeleton.json")
     if skeleton.get("cast") and ctx["flags"].get("recast") is not True:
@@ -173,6 +173,10 @@ def _cast(ctx):
     topic = next((t for t in content_for(d, ctx["content"])["topics"] if t["id"] == skeleton["topic"]), None)
     if not topic:
         raise StepError(f"找不到主題 {skeleton['topic']}", 1)
+    library = load_content()                               # 目前的題庫（ctx 的 content 已經換成題組自己的快照）
+    current = next((t for t in [*library["topics"], *(t for s in library["sections"].values() for t in s["topics"])]
+                    if t["id"] == skeleton["topic"]), None)
+    topic = fill_old_topic(topic, current, skeleton)       # #284 以前的快照沒有國家、Host（#284）
     try:
         skeleton["cast"], skeleton["locale"] = cast_for_topic(skeleton, topic, ctx["content"]["voices"])
     except ValueError as e:

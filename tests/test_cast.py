@@ -198,3 +198,45 @@ def test_revoice_a_monologue_keeps_its_one_speaker():
     sk["cast"] = assign_cast(sk, VOICES, speakers=["A"])
     v = revoice(sk, VOICES)
     assert set(v) == {"A", "speller"} and describe(v["A"]) == describe(sk["cast"]["A"])
+
+
+def _old_snapshot(tmp_path, topic_id, section=None, rename=None):
+    """#284 以前建的快照：主題沒有 country／host（情境也沒有）。"""
+    content = load_content()
+    pool = content["sections"][str(section)] if section else content
+    topic = json.loads(json.dumps(next(t for t in pool["topics"] if t["id"] == topic_id)))
+    topic.pop("country", None)
+    topic.pop("host", None)
+    for v in topic["variants"]:
+        v.pop("country", None)
+    if rename:
+        topic["id"] = rename
+    snap = {"topic": topic, "recipes": pool["recipes"], "profile": pool["profile"]}
+    (tmp_path / "content.json").write_text(json.dumps(snap), encoding="utf-8")
+    return topic
+
+
+@pytest.mark.parametrize("section, topic_id", [(None, "tour-booking"), (4, "roman-concrete")])
+def test_recast_an_old_snapshot_takes_the_country_from_the_current_topic(tmp_path, section, topic_id):
+    """#284：快照沒有國家時，用目前題庫的同一個主題（英國），不能從隨機抽到的 Host 反推。"""
+    from src.commands import cast as cast_step
+    topic = _old_snapshot(tmp_path, topic_id, section)
+    for seed in range(12):                                     # 換幾個種子：不限口音時總會抽到美國口音
+        sk = dict(skeleton(seed, topic["variants"][0]["id"]), topic=topic_id, cast={"A": {"id": "old"}, "speller": None})
+        (tmp_path / "skeleton.json").write_text(json.dumps(sk), encoding="utf-8")
+        cast_step.run({"args": [str(tmp_path)], "flags": {"recast": True}, "content": load_content()})
+        got = json.loads((tmp_path / "skeleton.json").read_text(encoding="utf-8"))
+        assert got["cast"]["A"]["accent"] == "en-GB" and got["locale"] == {"country": "GB", "host": "A"}
+
+
+def test_recast_an_old_snapshot_of_a_removed_topic_keeps_the_original_country(tmp_path):
+    """#284：題庫也沒有這個主題時，用題組原本選角的國家（locale_of：由原本的 Host 反推）。"""
+    from src.commands import cast as cast_step
+    topic = _old_snapshot(tmp_path, "car-rental", rename="gone-topic")
+    for seed in range(12):
+        old = assign_cast(skeleton(seed), VOICES, accent="en-US")
+        sk = dict(skeleton(seed, topic["variants"][0]["id"]), topic="gone-topic", cast=old)
+        (tmp_path / "skeleton.json").write_text(json.dumps(sk), encoding="utf-8")
+        cast_step.run({"args": [str(tmp_path)], "flags": {"recast": True}, "content": load_content()})
+        got = json.loads((tmp_path / "skeleton.json").read_text(encoding="utf-8"))
+        assert got["cast"]["A"]["accent"] == "en-US" and got["locale"]["country"] == "US"
