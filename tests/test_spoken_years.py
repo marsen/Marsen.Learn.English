@@ -63,6 +63,10 @@ def test_decade_words(n, said):
     ("the war (1914-18)", "the war (nineteen fourteen to nineteen eighteen)"),
     ("the war of 1914–18", "the war of nineteen fourteen to nineteen eighteen"),
     ("data from 1990-1995", "data from nineteen ninety to nineteen ninety-five"),
+    # 列舉：前一個年份後面接逗號、and、or
+    ("In 1914, 1915 and 1916 it flooded.", "In nineteen fourteen, nineteen fifteen and nineteen sixteen it flooded."),
+    ("since 1990, 1995, and 2000", "since nineteen ninety, nineteen ninety-five, and two thousand"),
+    ("in 1914 or 1915", "in nineteen fourteen or nineteen fifteen"),
     # 沒有提示字、用 to／and 連的範圍（Whisper 常把 1914–1918 寫成 1914 to 1918）
     ("the war 1914 to 1918 ended", "the war nineteen fourteen to nineteen eighteen ended"),
     ("the war, 1914 and 1918", "the war, nineteen fourteen and nineteen eighteen"),
@@ -88,6 +92,7 @@ def test_years_are_said_as_years(text, said):
     ("It's 07700 900 386.", "It's oh double seven double oh, nine double oh, three eight six."),
     ("Code 1234-5678.", "Code one two three four-five six seven eight."),
     ("from 2 to 1205", "from 2 to one two zero five"),
+    ("Rooms 1205, 1206 or 1207.", "Rooms one two zero five, one two zero six or one two zero seven."),     # 第一個不是年份，後面也不接
     # 沒有提示字時，連字號單獨不算範圍（只認 en dash 或括號）：編號常用連字號
     ("Reference 1990-1995.", "Reference one nine nine zero-one nine nine five."),
     ("Order 2010-15, please.", "Order two zero one zero-15, please."),

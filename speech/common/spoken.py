@@ -100,7 +100,7 @@ YEAR_CUE = re.compile(r"(?:\b(?:in|since|until|till|by|from|before|after|during|
                       r"|\bc\.\s*|\bmid-)$", re.IGNORECASE)
 YEAR_DATE = re.compile(r"(?:\b(?:January|February|March|April|May|June|July|August|September|October|November|December)"
                        r"|\b(?i:spring|summer|autumn|winter))(?:\s+of|\s+\d{1,2}(?:st|nd|rd|th)?,?)?\s+$")
-YEAR_LINK = re.compile(r"^\s+(?:to|and|until|till)\s+$")
+YEAR_LINK = re.compile(r"^(?:\s+(?:to|and|or|until|till)|,(?:\s+(?:and|or))?)\s+$")      # 接在年份後面的範圍、列舉：to、and、or、逗號
 YEAR_TO = re.compile(r"\s+(?:to|and|until|till)\s+(?P<y>1\d{3}|20\d{2})\b(?![\d,.]\d)")     # 1914 to 1918：用字連的範圍
 
 
@@ -126,7 +126,7 @@ def say_years(text):
     ② 前面緊接時間的字（in、since、until、from、early、the year…）
     ③ 前面是月份或季節（May 2010、3 May 2010、May 3rd, 2010、the summer of 1969）
     ④ 範圍：1914–1918、(1914-18)、1914 to 1918、1914 and 1918（後面比前面大、差不到 100）；
-       或前一個年份後面接 to／and／until（from 1914 to 1918）。只有連字號、沒有其他證據的（1990-1995）不算"""
+       或前一個年份後面接 to／and／or／until、逗號（from 1914 to 1918、In 1914, 1915 and 1916）。只有連字號、沒有其他證據的（1990-1995）不算"""
     out, last, prev_end = [], 0, None
     for m in YEAR_RE.finditer(text):
         y, before = int(m["y"]), text[:m.start()]
