@@ -1,0 +1,28 @@
+{
+  "id": "theatre-tour",
+  "title": "地方劇院",
+  "section": 2,
+  "country": "GB",
+  "host": "A",
+  "about": "a local theatre",
+  "announce": "You will hear a guide talking to a group of visitors at the start of a backstage tour of a theatre.",
+  "paper_title": "The Grange Theatre",
+  "speakers": [
+    {
+      "id": "A",
+      "role": "劇院的導覽員或經理，獨自向聽眾說明（聽眾是誰看情境）"
+    }
+  ],
+  "variants": [
+    {
+      "id": "backstage-tour",
+      "setting": "後台導覽開場：前半講劇院的歷史和參觀規定；後半依序介紹五個空間，各自的特色",
+      "announce": "You will hear a guide talking to a group of visitors at the start of a backstage tour of a theatre."
+    },
+    {
+      "id": "new-season",
+      "setting": "對劇院會員介紹新一季：前半講票價、會員優惠和改變；後半依序介紹五齣演出，各自的特點",
+      "announce": "You will hear a theatre manager talking to members about the new season at a local theatre."
+    }
+  ]
+}

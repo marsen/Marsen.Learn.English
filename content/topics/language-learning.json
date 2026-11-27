@@ -1,0 +1,30 @@
+{
+  "id": "language-learning",
+  "title": "學生報告：成人學外語的動機",
+  "section": 3,
+  "country": "GB",
+  "host": "A",
+  "about": "a project on why adults learn foreign languages",
+  "announce": "You will hear two people discussing a project on why adults learn foreign languages.",
+  "paper_title": "Project: Adults Learning Languages",
+  "speakers": [
+    {
+      "id": "A",
+      "role": "和 B 一起討論的人：聲音年輕就是同組同學，中年以上就是課程導師"
+    },
+    {
+      "id": "B",
+      "role": "修這門課、正在做這份作業的學生（聲音年長就是回學校進修的成人學生）"
+    }
+  ],
+  "variants": [
+    {
+      "id": "survey-design",
+      "setting": "兩人討論問卷設計：前半講研究對象和發問卷的方式；後半依序討論問卷的五類問題，各自的評價"
+    },
+    {
+      "id": "findings",
+      "setting": "問卷收回來之後，兩人討論：前半講回收情況和整體結果；後半依序討論五種學習方式，各自的發現"
+    }
+  ]
+}

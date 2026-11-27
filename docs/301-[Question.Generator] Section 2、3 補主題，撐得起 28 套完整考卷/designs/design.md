@@ -147,48 +147,48 @@
 
 ## 任務
 
-- [ ] T0：在 `feat/301-next`（worktree `qg-301`，從最新 main 開，已建立）上工作
+- [x] T0：在 `feat/301-next`（worktree `qg-301`，從最新 main 開，已建立）上工作
   - 影響：—
   - 驗證：`git -C qg-301 log --oneline -1` 是 main 最新
   - 對應：—（前置）
-- [ ] T1：寫 13 個 Section 2 主題檔，並改 `volunteer-programme` 的 `open-day` 情境焦點
+- [x] T1：寫 13 個 Section 2 主題檔，並改 `volunteer-programme` 的 `open-day` 情境焦點
   - 影響：`content/topics/{museum-tour,sports-centre,nature-reserve,arts-festival,staff-induction,town-redevelopment,farm-park,theatre-tour,outdoor-centre,bus-network,campus-welcome,recycling-centre,charity-run}.json`、`content/topics/volunteer-programme.json`
   - 內容：每個檔 `section: 2`、`country: "GB"`、`host: "A"`、`about`、`announce`、`paper_title`（英式拼法）、`speakers` 一位、`variants` 兩個；情境 `setting` 寫明聽眾、前半、配對五樣東西；聽眾不同的情境各帶 `announce`
   - 驗證：`uv run pytest -q tests/test_locale.py tests/test_choice.py`（每個主題有國家、Host 在說話者裡、印出來的字過 V23）；`uv run python -m src draw --topic <id> --variant <v> --seed 1 --out /tmp/x` 每個情境抽得出來
   - 對應：AC-1、AC-2
-- [ ] T2：寫 13 個 Section 3 主題檔
+- [x] T2：寫 13 個 Section 3 主題檔
   - 影響：`content/topics/{food-waste-survey,work-placement,field-trip,marketing-case-study,children-reading,packaging-design,tourism-impact,literature-review,app-usability,oral-history,plant-growth,language-learning,dissertation-choice}.json`
   - 內容：`section: 3`、`country: "GB"`、`host: "A"`；A 的角色照 `study-spaces-project` 的寫法（年輕是同學、中年以上是導師），B 是學生；情境寫成 A 是同學或導師都說得通；情境 id 不用 `customer_ages` 的鍵
   - 驗證：同 T1
   - 對應：AC-1、AC-2
-- [ ] T3：測試改成支援多主題，並加主題檔規則的測試
+- [x] T3：測試改成支援多主題，並加主題檔規則的測試
   - 影響：`tests/test_choice.py`（第 30–38 行改用 `sk["topic"]` 找主題；第 81、93 行改成「每個主題」）、`tests/test_locale.py` 第 115 行、新增或擴充主題檔測試
   - 新測試：S2、S3 每個主題至少 2 個情境；同一個 section 主題 id 第一個字不重複；S2 一位說話者、S3 兩位；S3 情境 id 不是 `customer_ages` 的鍵；每個 S2、S3 主題每個情境都抽得出骨架、選得到角色
   - 驗證：`uv run pytest -q` 全過
   - 對應：AC-4、AC-1、AC-2
-- [ ] T4：README 更新
+- [x] T4：README 更新
   - 影響：`README.md`〈Section 2、3〉的「主題」那一條（列出主題數、情境要寫明前半和配對五樣東西、id 第一個字不重複、每個主題在 28 套內用 2 次）；〈新增或替換〉補一句 S2、S3 主題的寫法
   - 驗證：人工讀過，和主題檔一致
   - 對應：AC-1
-- [ ] T5：主題檔自己檢查一輪（不花額度）
+- [x] T5：主題檔自己檢查一輪（不花額度）
   - 影響：無（只讀）
   - 內容：對每個情境問三個問題：前半撐得起 5 題單選嗎？配對五樣東西是同一類、能各配到 7 個選項裡不同的一個嗎？和同主題另一個情境、和「不同套」清單有沒有撞？有問題回 T1、T2 改
   - 驗證：檢查結果寫進驗收紀錄
   - 對應：AC-1
-- [ ] T6：（Marsen 同意 M2 才做）plan 指示的配對說明照陷阱欄寫，排除位置不固定
+- [x] T6：（Marsen 同意 M2 才做）plan 指示的配對說明照陷阱欄寫，排除位置不固定
   - 影響：`src/steps/plan/prompt.s2.md`、`prompt.s3.md` 第 33 行附近；`tests/test_choice.py` 加測試：配對的 `plan` 說明不再要求每題點名排除、指示檔提到 paraphrase 不點名
   - 驗證：`uv run pytest -q`；`uv run python -m src status` 確認現有 5 套 S2、S3 題組顯示 plan 過期（預期內）
   - 對應：—（#299 剝出的 build；放在 T7 前面，避免 26 套出完就過期）
-- [ ] T7：每個新主題用 v1 產生一套，跑到 AI 審稿
+- [ ] T7：（2026-11-27 Marsen 暫停，一套都還沒跑）每個新主題用 v1 產生一套，跑到 AI 審稿
   - 影響：`results/sets/s2-*-0001`、`s3-*-0001`（不進版控）；`docs/301-…/reviews/acceptance-<日期>.md`
   - 內容：照第 5 節；每 6 套一批；記每套的驗證、盲答、AI 審稿結論、重寫次數、`stats` 費用
   - 驗證：每套 `uv run python -m src status results/sets/<id>` 到「AI 審稿完成」，驗證沒有擋；驗收紀錄 26 列都有結果
   - 對應：AC-3
-- [ ] T8：（做了 T6 才做）重新統計配對題出現模式
+- [ ] T8：（等 T7）（做了 T6 才做）重新統計配對題出現模式
   - 影響：驗收紀錄加一節；結果貼回 #299（由主管貼，工人不動 issue）
   - 驗證：分類表格式和 #299 留言一樣
   - 對應：—（#299 AC-2 的依據）
-- [ ] T9：收尾驗收
+- [x] T9：收尾驗收
   - 影響：—
   - 驗證：`uv run pytest -q` 全過；`git diff main --stat` 只有 `content/topics/`、`tests/`、`README.md`、`docs/301-…/`（做了 T6 再加兩個 plan 指示檔）；不含 `notebooks/pipeline.ipynb`
   - 對應：AC-4

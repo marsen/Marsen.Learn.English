@@ -1,0 +1,30 @@
+{
+  "id": "food-waste-survey",
+  "title": "學生報告：校園餐廳的食物浪費",
+  "section": 3,
+  "country": "GB",
+  "host": "A",
+  "about": "a project on food waste in a university canteen",
+  "announce": "You will hear two people discussing a project on food waste in a university canteen.",
+  "paper_title": "Project: Food Waste in the Campus Canteen",
+  "speakers": [
+    {
+      "id": "A",
+      "role": "和 B 一起討論的人：聲音年輕就是同組同學，中年以上就是課程導師"
+    },
+    {
+      "id": "B",
+      "role": "修這門課、正在做這份作業的學生（聲音年長就是回學校進修的成人學生）"
+    }
+  ],
+  "variants": [
+    {
+      "id": "planning",
+      "setting": "兩人討論報告怎麼做：前半講為什麼選這個題目、研究範圍；後半依序討論五種收集資料的方式，各自決定怎麼用"
+    },
+    {
+      "id": "findings",
+      "setting": "資料收集完之後，兩人討論發現：前半講整體結果和意外的地方；後半依序討論五類食物，各自的發現"
+    }
+  ]
+}

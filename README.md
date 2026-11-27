@@ -111,8 +111,8 @@ uv run python -m src run --new --section 3 --text claude         # 抽一套 Sec
 uv run python -m src preview results/sets/s2-volunteer-0001 --open   # 看題目卷、答案，聽錄音
 ```
 
-- **主題**：目前各一個（`volunteer-programme`、`study-spaces-project`）。國家、Host 見〈國家、Host、用詞、拼法〉。主題檔只寫情境和講者，沒有欄位池和表格：`about`、`announce`（播報念的那句「You will hear …」）、`paper_title`、`speakers`（Section 2 一位、Section 3 兩位）、`variants`。情境（`variants` 裡的一項）也可以帶自己的 `announce`：錄音的播報依「情境 → 主題 → 預設」讀，聽眾不同的情境（例如開放日對居民、歡迎會對新志工）要各寫一句。改了主題檔，進行中的題組要同步 `content.json` 再 `accept <set> skeleton --note …`。配方和設定在 `content/recipes/section{2,3}.json`、`content/exam-profile-section{2,3}.json`（題型與題數在設定的 `question_types`）。
-- **題目是 AI 出的**：抽籤只排題號、題型、陷阱配額；plan 那一步由 AI 出題幹、選項、正確字母，以及每題稿子怎麼安排：正確選項怎麼換句話說、點名排除哪**一個**誘答；另一個錯的選項不點名，靠內容排除。題目卷 `paper.json` 是 `blocks`（格式見 `schema/exam.schema.json`），從 plan 組出來。答案是選項的字母，比對規則 `letter`。
+- **主題**：各 14 個，每個 2 個情境（#301），撐得起 28 套完整考卷：每個主題用 2 次、一個情境一次，同一個情境不重複用（清單和 28 套的分配草案在 `docs/301-…/designs/design.md`）。量產時用 `--topic <id> --variant <id>` 指定，`--section` 是純隨機、不避開用過的主題。國家、Host 見〈國家、Host、用詞、拼法〉。新增主題的規則：情境的 `setting` 寫明聽眾（Section 3 是誰和誰討論）、前半單選講什麼、後半配對的五樣東西是什麼，同主題兩個情境的配對對象要不同（只寫聽眾的話，同主題幾套的配對會撞在一起）；同一個 section 的主題 id 第一個字不能重複（題組名稱用它）；Section 3 的 A 年輕是同學、中年以上是導師（看抽到的聲音），情境要寫成兩種都說得通，情境 id 不用 `voices.json` 的 `customer_ages` 的鍵（`student`、`parent`…）。`tests/test_topics_s23.py` 檢查這些。主題檔只寫情境和講者，沒有欄位池和表格：`about`、`announce`（播報念的那句「You will hear …」）、`paper_title`、`speakers`（Section 2 一位、Section 3 兩位）、`variants`。情境（`variants` 裡的一項）也可以帶自己的 `announce`：錄音的播報依「情境 → 主題 → 預設」讀，聽眾不同的情境（例如開放日對居民、歡迎會對新志工）要各寫一句。改了主題檔，進行中的題組要同步 `content.json` 再 `accept <set> skeleton --note …`。配方和設定在 `content/recipes/section{2,3}.json`、`content/exam-profile-section{2,3}.json`（題型與題數在設定的 `question_types`）。
+- **題目是 AI 出的**：抽籤只排題號、題型、陷阱配額；plan 那一步由 AI 出題幹、選項、正確字母，以及每題稿子怎麼安排：正確選項怎麼換句話說、點名排除哪**一個**誘答；另一個錯的選項不點名，靠內容排除。配對題照陷阱欄寫（#299）：paraphrase 不點名其他選項；distractor 點名一個其他選項排除，排除的位置不固定（答案之前、之後、先說像別的再改口），避免學生只要等「排除那句」的下一句。這次改了 plan 指示，#301 之前出的 Section 2、3 題組 plan 以下會標過期（已合成的考卷成品不受影響）。題目卷 `paper.json` 是 `blocks`（格式見 `schema/exam.schema.json`），從 plan 組出來。答案是選項的字母，比對規則 `letter`。
 - **指示檔**：plan、script、ai_review 各有 `prompt.s2.md`、`prompt.s3.md`；盲答沿用 `prompt.md`（選項由程式畫進題目）。
 - **答案唯一靠誰把關**：程式只檢查得到格式（字母、選項數、配對不重複用），選擇題「只有一個答案說得通」**主要靠盲答和 AI 審稿**把關。寫稿指示要求每題最多點名否定一個錯的選項，另一個靠內容自然排除，避免聽起來像在念選項。
 - **驗證**：填空專用的規則跳過，多了 V19（答案是選項的字母、選項數對、配對一個選項最多用一次）、V20（選項文字不重複）、V21（正確選項的文字原封不動出現在證據句，只警示）、V22（第 5、6 題的證據要在不同輪次，中間要停下來看題）。V23（拼法）四個 section 都有，見〈國家、Host、用詞、拼法〉。Section 3 另有 V24（逐字稿第一輪要是 Host 說的，見同一段）。
@@ -414,7 +414,7 @@ plan 和 script 的 prompt 會列出每個人的性別、年齡和口音，對�
 
 ## 新增或替換
 
-- **新主題**：複製 `content/topics/` 裡同一個 section 的既有檔案改寫（說話者、表單、情境、欄位池），之後抽籤會自動納入。
+- **新主題**：複製 `content/topics/` 裡同一個 section 的既有檔案改寫（說話者、表單、情境、欄位池），之後抽籤會自動納入。Section 2、3 的主題另見〈Section 2、3〉的主題規則。
 - **新的文字提供者**：在 `src/providers/text/` 新增一個檔案，介面是 `generate(kind, prompt, dir)` → `{"status": "done", "data": …}` 或 `{"status": "pending", "instructions": …}`，登記在該資料夾的 `__init__.py`，用 `--text <名>` 選用。
 - **新的語音提供者**：`src/providers/speech/`，輸出 `audio/full.mp3` 與 `audio/timing.json`。時間必須取自實際合成的音檔，不能用文字長度估算。
 

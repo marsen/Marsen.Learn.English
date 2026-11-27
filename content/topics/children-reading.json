@@ -1,0 +1,30 @@
+{
+  "id": "children-reading",
+  "title": "學生報告：兒童的閱讀習慣",
+  "section": 3,
+  "country": "GB",
+  "host": "A",
+  "about": "a project on children's reading habits",
+  "announce": "You will hear two people discussing a project on children's reading habits.",
+  "paper_title": "Project: Children's Reading Habits",
+  "speakers": [
+    {
+      "id": "A",
+      "role": "和 B 一起討論的人：聲音年輕就是同組同學，中年以上就是課程導師"
+    },
+    {
+      "id": "B",
+      "role": "修這門課、正在做這份作業的學生（聲音年長就是回學校進修的成人學生）"
+    }
+  ],
+  "variants": [
+    {
+      "id": "research-design",
+      "setting": "兩人討論研究設計：前半講研究對象、找受試者和倫理；後半依序討論五份讀過的文獻，各自的評語"
+    },
+    {
+      "id": "findings",
+      "setting": "訪談和問卷做完之後，兩人討論結果：前半講整體發現和限制；後半依序討論五種讀物，各自的發現"
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "id": "work-placement",
+  "title": "學生報告：實習回顧",
+  "section": 3,
+  "country": "GB",
+  "host": "A",
+  "about": "a student's work placement",
+  "announce": "You will hear two people discussing a student's work placement.",
+  "paper_title": "Work Placement Report",
+  "speakers": [
+    {
+      "id": "A",
+      "role": "和 B 一起討論的人：聲音年輕就是同組同學，中年以上就是課程導師"
+    },
+    {
+      "id": "B",
+      "role": "修這門課、正在做這份作業的學生（聲音年長就是回學校進修的成人學生）"
+    }
+  ],
+  "variants": [
+    {
+      "id": "reflection",
+      "setting": "B 剛結束實習，兩人討論：前半講實習的收穫、困難和公司的安排；後半依序討論 B 做過的五項工作，各自的評價"
+    },
+    {
+      "id": "report-planning",
+      "setting": "兩人討論實習報告怎麼寫：前半講報告的要求和結構；後半依序討論五種技能，各自要用什麼例子證明"
+    }
+  ]
+}

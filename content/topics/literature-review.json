@@ -1,0 +1,30 @@
+{
+  "id": "literature-review",
+  "title": "期末報告：找文獻和寫文獻回顧",
+  "section": 3,
+  "country": "GB",
+  "host": "A",
+  "about": "finding and reviewing sources for an essay",
+  "announce": "You will hear two people discussing finding and reviewing sources for an essay.",
+  "paper_title": "Essay: Reviewing the Literature",
+  "speakers": [
+    {
+      "id": "A",
+      "role": "和 B 一起討論的人：聲音年輕就是同組同學，中年以上就是課程導師"
+    },
+    {
+      "id": "B",
+      "role": "修這門課、正在做這份作業的學生（聲音年長就是回學校進修的成人學生）"
+    }
+  ],
+  "variants": [
+    {
+      "id": "choosing-sources",
+      "setting": "兩人討論期末報告（社會學）的參考資料：前半講怎麼找資料、怎麼判斷可不可靠；後半依序討論五個資料來源，各自的評語"
+    },
+    {
+      "id": "draft-feedback",
+      "setting": "初稿寫好之後，兩人討論：前半講整體的意見和字數；後半依序討論文獻回顧的五個段落，各自要怎麼改"
+    }
+  ]
+}

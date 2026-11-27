@@ -1,0 +1,28 @@
+{
+  "id": "nature-reserve",
+  "title": "自然保護區",
+  "section": 2,
+  "country": "GB",
+  "host": "A",
+  "about": "a nature reserve",
+  "announce": "You will hear a ranger talking to a group of visitors about a nature reserve.",
+  "paper_title": "Marsh End Nature Reserve",
+  "speakers": [
+    {
+      "id": "A",
+      "role": "自然保護區的巡守員（ranger），獨自向聽眾說明（聽眾是誰看情境）"
+    }
+  ],
+  "variants": [
+    {
+      "id": "visitor-briefing",
+      "setting": "遊客中心對一群遊客說明：前半講安全、保護區的規則和設施；後半依序介紹五條步道，各自的特色",
+      "announce": "You will hear a ranger talking to a group of visitors about a nature reserve."
+    },
+    {
+      "id": "conservation-day",
+      "setting": "保育工作日，對來幫忙的參加者說明：前半講當天的安排、裝備和安全；後半依序介紹保護區五個區域，各自要做的工作",
+      "announce": "You will hear a ranger talking to people taking part in a conservation day at a nature reserve."
+    }
+  ]
+}

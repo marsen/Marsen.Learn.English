@@ -1,0 +1,28 @@
+{
+  "id": "town-redevelopment",
+  "title": "市鎮中心改造計畫",
+  "section": 2,
+  "country": "GB",
+  "host": "A",
+  "about": "plans to redevelop a town centre",
+  "announce": "You will hear a planning officer talking to local residents about plans to redevelop a town centre.",
+  "paper_title": "Town Centre Redevelopment",
+  "speakers": [
+    {
+      "id": "A",
+      "role": "市議會的規劃人員，獨自向聽眾說明（聽眾是誰看情境）"
+    }
+  ],
+  "variants": [
+    {
+      "id": "residents-meeting",
+      "setting": "居民說明會：前半講改造的原因、時程和施工期間的影響；後半依序介紹五個地點，各自計畫的改變",
+      "announce": "You will hear a planning officer talking to local residents about plans to redevelop a town centre."
+    },
+    {
+      "id": "radio-update",
+      "setting": "地方電台的進度報告：前半講目前的進度、延誤和經費；後半依序介紹五項設施，各自的進度",
+      "announce": "You will hear a planning officer giving an update on local radio about the redevelopment of a town centre."
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "id": "arts-festival",
+  "title": "小鎮藝術節",
+  "section": 2,
+  "country": "GB",
+  "host": "A",
+  "about": "a town arts festival",
+  "announce": "You will hear an organiser talking on local radio about a town arts festival.",
+  "paper_title": "Kingsbury Arts Festival",
+  "speakers": [
+    {
+      "id": "A",
+      "role": "藝術節的主辦人，獨自向聽眾說明（聽眾是誰看情境）"
+    }
+  ],
+  "variants": [
+    {
+      "id": "radio-preview",
+      "setting": "地方電台節目，主辦人介紹今年的藝術節：前半講藝術節的緣起、日期和票務；後半依序介紹五個活動，各自的特點",
+      "announce": "You will hear an organiser talking on local radio about a town arts festival."
+    },
+    {
+      "id": "residents-meeting",
+      "setting": "對會場附近居民的說明會：前半講封路、停車和噪音的安排；後半依序介紹五個場地，各自的安排",
+      "announce": "You will hear an organiser talking to local residents about the arrangements for a town arts festival."
+    }
+  ]
+}
