@@ -79,6 +79,7 @@ def test_years_heard_as_digits_or_words_still_match():
     for heard in ("from 1914 to 1918", "from nineteen fourteen to nineteen eighteen"):
         assert check.miss_rate("from 1914-1918", heard) == 0
     assert check.miss_rate("in 2005", "in two thousand and five") == 0
+    assert check.miss_rate("the war (1914–1918) ended", "the war 1914 to 1918 ended") == 0      # 沒有提示字的範圍
 
 
 def test_years_said_digit_by_digit_are_caught():
