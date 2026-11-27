@@ -61,6 +61,8 @@ def test_each_problem_goes_to_the_side_the_ai_names_with_its_reason(choice):
 
 @pytest.mark.parametrize("reply", [
     {"fixes": [{"problem": 1, "fix_in": "maybe"}]}, {"fixes": [{"problem": 1}]}, {"fixes": []}, {"oops": 1}, [], None,
+    {"fixes": [{"problem": [1], "fix_in": "questions"}]}, {"fixes": [{"problem": {"n": 1}, "fix_in": "questions"}]},   # 題號不是整數（review 建議 1）
+    {"fixes": [{"problem": "1", "fix_in": "questions"}]}, {"fixes": [{"problem": True, "fix_in": "questions"}]},
 ])
 def test_anything_doubtful_counts_as_a_transcript_problem(choice, reply):
     _, run, _ = choice

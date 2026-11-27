@@ -41,7 +41,10 @@ def build_prompt(problems, plan, script, paper, section=1):
 
 def _fixes_of(data):
     fixes = data.get("fixes") if isinstance(data, dict) else None
-    return {x.get("problem"): x for x in fixes if isinstance(x, dict)} if isinstance(fixes, list) else {}
+    if not isinstance(fixes, list):
+        return {}
+    # 題號只收整數：清單、物件不能當 key，字串、true 也不算；其他的當 AI 沒回這一條（#302 review 建議 1）
+    return {x["problem"]: x for x in fixes if isinstance(x, dict) and type(x.get("problem")) is int}
 
 
 def fix_answers(d, gate, flags, out):
