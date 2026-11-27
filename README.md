@@ -334,7 +334,7 @@ tests/              測試（fixtures 測試資料、golden 回歸基準；golde
 
 ### 號碼的念法（錄音前的文字處理）
 
-逐字稿照寫數字，錄音前由 `speech/common/spoken.py` 的 `prep` 改成口語念法，逐字稿、答案、`set.json` 都不動。順序：稿子寫明的念法（`read_as`）→ 拼字 → 電話（一位一位、0 念 oh、double／triple，#250）→ 4 位以上的號碼一位一位念 → 金額（單位念在後面，#250）。
+逐字稿照寫數字，錄音前由 `speech/common/spoken.py` 的 `prep` 改成口語念法，逐字稿、答案、`set.json` 都不動。順序：稿子寫明的念法（`read_as`）→ 拼字 → 電話（一位一位、0 念 oh、double／triple，#250）→ 年份（#313）→ 4 位以上的號碼一位一位念 → 金額（單位念在後面，#250）。
 
 **稿子寫明念法（#310）**：對話拿號碼的分組說事時（"Seventeen, not seventy"、"It ends in sixteen"），那一輪在 `script.json` 加 `read_as`，錄音照分組念：
 
@@ -344,9 +344,19 @@ tests/              測試（fixtures 測試資料、golden 回歸基準；golde
 
 - 分組只能寫數字加連字號，每組 1～3 位：1 位念數字（0 念 oh），2 位當一個數念（17 = seventeen；開頭是 0 就一位一位），3 位照電話段念。組之間停一下：`84-17-263` → eighty-four, seventeen, two six three。
 - 只能用在 4 位以上的獨立號碼，電話、金額不能寫。`read_as` 不會進 `set.json`。
-- **V26**：一輪有 4 位以上的號碼，前後各兩輪講到的兩位數（teen／ty 的字，或兩位數字）剛好是號碼的一段，這一輪就要寫 `read_as`，分組裡也要有那一段；分組接起來要等於號碼。**Section 1 擋下；Section 2～4 只警示**（不擋、不觸發重寫）：講稿常有大數字和年份（`12000 visitors` 旁邊講 `twenty years`、`1970` 旁邊講 `seventy`），很容易剛好對上。沒有 `ielts_section` 的舊題組當 Section 1。
+- **V26**：一輪有 4 位以上的號碼，前後各兩輪講到的兩位數（teen／ty 的字，或兩位數字）剛好是號碼的一段，這一輪就要寫 `read_as`，分組裡也要有那一段；分組接起來要等於號碼。**Section 1 擋下；Section 2～4 只警示**（不擋、不觸發重寫）：講稿常有大數字（`12000 visitors` 旁邊講 `twenty years`），很容易剛好對上。年份不算（#313）。沒有 `ielts_section` 的舊題組當 Section 1。
 - 寫稿 prompt：答案裡有 4 位以上號碼的題組，程式在答案表後面接一段說明（`src/core/read_as.py` 的 `READ_AS_NOTE`），`prompt.md` 沒改，舊題組不會過期。AI 審稿的逐字稿在有 `read_as` 的輪次後面加 `[spoken as: …]`。
 - 舊題組補念法：手改 `script.json` 加 `read_as`（文字不動）→ `accept <set> script --note "…"` → `run <set> --from validate --force --text claude`，錄音只重念補了的那幾句；在完整考卷裡的再用 `exam` 重組。
+
+**年份（#313）**：程式自動判斷，稿子不用寫。只看 1000～2099 的 4 位數，要有證據才算年份，沒證據照舊一位一位念（寧可漏判，不要把證件號碼念成年份）：
+
+- 年代：個位是 0、後面接 `s`／`'s`：`1970s` → nineteen seventies、`1800s` → eighteen hundreds
+- 前面緊接時間的字：in、since、until、till、by、from、before、after、during、between、around、circa、c.、year、early、mid、late（`in 2005`、`the year 2000`）
+- 前面是月份或季節：`May 2010`、`3 May 2010`、`May 3rd, 2010`、`the summer of 1969`
+- 範圍：`1914–1918`、`1914-18`（後面比前面大、差不到 100）念 nineteen fourteen to nineteen eighteen；前一個年份後面接 to／and／until 的也算（`between 1914 and 1918`）
+
+念法：`1970` nineteen seventy、`1905` nineteen oh five、`1900` nineteen hundred、`2005` two thousand and five、`2010` twenty ten、`1066` ten sixty-six。沒有提示字的（`2010 was…`）、兩位數年代（`the '70s`）不處理。
+`read_as` 最先套，號碼被誤判成年份時可以寫 `read_as` 蓋過去；V26 不把年份當長號碼。錄音檢查（`check.words`）也先換年份，Whisper 寫成 `1970s` 或 nineteen seventies 都算對。
 
 ### 指紋鏈與過期
 

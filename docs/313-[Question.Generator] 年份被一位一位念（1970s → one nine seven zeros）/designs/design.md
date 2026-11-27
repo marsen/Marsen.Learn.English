@@ -157,11 +157,11 @@ read_as（#310）→ 拼字 → 電話 → 年份（#313）→ 4 位以上逐位
 
 ## 任務
 
-- [ ] T0：等 #310 合併進 main，把 `feat/313-next` rebase 到最新 main（分支上目前只有這份 design）
+- [x] T0：等 #310 合併進 main，把 `feat/313-next` rebase 到最新 main（分支上目前只有這份 design）
   - 影響：—
   - 驗證：`git log --oneline main..HEAD` 只剩 #313 的 commit；`src/core/read_as.py` 存在
   - 對應：—（前置工作；避開和 #310 在 `prep`、`check.words` 的衝突，V26 也要 #310 的檔案）
-- [ ] T1：`spoken.py` 加 `year_words(n, decade=False)`、`say_years(text)`，`prep` 在電話之後呼叫
+- [x] T1：`spoken.py` 加 `year_words(n, decade=False)`、`say_years(text)`，`prep` 在電話之後呼叫
   - 影響：`speech/common/spoken.py`、新檔 `tests/test_spoken_years.py`
   - 驗證：`uv run pytest tests/test_spoken_years.py tests/test_spoken.py`。新測試：
     - 念法：1970、1905、1900、1066、1000、2000、2005、2010、2024
@@ -171,24 +171,24 @@ read_as（#310）→ 拼字 → 電話 → 年份（#313）→ 4 位以上逐位
     - 不受影響：`It's 5218`、`Was that 1205?`、`Room 1205`、`number 1205`、`Member number 3417`、`a total of 1500`、`2010 was`（沒提示字）、`1975s`、`£1970`、`1,970`、`1970.5`、`12000`、`19700`、電話 `07700 900 386`、`1234-5678`
     - 先寫 `read_as` 的號碼不被年份規則改（`prep("in 1205", {"1205": "12-05"})`）
   - 對應：AC-1、AC-2、AC-4
-- [ ] T2：`check.words()` 最前面先跑 `say_years`
+- [x] T2：`check.words()` 最前面先跑 `say_years`
   - 影響：`speech/common/check.py`、`tests/test_speech_check.py`（只加測試）
   - 驗證：`1970s` 對 `1970s`／`nineteen seventies`、`1914-1918` 對 `1914 to 1918`、`in 2005` 對 `in two thousand and five` 漏字率都是 0；現有檢查測試全過
   - 對應：AC-1（錄音檢查不誤判，也抓得到念錯）
-- [ ] T3：V26 的「該寫沒寫」不把年份當長號碼
+- [x] T3：V26 的「該寫沒寫」不把年份當長號碼
   - 影響：`src/core/read_as.py`（#310 的檔案）、`tests/test_read_as.py`（只加測試）
   - 驗證：`since 1970` 前後兩輪講 `seventy` 不報 V26；s1-car-0003 原稿照樣被擋；年份寫 `read_as` 不被格式檢查擋
   - 對應：AC-2（#310 的號碼念法不變、年份不誤觸）
-- [ ] T4：回歸與全量比對
+- [x] T4：回歸與全量比對
   - 影響：無（scratchpad 的比對腳本，不進 git）
   - 驗證：`uv run pytest` 全過；golden 不變。對 44 套每一句比對改前、改後的 `prep`、`say_numbers(prep())` 輸出，**只有盤點的 2 句不同**，結果寫進 review 紀錄
   - 對應：AC-2、AC-3
-- [ ] T5：重錄受影響的 2 套、重組 3 份完整考卷
+- [ ] T5：重錄受影響的 2 套、重組 3 份完整考卷（已在複本上重錄、試聽待 Marsen；正式題組重錄和重組考卷等合併後做，見驗收紀錄）
   - 影響：`qg-accept/results/sets/s2-volunteer-0003`、`qg-284/results/sets/s3-study-0001`、對應的 `results/exams/*`（`results/` 不進 git）
   - 做法：各自在自己的 worktree 跑 `run <set> --from speak --force`（錄音、打包），再用 `exam` 重組 s1-car-0003（qg-accept）、s1-tour-0002、exam-284-s134（qg-284）
   - 驗證：`speech_check.json` 那一段的 `text` 是 nineteen seventies／nineteen nineties、`ok`；其他段 `cached: true`；Marsen 試聽那兩句
   - 對應：AC-1
-- [ ] T6：README 念法段落補年份規則（判斷條件、念法、順序、和 `read_as` 的關係）
+- [x] T6：README 念法段落補年份規則（判斷條件、念法、順序、和 `read_as` 的關係）
   - 影響：`README.md`
   - 驗證：讀過，和本 design 一致
   - 對應：AC-2
@@ -228,6 +228,9 @@ read_as（#310）→ 拼字 → 電話 → 年份（#313）→ 4 位以上逐位
 | 等 #310 合併再實作 | 兩張改同一段程式；V26 的檔案只在 #310 |
 | 新測試放新檔 `test_spoken_years.py` | 不跟 #310 改的 `test_spoken.py` 衝突 |
 | 兩位數年代（`'70s`）、沒有提示字的年份不在本張 | 現有題組沒有；YAGNI |
+| 2026-11-27 Marsen 核可本 design；#310 已合併，照建議直接動工（待決定 1） | — |
+| 千分位、大數量的念法另開 #315，本張不做（待決定 2） | 2026-11-27 Marsen 照建議 |
+| 驗收先在複本上重錄（scratchpad），不動 qg-accept、qg-284 的 results | 協調者指示；正式題組重錄等合併後再做 |
 
 ## 待 Marsen 決定
 
