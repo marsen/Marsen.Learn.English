@@ -125,15 +125,17 @@ def say_years(text):
     ① 年代：個位是 0、後面接 s 或 's（1970s）
     ② 前面緊接時間的字（in、since、until、from、early、the year…）
     ③ 前面是月份或季節（May 2010、3 May 2010、May 3rd, 2010、the summer of 1969）
-    ④ 範圍：1914–1918、1914-18、1914 to 1918、1914 and 1918（後面比前面大、差不到 100）；
-       或前一個年份後面接 to／and／until（from 1914 to 1918）"""
+    ④ 範圍：1914–1918、(1914-18)、1914 to 1918、1914 and 1918（後面比前面大、差不到 100）；
+       或前一個年份後面接 to／and／until（from 1914 to 1918）。只有連字號、沒有其他證據的（1990-1995）不算"""
     out, last, prev_end = [], 0, None
     for m in YEAR_RE.finditer(text):
         y, before = int(m["y"]), text[:m.start()]
         end = y // 100 * 100 + int(m["y2"]) if m["y2"] and len(m["y2"]) == 2 else int(m["y2"]) if m["y2"] else None
         is_range = end is not None and 0 < end - y < 100
+        # 連字號單獨不算證據（Reference 1990-1995、Order 2010-15 是編號）：要 en dash、括號或其他證據
+        dash_range = is_range and ("–" in m["sep"] or (before.endswith("(") and text.startswith(")", m.end())))
         to = YEAR_TO.match(text, m.end()) if not m["sep"] and not m["dec"] else None
-        evidence = (YEAR_CUE.search(before) or YEAR_DATE.search(before) or is_range or (to and 0 < int(to["y"]) - y < 100)
+        evidence = (YEAR_CUE.search(before) or YEAR_DATE.search(before) or dash_range or (to and 0 < int(to["y"]) - y < 100)
                     or (prev_end is not None and YEAR_LINK.match(text[prev_end:m.start()])))
         if m["dec"]:
             said = year_words(y, decade=True) if y % 10 == 0 else None

@@ -353,7 +353,7 @@ tests/              測試（fixtures 測試資料、golden 回歸基準；golde
 - 年代：個位是 0、後面接 `s`／`'s`：`1970s` → nineteen seventies、`1800s` → eighteen hundreds
 - 前面緊接時間的字：in、since、until、till、by、from、before、after、during、between、around、circa、c.、year、early、mid、late（`in 2005`、`the year 2000`）
 - 前面是月份或季節：`May 2010`、`3 May 2010`、`May 3rd, 2010`、`the summer of 1969`
-- 範圍：`1914–1918`、`1914-18`（後面比前面大、差不到 100）念 nineteen fourteen to nineteen eighteen；前一個年份後面接 to／and／until 的也算（`between 1914 and 1918`）
+- 範圍：`1914–1918`、`(1914-18)`、`1914 to 1918`（後面比前面大、差不到 100）念 nineteen fourteen to nineteen eighteen；前一個年份後面接 to／and／until 的也算（`between 1914 and 1918`）。沒有其他證據時，連字號單獨不算（`Reference 1990-1995`、`Order 2010-15` 是編號）
 
 念法：`1970` nineteen seventy、`1905` nineteen oh five、`1900` nineteen hundred、`2005` two thousand and five、`2010` twenty ten、`1066` ten sixty-six。沒有提示字的（`2010 was…`）、兩位數年代（`the '70s`）不處理。
 `read_as` 最先套，號碼被誤判成年份時可以寫 `read_as` 蓋過去；V26 不把年份當長號碼。錄音檢查（`check.words`）也先換年份，Whisper 寫成 `1970s` 或 nineteen seventies 都算對。
