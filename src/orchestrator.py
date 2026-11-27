@@ -20,12 +20,15 @@ from .core.artifact import hash_of
 from .core.choice import is_choice
 from .core.jsonio import read_json
 from .core.report import VERDICT_LABEL, build_report, gate_line, write_report
-from .core.meta import MAX_RETRIES, check_chain, count_rewrite, has_meta, load_meta, read_set, reset_retries, retry_allowed
+from .core.events import REVIEW_REDO, log_event
+from .core.meta import MAX_RETRIES, REVIEW_REDO_LIMIT, check_chain, count_rewrite, has_meta, load_meta, read_set, reset_retries, retry_allowed
 from .errors import ProviderError, StepError
 from .runner import run_step
 from .steps import STEPS, step_by_name
 from .steps.answer_fix import fix_answers
 from .steps.base import Step
+from .steps.choice_fix import QUESTIONS, TRANSCRIPT, problem_line
+from .steps.choice_fix import locate as locate_choice
 from .steps.plan import plan_problems
 
 # 流程順序來自 steps.STEPS（順序只在那裡定義）；run 不在流程裡，bundle 以外的指令也不是。
@@ -42,6 +45,7 @@ USAGE = f"""用法：run <set 資料夾> [--from 步驟] [--until 步驟] [--dry
   AI 回覆：預設手動（停下來等你放 responses/*.json）；--text claude 自動呼叫 claude -p（--model 指定模型），驗證沒過自動重寫最多 2 次
   沒有人工審稿：AI 審稿（--text claude 時預設會做，--no-ai-review 關掉）的結論與所有示警隨成品帶走
   AI 審稿報出答案不唯一或對話矛盾時：答案清單的問題自動補答案，對話的問題自動重寫 1 次，還是有問題就不打包，停下來等你處理（accept ai_review 可放行）；其他疑慮照樣打包
+    單選、配對：先判斷問題在選項還是稿子，選項的問題退回 plan 重抽、稿子的問題重寫，各最多 1 次
   打包：預設放 results/out，--out 指定別處
   --dry-run 只列出每一步會怎麼處理，不執行；--force 重做範圍內的步驟（AI 的舊回覆改名保留）"""
 
@@ -202,35 +206,17 @@ def _auto_rewrite(d, content, flags, out, validate_text):
         validate_text = captured[-1]
 
 
-def _review_gate(d, content, flags, out):
-    """AI 審稿完：報出答案或對話問題就不往下走。自動模式先處理再審：答案清單的問題補答案，對話的問題重寫對話。
-    對話只重寫 1 次。重寫後再審報出的答案清單問題還能補 1 次，補完一定要再審過。回傳結束碼。"""
-    gate = build_report(d, content)["gate"]
-    if not gate:
-        return 0
-    rewritten = flags.get("review-rewritten") is True
+REDO_FLAG = {"plan": "review-replans", "script": "review-rewrites"}      # 選擇題這次 run 已經自動重抽、重寫幾次（#302）
 
-    def stop():
-        out("    自動處理後 AI 審稿還是有問題，不能打包，停下來等你處理：" if rewritten else "    AI 審稿有問題，不能打包，停下來等你處理：")
-        for f in gate:
-            out(f"      {gate_line(f)}")
-        out(f"    確認沒問題的話：python -m src accept {d} ai_review --note \"理由\"")
-        return 1
 
-    if not is_auto(flags) or flags.get("review-final") is True:
-        return stop()
-    if _is_choice_set(d):
-        talk = gate                                        # 單選、配對的答案是字母，沒有可補的寫法：一律重寫稿子
-    else:
-        try:
-            talk = fix_answers(d, gate, flags, out)
-        except ProviderError as e:
-            out(f"    判斷問題在哪一邊時失敗：{e}")
-            return 1
-    if not talk:
-        return run_stages(d, content, "ai_review", "ai_review", {**flags, "force": True, "review-rewritten": True, "review-final": rewritten}, out=out)
-    if rewritten:
-        return stop()
+def _log_redo(d, redo, located, **extra):
+    """審稿擋下後的自動處理記一行 events.jsonl（#302）：redo 是 plan 重抽｜script 重寫｜stop 到上限停下；findings 記每條意見判在哪一邊和原因。"""
+    findings = [{"question_id": x["finding"].get("question_id"), "category": x["finding"].get("category"), "fix_in": x["fix_in"], "reason": x["reason"]} for x in located]
+    log_event(d, REVIEW_REDO, 1 if redo == "stop" else 0, 0, redo=redo, findings=findings, **extra)
+
+
+def _rewrite_for_review(d, content, flags, out, talk, next_flags, located):
+    """照審稿意見重寫對話（答案不動），再從驗證跑到審稿。回傳結束碼。"""
     problems = "\n".join(f"- {f.get('question_id') or 'whole talk'}: {f.get('message', '')}" + (f" Suggestion: {f['suggestion']}" if f.get("suggestion") else "") for f in talk)
     code = _rewrite_script(d, content, flags, out,
                            "## A reviewer found problems in your previous attempt\n"
@@ -241,7 +227,103 @@ def _review_gate(d, content, flags, out):
     if code != 0:
         return code
     count_rewrite(d, "script")
-    return run_stages(d, content, "validate", "ai_review", {**flags, "force": True, "review-rewritten": True}, out=out)
+    _log_redo(d, "script", located)
+    return run_stages(d, content, "validate", "ai_review", next_flags, out=out)
+
+
+def _replan_for_review(d, content, flags, out, located, next_flags):
+    """選擇題的選項有問題：把審稿意見（兩邊都附）和上一次的 plan 回覆附在 prompt 後面重出 plan，再從題目卷跑到審稿（#302）。回傳結束碼。"""
+    plan = next(s for s in STAGES if s["name"] == "plan")
+    prev = d / "responses" / "plan.json"
+    prev = prev if prev.exists() else d / "plan.json"
+    fb = d / "prompts" / "plan.feedback.md"
+    fb.parent.mkdir(parents=True, exist_ok=True)
+    fb.write_text(
+        "## A reviewer blocked the test you planned\n"
+        "An independent reviewer found the problems below. Some of them are in the questions themselves (the stems, the options, the matching box or the letters), "
+        "so the questions must change. Write the questions again so that every problem below is fixed, keep meeting all the requirements above, "
+        "and return the complete JSON (same format, JSON only). A new transcript will be written from your new plan.\n\n"
+        "Problems:\n" + "\n".join(f"- {problem_line(x['finding'])}" for x in located) + "\n\n"
+        f"Your previous output was:\n{prev.read_text(encoding='utf-8')}", encoding="utf-8")
+    options = [x["finding"].get("question_id") or "整份" for x in located if x["fix_in"] == QUESTIONS]
+    out(f"▶ plan  AI 審稿報出 {len(options)} 個選項的問題（{'、'.join(options)}），退回 plan 重抽（第 {next_flags[REDO_FLAG['plan']]} 次）")
+    bak = _archive_response(d, plan)
+    if bak:
+        out(f"    舊回覆改名為 {bak.name}")
+    code = run_step(generate_cmd, {"args": ["plan", str(d)], "flags": _gen_flags(flags, True), "content": content})
+    if code == 1 and is_auto(flags):
+        code = _auto_replan(d, content, flags, out)
+    fb.unlink(missing_ok=True)                             # 成功或失敗都刪：之後重跑 plan 不要再附上這段審稿回饋
+    if code != 0:
+        return code
+    count_rewrite(d, "plan")
+    _log_redo(d, "plan", located)
+    return run_stages(d, content, "paper", "ai_review", next_flags, out=out)
+
+
+def _choice_gate(d, content, flags, out, gate, stop):
+    """選擇題被擋下（#302）：先問 AI 每條意見在選項還是稿子；有選項的問題就退回 plan 重抽，全是稿子的問題就重寫稿子。
+    重抽、重寫各最多 REVIEW_REDO_LIMIT 次（這次 run 裡算），到上限就停。回傳結束碼。"""
+    used = {k: int(flags.get(v) or 0) for k, v in REDO_FLAG.items()}
+    left = {k: used[k] < REVIEW_REDO_LIMIT[k] for k in used}
+    redo_plan = f"重出題：python -m src run {d} --from plan --force --text claude"
+    redo_script = f"重寫稿子：python -m src run {d} --from script --force --text claude"
+    if not any(left.values()):
+        _log_redo(d, "stop", [{"finding": f, "fix_in": None, "reason": ""} for f in gate], limit="all")
+        return stop(f"已重抽 {used['plan']} 次、重寫 {used['script']} 次，都到上限", redo_plan, redo_script)
+    try:
+        located = locate_choice(d, gate, flags, out)
+    except ProviderError as e:
+        out(f"    判斷問題在哪一邊時失敗：{e}")
+        return 1
+    if any(x["fix_in"] == QUESTIONS for x in located):
+        if not left["plan"]:
+            _log_redo(d, "stop", located, limit="plan")
+            return stop(f"選項的問題已重抽 {used['plan']} 次（上限 {REVIEW_REDO_LIMIT['plan']} 次），重寫稿子修不到", redo_plan)
+        return _replan_for_review(d, content, flags, out, located, {**flags, "force": True, REDO_FLAG["plan"]: used["plan"] + 1})
+    if not left["script"]:
+        _log_redo(d, "stop", located, limit="script")
+        return stop(f"稿子的問題已重寫 {used['script']} 次（上限 {REVIEW_REDO_LIMIT['script']} 次）", redo_script, redo_plan)
+    return _rewrite_for_review(d, content, flags, out, gate, {**flags, "force": True, REDO_FLAG["script"]: used["script"] + 1}, located)
+
+
+def _review_gate(d, content, flags, out):
+    """AI 審稿完：報出答案或對話問題就不往下走。自動模式先處理再審。
+    填空題：答案清單的問題補答案，對話的問題重寫對話。對話只重寫 1 次；重寫後再審報出的答案清單問題還能補 1 次，補完一定要再審過。
+    選擇題：見 _choice_gate（#302）。回傳結束碼。"""
+    gate = build_report(d, content)["gate"]
+    if not gate:
+        return 0
+    rewritten = flags.get("review-rewritten") is True or any(flags.get(v) for v in REDO_FLAG.values())
+
+    def stop(*notes):
+        out("    自動處理後 AI 審稿還是有問題，不能打包，停下來等你處理：" if rewritten else "    AI 審稿有問題，不能打包，停下來等你處理：")
+        for f in gate:
+            out(f"      {gate_line(f)}")
+        for n in notes:
+            out(f"    {n}")
+        out(f"    確認沒問題的話：python -m src accept {d} ai_review --note \"理由\"")
+        return 1
+
+    if not is_auto(flags):
+        return stop()                                      # 手動模式本來就不自動處理，不算到上限
+    if flags.get("review-final") is True:                  # 填空題補完答案的最後一次審稿：不再自動處理
+        _log_redo(d, "stop", [{"finding": f, "fix_in": None, "reason": ""} for f in gate], limit="all")
+        return stop()
+    if _is_choice_set(d):
+        return _choice_gate(d, content, flags, out, gate, stop)
+    try:
+        talk = fix_answers(d, gate, flags, out)
+    except ProviderError as e:
+        out(f"    判斷問題在哪一邊時失敗：{e}")
+        return 1
+    if not talk:
+        return run_stages(d, content, "ai_review", "ai_review", {**flags, "force": True, "review-rewritten": True, "review-final": flags.get("review-rewritten") is True}, out=out)
+    located = [{"finding": f, "fix_in": TRANSCRIPT, "reason": ""} for f in talk]
+    if flags.get("review-rewritten") is True:
+        _log_redo(d, "stop", located, limit="script")      # 對話已經重寫過 1 次（#302 review 建議 2：填空題停下也記）
+        return stop()
+    return _rewrite_for_review(d, content, flags, out, talk, {**flags, "force": True, "review-rewritten": True}, located)
 
 
 def _auto_replan(d, content, flags, out):

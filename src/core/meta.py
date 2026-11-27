@@ -10,6 +10,8 @@ from .jsonio import dumps, read_json, read_text
 from .prompt_kit import section_of, step_prompt_file
 
 MAX_RETRIES = 2
+# 選擇題被 AI 審稿擋下後，一次 run 最多自動重抽 plan、重寫稿子各幾次（#302，Marsen 2026-11-27 核可各 1 次）
+REVIEW_REDO_LIMIT = {"plan": 1, "script": 1}
 STATUS_ORDER = ["drawn", "planned", "scripted", "papered", "validated", "blind_passed", "ai_reviewed", "voiced", "bundled"]
 FILES = {"skeleton": "skeleton.json", "plan": "plan.json", "script": "script.json", "paper": "paper.json", "check": "check.json", "ai_review": "ai_review.json", "answer_fix": "answer_fix.json", "voice": "voice.json"}
 

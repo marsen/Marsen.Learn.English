@@ -14,7 +14,7 @@ from src.errors import ProviderError
 from src.providers.text import get_text_provider
 from src.providers.text.claude_cli import CACHE_ENV
 from src.settings import ai_model, ai_prompt_cache
-from src.steps.answer_fix import _generate_logged
+from src.core.events import logged_generate
 from tests.test_auto import cli
 from tests.test_run import FIX, plan_response, stamped_fixture
 
@@ -218,6 +218,6 @@ def test_not_an_exam(tmp_path):
 def test_answer_fix_call_is_logged(tmp_path):
     d = stamped_fixture(tmp_path)
     provider = {"generate": lambda kind, prompt, dir: {"status": "done", "data": {"fixes": []}, "event": {"usage": FAKE_USAGE}}}
-    _generate_logged(provider, "P", d, {"text": "claude"})
+    logged_generate(provider, "answer_fix", "P", d, {"text": "claude"})
     (e,) = _generates(d)
     assert e["kind"] == "answer_fix" and e["mode"] == "claude" and e["usage"] == FAKE_USAGE and e["prompt_hash"] == prompt_hash("answer_fix", 1)

@@ -96,6 +96,8 @@ def test_answer_problem_only_adds_the_form(fix):
     {"fixes": [{"problem": 1, "fix_in": "answers", "add": ["noon"]}]},                   # 陷阱答案
     {"fixes": [{"problem": 1, "fix_in": "transcript", "add": []}]},
     {"fixes": []}, {"oops": 1}, [],
+    {"fixes": [{"problem": [1], "fix_in": "answers", "add": ["at lunchtime"]}]},          # 題號不是整數（#302 review 建議 1）
+    {"fixes": [{"problem": {"n": 1}, "fix_in": "answers", "add": ["at lunchtime"]}]},
 ])
 def test_anything_doubtful_counts_as_a_talk_problem(fix, reply):
     d, run, _ = fix

@@ -15,7 +15,7 @@ from .jsonio import read_json
 from .meta import read_set, section_of_set
 
 TOKENS = ("input", "cache_write", "cache_read", "output")
-ORDER = ("plan", "script", "blind", "ai_review", "answer_fix")
+ORDER = ("plan", "script", "blind", "ai_review", "answer_fix", "choice_fix")
 NO_RECORD = "沒有記錄"
 CSV_FIELDS = ["at", "set_id", "section", "kind", "attempt", "code", "reused", *TOKENS, "cost_usd", "seconds", "api_seconds", "model", "prompt_hash", "claude_version", "claude_args",
               "cache_write_5m", "cache_write_1h", "claude_env"]

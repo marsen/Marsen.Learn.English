@@ -52,6 +52,21 @@ def test_summary(tmp_path):
     assert "還沒有題組" in format_summary(summarize(tmp_path / "empty"))
 
 
+def test_summary_counts_what_happened_after_the_ai_review_blocked(tmp_path):
+    """#302：審稿擋下後自動重抽、重寫、到上限停下各幾次，stats 看得到；這些不是步驟，不進步驟表。"""
+    sets = tmp_path / "sets"
+    d = sets / "s2-fix-0001"
+    shutil.copytree(stamped_fixture(tmp_path / "a"), d)
+    finding = [{"question_id": "q10", "category": "ambiguity", "fix_in": "questions", "reason": "C overlaps"}]
+    log_event(d, "review_redo", 0, 0, redo="plan", findings=finding)
+    log_event(d, "review_redo", 0, 0, redo="script", findings=finding)
+    log_event(d, "review_redo", 1, 0, redo="stop", limit="script", findings=finding)
+    s = summarize(sets)
+    assert (s["review_replans"], s["review_rewrites"], s["review_stops"]) == (1, 1, 1)
+    assert "review_redo" not in s["steps"]
+    assert "AI 審稿擋下後：重抽 plan 1 次、重寫逐字稿 1 次、到上限停下 1 次" in format_summary(s)
+
+
 def test_doctor_reports_missing_optional_tools_as_warnings(tmp_path):
     voices = load_content()["voices"]
     rows = doctor.checks(lambda: {"topics": [1], "recipes": [1, 2], "voices": voices}, tmp_path / "sets", which=lambda n: None, run=lambda *a, **k: (_ for _ in ()).throw(OSError("no python")))
