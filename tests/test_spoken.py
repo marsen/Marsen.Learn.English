@@ -78,3 +78,33 @@ def test_each_letter_is_said_alone_with_a_fixed_gap():
     audio = make_audio.spell(Voice(), "K-I-M", "A")
     assert said == [("K.", 0.8), ("I.", 0.8), ("M.", 0.8)]
     assert len(audio) == 3 * 100 + 2 * int(make_audio.SR * 0.6)
+
+
+# ---- #310 稿子寫明的念法（read_as）----
+
+@pytest.mark.parametrize("groups, said", [
+    ("84-17-263", "eighty-four, seventeen, two six three"),
+    ("84-70-263", "eighty-four, seventy, two six three"),
+    ("52-18", "fifty-two, eighteen"),
+    ("7-09", "seven, oh nine"),
+    ("2-900-1", "two, nine double oh, one"),
+    ("47-16-39", "forty-seven, sixteen, thirty-nine"),
+])
+def test_group_words(groups, said):
+    assert spoken.group_words(groups) == said
+
+
+def test_read_as_is_applied_before_the_other_rules():
+    text = "No, it's 8417263. Seventeen, not seventy, in the middle there."
+    assert prep(text, {"8417263": "84-17-263"}) == "No, it's eighty-four, seventeen, two six three. Seventeen, not seventy, in the middle there."
+
+
+def test_read_as_changes_every_standalone_copy_and_nothing_else():
+    text = "It's 7416, so 7416 not 74160. Call 07700 900 741 or pay £7416."
+    assert prep(text, {"7416": "74-16"}) == ("It's seventy-four, sixteen, so seventy-four, sixteen not seven four one six zero. "
+                                             "Call oh double seven double oh, nine double oh, seven four one or pay 7416 pounds.")
+
+
+@pytest.mark.parametrize("text", ["It's 07700 900 386.", "It costs £116.", "Member number 3417.", "16 nights"])
+def test_without_read_as_nothing_changes(text):
+    assert prep(text, None) == prep(text) == prep(text, {})

@@ -8,6 +8,7 @@
 from ...core.answer import ARTICLE_RULE, full_key, note_of, read_fixes, takes_article
 from ...core.choice import option_text, paper_text, questions_of
 from ...core.jsonio import read_json
+from ...core.read_as import spoken_hint
 from ...core.prompt_kit import fill, read_step_prompt, section_of
 from ...core.report import RULINGS, SEVERITIES, collect_warnings
 from ...errors import AssembleError
@@ -48,7 +49,7 @@ def build_ai_review_prompt(load, content, d):
         blind_lines.append(f"- {q}: {b['answer']!r} (alternatives {b.get('alternatives') or []}, confidence {b.get('confidence')})" if b else f"- {q}: (no blind answer)")
     warnings = collect_warnings(d, content)
     w_lines = [f"- {w['id']} [{w['source']} {w['rule']}]" + (f" {w['question_id']}" if w.get("question_id") else "") + f": {w['message_en']}" for w in warnings] or ["(none)"]
-    transcript = "\n".join(f"{t['id']} {t['speaker']}: {t['text']}" for t in script["turns"])
+    transcript = "\n".join(f"{t['id']} {t['speaker']}: {t['text']}{spoken_hint(t)}" for t in script["turns"])   # 有寫念法（#310）才多一段
     section = section_of(read_json(d / "skeleton.json") if (d / "skeleton.json").exists() else None)
     return fill(read_step_prompt("ai_review", section), {"FORM": _form(paper), "TRANSCRIPT": transcript, "ANSWERS": "\n".join(answers),
                                     "EVIDENCE": "\n".join(ev_lines), "BLIND": "\n".join(blind_lines), "WARNINGS": "\n".join(w_lines)})

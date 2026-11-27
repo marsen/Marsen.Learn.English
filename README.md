@@ -330,6 +330,22 @@ tests/              測試（fixtures 測試資料、golden 回歸基準；golde
 
 每套題只有一個進度，說的是「走到第幾步」：已抽籤 → plan 完成 → 逐字稿完成 → 題目卷完成 → 驗證通過 → 盲答完成 → AI 審稿完成 → 已錄音 → 已打包。依序往下，停在第一個還沒完成的階段之前（盲答有警示仍算完成）。`status` 與 notebook 的題組下拉選單都顯示這一個值；審稿結論（通過／有疑慮）和示警不在進度裡，看 `review-report.md`。
 
+### 號碼的念法（錄音前的文字處理）
+
+逐字稿照寫數字，錄音前由 `speech/common/spoken.py` 的 `prep` 改成口語念法，逐字稿、答案、`set.json` 都不動。順序：稿子寫明的念法（`read_as`）→ 拼字 → 電話（一位一位、0 念 oh、double／triple，#250）→ 4 位以上的號碼一位一位念 → 金額（單位念在後面，#250）。
+
+**稿子寫明念法（#310）**：對話拿號碼的分組說事時（"Seventeen, not seventy"、"It ends in sixteen"），那一輪在 `script.json` 加 `read_as`，錄音照分組念：
+
+```json
+{ "id": "t12", "speaker": "B", "text": "... the number on it is 8417263.", "read_as": { "8417263": "84-17-263" } }
+```
+
+- 分組只能寫數字加連字號，每組 1～3 位：1 位念數字（0 念 oh），2 位當一個數念（17 = seventeen；開頭是 0 就一位一位），3 位照電話段念。組之間停一下：`84-17-263` → eighty-four, seventeen, two six three。
+- 只能用在 4 位以上的獨立號碼，電話、金額不能寫。`read_as` 不會進 `set.json`。
+- **V26**：一輪有 4 位以上的號碼，前後各兩輪講到的兩位數（teen／ty 的字，或兩位數字）剛好是號碼的一段，這一輪就要寫 `read_as`，分組裡也要有那一段；分組接起來要等於號碼。**Section 1 擋下；Section 2～4 只警示**（不擋、不觸發重寫）：講稿常有大數字和年份（`12000 visitors` 旁邊講 `twenty years`、`1970` 旁邊講 `seventy`），很容易剛好對上。沒有 `ielts_section` 的舊題組當 Section 1。
+- 寫稿 prompt：答案裡有 4 位以上號碼的題組，程式在答案表後面接一段說明（`src/core/read_as.py` 的 `READ_AS_NOTE`），`prompt.md` 沒改，舊題組不會過期。AI 審稿的逐字稿在有 `read_as` 的輪次後面加 `[spoken as: …]`。
+- 舊題組補念法：手改 `script.json` 加 `read_as`（文字不動）→ `accept <set> script --note "…"` → `run <set> --from validate --force --text claude`，錄音只重念補了的那幾句；在完整考卷裡的再用 `exam` 重組。
+
 ### 指紋鏈與過期
 
 `meta.json` 記錄每個階段產物的指紋（雜湊）與它依據的上游指紋。上游改了，下游自動標為過期；用 `status` 看，手動改檔後用 `accept --note "改了什麼"` 重新認可並留下記錄。錄音也在鏈裡：記的是 `full.mp3` 與 `timing.json` 的內容指紋（不看修改時間），逐字稿或題目卷改了、錄音檔被換掉，都會標過期。

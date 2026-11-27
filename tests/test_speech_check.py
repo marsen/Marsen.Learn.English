@@ -64,3 +64,9 @@ def test_pace_can_be_recorded_without_counting():
     assert s == 0 and "不計" in why
     s, why = check.score("say", want, want, 1.0)
     assert s > 0 and "不計" not in why
+
+
+def test_grouped_numbers_heard_with_commas_still_match():
+    """#310：稿子寫 8417263、照 84-17-263 分組念，語音辨識常寫成 84, 17, 263。"""
+    for heard in ("No, it's 84, 17, 263.", "No, it's 84-17-263.", "No, it's 84 17 263."):
+        assert check.miss_rate("No, it's 8417263.", heard) == 0

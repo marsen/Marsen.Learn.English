@@ -6,7 +6,7 @@ import numpy as np
 from kokoro_onnx import Kokoro
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "common"))
-from spoken import letter_text, prep  # noqa: E402
+from spoken import apply_read_as, letter_text, prep  # noqa: E402
 from timeline import SPELL_RE, SR, build, plan_groups, silence, write  # noqa: E402
 
 VOICES = {"announcer": ("bm_george", "en-gb"), "A": ("am_michael", "en-us"), "B": ("bf_emma", "en-gb")}   # 舊題組沒有選角時用這組
@@ -47,8 +47,9 @@ def spell(V, word, role):
     for c in word.split("-"): out += [trim(V.say(letter_text(c), role, speed=0.8)), silence(LETTER_GAP)]
     return np.concatenate(out[:-1])
 
-def say_turn(V, text, role):
-    """拼字前後切開：名字念完停 SPELL_PAUSE 秒再拼，拼完也停一下再接後面的話。"""
+def say_turn(V, text, role, read_as=None):
+    """拼字前後切開：名字念完停 SPELL_PAUSE 秒再拼，拼完也停一下再接後面的話。read_as：稿子寫明的號碼念法（#310）。"""
+    text = apply_read_as(text, read_as)
     out, last = [], 0
     for m in SPELL_RE.finditer(text):
         pre = text[last:m.start()].strip()
@@ -72,7 +73,7 @@ def main():
     for g in groups: print("group q%d-%d [%s] break after %s" % (g["first"], g["last"], g["section"], g["break_after"]))
     print("載入 Kokoro 模型…", flush=True)
     V = Voice("slice_cache"); os.makedirs(a.out_dir, exist_ok=True)
-    audio, events = build(script, groups, a.scenario, a.pause, a.check, lambda t: V.say(t, "announcer"), lambda t, sp: say_turn(V, t, sp))
+    audio, events = build(script, groups, a.scenario, a.pause, a.check, lambda t: V.say(t, "announcer"), lambda t, sp, ra=None: say_turn(V, t, sp, ra))
     write(a.out_dir, script["set_id"], audio, events)
     if not a.no_asr:
         from asr import transcribe

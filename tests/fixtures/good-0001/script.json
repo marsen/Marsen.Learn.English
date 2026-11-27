@@ -89,17 +89,26 @@
     {
       "id": "t18",
       "speaker": "B",
-      "text": "Of course. Let me find it in my bag. Yes, here it is. It's 3417, and it's printed on the front, just below my photograph."
+      "text": "Of course. Let me find it in my bag. Yes, here it is. It's 3417, and it's printed on the front, just below my photograph.",
+      "read_as": {
+        "3417": "34-17"
+      }
     },
     {
       "id": "t19",
       "speaker": "A",
-      "text": "Sorry, was that 3470? The print on those cards is sometimes very small, and I can never read the last two numbers."
+      "text": "Sorry, was that 3470? The print on those cards is sometimes very small, and I can never read the last two numbers.",
+      "read_as": {
+        "3470": "34-70"
+      }
     },
     {
       "id": "t20",
       "speaker": "B",
-      "text": "No, it's 3417. Thirty-four, seventeen, if that helps. The last two numbers are the ones that always give people trouble."
+      "text": "No, it's 3417. Thirty-four, seventeen, if that helps. The last two numbers are the ones that always give people trouble.",
+      "read_as": {
+        "3417": "34-17"
+      }
     },
     {
       "id": "t21",
