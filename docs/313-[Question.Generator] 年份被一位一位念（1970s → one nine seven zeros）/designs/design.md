@@ -41,7 +41,7 @@
 | s2-volunteer-0003（qg-accept） | t2 | Until the early **1970s**, local children… | one nine seven zeros | nineteen seventies |
 | s3-study-0001（qg-284 版） | t22 | …the studies we rely on are from the **1990s**, before laptops… | one nine nine zeros | nineteen nineties |
 
-**2 套、2 句**，都是年代（`s` 結尾）。兩句的 `speech_check` 都是 `ok`（見上一節）。qg-accept 的 s3-study-0001 是另一版稿子，沒有年份。
+**2 套、2 句**，都是年代（`s` 結尾）。錄音檢查比對用的字（`check.words`）另有 1 句會變：qg-284 `s4-roman-0002` t10 `around 1,450`（先去千分位逗號，`around` 被當提示字），稿子和 Whisper 兩邊一起變，不影響檢查結果，送進引擎的文字不變。兩句的 `speech_check` 都是 `ok`（見上一節）。qg-accept 的 s3-study-0001 是另一版稿子，沒有年份。
 
 用到這兩套的完整考卷：qg-accept `exams/s1-car-0003`（含 s2-volunteer-0003）、qg-284 `exams/s1-tour-0002` 和 `exams/exam-284-s134`（含 qg-284 的 s3-study-0001）。
 

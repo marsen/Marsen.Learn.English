@@ -20,6 +20,8 @@
 | s2-volunteer-0003（qg-accept） | t2 | …Until the early **one nine seven zeros**, local children aged 5 to 11… | …Until the early **nineteen seventies**, local children aged 5 to 11… |
 | s3-study-0001（qg-284） | t22 | …studies we rely on are from the **one nine nine zeros**, before laptops… | …studies we rely on are from the **nineteen nineties**, before laptops… |
 
+錄音檢查比對用的字（`check.words()`）另外多差 1 句：qg-284 `s4-roman-0002` t10 `around 1,450 degrees`，從 one four five zero 變 fourteen fifty。`words()` 先去掉千分位逗號，再進 `prep` 時 `around` 被當成年份提示字。稿子和 Whisper 寫的字走同一個 `words()`，兩邊一起變，檢查結果不變；送進引擎的文字沒變。
+
 ## 複本重錄（T5）
 
 兩套複製到 scratchpad（`results/` 原檔不動），`speak --asr`（混用模型，語音快取從 qg-accept、qg-284 複製過來）：
@@ -44,7 +46,18 @@
 
 - 正式題組重錄（qg-accept 的 s2-volunteer-0003、qg-284 的 s3-study-0001：`run <set> --from speak --force`）和重組 3 份完整考卷（s1-car-0003、s1-tour-0002、exam-284-s134）：等本分支合併、Marsen 試聽通過後做。複本的 `audio/` 可以直接用，但正式題組在各自的 worktree 重錄比較乾淨。
 
+## review-20261127-01 後的修正（2026-11-27）
+
+| 項目 | commit | 改了什麼 |
+|---|---|---|
+| 必須修正：沒有提示字的範圍 | 9edae85 | `1914 to 1918`、`1914 and 1918`（差不到 100）也算範圍；`miss_rate("the war (1914–1918) ended", "the war 1914 to 1918 ended")` 從 0.5 變 0 |
+| 建議：連字號單獨不算 | 8b00449 | 沒有其他證據時只認 en dash、括號；`Reference 1990-1995`、`Order 2010-15`、`the war of 1914-18` 照舊一位一位念 |
+| 建議：列舉接下去 | 2cc5981 | `YEAR_LINK` 加逗號、`or`：`In 1914, 1915 and 1916` 三個都念年份；`Rooms 1205, 1206 or 1207` 不受影響 |
+| 驗收紀錄補 `check.words` 多差的句子 | 本 commit | 見〈全量比對〉 |
+
+改完重跑全量比對：送進引擎的文字（`prep`、`say_numbers`）仍只差盤點的 2 句，而且和複本重錄時送進引擎的文字一字不差，**不用重錄**，試聽頁和時間點不變。`check.words` 仍只多差 s4-roman-0002 t10。
+
 ## 測試
 
-- `uv run pytest -q`：725 passed（本分支新加 55 個：test_spoken_years 51、test_speech_check 2、test_read_as 2）
+- `uv run pytest -q`：736 passed（本分支新加 66 個：test_spoken_years 62、test_speech_check 2、test_read_as 2）
 - `uv run ruff check .`：All checks passed
