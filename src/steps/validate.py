@@ -148,11 +148,16 @@ def _check_choice(skeleton, plan, script, paper, recipes, evidence_span, block, 
             block("V22", f"{prev[-1]} 和 {nxt[0]} 的證據要在不同輪次（中間要停下來看題），而且前一組的證據要全部在 {nxt[0]} 之前", nxt[0])
 
 
-def _check_read_as(script, block):
+def _check_read_as(script, section, block, warn):
     """V26 號碼念法（#310）：對話拿號碼的分組念法說事（seventeen／seventy）時，那一輪要寫 read_as，錄音才會照分組念。
-    規則在 core/read_as.py；放在獨立函式，Section 1～4 都查。"""
+    規則在 core/read_as.py。Section 1 擋下；Section 2～4 只警示：講稿常有大數字、年份（12000 visitors 旁邊講 twenty years），
+    很容易剛好對上，擋下會白白重寫。沒有 ielts_section 的舊題組當 Section 1。"""
     for tid, message in read_as_problems(script["turns"]):
-        block("V26", message)
+        if section == 1:
+            block("V26", message)
+        else:
+            warn("V26", message, message_en=f"{tid}: a long number sits next to a two-digit number that is part of it; "
+                                             "check whether the talk depends on how the number is grouped when spoken (read_as)")
 
 
 def validate(skeleton, plan, script, paper, topic, recipes, profile):
@@ -449,7 +454,7 @@ def validate(skeleton, plan, script, paper, topic, recipes, profile):
         if first["speaker"] != host:
             block("V24", f"Section 3 要由 Host（{host}）先開口，逐字稿第一輪 {first['id']} 是 {first['speaker']} 說的")
 
-    _check_read_as(script, block)
+    _check_read_as(script, skeleton.get("ielts_section") or 1, block, warn)
 
     if choice:
         _check_choice(skeleton, plan, script, paper, recipes, evidence_span, block, warn)

@@ -342,7 +342,7 @@ tests/              測試（fixtures 測試資料、golden 回歸基準；golde
 
 - 分組只能寫數字加連字號，每組 1～3 位：1 位念數字（0 念 oh），2 位當一個數念（17 = seventeen；開頭是 0 就一位一位），3 位照電話段念。組之間停一下：`84-17-263` → eighty-four, seventeen, two six three。
 - 只能用在 4 位以上的獨立號碼，電話、金額不能寫。`read_as` 不會進 `set.json`。
-- **V26**（擋）：一輪有 4 位以上的號碼，前後各兩輪講到的兩位數（teen／ty 的字，或兩位數字）剛好是號碼的一段，這一輪就要寫 `read_as`，分組裡也要有那一段；分組接起來要等於號碼。
+- **V26**：一輪有 4 位以上的號碼，前後各兩輪講到的兩位數（teen／ty 的字，或兩位數字）剛好是號碼的一段，這一輪就要寫 `read_as`，分組裡也要有那一段；分組接起來要等於號碼。**Section 1 擋下；Section 2～4 只警示**（不擋、不觸發重寫）：講稿常有大數字和年份（`12000 visitors` 旁邊講 `twenty years`、`1970` 旁邊講 `seventy`），很容易剛好對上。沒有 `ielts_section` 的舊題組當 Section 1。
 - 寫稿 prompt：答案裡有 4 位以上號碼的題組，程式在答案表後面接一段說明（`src/core/read_as.py` 的 `READ_AS_NOTE`），`prompt.md` 沒改，舊題組不會過期。AI 審稿的逐字稿在有 `read_as` 的輪次後面加 `[spoken as: …]`。
 - 舊題組補念法：手改 `script.json` 加 `read_as`（文字不動）→ `accept <set> script --note "…"` → `run <set> --from validate --force --text claude`，錄音只重念補了的那幾句；在完整考卷裡的再用 `exam` 重組。
 

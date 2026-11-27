@@ -27,7 +27,7 @@
 計畫是只重錄 t12～t14。重跑 AI 審稿時，q10（leaflets）被歸成 `ambiguity` warn。#284 驗收時同一個問題只是 info，這是 #309 在處理的審稿不穩。現有的自動處理因此重寫了一次對話：
 
 - t2：`I'd like to rent a car` → `I'm hoping to rent a car`
-- t28：leaflets 那句改寫（`it was your leaflets … I grabbed one`）
+- t28：leaflets 那句改寫（`it was your leaflets … I grabbed one`）；q10 的證據引句也跟著改了（`there were some leaflets…` → `it was your leaflets.`）
 - t12～t14 的 `read_as` 和文字都原樣保留
 - 再審一次，q07 補了可接受答案 `comprehensive cover`、`comprehensive insurance`（存在 `answer_fix.json`）
 
@@ -82,7 +82,11 @@
 
 AI 審稿可能因為 #309 的不穩又自動重寫對話，跟這次一樣。
 
+## 2026-11-27 review 後追加
+
+V26 改成 Section 1 擋下、Section 2～4 只警示（`message_en` 附英文）。測試：同一句 `12000 visitors … twenty years` 在 S2 只 warn、在 S1 照擋。s1-car-0003 是 Section 1，結果不變。
+
 ## 測試
 
-- `uv run pytest -q`：603 passed
+- `uv run pytest -q`：603 passed（review 後追加：605 passed）
 - `uv run ruff check .`：All checks passed
