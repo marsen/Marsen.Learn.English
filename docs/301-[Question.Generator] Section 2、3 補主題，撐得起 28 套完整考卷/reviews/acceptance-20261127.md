@@ -37,6 +37,7 @@
 - 同主題兩個情境的配對對象都不同。
 - 跨主題有一組配對對象相近：「五份文獻／五個來源」（`children-reading` v1、`literature-review` v1），不同主題、不放同一套，保留。
 - `app-usability` 原本兩個情境都配「五項功能」，review 建議 1 已修：`results` 改成「五類受測者遇到的問題」，design 表同步。
+- `museum-tour` 的說話者角色原本寫「導覽員」，和 v2 電台公關對不上；review 建議 3 已改成「博物館的人員（導覽員或公關，看情境）」。
 - 和 design 的不同：無。`field-trip`、`tourism-impact` 的情境 id 照 design 用 `planning`。
 
 ## 出題進度（AC-3、T7）
