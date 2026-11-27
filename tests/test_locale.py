@@ -112,7 +112,7 @@ def test_section3_host_speaks_first_and_section2_has_no_dialogue_rule():
 def test_choice_script_prompt_carries_the_locale_from_the_plan():
     sk = drawn("volunteer-programme", 2)
     s = for_section(C, 2)
-    topic = s["topics"][0]
+    topic = next(t for t in s["topics"] if t["id"] == "volunteer-programme")
     plan = assemble_plan(sk, values(), "s2-x")
     assert plan["locale"] == {"country": "GB", "host": "A"}
     assert "use British spelling" in build_script_prompt(topic, plan, s["profile"])

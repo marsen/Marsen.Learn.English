@@ -1,0 +1,28 @@
+{
+  "id": "charity-run",
+  "title": "慈善路跑",
+  "section": 2,
+  "country": "GB",
+  "host": "A",
+  "about": "a charity fun run",
+  "announce": "You will hear an organiser talking to runners before a charity fun run.",
+  "paper_title": "Brookfield Charity Fun Run",
+  "speakers": [
+    {
+      "id": "A",
+      "role": "慈善路跑的主辦人，獨自向聽眾說明（聽眾是誰看情境）"
+    }
+  ],
+  "variants": [
+    {
+      "id": "runners-briefing",
+      "setting": "賽前對報名的跑者說明：前半講報到、號碼布和安全；後半依序介紹路線上五個地點，各自提供什麼",
+      "announce": "You will hear an organiser talking to runners before a charity fun run."
+    },
+    {
+      "id": "radio-appeal",
+      "setting": "地方電台節目，呼籲大家參加：前半講路跑的目的、日期和報名；後半依序介紹五種參加方式，各自的特點",
+      "announce": "You will hear an organiser talking on local radio about a charity fun run."
+    }
+  ]
+}

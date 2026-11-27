@@ -1,0 +1,30 @@
+{
+  "id": "plant-growth",
+  "title": "生物實驗：光照和植物生長",
+  "section": 3,
+  "country": "GB",
+  "host": "A",
+  "about": "an experiment on light and plant growth",
+  "announce": "You will hear two people discussing an experiment on light and plant growth.",
+  "paper_title": "Experiment: Light and Plant Growth",
+  "speakers": [
+    {
+      "id": "A",
+      "role": "和 B 一起討論的人：聲音年輕就是同組同學，中年以上就是課程導師"
+    },
+    {
+      "id": "B",
+      "role": "修這門課、正在做這份作業的學生（聲音年長就是回學校進修的成人學生）"
+    }
+  ],
+  "variants": [
+    {
+      "id": "method",
+      "setting": "兩人討論實驗設計：前半講實驗要回答的問題和時程；後半依序討論五項器材或條件，各自怎麼決定"
+    },
+    {
+      "id": "results",
+      "setting": "實驗做完之後，兩人討論：前半講整體結果和誤差；後半依序討論五組植物，各自的結果"
+    }
+  ]
+}

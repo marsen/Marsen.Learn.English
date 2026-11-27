@@ -34,8 +34,9 @@ def skeleton_of(section, seed=5):
     s = for_section(C, section)
     sk = draw(seed, s["topics"], s["recipes"], s["profile"])
     sk["ielts_section"] = section
-    sk["cast"] = assign_cast(sk, C["voices"], speakers=[x["id"] for x in s["topics"][0]["speakers"]])
-    return sk, s["topics"][0], s
+    topic = next(t for t in s["topics"] if t["id"] == sk["topic"])      # #301：一個 section 有很多主題，照抽到的拿
+    sk["cast"] = assign_cast(sk, C["voices"], speakers=[x["id"] for x in topic["speakers"]])
+    return sk, topic, s
 
 
 def values():
@@ -78,7 +79,7 @@ def check(sk, plan, script, paper, topic, s):
 @pytest.mark.parametrize("section", [2, 3])
 def test_draw_gives_five_choice_then_five_matching(section):
     s = for_section(C, section)
-    assert len(s["topics"]) == 1 and "fields_pool" not in s["topics"][0]
+    assert len(s["topics"]) >= 2 and all("fields_pool" not in t for t in s["topics"])
     for seed in range(1, 21):
         sk = draw(seed, s["topics"], s["recipes"], s["profile"])
         assert [x["question_id"] for x in sk["slots"]] == [f"q{i:02d}" for i in range(1, 11)]
@@ -90,7 +91,7 @@ def test_draw_gives_five_choice_then_five_matching(section):
 
 
 def test_section2_has_one_speaker_and_section3_two_distinct_voices():
-    assert len(for_section(C, 2)["topics"][0]["speakers"]) == 1
+    assert all(len(t["speakers"]) == 1 for t in for_section(C, 2)["topics"])
     for seed in range(1, 31):
         cast2, cast3 = skeleton_of(2, seed)[0]["cast"], skeleton_of(3, seed)[0]["cast"]
         assert set(cast2) == {"A", "speller"} and cast2["speller"] is None
@@ -296,7 +297,7 @@ def test_section2_recording_pauses_between_the_two_tasks_and_calls_it_a_talk():
     ids = [e["id"] for e in events]
     assert ids[:4] == ["intro", "look1", "pause1", "now1"] and ids[-2:] == ["end", "check"]
     assert ids.index(q5) < ids.index("look2") < ids.index("pause2") < ids.index("now2") < ids.index(q6)        # 第 5 題講完才停，第 6 題在看題之後
-    assert by["intro"]["text"].startswith("Section 2. You will hear a coordinator")
+    assert by["intro"]["text"].startswith("Section 2. You will hear a")      # 播報念的是抽到的主題那句
     assert by["look1"]["text"] == "First you have some time to look at questions 1 to 5."
     assert by["look2"]["text"] == "Before you hear the rest of the talk, you have some time to look at questions 6 to 10."
     assert by["now2"]["text"] == "Now listen to the rest of the talk and answer questions 6 to 10."
@@ -379,3 +380,13 @@ def test_script_prompt_names_at_most_one_wrong_option_but_keeps_one_answer(secti
 def test_section4_script_prompt_no_longer_hard_codes_british_spelling():
     text = (ROOT / "src/steps/script/prompt.s4.md").read_text()
     assert "British spelling" not in text and "fit their own background and accent" not in text
+
+
+@pytest.mark.parametrize("section", [2, 3])
+def test_matching_plan_follows_the_trap_and_varies_how_the_answer_comes_out(section):
+    """#299：配對題不再每題都「先點名排除一個選項再給答案」。paraphrase 不點名其他選項，distractor 排除的位置不固定。"""
+    text = (ROOT / f"src/steps/plan/prompt.s{section}.md").read_text()
+    assert "which other option will seem possible for a moment" not in text
+    assert "for PARAPHRASE, no other option is named" in text
+    assert "A PARAPHRASE item names no other option from the box" in text
+    assert "When there are two or more distractor items, use at least two different ways" in text and "do not name an option in a paraphrase item to make up for it" in text and "the answer comes first and the other option is mentioned and dismissed afterwards" in text

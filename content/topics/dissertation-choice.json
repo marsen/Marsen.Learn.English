@@ -1,0 +1,30 @@
+{
+  "id": "dissertation-choice",
+  "title": "選畢業論文題目",
+  "section": 3,
+  "country": "GB",
+  "host": "A",
+  "about": "choosing a topic for a dissertation",
+  "announce": "You will hear two people discussing choosing a topic for a dissertation.",
+  "paper_title": "Choosing a Dissertation Topic",
+  "speakers": [
+    {
+      "id": "A",
+      "role": "和 B 討論畢業論文的人：聲音年輕就是同系、已經寫過畢業論文的學長姊，分享自己的經驗；中年以上就是指導老師"
+    },
+    {
+      "id": "B",
+      "role": "今年要寫畢業論文的學生（聲音年長就是回學校進修的成人學生）"
+    }
+  ],
+  "variants": [
+    {
+      "id": "comparing-ideas",
+      "setting": "兩人討論 B 的畢業論文要寫什麼：前半講選題要考慮的條件；後半依序討論五個候選題目，各自的評語"
+    },
+    {
+      "id": "timeline",
+      "setting": "題目定了之後，兩人討論接下來的安排：前半講截止日、字數要求和怎麼跟指導老師約時間；後半依序討論五項工作，各自的時程安排"
+    }
+  ]
+}
