@@ -78,3 +78,40 @@
 - 沒重跑 plan／script／blind／錄音；沒重組 `s1-tour-0002` 考卷、沒上傳
 - S1 沒有重跑驗收（AC-5 只要求 S2～S4）；S1 指示同一段文字，指紋已更新
 - 新結果只在本 worktree 的 `results/sets/`（不進 git）；`qg-284` 的原始題組沒動
+
+## 追加：review 01 建議 1、2 改完後重跑（同日，commit `d78119c`）
+
+### 改了什麼
+
+依 `review-20261127-01.md` 建議 1、2，同一條分支再改一次（未合併，現有題組只過期一次）：
+
+- 四份的 "a question that can be answered without listening" 補成 "a question that can be answered without listening (including by a pattern across the options or questions, for example the one option that is never denied)"
+- S1、S4 的 "a trap named in the key that does not happen in the transcript" 補成 "…does not happen in the transcript or is trivially obvious (point 3)"
+- `tests/test_section4.py` 的 S1 `ai_review` 雜湊 `fa4111520a1b2a7c` → `521b2eba8c51ba35`
+
+S1 的完整新段落：
+
+> Do not report test-design preferences either: that a question has no distractor or no competing option, that a trap or distractor could be added, or that a question could be harder or test more listening skill. A question without a trap is fine as written. This does not narrow anything else on this list: still report every real problem, such as an answer that is not unique, an answer the transcript does not support, a question that can be answered without listening (including by a pattern across the options or questions, for example the one option that is never denied), a contradiction, a trap named in the key that does not happen in the transcript or is trivially obvious (point 3), or words that are hard to hear correctly when spoken.
+
+### 重跑（同前做法：`responses/ai_review.json` 改名後 `generate ai_review --text claude --force`，不用 `run`）
+
+`prompt_hash`：s2 `98f6b7ccd6365b83`、s3 `40fcb62d19d125be`，和 `prompt_hash('ai_review', 2／3)` 一致。
+
+| 題組 | 這次的意見 | 看的事 |
+|---|---|---|
+| s3-study-0001 | 0 則，summary "I found no problems that need fixing" | q10「選項 A 一再被否決、可能靠規律猜到」**沒報**。summary 寫 "the competing ideas (cutting the introduction or conclusion, a flowchart for the methodology) are explicitly rejected"：AI 看到 A 被否決，判斷是正常的干擾。設計偏好類仍 0 則 |
+| s2-volunteer-0001 | 整段 naturalness info（t2、t4、t5 每段都用一句籠統的話排除干擾，"the pattern sounds slightly scripted around the question paper"）；q05 consistency info（t1 "squeezing in" 對 t6 "the big room"，q05 正好考場地） | 「挑沒被否定的選項就好」**沒有回來成為「不用聽就猜得到」**。同一個現象（11-17 報成 difficulty："a test-wise candidate can pick the one option that is not denied"）這次仍報成 naturalness，說的是聽起來刻意，沒說可以猜到。設計偏好類 0 則 |
+
+- 補上「靠規律猜到」後，兩套都沒報出這類問題。這兩套的現象（s3 q10、s2 籠統排除句）AI 每次都看到了，但歸成「正常的干擾」或「不自然」，沒有判成可以不用聽就答。所以只跑一次，看不出新的這句有沒有用。沒有出現被收掉的跡象：s2 的同一件事每次都用某種類別報出來
+- s2 naturalness 的建議是 "mention the gym briefly and deny it… instead of using a catch-all line"。這是改寫法讓句子自然，不是「建議加陷阱」，不算偏好類
+- 11-17 的 s2 曾把「靠規律猜到」報成 difficulty；11-26、11-27（三次）都只報成 naturalness。記下來，量產時（#296 數據）可以對照
+
+### 花費（`qgen stats`，這段 2 次呼叫）
+
+| 題組 | 輸入 | 快取寫 | 快取讀 | 輸出 | 估計費用 | 秒數 |
+|---|---|---|---|---|---|---|
+| s2-volunteer-0001 | 2 | 7,605 | 649 | 1,668 | $0.072 | 20.9 |
+| s3-study-0001 | 2 | 7,847 | 649 | 1,554 | $0.071 | 18.1 |
+| 合計 | 4 | 15,452 | 1,298 | 3,222 | $0.142 | 39.0 |
+
+本紀錄全部 6 次呼叫，合計估計 $0.429。
