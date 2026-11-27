@@ -253,9 +253,9 @@ def _replan_for_review(d, content, flags, out, located, next_flags):
     code = run_step(generate_cmd, {"args": ["plan", str(d)], "flags": _gen_flags(flags, True), "content": content})
     if code == 1 and is_auto(flags):
         code = _auto_replan(d, content, flags, out)
+    fb.unlink(missing_ok=True)                             # 成功或失敗都刪：之後重跑 plan 不要再附上這段審稿回饋
     if code != 0:
         return code
-    fb.unlink(missing_ok=True)                             # 已經重出，之後重跑 plan 不要再附上這段
     count_rewrite(d, "plan")
     _log_redo(d, "plan", located)
     return run_stages(d, content, "paper", "ai_review", next_flags, out=out)

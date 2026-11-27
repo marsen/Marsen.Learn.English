@@ -451,6 +451,7 @@ def test_choice_failed_replan_stops_and_keeps_counting_nothing(gate):
     seen["plan_code"] = 2
     assert orchestrator._review_gate(d, {}, {"text": "claude"}, lambda m: None) == 2
     assert seen["stages"] == []
+    assert not (d / "prompts" / "plan.feedback.md").exists()           # 重抽失敗也不留審稿回饋，之後直接 generate plan 不會帶上（review 可選 1）
 
 
 def test_redo_and_stop_are_logged_with_their_reasons(gate):
