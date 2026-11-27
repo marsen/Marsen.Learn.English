@@ -305,7 +305,10 @@ def _review_gate(d, content, flags, out):
         out(f"    確認沒問題的話：python -m src accept {d} ai_review --note \"理由\"")
         return 1
 
-    if not is_auto(flags) or flags.get("review-final") is True:
+    if not is_auto(flags):
+        return stop()                                      # 手動模式本來就不自動處理，不算到上限
+    if flags.get("review-final") is True:                  # 填空題補完答案的最後一次審稿：不再自動處理
+        _log_redo(d, "stop", [{"finding": f, "fix_in": None, "reason": ""} for f in gate], limit="all")
         return stop()
     if _is_choice_set(d):
         return _choice_gate(d, content, flags, out, gate, stop)
@@ -316,10 +319,11 @@ def _review_gate(d, content, flags, out):
         return 1
     if not talk:
         return run_stages(d, content, "ai_review", "ai_review", {**flags, "force": True, "review-rewritten": True, "review-final": flags.get("review-rewritten") is True}, out=out)
+    located = [{"finding": f, "fix_in": TRANSCRIPT, "reason": ""} for f in talk]
     if flags.get("review-rewritten") is True:
+        _log_redo(d, "stop", located, limit="script")      # 對話已經重寫過 1 次（#302 review 建議 2：填空題停下也記）
         return stop()
-    return _rewrite_for_review(d, content, flags, out, talk, {**flags, "force": True, "review-rewritten": True},
-                               [{"finding": f, "fix_in": TRANSCRIPT, "reason": ""} for f in talk])
+    return _rewrite_for_review(d, content, flags, out, talk, {**flags, "force": True, "review-rewritten": True}, located)
 
 
 def _auto_replan(d, content, flags, out):

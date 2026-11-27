@@ -476,6 +476,28 @@ def test_fill_in_rewrite_is_logged_too(gate):
     assert e["redo"] == "script" and e["findings"][0]["fix_in"] == "transcript"
 
 
+@pytest.mark.parametrize("flags, limit", [
+    ({"text": "claude", "review-rewritten": True}, "script"),                         # 重寫過還有對話問題
+    ({"text": "claude", "review-rewritten": True, "review-final": True}, "all"),     # 補完答案的最後一次審稿
+])
+def test_fill_in_stop_at_the_limit_is_logged(gate, flags, limit):
+    """#302 review 建議 2：填空題到上限停下也記一行，stats 的「到上限停下」兩種題組口徑一致。"""
+    from src.core.events import read_events
+    d, seen = gate
+    (d / "meta.json").write_text(json.dumps({"set_id": "set", "retries": {"plan": 0, "script": 0}, "stages": {}}))
+    assert orchestrator._review_gate(d, {}, flags, lambda m: None) == 1
+    (e,) = [e for e in read_events(d) if e["step"] == "review_redo"]
+    assert (e["redo"], e["code"], e["limit"]) == ("stop", 1, limit) and e["findings"][0]["question_id"] == "q01"
+
+
+def test_manual_mode_stop_is_not_a_limit_and_is_not_logged(gate):
+    from src.core.events import read_events
+    d, seen = gate
+    (d / "meta.json").write_text(json.dumps({"set_id": "set", "retries": {"plan": 0, "script": 0}, "stages": {}}))
+    orchestrator._review_gate(d, {}, {}, lambda m: None)
+    assert [e for e in read_events(d) if e["step"] == "review_redo"] == []
+
+
 def test_force_drops_old_feedback(tmp_path, fake):
     d = tmp_path / "s1-auto-0009"
     assert cli("draw", "--seed", "7", "--out", d)[0] == 0
