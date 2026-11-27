@@ -1,0 +1,524 @@
+{
+  "id": "volcano-hazards",
+  "title": "火山",
+  "section": 4,
+  "country": "GB",
+  "host": "A",
+  "about": "volcanoes",
+  "speakers": [
+    {
+      "id": "A",
+      "role": "地質學講師，獨自講課"
+    }
+  ],
+  "form": {
+    "title": "Volcanoes",
+    "instruction": "Write ONE WORD ONLY for each answer.",
+    "rows": [
+      {
+        "label": "Location",
+        "field_id": "plate_layer",
+        "section": "Why eruptions happen",
+        "template": "Most volcanoes are found where the plates of the earth's {} meet."
+      },
+      {
+        "label": "Pressure",
+        "field_id": "dissolved_thing",
+        "section": "Why eruptions happen",
+        "template": "Pressure builds as melted rock rises carrying dissolved {}."
+      },
+      {
+        "label": "Violent eruptions",
+        "field_id": "thick_rock",
+        "section": "Why eruptions happen",
+        "template": "Eruptions are more violent when the melted rock is thick and {}."
+      },
+      {
+        "label": "Shaking",
+        "field_id": "small_events",
+        "section": "Warning signs",
+        "template": "Before an eruption there are often hundreds of small {}."
+      },
+      {
+        "label": "Ground",
+        "field_id": "slope_devices",
+        "section": "Warning signs",
+        "template": "Movement of the ground is measured with {} fixed to the slopes."
+      },
+      {
+        "label": "Heat",
+        "field_id": "warming_place",
+        "section": "Warning signs",
+        "template": "Rising temperatures can be detected in nearby {}."
+      },
+      {
+        "label": "Gas samples",
+        "field_id": "sample_collector",
+        "section": "Monitoring tools",
+        "template": "Small remote-controlled {} now collect gas samples."
+      },
+      {
+        "label": "From space",
+        "field_id": "height_change",
+        "section": "Monitoring tools",
+        "template": "Satellites can detect a change in height of a few {}."
+      },
+      {
+        "label": "Sending data",
+        "field_id": "data_method",
+        "section": "Monitoring tools",
+        "template": "Readings are sent to the observatory by {}."
+      },
+      {
+        "label": "Trigger",
+        "field_id": "alarm_trigger",
+        "section": "A false alarm",
+        "template": "The warning followed a sudden increase in {} from the crater."
+      },
+      {
+        "label": "Evacuation",
+        "field_id": "evacuation_length",
+        "section": "A false alarm",
+        "template": "Thousands of people left their homes for several {}."
+      },
+      {
+        "label": "Afterwards",
+        "field_id": "lost_thing",
+        "section": "A false alarm",
+        "template": "Afterwards, many residents lost {} in the scientists."
+      },
+      {
+        "label": "Farming",
+        "field_id": "farming_benefit",
+        "section": "Why people stay",
+        "template": "Volcanic {} is especially good for farming."
+      },
+      {
+        "label": "Heat",
+        "field_id": "heat_product",
+        "section": "Why people stay",
+        "template": "Some countries use the heat underground to produce {}."
+      },
+      {
+        "label": "Family ties",
+        "field_id": "time_lived",
+        "section": "Why people stay",
+        "template": "Many families have lived near the volcano for {}."
+      },
+      {
+        "label": "Greatest danger",
+        "field_id": "hot_cloud",
+        "section": "Main hazards",
+        "template": "The greatest danger comes from fast-moving clouds of hot {}."
+      },
+      {
+        "label": "Roofs",
+        "field_id": "collapsing_buildings",
+        "section": "Main hazards",
+        "template": "A heavy fall of ash can make the roofs of {} collapse."
+      },
+      {
+        "label": "Rain",
+        "field_id": "rain_mixture",
+        "section": "Main hazards",
+        "template": "Ash mixed with rain forms {} that rush down valleys."
+      },
+      {
+        "label": "Maps",
+        "field_id": "mapped_places",
+        "section": "Planning for an eruption",
+        "template": "Hazard maps show which {} are most at risk."
+      },
+      {
+        "label": "Schools",
+        "field_id": "school_activity",
+        "section": "Planning for an eruption",
+        "template": "Schools hold regular {} so that children know what to do."
+      },
+      {
+        "label": "Households",
+        "field_id": "household_supply",
+        "section": "Planning for an eruption",
+        "template": "Each household should keep a supply of clean {}."
+      },
+      {
+        "label": "First priority",
+        "field_id": "first_cleared",
+        "section": "Recovery",
+        "template": "After an eruption, the first priority is to clear the {}."
+      },
+      {
+        "label": "Reusing ash",
+        "field_id": "ash_product",
+        "section": "Recovery",
+        "template": "The ash can be reused to make {}."
+      },
+      {
+        "label": "Visitors",
+        "field_id": "visitor_attraction",
+        "section": "Recovery",
+        "template": "Tourism often recovers because people come to see the {}."
+      }
+    ],
+    "section_styles": {
+      "Why eruptions happen": "list",
+      "Warning signs": "list",
+      "Monitoring tools": "list",
+      "A false alarm": "list",
+      "Why people stay": "list",
+      "Main hazards": "list",
+      "Planning for an eruption": "list",
+      "Recovery": "list"
+    }
+  },
+  "variants": [
+    {
+      "id": "prediction",
+      "setting": "大學一年級「地球科學導論」課的一堂，這堂講火山為什麼噴發、警訊、監測工具、一次錯誤警報；聽眾是修課學生",
+      "announce": "You will hear a lecture about predicting volcanic eruptions."
+    },
+    {
+      "id": "living-nearby",
+      "setting": "大學二年級「災害管理」課的一堂，這堂講人為什麼住在火山旁、主要的危險、噴發前的準備、災後復原；聽眾是修課學生",
+      "announce": "You will hear a lecture about communities that live close to volcanoes."
+    }
+  ],
+  "fields_pool": [
+    {
+      "field_id": "plate_layer",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "prediction"
+      ]
+    },
+    {
+      "field_id": "dissolved_thing",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "prediction"
+      ]
+    },
+    {
+      "field_id": "thick_rock",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "prediction"
+      ]
+    },
+    {
+      "field_id": "small_events",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "prediction"
+      ]
+    },
+    {
+      "field_id": "slope_devices",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "prediction"
+      ]
+    },
+    {
+      "field_id": "warming_place",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "prediction"
+      ]
+    },
+    {
+      "field_id": "sample_collector",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "prediction"
+      ]
+    },
+    {
+      "field_id": "height_change",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "prediction"
+      ]
+    },
+    {
+      "field_id": "data_method",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "prediction"
+      ]
+    },
+    {
+      "field_id": "alarm_trigger",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "prediction"
+      ]
+    },
+    {
+      "field_id": "evacuation_length",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "prediction"
+      ]
+    },
+    {
+      "field_id": "lost_thing",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "prediction"
+      ]
+    },
+    {
+      "field_id": "farming_benefit",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "living-nearby"
+      ]
+    },
+    {
+      "field_id": "heat_product",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "living-nearby"
+      ]
+    },
+    {
+      "field_id": "time_lived",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "living-nearby"
+      ]
+    },
+    {
+      "field_id": "hot_cloud",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "living-nearby"
+      ]
+    },
+    {
+      "field_id": "collapsing_buildings",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "living-nearby"
+      ]
+    },
+    {
+      "field_id": "rain_mixture",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "living-nearby"
+      ]
+    },
+    {
+      "field_id": "mapped_places",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "living-nearby"
+      ]
+    },
+    {
+      "field_id": "school_activity",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "living-nearby"
+      ]
+    },
+    {
+      "field_id": "household_supply",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "living-nearby"
+      ]
+    },
+    {
+      "field_id": "first_cleared",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "living-nearby"
+      ]
+    },
+    {
+      "field_id": "ash_product",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "living-nearby"
+      ]
+    },
+    {
+      "field_id": "visitor_attraction",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "living-nearby"
+      ]
+    }
+  ]
+}

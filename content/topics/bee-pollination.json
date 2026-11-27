@@ -1,0 +1,524 @@
+{
+  "id": "bee-pollination",
+  "title": "蜜蜂與授粉",
+  "section": 4,
+  "country": "GB",
+  "host": "A",
+  "about": "bees and pollination",
+  "speakers": [
+    {
+      "id": "A",
+      "role": "生態學講師，獨自講課"
+    }
+  ],
+  "form": {
+    "title": "Bees and Pollination",
+    "instruction": "Write ONE WORD ONLY for each answer.",
+    "rows": [
+      {
+        "label": "Food supply",
+        "field_id": "carried_material",
+        "section": "Why bees matter",
+        "template": "Much of the food we eat depends on insects carrying {} between flowers."
+      },
+      {
+        "label": "Crops",
+        "field_id": "crop_effect",
+        "section": "Why bees matter",
+        "template": "Fruit trees produce smaller {} without enough bees."
+      },
+      {
+        "label": "Renting bees",
+        "field_id": "rented_item",
+        "section": "Why bees matter",
+        "template": "Some farmers pay beekeepers to bring {} to their fields."
+      },
+      {
+        "label": "Sprays",
+        "field_id": "spray_type",
+        "section": "Causes of decline",
+        "template": "Certain {} sprayed on crops affect bees' ability to find their way."
+      },
+      {
+        "label": "Parasite",
+        "field_id": "parasite",
+        "section": "Causes of decline",
+        "template": "A tiny {} that feeds on bees has spread around the world."
+      },
+      {
+        "label": "Large farms",
+        "field_id": "late_shortage",
+        "section": "Causes of decline",
+        "template": "Huge fields of a single crop leave bees short of {} later in the year."
+      },
+      {
+        "label": "Tracking",
+        "field_id": "tracking_device",
+        "section": "A field study",
+        "template": "Researchers glued tiny {} to the backs of bees."
+      },
+      {
+        "label": "Healthiest colonies",
+        "field_id": "healthy_location",
+        "section": "A field study",
+        "template": "Colonies near wild {} were the healthiest."
+      },
+      {
+        "label": "Exposed bees",
+        "field_id": "exposed_result",
+        "section": "A field study",
+        "template": "Bees exposed to the sprays brought back less {}."
+      },
+      {
+        "label": "Flower strips",
+        "field_id": "strip_location",
+        "section": "What farmers can do",
+        "template": "Strips of wild flowers along the {} of fields help bees."
+      },
+      {
+        "label": "Timing",
+        "field_id": "spray_time",
+        "section": "What farmers can do",
+        "template": "Spraying should be done in the {} when fewer bees are flying."
+      },
+      {
+        "label": "Nesting",
+        "field_id": "nest_places",
+        "section": "What farmers can do",
+        "template": "Old {} provide nesting places for wild bees."
+      },
+      {
+        "label": "Control",
+        "field_id": "queen_signal",
+        "section": "Life in the colony",
+        "template": "The colony is controlled largely by chemical {} from the queen."
+      },
+      {
+        "label": "Young workers",
+        "field_id": "first_job",
+        "section": "Life in the colony",
+        "template": "Young worker bees start by cleaning the {}."
+      },
+      {
+        "label": "Older workers",
+        "field_id": "collected_item",
+        "section": "Life in the colony",
+        "template": "Older workers leave the hive to collect {}."
+      },
+      {
+        "label": "Where",
+        "field_id": "dance_surface",
+        "section": "The dance",
+        "template": "A returning bee dances on the surface of the {}."
+      },
+      {
+        "label": "Direction",
+        "field_id": "direction_reference",
+        "section": "The dance",
+        "template": "The angle of the dance gives the direction in relation to the {}."
+      },
+      {
+        "label": "Length",
+        "field_id": "dance_length",
+        "section": "The dance",
+        "template": "The length of the dance tells other bees the {} to the food."
+      },
+      {
+        "label": "Moving the hive",
+        "field_id": "moved_hive",
+        "section": "Navigation experiments",
+        "template": "In one experiment, the hive was moved overnight to a new {}."
+      },
+      {
+        "label": "Weather",
+        "field_id": "weather_condition",
+        "section": "Navigation experiments",
+        "template": "Bees still found their way home on {} days."
+      },
+      {
+        "label": "Another sense",
+        "field_id": "magnetic_sense",
+        "section": "Navigation experiments",
+        "template": "Bees may also sense the earth's magnetic {}."
+      },
+      {
+        "label": "Machines",
+        "field_id": "flying_machines",
+        "section": "Applications",
+        "template": "Ideas from the dance have been used to design small flying {}."
+      },
+      {
+        "label": "Avoiding",
+        "field_id": "avoided_thing",
+        "section": "Applications",
+        "template": "Engineers have copied the way bees avoid {} in the air."
+      },
+      {
+        "label": "Hive health",
+        "field_id": "hive_listening",
+        "section": "Applications",
+        "template": "Beekeepers can now use {} to listen to the health of a hive."
+      }
+    ],
+    "section_styles": {
+      "Why bees matter": "list",
+      "Causes of decline": "list",
+      "A field study": "list",
+      "What farmers can do": "list",
+      "Life in the colony": "list",
+      "The dance": "list",
+      "Navigation experiments": "list",
+      "Applications": "list"
+    }
+  },
+  "variants": [
+    {
+      "id": "colony-decline",
+      "setting": "大學一年級「生態學導論」課的一堂，這堂講蜜蜂為什麼重要、數量減少的原因、一項野外研究、農民能做什麼；聽眾是修課學生",
+      "announce": "You will hear a lecture about the decline of honeybee colonies."
+    },
+    {
+      "id": "bee-communication",
+      "setting": "大學二年級「動物溝通」課的一堂，這堂講蜂巢怎麼運作、蜜蜂的舞蹈、導航實驗、應用；聽眾是修課學生",
+      "announce": "You will hear a lecture about how honeybees communicate."
+    }
+  ],
+  "fields_pool": [
+    {
+      "field_id": "carried_material",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "colony-decline"
+      ]
+    },
+    {
+      "field_id": "crop_effect",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "colony-decline"
+      ]
+    },
+    {
+      "field_id": "rented_item",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "colony-decline"
+      ]
+    },
+    {
+      "field_id": "spray_type",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "colony-decline"
+      ]
+    },
+    {
+      "field_id": "parasite",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "colony-decline"
+      ]
+    },
+    {
+      "field_id": "late_shortage",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "colony-decline"
+      ]
+    },
+    {
+      "field_id": "tracking_device",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "colony-decline"
+      ]
+    },
+    {
+      "field_id": "healthy_location",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "colony-decline"
+      ]
+    },
+    {
+      "field_id": "exposed_result",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "colony-decline"
+      ]
+    },
+    {
+      "field_id": "strip_location",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "colony-decline"
+      ]
+    },
+    {
+      "field_id": "spray_time",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "colony-decline"
+      ]
+    },
+    {
+      "field_id": "nest_places",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "colony-decline"
+      ]
+    },
+    {
+      "field_id": "queen_signal",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "bee-communication"
+      ]
+    },
+    {
+      "field_id": "first_job",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "bee-communication"
+      ]
+    },
+    {
+      "field_id": "collected_item",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "bee-communication"
+      ]
+    },
+    {
+      "field_id": "dance_surface",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "bee-communication"
+      ]
+    },
+    {
+      "field_id": "direction_reference",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "bee-communication"
+      ]
+    },
+    {
+      "field_id": "dance_length",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "bee-communication"
+      ]
+    },
+    {
+      "field_id": "moved_hive",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "bee-communication"
+      ]
+    },
+    {
+      "field_id": "weather_condition",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "bee-communication"
+      ]
+    },
+    {
+      "field_id": "magnetic_sense",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "bee-communication"
+      ]
+    },
+    {
+      "field_id": "flying_machines",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "bee-communication"
+      ]
+    },
+    {
+      "field_id": "avoided_thing",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "bee-communication"
+      ]
+    },
+    {
+      "field_id": "hive_listening",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "bee-communication"
+      ]
+    }
+  ]
+}

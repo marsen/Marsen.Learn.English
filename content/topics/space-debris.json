@@ -1,0 +1,524 @@
+{
+  "id": "space-debris",
+  "title": "太空垃圾",
+  "section": 4,
+  "country": "GB",
+  "host": "A",
+  "about": "space debris",
+  "speakers": [
+    {
+      "id": "A",
+      "role": "太空科學講師，獨自講課"
+    }
+  ],
+  "form": {
+    "title": "Space Debris",
+    "instruction": "Write ONE WORD ONLY for each answer.",
+    "rows": [
+      {
+        "label": "Sources",
+        "field_id": "debris_source",
+        "section": "What debris is",
+        "template": "Most debris comes from old satellites and parts of {}."
+      },
+      {
+        "label": "Small pieces",
+        "field_id": "tiny_piece",
+        "section": "What debris is",
+        "template": "Even a fleck of {} can damage a spacecraft."
+      },
+      {
+        "label": "Speed",
+        "field_id": "speed_comparison",
+        "section": "What debris is",
+        "template": "Debris travels much faster than a {}."
+      },
+      {
+        "label": "Large objects",
+        "field_id": "tracking_tool",
+        "section": "Tracking it",
+        "template": "Larger objects are tracked from the ground using {}."
+      },
+      {
+        "label": "Small pieces",
+        "field_id": "examined_items",
+        "section": "Tracking it",
+        "template": "Small pieces are counted by examining {} brought back to Earth."
+      },
+      {
+        "label": "Sharing",
+        "field_id": "shared_with",
+        "section": "Tracking it",
+        "template": "Tracking information is shared with satellite {}."
+      },
+      {
+        "label": "Space station",
+        "field_id": "station_change",
+        "section": "The risk of collisions",
+        "template": "The space station has had to change its {} many times."
+      },
+      {
+        "label": "One collision",
+        "field_id": "collision_result",
+        "section": "The risk of collisions",
+        "template": "A single collision can produce thousands of new {}."
+      },
+      {
+        "label": "Chain reaction",
+        "field_id": "orbit_state",
+        "section": "The risk of collisions",
+        "template": "A chain reaction could make some orbits {}."
+      },
+      {
+        "label": "End of mission",
+        "field_id": "removal_time",
+        "section": "International rules",
+        "template": "Satellites should be removed within twenty-five {} of the end of their mission."
+      },
+      {
+        "label": "Rockets",
+        "field_id": "burned_item",
+        "section": "International rules",
+        "template": "Old rocket stages should get rid of any remaining {}."
+      },
+      {
+        "label": "Enforcement",
+        "field_id": "rule_nature",
+        "section": "International rules",
+        "template": "The rules are hard to enforce because they are only {}."
+      },
+      {
+        "label": "Catching",
+        "field_id": "catch_tool",
+        "section": "Ideas for removal",
+        "template": "One idea is to catch debris in a large {}."
+      },
+      {
+        "label": "Pulling down",
+        "field_id": "pull_tool",
+        "section": "Ideas for removal",
+        "template": "Another is to pull objects down using a {}."
+      },
+      {
+        "label": "From the ground",
+        "field_id": "ground_tool",
+        "section": "Ideas for removal",
+        "template": "Ground-based {} could slowly push debris into a lower orbit."
+      },
+      {
+        "label": "Launch",
+        "field_id": "launch_point",
+        "section": "A test mission",
+        "template": "The test satellite was released from the space {}."
+      },
+      {
+        "label": "Target",
+        "field_id": "test_target",
+        "section": "A test mission",
+        "template": "Its target was a small {} carried on board."
+      },
+      {
+        "label": "Difficulty",
+        "field_id": "target_problem",
+        "section": "A test mission",
+        "template": "The main difficulty was that real debris is often {}."
+      },
+      {
+        "label": "Leaving orbit",
+        "field_id": "exit_device",
+        "section": "Designing satellites to burn up",
+        "template": "New satellites carry a small {} to help them leave orbit."
+      },
+      {
+        "label": "Materials",
+        "field_id": "melting_material",
+        "section": "Designing satellites to burn up",
+        "template": "Parts made of {} melt easily on the way down."
+      },
+      {
+        "label": "Survivors",
+        "field_id": "surviving_part",
+        "section": "Designing satellites to burn up",
+        "template": "Fuel tanks are the parts most likely to reach the {}."
+      },
+      {
+        "label": "Yearly charge",
+        "field_id": "yearly_charge",
+        "section": "Who should pay",
+        "template": "One proposal is a yearly {} for every satellite in orbit."
+      },
+      {
+        "label": "Insurance",
+        "field_id": "crowded_place",
+        "section": "Who should pay",
+        "template": "Insurers may charge more for satellites in crowded {}."
+      },
+      {
+        "label": "Business",
+        "field_id": "business_benefit",
+        "section": "Who should pay",
+        "template": "Companies may pay more willingly if clean-up creates new {}."
+      }
+    ],
+    "section_styles": {
+      "What debris is": "list",
+      "Tracking it": "list",
+      "The risk of collisions": "list",
+      "International rules": "list",
+      "Ideas for removal": "list",
+      "A test mission": "list",
+      "Designing satellites to burn up": "list",
+      "Who should pay": "list"
+    }
+  },
+  "variants": [
+    {
+      "id": "the-problem",
+      "setting": "大學一年級「太空科學導論」課的一堂，這堂講太空垃圾是什麼、怎麼追蹤、碰撞的風險、國際規則；聽眾是修課學生",
+      "announce": "You will hear a lecture about the problem of debris in space."
+    },
+    {
+      "id": "clean-up",
+      "setting": "大學二年級「太空工程」課的一堂，這堂講怎麼清除太空垃圾：各種構想、一次測試任務、設計會燒毀的衛星、誰該付錢；聽眾是修課學生",
+      "announce": "You will hear a lecture about cleaning up debris in space."
+    }
+  ],
+  "fields_pool": [
+    {
+      "field_id": "debris_source",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "the-problem"
+      ]
+    },
+    {
+      "field_id": "tiny_piece",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "the-problem"
+      ]
+    },
+    {
+      "field_id": "speed_comparison",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "the-problem"
+      ]
+    },
+    {
+      "field_id": "tracking_tool",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "the-problem"
+      ]
+    },
+    {
+      "field_id": "examined_items",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "the-problem"
+      ]
+    },
+    {
+      "field_id": "shared_with",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "the-problem"
+      ]
+    },
+    {
+      "field_id": "station_change",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "the-problem"
+      ]
+    },
+    {
+      "field_id": "collision_result",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "the-problem"
+      ]
+    },
+    {
+      "field_id": "orbit_state",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "the-problem"
+      ]
+    },
+    {
+      "field_id": "removal_time",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "the-problem"
+      ]
+    },
+    {
+      "field_id": "burned_item",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "the-problem"
+      ]
+    },
+    {
+      "field_id": "rule_nature",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "the-problem"
+      ]
+    },
+    {
+      "field_id": "catch_tool",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "clean-up"
+      ]
+    },
+    {
+      "field_id": "pull_tool",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "clean-up"
+      ]
+    },
+    {
+      "field_id": "ground_tool",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "clean-up"
+      ]
+    },
+    {
+      "field_id": "launch_point",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "clean-up"
+      ]
+    },
+    {
+      "field_id": "test_target",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "clean-up"
+      ]
+    },
+    {
+      "field_id": "target_problem",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "clean-up"
+      ]
+    },
+    {
+      "field_id": "exit_device",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "clean-up"
+      ]
+    },
+    {
+      "field_id": "melting_material",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "clean-up"
+      ]
+    },
+    {
+      "field_id": "surviving_part",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "clean-up"
+      ]
+    },
+    {
+      "field_id": "yearly_charge",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "clean-up"
+      ]
+    },
+    {
+      "field_id": "crowded_place",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "clean-up"
+      ]
+    },
+    {
+      "field_id": "business_benefit",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "clean-up"
+      ]
+    }
+  ]
+}

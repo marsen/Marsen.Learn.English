@@ -1,10 +1,10 @@
 {
   "id": "coral-reefs",
-  "title": "珊瑚礁的白化與復育",
+  "title": "珊瑚礁",
   "section": 4,
   "country": "GB",
   "host": "A",
-  "about": "coral reefs and how they recover from bleaching",
+  "about": "coral reefs",
   "speakers": [
     {
       "id": "A",
@@ -12,7 +12,7 @@
     }
   ],
   "form": {
-    "title": "Coral Reefs: Bleaching and Recovery",
+    "title": "Coral Reefs",
     "instruction": "Write ONE WORD ONLY for each answer.",
     "rows": [
       {
@@ -92,23 +92,101 @@
         "field_id": "main_obstacle",
         "section": "Restoration work",
         "template": "The biggest obstacle to restoring reefs on a large scale is {}."
+      },
+      {
+        "label": "Spawning",
+        "field_id": "spawning_time",
+        "section": "Reproduction",
+        "template": "Many corals release their eggs on just a few {} each year."
+      },
+      {
+        "label": "Timing",
+        "field_id": "spawning_cycle",
+        "section": "Reproduction",
+        "template": "The timing is linked to the cycle of the {}."
+      },
+      {
+        "label": "Larvae",
+        "field_id": "larvae_travel",
+        "section": "Reproduction",
+        "template": "Coral larvae drift with the {} before they settle."
+      },
+      {
+        "label": "Cleaner fish",
+        "field_id": "cleaner_removes",
+        "section": "Partnerships on the reef",
+        "template": "Small cleaner fish remove {} from larger fish."
+      },
+      {
+        "label": "Crabs",
+        "field_id": "crab_defence",
+        "section": "Partnerships on the reef",
+        "template": "Some crabs defend their coral against {}."
+      },
+      {
+        "label": "Parrotfish",
+        "field_id": "parrotfish_food",
+        "section": "Partnerships on the reef",
+        "template": "Parrotfish help by eating {} that would smother young corals."
+      },
+      {
+        "label": "Overfishing",
+        "field_id": "removed_fish",
+        "section": "Fishing pressure",
+        "template": "Overfishing removes the large {} that keep other populations in balance."
+      },
+      {
+        "label": "Destructive methods",
+        "field_id": "destructive_method",
+        "section": "Fishing pressure",
+        "template": "Fishing with {} destroys whole sections of reef."
+      },
+      {
+        "label": "Lost gear",
+        "field_id": "lost_gear",
+        "section": "Fishing pressure",
+        "template": "Lost fishing {} can trap animals for years."
+      },
+      {
+        "label": "Recovery",
+        "field_id": "recovery_time",
+        "section": "Protected areas",
+        "template": "In protected areas, fish numbers rose within about five {}."
+      },
+      {
+        "label": "Success",
+        "field_id": "reserve_support",
+        "section": "Protected areas",
+        "template": "The success of a reserve depends most on support from local {}."
+      },
+      {
+        "label": "Patrols",
+        "field_id": "patrol_tool",
+        "section": "Protected areas",
+        "template": "Rangers now use {} to watch for illegal fishing."
       }
     ],
     "section_styles": {
       "Background": "list",
       "Causes of bleaching": "list",
       "Research findings": "list",
-      "Restoration work": "list"
+      "Restoration work": "list",
+      "Reproduction": "list",
+      "Partnerships on the reef": "list",
+      "Fishing pressure": "list",
+      "Protected areas": "list"
     }
   },
   "variants": [
     {
       "id": "undergraduate",
-      "setting": "大學部導論課的一堂課，聽眾是一年級學生"
+      "setting": "大學一年級「海洋生物導論」課的一堂，這堂講珊瑚礁的背景、白化的原因、研究發現、復育工作；聽眾是修課學生",
+      "announce": "You will hear a lecture about coral bleaching and how damaged reefs recover."
     },
     {
-      "id": "public",
-      "setting": "大學對外開放的公開講座，聽眾是一般民眾"
+      "id": "reef-life",
+      "setting": "大學二年級「海洋保育」選修課的一堂，這堂講珊瑚怎麼繁殖、礁上的共生、漁業的壓力、海洋保護區；聽眾是修課學生",
+      "announce": "You will hear a lecture about life on coral reefs and how reefs are protected."
     }
   ],
   "fields_pool": [
@@ -121,7 +199,10 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "only_variants": [
+        "undergraduate"
+      ]
     },
     {
       "field_id": "algae_supply",
@@ -132,7 +213,10 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "only_variants": [
+        "undergraduate"
+      ]
     },
     {
       "field_id": "coast_protection",
@@ -143,7 +227,10 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "only_variants": [
+        "undergraduate"
+      ]
     },
     {
       "field_id": "local_income",
@@ -154,7 +241,10 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "only_variants": [
+        "undergraduate"
+      ]
     },
     {
       "field_id": "main_cause",
@@ -165,7 +255,10 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "only_variants": [
+        "undergraduate"
+      ]
     },
     {
       "field_id": "runoff_source",
@@ -176,7 +269,10 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "only_variants": [
+        "undergraduate"
+      ]
     },
     {
       "field_id": "physical_damage",
@@ -187,7 +283,10 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "only_variants": [
+        "undergraduate"
+      ]
     },
     {
       "field_id": "recovery_factor",
@@ -198,7 +297,10 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "only_variants": [
+        "undergraduate"
+      ]
     },
     {
       "field_id": "health_measure",
@@ -209,7 +311,10 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "only_variants": [
+        "undergraduate"
+      ]
     },
     {
       "field_id": "settling_surface",
@@ -220,7 +325,10 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "only_variants": [
+        "undergraduate"
+      ]
     },
     {
       "field_id": "growing_place",
@@ -231,7 +339,10 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "only_variants": [
+        "undergraduate"
+      ]
     },
     {
       "field_id": "fixing_material",
@@ -242,7 +353,10 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "only_variants": [
+        "undergraduate"
+      ]
     },
     {
       "field_id": "main_obstacle",
@@ -253,7 +367,178 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "only_variants": [
+        "undergraduate"
+      ]
+    },
+    {
+      "field_id": "spawning_time",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "reef-life"
+      ]
+    },
+    {
+      "field_id": "spawning_cycle",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "reef-life"
+      ]
+    },
+    {
+      "field_id": "larvae_travel",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "reef-life"
+      ]
+    },
+    {
+      "field_id": "cleaner_removes",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "reef-life"
+      ]
+    },
+    {
+      "field_id": "crab_defence",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "reef-life"
+      ]
+    },
+    {
+      "field_id": "parrotfish_food",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "reef-life"
+      ]
+    },
+    {
+      "field_id": "removed_fish",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "reef-life"
+      ]
+    },
+    {
+      "field_id": "destructive_method",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "reef-life"
+      ]
+    },
+    {
+      "field_id": "lost_gear",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "reef-life"
+      ]
+    },
+    {
+      "field_id": "recovery_time",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "reef-life"
+      ]
+    },
+    {
+      "field_id": "reserve_support",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "reef-life"
+      ]
+    },
+    {
+      "field_id": "patrol_tool",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "reef-life"
+      ]
     }
   ]
 }

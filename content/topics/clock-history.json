@@ -1,0 +1,524 @@
+{
+  "id": "clock-history",
+  "title": "計時的歷史",
+  "section": 4,
+  "country": "GB",
+  "host": "A",
+  "about": "the history of timekeeping",
+  "speakers": [
+    {
+      "id": "A",
+      "role": "科技史講師，獨自講課"
+    }
+  ],
+  "form": {
+    "title": "The History of Timekeeping",
+    "instruction": "Write ONE WORD ONLY for each answer.",
+    "rows": [
+      {
+        "label": "Sundials",
+        "field_id": "sundial_problem",
+        "section": "Sun and water clocks",
+        "template": "Sundials were useless on cloudy days and at {}."
+      },
+      {
+        "label": "Water clocks",
+        "field_id": "water_vessel",
+        "section": "Sun and water clocks",
+        "template": "Water clocks measured time by the level of water in a {}."
+      },
+      {
+        "label": "Winter",
+        "field_id": "winter_problem",
+        "section": "Sun and water clocks",
+        "template": "In winter, water clocks were often stopped by {}."
+      },
+      {
+        "label": "First owners",
+        "field_id": "first_owners",
+        "section": "Mechanical clocks",
+        "template": "The first mechanical clocks were built for {}."
+      },
+      {
+        "label": "Early design",
+        "field_id": "missing_part",
+        "section": "Mechanical clocks",
+        "template": "Early clocks had no {} and simply struck a bell."
+      },
+      {
+        "label": "Town clocks",
+        "field_id": "town_symbol",
+        "section": "Mechanical clocks",
+        "template": "A public clock was a sign of a town's {}."
+      },
+      {
+        "label": "Improvement",
+        "field_id": "pendulum_effect",
+        "section": "The pendulum",
+        "template": "The pendulum made clocks far more {}."
+      },
+      {
+        "label": "Before",
+        "field_id": "loss_period",
+        "section": "The pendulum",
+        "template": "Earlier clocks could lose a quarter of an hour every {}."
+      },
+      {
+        "label": "Housing",
+        "field_id": "pendulum_case",
+        "section": "The pendulum",
+        "template": "Long pendulums needed tall wooden {}."
+      },
+      {
+        "label": "Trade",
+        "field_id": "fixed_events",
+        "section": "Effects on daily life",
+        "template": "Clocks allowed {} to open at fixed times."
+      },
+      {
+        "label": "Factories",
+        "field_id": "factory_control",
+        "section": "Effects on daily life",
+        "template": "Factory owners used clocks to control workers' {}."
+      },
+      {
+        "label": "Pocket watches",
+        "field_id": "watch_symbol",
+        "section": "Effects on daily life",
+        "template": "Pocket watches became a symbol of {}."
+      },
+      {
+        "label": "North or south",
+        "field_id": "position_guide",
+        "section": "The problem at sea",
+        "template": "Sailors could find how far north or south they were by using the {}."
+      },
+      {
+        "label": "Errors",
+        "field_id": "error_result",
+        "section": "The problem at sea",
+        "template": "Mistakes in working out a ship's position led to many {}."
+      },
+      {
+        "label": "Solution",
+        "field_id": "solution_offer",
+        "section": "The problem at sea",
+        "template": "A large {} was offered to anyone who could solve the problem."
+      },
+      {
+        "label": "Signals",
+        "field_id": "signal_ships",
+        "section": "Early attempts",
+        "template": "One suggestion was to signal the time from ships anchored at fixed {}."
+      },
+      {
+        "label": "Ordinary clocks",
+        "field_id": "clock_failure",
+        "section": "Early attempts",
+        "template": "Ordinary clocks failed at sea because of the ship's {}."
+      },
+      {
+        "label": "Metal parts",
+        "field_id": "metal_problem",
+        "section": "Early attempts",
+        "template": "Changes in {} made the metal parts expand."
+      },
+      {
+        "label": "Size",
+        "field_id": "clock_size",
+        "section": "The marine clock",
+        "template": "The successful design was about the size of a large {}."
+      },
+      {
+        "label": "Maker",
+        "field_id": "maker_job",
+        "section": "The marine clock",
+        "template": "Its maker had originally trained as a {}."
+      },
+      {
+        "label": "Test voyage",
+        "field_id": "voyage_loss",
+        "section": "The marine clock",
+        "template": "On a long test voyage it lost only a few {}."
+      },
+      {
+        "label": "Local time",
+        "field_id": "local_time",
+        "section": "Standard time on land",
+        "template": "Towns once set their clocks by the {} at midday."
+      },
+      {
+        "label": "Need for one time",
+        "field_id": "shared_time_cause",
+        "section": "Standard time on land",
+        "template": "The need for a single time came from the growth of the {}."
+      },
+      {
+        "label": "Time signals",
+        "field_id": "signal_method",
+        "section": "Standard time on land",
+        "template": "Time signals were later sent by {}."
+      }
+    ],
+    "section_styles": {
+      "Sun and water clocks": "list",
+      "Mechanical clocks": "list",
+      "The pendulum": "list",
+      "Effects on daily life": "list",
+      "The problem at sea": "list",
+      "Early attempts": "list",
+      "The marine clock": "list",
+      "Standard time on land": "list"
+    }
+  },
+  "variants": [
+    {
+      "id": "early-clocks",
+      "setting": "大學一年級「科技史」課的一堂，這堂講日晷和水鐘、機械鐘、鐘擺、時鐘對日常生活的影響；聽眾是修課學生",
+      "announce": "You will hear a lecture about the development of early clocks."
+    },
+    {
+      "id": "time-at-sea",
+      "setting": "大學二年級「航海與科學史」課的一堂，這堂講海上怎麼知道時間和位置：問題、早期嘗試、航海鐘、陸上的標準時間；聽眾是修課學生",
+      "announce": "You will hear a lecture about measuring time and position at sea."
+    }
+  ],
+  "fields_pool": [
+    {
+      "field_id": "sundial_problem",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "early-clocks"
+      ]
+    },
+    {
+      "field_id": "water_vessel",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "early-clocks"
+      ]
+    },
+    {
+      "field_id": "winter_problem",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "early-clocks"
+      ]
+    },
+    {
+      "field_id": "first_owners",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "early-clocks"
+      ]
+    },
+    {
+      "field_id": "missing_part",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "early-clocks"
+      ]
+    },
+    {
+      "field_id": "town_symbol",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "early-clocks"
+      ]
+    },
+    {
+      "field_id": "pendulum_effect",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "early-clocks"
+      ]
+    },
+    {
+      "field_id": "loss_period",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "early-clocks"
+      ]
+    },
+    {
+      "field_id": "pendulum_case",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "early-clocks"
+      ]
+    },
+    {
+      "field_id": "fixed_events",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "early-clocks"
+      ]
+    },
+    {
+      "field_id": "factory_control",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "early-clocks"
+      ]
+    },
+    {
+      "field_id": "watch_symbol",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "early-clocks"
+      ]
+    },
+    {
+      "field_id": "position_guide",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "time-at-sea"
+      ]
+    },
+    {
+      "field_id": "error_result",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "time-at-sea"
+      ]
+    },
+    {
+      "field_id": "solution_offer",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "time-at-sea"
+      ]
+    },
+    {
+      "field_id": "signal_ships",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "time-at-sea"
+      ]
+    },
+    {
+      "field_id": "clock_failure",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "time-at-sea"
+      ]
+    },
+    {
+      "field_id": "metal_problem",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "time-at-sea"
+      ]
+    },
+    {
+      "field_id": "clock_size",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "time-at-sea"
+      ]
+    },
+    {
+      "field_id": "maker_job",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "time-at-sea"
+      ]
+    },
+    {
+      "field_id": "voyage_loss",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "time-at-sea"
+      ]
+    },
+    {
+      "field_id": "local_time",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "time-at-sea"
+      ]
+    },
+    {
+      "field_id": "shared_time_cause",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "time-at-sea"
+      ]
+    },
+    {
+      "field_id": "signal_method",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "time-at-sea"
+      ]
+    }
+  ]
+}

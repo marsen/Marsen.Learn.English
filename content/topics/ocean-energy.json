@@ -1,0 +1,524 @@
+{
+  "id": "ocean-energy",
+  "title": "海洋能源",
+  "section": 4,
+  "country": "GB",
+  "host": "A",
+  "about": "energy from the sea",
+  "speakers": [
+    {
+      "id": "A",
+      "role": "能源工程講師，獨自講課"
+    }
+  ],
+  "form": {
+    "title": "Energy from the Sea",
+    "instruction": "Write ONE WORD ONLY for each answer.",
+    "rows": [
+      {
+        "label": "Cause",
+        "field_id": "tide_cause",
+        "section": "How tides work",
+        "template": "Tides are caused mainly by the pull of the {}."
+      },
+      {
+        "label": "Largest tides",
+        "field_id": "large_tide_place",
+        "section": "How tides work",
+        "template": "The largest tides occur in narrow {}."
+      },
+      {
+        "label": "Prediction",
+        "field_id": "prediction_range",
+        "section": "How tides work",
+        "template": "Unlike wind, tides can be predicted many {} ahead."
+      },
+      {
+        "label": "Barrage",
+        "field_id": "barrage_type",
+        "section": "Types of tidal scheme",
+        "template": "A barrage is a kind of {} built across a river mouth."
+      },
+      {
+        "label": "Turbines",
+        "field_id": "turbine_comparison",
+        "section": "Types of tidal scheme",
+        "template": "Underwater turbines work rather like {} on land."
+      },
+      {
+        "label": "Lagoon",
+        "field_id": "lagoon_edge",
+        "section": "Types of tidal scheme",
+        "template": "A tidal lagoon is enclosed by a long {}."
+      },
+      {
+        "label": "Location",
+        "field_id": "turbine_site",
+        "section": "A pilot project",
+        "template": "The turbines were placed on the sea bed in a strong {}."
+      },
+      {
+        "label": "Technical problem",
+        "field_id": "salt_problem",
+        "section": "A pilot project",
+        "template": "The main technical problem was {} caused by salt water."
+      },
+      {
+        "label": "Output",
+        "field_id": "powered_place",
+        "section": "A pilot project",
+        "template": "The electricity produced was enough for a nearby {}."
+      },
+      {
+        "label": "Rivers",
+        "field_id": "carried_by_river",
+        "section": "Environmental concerns",
+        "template": "Barrages change the amount of {} carried down the river."
+      },
+      {
+        "label": "Birds",
+        "field_id": "bird_loss",
+        "section": "Environmental concerns",
+        "template": "Wading birds may lose the mudflats where they find {}."
+      },
+      {
+        "label": "Construction",
+        "field_id": "disturbed_animals",
+        "section": "Environmental concerns",
+        "template": "Noise from building work can disturb {}."
+      },
+      {
+        "label": "Waves",
+        "field_id": "wave_cause",
+        "section": "How wave devices work",
+        "template": "Waves are created by {} blowing across the surface of the sea."
+      },
+      {
+        "label": "Floating device",
+        "field_id": "device_shape",
+        "section": "How wave devices work",
+        "template": "One type of device floats on the surface like a long {}."
+      },
+      {
+        "label": "Column",
+        "field_id": "pushed_through",
+        "section": "How wave devices work",
+        "template": "Another uses the rise and fall of the water to push {} through a turbine."
+      },
+      {
+        "label": "First tests",
+        "field_id": "test_place",
+        "section": "Testing at sea",
+        "template": "Devices are first tested in large {} on land."
+      },
+      {
+        "label": "Damage",
+        "field_id": "damage_cause",
+        "section": "Testing at sea",
+        "template": "The first full-size device was damaged by a {}."
+      },
+      {
+        "label": "Fixing",
+        "field_id": "fixing_problem",
+        "section": "Testing at sea",
+        "template": "Engineers found it hard to keep the {} attached to the sea bed."
+      },
+      {
+        "label": "Most expensive",
+        "field_id": "costly_stage",
+        "section": "Costs",
+        "template": "The most expensive stage is the {} of the devices."
+      },
+      {
+        "label": "Lower costs",
+        "field_id": "grouping",
+        "section": "Costs",
+        "template": "Costs fall when many devices are placed together in a {}."
+      },
+      {
+        "label": "Repairs",
+        "field_id": "repair_condition",
+        "section": "Costs",
+        "template": "Repairs can only be carried out in calm {}."
+      },
+      {
+        "label": "Best use",
+        "field_id": "best_use",
+        "section": "Future prospects",
+        "template": "Wave power could be most useful for remote {}."
+      },
+      {
+        "label": "Second product",
+        "field_id": "second_product",
+        "section": "Future prospects",
+        "template": "Some devices could also produce fresh {}."
+      },
+      {
+        "label": "Investors",
+        "field_id": "investor_worry",
+        "section": "Future prospects",
+        "template": "Investors are mainly worried about the {} of the technology."
+      }
+    ],
+    "section_styles": {
+      "How tides work": "list",
+      "Types of tidal scheme": "list",
+      "A pilot project": "list",
+      "Environmental concerns": "list",
+      "How wave devices work": "list",
+      "Testing at sea": "list",
+      "Costs": "list",
+      "Future prospects": "list"
+    }
+  },
+  "variants": [
+    {
+      "id": "tidal-power",
+      "setting": "大學一年級「再生能源導論」課的一堂，這堂講潮汐怎麼來、潮汐發電的幾種方式、一個試驗計畫、環境疑慮；聽眾是修課學生",
+      "announce": "You will hear a lecture about generating electricity from the tides."
+    },
+    {
+      "id": "wave-power",
+      "setting": "大學二年級「海洋工程」課的一堂，這堂講波浪發電：裝置怎麼運作、海上測試、成本、前景；聽眾是修課學生",
+      "announce": "You will hear a lecture about generating electricity from waves."
+    }
+  ],
+  "fields_pool": [
+    {
+      "field_id": "tide_cause",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "tidal-power"
+      ]
+    },
+    {
+      "field_id": "large_tide_place",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "tidal-power"
+      ]
+    },
+    {
+      "field_id": "prediction_range",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "tidal-power"
+      ]
+    },
+    {
+      "field_id": "barrage_type",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "tidal-power"
+      ]
+    },
+    {
+      "field_id": "turbine_comparison",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "tidal-power"
+      ]
+    },
+    {
+      "field_id": "lagoon_edge",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "tidal-power"
+      ]
+    },
+    {
+      "field_id": "turbine_site",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "tidal-power"
+      ]
+    },
+    {
+      "field_id": "salt_problem",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "tidal-power"
+      ]
+    },
+    {
+      "field_id": "powered_place",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "tidal-power"
+      ]
+    },
+    {
+      "field_id": "carried_by_river",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "tidal-power"
+      ]
+    },
+    {
+      "field_id": "bird_loss",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "tidal-power"
+      ]
+    },
+    {
+      "field_id": "disturbed_animals",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "tidal-power"
+      ]
+    },
+    {
+      "field_id": "wave_cause",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "wave-power"
+      ]
+    },
+    {
+      "field_id": "device_shape",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "wave-power"
+      ]
+    },
+    {
+      "field_id": "pushed_through",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "wave-power"
+      ]
+    },
+    {
+      "field_id": "test_place",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "wave-power"
+      ]
+    },
+    {
+      "field_id": "damage_cause",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "wave-power"
+      ]
+    },
+    {
+      "field_id": "fixing_problem",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "wave-power"
+      ]
+    },
+    {
+      "field_id": "costly_stage",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "wave-power"
+      ]
+    },
+    {
+      "field_id": "grouping",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "wave-power"
+      ]
+    },
+    {
+      "field_id": "repair_condition",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "wave-power"
+      ]
+    },
+    {
+      "field_id": "best_use",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "wave-power"
+      ]
+    },
+    {
+      "field_id": "second_product",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "wave-power"
+      ]
+    },
+    {
+      "field_id": "investor_worry",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "wave-power"
+      ]
+    }
+  ]
+}

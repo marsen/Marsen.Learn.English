@@ -1,0 +1,524 @@
+{
+  "id": "octopus-intelligence",
+  "title": "章魚的智力",
+  "section": 4,
+  "country": "GB",
+  "host": "A",
+  "about": "octopus intelligence",
+  "speakers": [
+    {
+      "id": "A",
+      "role": "動物行為學講師，獨自講課"
+    }
+  ],
+  "form": {
+    "title": "Octopus Intelligence",
+    "instruction": "Write ONE WORD ONLY for each answer.",
+    "rows": [
+      {
+        "label": "Nerve cells",
+        "field_id": "nerve_location",
+        "section": "The octopus brain",
+        "template": "Most of an octopus's nerve cells are found in its {}."
+      },
+      {
+        "label": "Sensing",
+        "field_id": "arm_sense",
+        "section": "The octopus brain",
+        "template": "Each arm can taste and feel through its {}."
+      },
+      {
+        "label": "Lifespan",
+        "field_id": "octopus_lifespan",
+        "section": "The octopus brain",
+        "template": "Most octopuses live for only one or two {}."
+      },
+      {
+        "label": "Food test",
+        "field_id": "lab_container",
+        "section": "Laboratory experiments",
+        "template": "In one experiment, octopuses learned to open a {} to reach food."
+      },
+      {
+        "label": "Escapes",
+        "field_id": "escape_time",
+        "section": "Laboratory experiments",
+        "template": "Some octopuses escaped from their tanks at {}."
+      },
+      {
+        "label": "Recognition",
+        "field_id": "recognised_people",
+        "section": "Laboratory experiments",
+        "template": "Octopuses could recognise individual {} in the laboratory."
+      },
+      {
+        "label": "Shelter",
+        "field_id": "carried_shelter",
+        "section": "Tool use in the wild",
+        "template": "One species carries halves of {} to use as a portable shelter."
+      },
+      {
+        "label": "Den",
+        "field_id": "den_blocker",
+        "section": "Tool use in the wild",
+        "template": "Octopuses have been seen blocking the entrance of their den with {}."
+      },
+      {
+        "label": "Hunting partners",
+        "field_id": "hunting_partner",
+        "section": "Tool use in the wild",
+        "template": "Some hunt on the sea floor together with {}."
+      },
+      {
+        "label": "Lost protection",
+        "field_id": "lost_protection",
+        "section": "Why intelligence evolved",
+        "template": "One theory links their intelligence to the loss of a hard outer {}."
+      },
+      {
+        "label": "Food",
+        "field_id": "varied_diet",
+        "section": "Why intelligence evolved",
+        "template": "Their varied {} requires many different hunting methods."
+      },
+      {
+        "label": "Dangers",
+        "field_id": "danger_avoid",
+        "section": "Why intelligence evolved",
+        "template": "Quick thinking helps them escape from {} such as sharks and seals."
+      },
+      {
+        "label": "Colour",
+        "field_id": "colour_units",
+        "section": "How the skin changes",
+        "template": "Colour changes are produced by thousands of tiny {} in the skin."
+      },
+      {
+        "label": "Speed",
+        "field_id": "change_speed",
+        "section": "How the skin changes",
+        "template": "An octopus can change its appearance in less than a {}."
+      },
+      {
+        "label": "Surface",
+        "field_id": "skin_texture",
+        "section": "How the skin changes",
+        "template": "It can also alter the {} of its skin to look like rock."
+      },
+      {
+        "label": "Moving bands",
+        "field_id": "band_target",
+        "section": "Hunting",
+        "template": "Dark bands moving across the body may confuse {}."
+      },
+      {
+        "label": "Approach",
+        "field_id": "approach_direction",
+        "section": "Hunting",
+        "template": "When hunting crabs, an octopus usually approaches from {}."
+      },
+      {
+        "label": "Speed",
+        "field_id": "jet_material",
+        "section": "Hunting",
+        "template": "A jet of {} lets the octopus move quickly when it attacks."
+      },
+      {
+        "label": "Ink",
+        "field_id": "ink_sense",
+        "section": "Defence",
+        "template": "The ink cloud affects a predator's sense of {}."
+      },
+      {
+        "label": "Copying",
+        "field_id": "copied_animals",
+        "section": "Defence",
+        "template": "One species copies the shape of poisonous {}."
+      },
+      {
+        "label": "Losing a limb",
+        "field_id": "regrown_part",
+        "section": "Defence",
+        "template": "If caught, an octopus can lose an {} and grow it back."
+      },
+      {
+        "label": "Bare tanks",
+        "field_id": "tank_problem",
+        "section": "Studying octopuses in captivity",
+        "template": "Octopuses kept in bare tanks soon show signs of {}."
+      },
+      {
+        "label": "Keeping active",
+        "field_id": "tank_items",
+        "section": "Studying octopuses in captivity",
+        "template": "Researchers now add {} to tanks to keep the animals busy."
+      },
+      {
+        "label": "Protection",
+        "field_id": "protection_law",
+        "section": "Studying octopuses in captivity",
+        "template": "In some countries, octopuses are now covered by animal {} laws."
+      }
+    ],
+    "section_styles": {
+      "The octopus brain": "list",
+      "Laboratory experiments": "list",
+      "Tool use in the wild": "list",
+      "Why intelligence evolved": "list",
+      "How the skin changes": "list",
+      "Hunting": "list",
+      "Defence": "list",
+      "Studying octopuses in captivity": "list"
+    }
+  },
+  "variants": [
+    {
+      "id": "problem-solving",
+      "setting": "大學一年級「動物行為導論」課的一堂，這堂講章魚怎麼解決問題：牠的神經系統、實驗室實驗、野外用工具、智力怎麼演化來的；聽眾是修課學生",
+      "announce": "You will hear a lecture about how octopuses solve problems."
+    },
+    {
+      "id": "camouflage",
+      "setting": "大學二年級「感官生態學」課的一堂，這堂講章魚怎麼偽裝：皮膚怎麼變色、獵食、防禦、圈養研究；聽眾是修課學生",
+      "announce": "You will hear a lecture about camouflage and defence in octopuses."
+    }
+  ],
+  "fields_pool": [
+    {
+      "field_id": "nerve_location",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "problem-solving"
+      ]
+    },
+    {
+      "field_id": "arm_sense",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "problem-solving"
+      ]
+    },
+    {
+      "field_id": "octopus_lifespan",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "problem-solving"
+      ]
+    },
+    {
+      "field_id": "lab_container",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "problem-solving"
+      ]
+    },
+    {
+      "field_id": "escape_time",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "problem-solving"
+      ]
+    },
+    {
+      "field_id": "recognised_people",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "problem-solving"
+      ]
+    },
+    {
+      "field_id": "carried_shelter",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "problem-solving"
+      ]
+    },
+    {
+      "field_id": "den_blocker",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "problem-solving"
+      ]
+    },
+    {
+      "field_id": "hunting_partner",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "problem-solving"
+      ]
+    },
+    {
+      "field_id": "lost_protection",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "problem-solving"
+      ]
+    },
+    {
+      "field_id": "varied_diet",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "problem-solving"
+      ]
+    },
+    {
+      "field_id": "danger_avoid",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "problem-solving"
+      ]
+    },
+    {
+      "field_id": "colour_units",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "camouflage"
+      ]
+    },
+    {
+      "field_id": "change_speed",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "camouflage"
+      ]
+    },
+    {
+      "field_id": "skin_texture",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "camouflage"
+      ]
+    },
+    {
+      "field_id": "band_target",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "camouflage"
+      ]
+    },
+    {
+      "field_id": "approach_direction",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "camouflage"
+      ]
+    },
+    {
+      "field_id": "jet_material",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "camouflage"
+      ]
+    },
+    {
+      "field_id": "ink_sense",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "camouflage"
+      ]
+    },
+    {
+      "field_id": "copied_animals",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "camouflage"
+      ]
+    },
+    {
+      "field_id": "regrown_part",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "camouflage"
+      ]
+    },
+    {
+      "field_id": "tank_problem",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "camouflage"
+      ]
+    },
+    {
+      "field_id": "tank_items",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "camouflage"
+      ]
+    },
+    {
+      "field_id": "protection_law",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "camouflage"
+      ]
+    }
+  ]
+}

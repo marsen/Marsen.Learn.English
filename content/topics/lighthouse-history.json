@@ -1,0 +1,524 @@
+{
+  "id": "lighthouse-history",
+  "title": "燈塔的歷史",
+  "section": 4,
+  "country": "GB",
+  "host": "A",
+  "about": "the history of lighthouses",
+  "speakers": [
+    {
+      "id": "A",
+      "role": "海事史講師，獨自講課"
+    }
+  ],
+  "form": {
+    "title": "Lighthouses",
+    "instruction": "Write ONE WORD ONLY for each answer.",
+    "rows": [
+      {
+        "label": "Fuel",
+        "field_id": "early_fuel",
+        "section": "Early lights",
+        "template": "The earliest lights were open fires burning wood or {}."
+      },
+      {
+        "label": "Position",
+        "field_id": "fire_position",
+        "section": "Early lights",
+        "template": "The fires were lit on top of {} near the coast."
+      },
+      {
+        "label": "Problem",
+        "field_id": "fire_problem",
+        "section": "Early lights",
+        "template": "The light was often hidden by {} from the fire itself."
+      },
+      {
+        "label": "Working time",
+        "field_id": "work_time",
+        "section": "Building on rock",
+        "template": "Towers on rocks could only be built at low {}."
+      },
+      {
+        "label": "Transport",
+        "field_id": "stone_transport",
+        "section": "Building on rock",
+        "template": "The stones were shaped on land and taken out by {}."
+      },
+      {
+        "label": "Shape",
+        "field_id": "tower_feature",
+        "section": "Building on rock",
+        "template": "Each tower was given a wide {} to resist the waves."
+      },
+      {
+        "label": "Oil",
+        "field_id": "oil_source",
+        "section": "Lenses and lamps",
+        "template": "Early lamps burned oil taken from {}."
+      },
+      {
+        "label": "New lens",
+        "field_id": "lens_material",
+        "section": "Lenses and lamps",
+        "template": "A new kind of lens used rings of {} to focus the light."
+      },
+      {
+        "label": "Identification",
+        "field_id": "light_pattern",
+        "section": "Lenses and lamps",
+        "template": "Each lighthouse had its own pattern of {} so sailors could recognise it."
+      },
+      {
+        "label": "Electricity",
+        "field_id": "electric_period",
+        "section": "Automation",
+        "template": "Electric lamps replaced oil early in the last {}."
+      },
+      {
+        "label": "Checking",
+        "field_id": "central_place",
+        "section": "Automation",
+        "template": "Automatic lights are now checked from a central {}."
+      },
+      {
+        "label": "Power",
+        "field_id": "power_source",
+        "section": "Automation",
+        "template": "Many lighthouses now use energy from the {}."
+      },
+      {
+        "label": "Cleaning",
+        "field_id": "glass_problem",
+        "section": "A keeper's duties",
+        "template": "Keepers had to keep the glass of the lantern free of {}."
+      },
+      {
+        "label": "Records",
+        "field_id": "logbook_entry",
+        "section": "A keeper's duties",
+        "template": "They recorded the {} in a logbook every few hours."
+      },
+      {
+        "label": "Fog",
+        "field_id": "fog_signal",
+        "section": "A keeper's duties",
+        "template": "In fog, they sounded a {} to warn ships."
+      },
+      {
+        "label": "Space",
+        "field_id": "storage_problem",
+        "section": "Living conditions",
+        "template": "On rock towers there was very little room to store {}."
+      },
+      {
+        "label": "Hardest part",
+        "field_id": "hardest_part",
+        "section": "Living conditions",
+        "template": "The hardest part of the job was the {}."
+      },
+      {
+        "label": "Free time",
+        "field_id": "hobby_item",
+        "section": "Living conditions",
+        "template": "Many keepers passed the time by making {}."
+      },
+      {
+        "label": "On land",
+        "field_id": "family_members",
+        "section": "Families and supplies",
+        "template": "On the mainland, keepers lived with their wives and {}."
+      },
+      {
+        "label": "Deliveries",
+        "field_id": "delivery_gap",
+        "section": "Families and supplies",
+        "template": "Supplies arrived by boat about every two {}."
+      },
+      {
+        "label": "Education",
+        "field_id": "school_journey",
+        "section": "Families and supplies",
+        "template": "Their children often had to travel a long way to reach a {}."
+      },
+      {
+        "label": "Cottages",
+        "field_id": "cottage_users",
+        "section": "Lighthouses today",
+        "template": "Many old cottages are now rented out to {}."
+      },
+      {
+        "label": "Towers",
+        "field_id": "tower_new_use",
+        "section": "Lighthouses today",
+        "template": "Some towers have been turned into small {}."
+      },
+      {
+        "label": "Old logbooks",
+        "field_id": "logbook_research",
+        "section": "Lighthouses today",
+        "template": "Scientists now use the old logbooks to study {}."
+      }
+    ],
+    "section_styles": {
+      "Early lights": "list",
+      "Building on rock": "list",
+      "Lenses and lamps": "list",
+      "Automation": "list",
+      "A keeper's duties": "list",
+      "Living conditions": "list",
+      "Families and supplies": "list",
+      "Lighthouses today": "list"
+    }
+  },
+  "variants": [
+    {
+      "id": "engineering",
+      "setting": "大學一年級「工程史」課的一堂，這堂講早期的燈火、在礁石上蓋燈塔、透鏡和燈、自動化；聽眾是修課學生",
+      "announce": "You will hear a lecture about how lighthouses were built and developed."
+    },
+    {
+      "id": "keepers",
+      "setting": "大學二年級「社會史」課的一堂，這堂講燈塔看守人的工作、生活條件、家人和補給、燈塔的現況；聽眾是修課學生",
+      "announce": "You will hear a lecture about the lives of lighthouse keepers."
+    }
+  ],
+  "fields_pool": [
+    {
+      "field_id": "early_fuel",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "engineering"
+      ]
+    },
+    {
+      "field_id": "fire_position",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "engineering"
+      ]
+    },
+    {
+      "field_id": "fire_problem",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "engineering"
+      ]
+    },
+    {
+      "field_id": "work_time",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "engineering"
+      ]
+    },
+    {
+      "field_id": "stone_transport",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "engineering"
+      ]
+    },
+    {
+      "field_id": "tower_feature",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "engineering"
+      ]
+    },
+    {
+      "field_id": "oil_source",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "engineering"
+      ]
+    },
+    {
+      "field_id": "lens_material",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "engineering"
+      ]
+    },
+    {
+      "field_id": "light_pattern",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "engineering"
+      ]
+    },
+    {
+      "field_id": "electric_period",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "engineering"
+      ]
+    },
+    {
+      "field_id": "central_place",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "engineering"
+      ]
+    },
+    {
+      "field_id": "power_source",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "engineering"
+      ]
+    },
+    {
+      "field_id": "glass_problem",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "keepers"
+      ]
+    },
+    {
+      "field_id": "logbook_entry",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "keepers"
+      ]
+    },
+    {
+      "field_id": "fog_signal",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "keepers"
+      ]
+    },
+    {
+      "field_id": "storage_problem",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "keepers"
+      ]
+    },
+    {
+      "field_id": "hardest_part",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "keepers"
+      ]
+    },
+    {
+      "field_id": "hobby_item",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "keepers"
+      ]
+    },
+    {
+      "field_id": "family_members",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "keepers"
+      ]
+    },
+    {
+      "field_id": "delivery_gap",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "keepers"
+      ]
+    },
+    {
+      "field_id": "school_journey",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "keepers"
+      ]
+    },
+    {
+      "field_id": "cottage_users",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "keepers"
+      ]
+    },
+    {
+      "field_id": "tower_new_use",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "keepers"
+      ]
+    },
+    {
+      "field_id": "logbook_research",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "keepers"
+      ]
+    }
+  ]
+}
