@@ -35,7 +35,8 @@
 每個情境都對照了三件事：前半撐不撐得起 5 題單選、配對五樣東西是不是同一類、和同主題另一個情境或「不同套」清單有沒有撞。
 
 - 同主題兩個情境的配對對象都不同。
-- 跨主題有幾組配對對象相近，都是不同主題、不放同一套，所以保留：「五項功能」（`app-usability` 兩個情境都是功能，但一個測什麼、一個使用者反應）、「五份文獻／五個來源」（`children-reading` v1、`literature-review` v1）。出題時要特別看 `app-usability` 兩套會不會太像。
+- 跨主題有一組配對對象相近：「五份文獻／五個來源」（`children-reading` v1、`literature-review` v1），不同主題、不放同一套，保留。
+- `app-usability` 原本兩個情境都配「五項功能」，review 建議 1 已修：`results` 改成「五類受測者遇到的問題」，design 表同步。
 - 和 design 的不同：無。`field-trip`、`tourism-impact` 的情境 id 照 design 用 `planning`。
 
 ## 出題進度（AC-3、T7）

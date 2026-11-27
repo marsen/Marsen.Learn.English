@@ -84,7 +84,7 @@
 | 7 | `packaging-design` | 環保包裝（設計） | `brainstorm` 設計需求／五種材料的評價 | `prototype-feedback` 試用回饋／五項使用者意見怎麼回應 |
 | 8 | `tourism-impact` | 觀光對海邊小鎮的影響（觀光管理） | `planning` 研究範圍、資料來源／五個利害關係人的預期觀點 | `findings` 初步結果／五項影響的證據強弱 |
 | 9 | `literature-review` | 期末報告找文獻（社會學） | `choosing-sources` 怎麼找、怎麼判斷可信／五個來源的評語 | `draft-feedback` 初稿意見／五個段落要怎麼改 |
-| 10 | `app-usability` | App 使用者測試（資訊） | `test-plan` 測試對象、流程／五項功能要測什麼 | `results` 測試結果／五項功能的使用者反應 |
+| 10 | `app-usability` | App 使用者測試（資訊） | `test-plan` 測試對象、流程／五項功能要測什麼 | `results` 測試結果／五類受測者遇到的問題 |
 | 11 | `oral-history` | 口述歷史：訪談老居民（歷史） | `interview-plan` 找受訪者、錄音同意／五個訪談主題怎麼問 | `analysis` 整理訪談／五位受訪者的貢獻 |
 | 12 | `plant-growth` | 光照與植物生長實驗（生物） | `method` 實驗設計／五項器材或變項的決定 | `results` 結果與誤差／五組植物的結果 |
 | 13 | `language-learning` | 成人學外語的動機（語言學） | `survey-design` 問卷設計／五類問題的評價 | `findings` 結果／五種學習方式的發現 |
