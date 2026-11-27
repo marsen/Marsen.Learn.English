@@ -8,16 +8,19 @@
               needs_human   其他情況（有未裁決或有問題的示警、有發現、驗證沒過…），有疑慮，下游要留意
               not_run       還沒做 AI 審稿，或 AI 審稿已過期
   gate      會擋下打包的 AI 發現：答案不唯一、對話前後矛盾。AI 審稿無效或人工放行（accept ai_review）時是空的
+  review_redo  審稿擋下後的自動處理紀錄（events.jsonl 的 review_redo，#302）：重抽、重寫、到上限停下，每條意見判在哪一邊
 """
 from pathlib import Path
 
+from .events import REVIEW_REDO, read_events
 from .jsonio import read_json
 from .meta import check_chain, has_meta, load_meta, read_set
 
 SEVERITIES = ("info", "warn", "block")
 RULINGS = ("ok", "problem")
 GATE_CATEGORIES = ("ambiguity", "consistency")
-FIX_LABEL = {"answers": "答案清單", "transcript": "對話"}
+FIX_LABEL = {"answers": "答案清單", "transcript": "對話", "questions": "選項／題目卷"}
+REDO_LABEL = {"plan": "退回 plan 重抽", "script": "重寫對話", "stop": "到上限，停下來等人"}
 
 
 def collect_warnings(d, content):
@@ -90,7 +93,8 @@ def build_report(d, content):
     gate = [] if verdict == "not_run" or record.get("released") else gate_findings(ai)
     fix_file = d / "answer_fix.json"
     fixes = read_json(fix_file) if fix_file.exists() else None
-    return {"set_id": meta["set_id"], "answer_fix": fixes, "verdict": verdict, "reasons": reasons, "gate": gate, "warnings": warnings, "ai": ai,
+    redo = [e for e in read_events(d) if e.get("step") == REVIEW_REDO]
+    return {"set_id": meta["set_id"], "answer_fix": fixes, "review_redo": redo, "verdict": verdict, "reasons": reasons, "gate": gate, "warnings": warnings, "ai": ai,
             "ai_meta": {k: record.get(k) for k in ("model", "mode", "at")} if record else None, "chain": {o["stage"]: o["state"] for o in chain}}
 
 
@@ -124,6 +128,12 @@ def to_markdown(r):
         lines += [f"- {x['question_id']}：{'、'.join(x['accepted'])}" for x in r["answer_fix"]["added"]] or ["（沒有）"]
         lines += ["", "## 問題在哪一邊"]
         lines += [f"- {x.get('question_id') or '整段對話'}：{FIX_LABEL[x['fix_in']]}" for x in r["answer_fix"]["findings"]]
+    if r.get("review_redo"):
+        lines += ["", "## AI 審稿擋下後的處理"]
+        for e in r["review_redo"]:
+            lines.append(f"- {e.get('at', '')} {REDO_LABEL.get(e.get('redo'), e.get('redo'))}")
+            lines += [f"  - {x.get('question_id') or '整份'}：{FIX_LABEL.get(x.get('fix_in'), '沒有判斷')}" + (f"（{x['reason']}）" if x.get("reason") else "")
+                      for x in e.get("findings") or []]
     if r["ai"] and r["ai"].get("summary"):
         lines += ["", "## AI 摘要", r["ai"]["summary"]]
     if r.get("ai_meta"):

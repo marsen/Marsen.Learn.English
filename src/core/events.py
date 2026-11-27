@@ -2,14 +2,17 @@
 只追加、不改寫；用來統計「自動模式值不值得信任」：驗證重寫率、盲答警示率、審稿放行率、每步耗時。
 """
 import json
+import time
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from ..errors import ProviderError
 from .jsonio import read_json
 from .meta import iso, prompt_hash
 from .prompt_kit import section_of
 
 FILE = "events.jsonl"
+REVIEW_REDO = "review_redo"      # AI 審稿擋下後的自動處理：redo 是 plan（重抽）｜script（重寫）｜stop（到上限停下）（#302）
 # 這些指令只是檢視或輔助，不記
 SKIP = {"run", "status", "prompt", "assemble", "preview", "stamp", "exam", "stats"}      # exam、stats 只讀題組資料夾，不在裡面留記錄
 
@@ -40,6 +43,19 @@ def usage_event(kind, d, event):
     return event
 
 
+def logged_generate(provider, kind, prompt, d, flags):
+    """問 AI，並像 generate 一樣在 events.jsonl 記一行（含用量）。給不經過 runner 的呼叫用（answer_fix、choice_fix），不記就漏算這次呼叫。"""
+    t0 = time.time()
+    who = {"kind": kind, "mode": flags.get("text") if isinstance(flags.get("text"), str) else "manual", "model": flags.get("model") if isinstance(flags.get("model"), str) else None}
+    try:
+        r = provider["generate"](kind, prompt, d)
+    except ProviderError as e:
+        log_event(d, "generate", 1, time.time() - t0, **who, **(usage_event(kind, d, e.event) if e.event else {}))
+        raise
+    log_event(d, "generate", 0 if r.get("status") == "done" else 3, time.time() - t0, **who, **usage_event(kind, d, r.get("event")))
+    return r
+
+
 def read_events(d):
     f = Path(d) / FILE
     if not f.exists():
@@ -60,12 +76,16 @@ def summarize(sets_dir):
     modes = Counter()
     rules = Counter()
     rewrites = blind_total = blind_warned = 0
+    redo = Counter()
     reviewed = 0
     per_set = []
     for d in sets:
         ev = read_events(d)
         meta = read_json(d / "meta.json")
         for e in ev:
+            if e["step"] == REVIEW_REDO:                   # 不是步驟，是審稿擋下後的處理（#302），另外算
+                redo[e.get("redo")] += 1
+                continue
             s = steps[e["step"]]
             s["runs"] += 1
             s["fail"] += 1 if e.get("code") not in (0, None) and not (e["step"] in ("generate", "blind") and e["code"] == 3) else 0
@@ -84,7 +104,8 @@ def summarize(sets_dir):
             reviewed += 1
         per_set.append({"id": d.name, "status": meta.get("status"), "events": len(ev), "seconds": round(sum(e.get("seconds", 0) for e in ev))})
     return {"sets": len(sets), "per_set": per_set, "steps": {k: v for k, v in steps.items()}, "modes": dict(modes), "rules": dict(rules),
-            "script_rewrites": rewrites, "blind_compared": blind_total, "blind_warned": blind_warned, "reviewed": reviewed}
+            "script_rewrites": rewrites, "blind_compared": blind_total, "blind_warned": blind_warned, "reviewed": reviewed,
+            "review_replans": redo["plan"], "review_rewrites": redo["script"], "review_stops": redo["stop"]}
 
 
 def format_summary(s):
@@ -92,6 +113,8 @@ def format_summary(s):
         return "還沒有題組。"
     lines = [f"題組 {s['sets']} 套；AI 審稿 {s['reviewed']} 套；逐字稿自動／手動重寫共 {s['script_rewrites']} 次",
              f"盲答比對 {s['blind_compared']} 套，有警示 {s['blind_warned']} 套" + (f"（{s['blind_warned'] * 100 // s['blind_compared']}%）" if s["blind_compared"] else "")]
+    if s["review_replans"] or s["review_rewrites"] or s["review_stops"]:
+        lines.append(f"AI 審稿擋下後：重抽 plan {s['review_replans']} 次、重寫逐字稿 {s['review_rewrites']} 次、到上限停下 {s['review_stops']} 次")
     if s["steps"]:
         lines += ["", "步驟            次數  失敗  平均秒數"]
         for k, v in sorted(s["steps"].items()):

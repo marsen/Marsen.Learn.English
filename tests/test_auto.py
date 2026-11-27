@@ -277,11 +277,14 @@ def gate(tmp_path, monkeypatch):
     d = tmp_path / "set"
     (d / "prompts").mkdir(parents=True)
     (d / "script.json").write_text('{"old": true}')
-    seen = {"prompts": [], "stages": []}
+    (d / "responses").mkdir()
+    (d / "responses" / "plan.json").write_text('{"old plan": true}')
+    seen = {"prompts": [], "plan_prompts": [], "stages": [], "located": []}
 
     def fake_generate(step, ctx):
-        seen["prompts"].append((d / "prompts" / "script.feedback.md").read_text(encoding="utf-8"))
-        return 0
+        kind = ctx["args"][0]
+        seen["prompts" if kind == "script" else "plan_prompts"].append((d / "prompts" / f"{kind}.feedback.md").read_text(encoding="utf-8"))
+        return seen.get("plan_code", 0) if kind == "plan" else 0
 
     def fake_stages(set_dir, content, frm, until, flags, out):
         seen["stages"].append((frm, until, flags))
@@ -291,6 +294,12 @@ def gate(tmp_path, monkeypatch):
     monkeypatch.setattr(orchestrator, "run_step", fake_generate)
     monkeypatch.setattr(orchestrator, "run_stages", fake_stages)
     monkeypatch.setattr(orchestrator, "fix_answers", lambda d, gate, flags, out: seen.get("talk", gate))
+    monkeypatch.setattr(orchestrator, "_is_choice_set", lambda d: seen.get("choice", False))
+
+    def fake_locate(d, gate, flags, out):
+        seen["located"].append(gate)
+        return [{"finding": f, "fix_in": seen.get("sides", {}).get(f.get("question_id"), "transcript"), "reason": "because"} for f in gate]
+    monkeypatch.setattr(orchestrator, "locate_choice", fake_locate)
     return d, seen
 
 
@@ -352,6 +361,119 @@ def test_gate_lets_clean_review_through(gate):
     seen["gate"] = []
     assert orchestrator._review_gate(d, {}, {"text": "claude"}, lambda m: None) == 0
     assert seen["prompts"] == []
+
+
+# ---- #302：選擇題被擋下，選項的問題退回 plan 重抽、稿子的問題重寫，各 1 次 ----
+
+OPTION = {"question_id": "q10", "category": "ambiguity", "severity": "warn", "message": "unused option C is too close", "suggestion": "replace C"}
+
+
+def choice_gate(gate, sides=None, gate_findings=None):
+    d, seen = gate
+    seen.update(choice=True, sides=sides or {}, gate=gate_findings or [OPTION, *GATE])
+    return d, seen
+
+
+def test_choice_problem_in_the_options_goes_back_to_plan(gate):
+    d, seen = choice_gate(gate, {"q10": "questions"})
+    lines = []
+    assert orchestrator._review_gate(d, {}, {"text": "claude"}, lines.append) == 0
+    text = "\n".join(lines)
+    assert "退回 plan 重抽" in text and "q10" in text
+    (prompt,) = seen["plan_prompts"]
+    for word in ("unused option C is too close", "replace C", "two answers fit", "say it once", '{"old plan": true}'):
+        assert word in prompt                                            # 兩邊的意見都附上，連同上一次的 plan 回覆
+    assert seen["prompts"] == []                                          # 沒有另外重寫稿子
+    assert not (d / "prompts" / "plan.feedback.md").exists()
+    assert list((d / "responses").glob("plan.*.bak.json"))                # 舊回覆改名留著
+    ((frm, until, flags),) = seen["stages"]
+    assert (frm, until) == ("paper", "ai_review") and flags["force"] is True and flags["review-replans"] == 1
+    assert flags.get("review-rewrites", 0) == 0
+
+
+def test_choice_problem_in_the_talk_rewrites_the_talk_once(gate):
+    d, seen = choice_gate(gate)
+    assert orchestrator._review_gate(d, {}, {"text": "claude"}, lambda m: None) == 0
+    assert seen["plan_prompts"] == [] and len(seen["prompts"]) == 1
+    assert "Keep every answer" in seen["prompts"][0] and "unused option C is too close" in seen["prompts"][0]
+    ((frm, until, flags),) = seen["stages"]
+    assert (frm, until) == ("validate", "ai_review") and flags["review-rewrites"] == 1
+
+
+def test_choice_talk_can_still_be_rewritten_after_a_replan(gate):
+    d, seen = choice_gate(gate)
+    assert orchestrator._review_gate(d, {}, {"text": "claude", "review-replans": 1}, lambda m: None) == 0
+    ((frm, until, flags),) = seen["stages"]
+    assert (frm, until) == ("validate", "ai_review") and flags["review-rewrites"] == 1 and flags["review-replans"] == 1
+
+
+def test_choice_options_still_wrong_after_the_replan_stop_without_rewriting(gate):
+    d, seen = choice_gate(gate, {"q10": "questions"})
+    lines = []
+    assert orchestrator._review_gate(d, {}, {"text": "claude", "review-replans": 1}, lines.append) == 1
+    text = "\n".join(lines)
+    assert "已重抽 1 次" in text and "--from plan --force" in text and "accept" in text
+    assert seen["plan_prompts"] == [] and seen["prompts"] == [] and seen["stages"] == []
+
+
+def test_choice_talk_still_wrong_after_the_rewrite_stops(gate):
+    d, seen = choice_gate(gate)
+    lines = []
+    assert orchestrator._review_gate(d, {}, {"text": "claude", "review-rewrites": 1}, lines.append) == 1
+    assert "已重寫 1 次" in "\n".join(lines) and seen["prompts"] == [] and seen["stages"] == []
+
+
+def test_choice_with_no_redo_left_stops_without_asking_the_ai(gate):
+    d, seen = choice_gate(gate)
+    assert orchestrator._review_gate(d, {}, {"text": "claude", "review-replans": 1, "review-rewrites": 1}, lambda m: None) == 1
+    assert seen["located"] == [] and seen["stages"] == []
+
+
+def test_choice_manual_mode_stops_without_asking(gate):
+    d, seen = choice_gate(gate)
+    assert orchestrator._review_gate(d, {}, {}, lambda m: None) == 1
+    assert seen["located"] == [] and seen["stages"] == []
+
+
+def test_choice_locating_failure_stops(gate, monkeypatch):
+    d, seen = choice_gate(gate)
+
+    def broken(*a):
+        raise ProviderError("claude 失敗")
+    monkeypatch.setattr(orchestrator, "locate_choice", broken)
+    lines = []
+    assert orchestrator._review_gate(d, {}, {"text": "claude"}, lines.append) == 1
+    assert "判斷問題在哪一邊時失敗" in "\n".join(lines) and seen["stages"] == []
+
+
+def test_choice_failed_replan_stops_and_keeps_counting_nothing(gate):
+    d, seen = choice_gate(gate, {"q10": "questions"})
+    seen["plan_code"] = 2
+    assert orchestrator._review_gate(d, {}, {"text": "claude"}, lambda m: None) == 2
+    assert seen["stages"] == []
+
+
+def test_redo_and_stop_are_logged_with_their_reasons(gate):
+    from src.core.events import read_events
+    d, seen = choice_gate(gate, {"q10": "questions"})
+    (d / "meta.json").write_text(json.dumps({"set_id": "set", "retries": {"plan": 0, "script": 0}, "stages": {}}))
+    orchestrator._review_gate(d, {}, {"text": "claude"}, lambda m: None)
+    orchestrator._review_gate(d, {}, {"text": "claude", "review-replans": 1}, lambda m: None)
+    redo = [e for e in read_events(d) if e["step"] == "review_redo"]
+    assert [(e["redo"], e["code"]) for e in redo] == [("plan", 0), ("stop", 1)]
+    assert redo[0]["findings"][0] == {"question_id": "q10", "category": "ambiguity", "fix_in": "questions", "reason": "because"}
+    assert redo[1]["limit"] == "plan"
+    meta = json.loads((d / "meta.json").read_text())
+    assert meta["retries"]["plan"] == 1 and meta["review_rewrites"]["plan"] == 1     # 重抽算一次重寫，不佔驗證沒過的額度
+
+
+def test_fill_in_rewrite_is_logged_too(gate):
+    from src.core.events import read_events
+    d, seen = gate
+    (d / "meta.json").write_text(json.dumps({"set_id": "set", "retries": {"plan": 0, "script": 0}, "stages": {}}))
+    orchestrator._review_gate(d, {}, {"text": "claude"}, lambda m: None)
+    (e,) = [e for e in read_events(d) if e["step"] == "review_redo"]
+    assert e["redo"] == "script" and e["findings"][0]["fix_in"] == "transcript"
 
 
 def test_force_drops_old_feedback(tmp_path, fake):
