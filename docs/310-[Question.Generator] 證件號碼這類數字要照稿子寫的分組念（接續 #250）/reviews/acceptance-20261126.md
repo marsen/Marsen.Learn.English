@@ -90,3 +90,7 @@ V26 改成 Section 1 擋下、Section 2～4 只警示（`message_en` 附英文�
 
 - `uv run pytest -q`：603 passed（review 後追加：605 passed）
 - `uv run ruff check .`：All checks passed
+
+## AC-4 試聽（2026-11-27）
+
+Marsen 試聽 s1-car-0003 t12～t14（2:44–3:09）：**通過**，聽得到 seventeen／seventy 的對比，更正那句合理。
