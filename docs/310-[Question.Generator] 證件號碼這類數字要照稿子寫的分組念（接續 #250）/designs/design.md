@@ -155,44 +155,44 @@ Whisper 若把整串寫成英文字（eighty-four seventeen…），還是會比
 
 ## 任務
 
-- [ ] T0：分支 `feat/310-next`（worktree `qg-310`，已從最新 main 開）
+- [x] T0：分支 `feat/310-next`（worktree `qg-310`，已從最新 main 開）
   - 影響：—
   - 驗證：`git log --oneline -1` 是 main 最新
   - 對應：—（前置工作）
-- [ ] T1：`spoken.py` 加 `group_words(groups)`、`prep(text, read_as=None)` 先套 `read_as`
+- [x] T1：`spoken.py` 加 `group_words(groups)`、`prep(text, read_as=None)` 先套 `read_as`
   - 影響：`speech/common/spoken.py`、`tests/test_spoken.py`
   - 驗證：`uv run pytest tests/test_spoken.py`；新測試：`84-17-263` → eighty-four, seventeen, two six three；`84-70-263`；`52-18`；`09` → oh nine；`900` → nine double oh；同一句兩個號碼；`read_as` 碰不到電話段和金額；沒有 `read_as` 時 #250 所有測試結果不變
   - 對應：AC-1、AC-3、AC-5
-- [ ] T2：錄音帶 `read_as` 下去
+- [x] T2：錄音帶 `read_as` 下去
   - 影響：`speech/common/timeline.py`（`build`、`build_monologue` 傳第三個參數）、`speech/mixed/make_audio.py`（`lay_out`、`Segment`）、`speech/kokoro/make_audio.py`（`say_turn`）
   - 驗證：單元測試用假引擎（不載模型）跑 `lay_out`，確認 t12 送進引擎的文字是 eighty-four, seventeen…、`want` 仍是原文；沒有 `read_as` 的段落快取鍵不變（用現有一套題組比對前後的鍵）
   - 對應：AC-1
-- [ ] T3：`check.words()` 接受「數字, 數字」的寫法
+- [x] T3：`check.words()` 接受「數字, 數字」的寫法
   - 影響：`speech/common/check.py`、`tests/test_speech_check.py`
   - 驗證：`84, 17, 263`、`84-17-263`、`84 17 263` 對 `8417263` 漏字率 0；現有檢查測試全過
   - 對應：AC-1
-- [ ] T4：寫稿 prompt 在有長號碼答案時接上念法說明
+- [x] T4：寫稿 prompt 在有長號碼答案時接上念法說明
   - 影響：`src/steps/script/__init__.py`、`tests/golden/render.json`（set-sample 有 24163085，會變）
   - 驗證：有長號碼答案時 prompt 含說明、沒有時一字不變（測試）；`prompt_hash("script", 1)` 不變
   - 對應：AC-2
-- [ ] T5：V26（暫定，視 #309 而定）
+- [x] T5：V26（暫定，視 #309 而定）
   - 影響：`src/steps/validate.py`（含開頭的規則範圍說明）、新檔 `tests/test_read_as.py`（V26 和 prompt 組裝的測試放一起）
   - 驗證：s1-car-0003 原稿被擋（t12、t13、t14 各一條）；補上 `read_as` 後通過；分組數字寫錯、號碼不在那一輪被擋；library-0003（一位一位的長號碼陷阱）、car-0001（沒講兩位數）不擋；電話、金額不觸發
   - 對應：AC-2、AC-5
-- [ ] T6：AI 審稿逐字稿顯示念法
+- [x] T6：AI 審稿逐字稿顯示念法
   - 影響：`src/steps/ai_review/__init__.py`、對應測試
   - 驗證：有 `read_as` 的輪次後面出現 `[spoken as: …]`；沒有 `read_as` 的題組，組出來的 prompt 和改前一字不差
   - 對應：AC-1（讓審稿看到的稿子和錄音一致；也是 s1-car-0003 `needs_human` 的來源）
-- [ ] T7：測試樣本補 `read_as`、更新 golden，全部測試通過
+- [x] T7：測試樣本補 `read_as`、更新 golden，全部測試通過
   - 影響：`tests/fixtures/set-sample/script.json`（t20、t21、t22）、`tests/fixtures/good-0001/script.json`（t18、t20）、`tests/golden/*.json`（雜湊、指紋鏈、驗證結果）
   - 驗證：`uv run pytest` 全過；golden 的差異只來自這兩個 script 的雜湊與 V26
   - 對應：AC-3、AC-5
-- [ ] T8：s1-car-0003 補念法、重錄、重組完整考卷，交 Marsen 試聽
+- [x] T8：s1-car-0003 補念法、重錄、重組完整考卷，交 Marsen 試聽（重錄、重組完成；試聽待 Marsen）
   - 影響：`qg-accept/results/sets/s1-car-0003/script.json`（t12 `8417263: 84-17-263`、t13 `8470263: 84-70-263`、t14 `8417263: 84-17-263`），`results/` 不進 git
   - 做法：手動補 `read_as` → `accept s1-car-0003 script --note "#310 補念法"` → `run --from validate`（驗證、盲答、AI 審稿、錄音、打包）→ `exam` 重組四段。不重寫稿子，不花寫稿額度
   - 驗證：V26 通過；錄音只重念 t12～t14；`speech_check.json` 看 t12～t14；AI 審稿不再報 q04 念法；Marsen 試聽 t12～t14 聽得到 seventeen／seventy
   - 對應：AC-4
-- [ ] T9：README 補念法說明（`read_as` 寫法、V26、和 #250 規則的順序）
+- [x] T9：README 補念法說明（`read_as` 寫法、V26、和 #250 規則的順序）
   - 影響：`README.md`
   - 驗證：讀過
   - 對應：AC-1、AC-2
