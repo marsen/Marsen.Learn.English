@@ -77,7 +77,7 @@ if _is_choice_set(d):
   {"at": "…", "step": "review_redo", "code": 0, "seconds": 0, "redo": "plan",
    "findings": [{"question_id": "q10", "category": "ambiguity", "fix_in": "questions", "reason": "…"}]}
   ```
-  `redo` 是 `plan`（重抽）、`script`（重寫）或 `stop`（到上限停下，`code: 1`，另帶 `limit: "plan"|"script"`）。填空題的重寫稿子也記一行（`fix_in` 取自 `answer_fix` 的判斷），兩種題組的統計才一致。
+  `redo` 是 `plan`（重抽）、`script`（重寫）或 `stop`（到上限停下，`code: 1`，另帶 `limit`：`"plan"` 選項的問題但重抽額度用完、`"script"` 稿子的問題但重寫額度用完、`"all"` 兩個額度都用完（不呼叫 choice_fix，`findings` 的 `fix_in` 是 `null`））。填空題的重寫稿子也記一行（`fix_in` 取自 `answer_fix` 的判斷）；填空題到上限停下也記 `stop`（重寫過還有對話問題 `limit: "script"`、補完答案的最後一次審稿還擋 `limit: "all"`，review-20261127-01 建議 2）。手動模式停下不算到上限，不記。兩種題組的統計才一致。
 - **`stats`**：`events.summarize` 加 `review_replans`、`review_rewrites`、`review_stops` 三個計數，`format_summary` 加一行「AI 審稿擋下後：重抽 plan N 次、重寫逐字稿 M 次、到上限停下 K 次」。`review_redo` 不進「步驟　次數　失敗」那張表（它不是步驟，`code: 1` 算失敗會誤導）。
 - **`review-report.md`**：選擇題被擋過的，加一段〈問題在哪一邊〉，從 events 讀最近一次 `review_redo` 的 `findings`（填空題原本從 `answer_fix.json` 讀，不動）。
 
