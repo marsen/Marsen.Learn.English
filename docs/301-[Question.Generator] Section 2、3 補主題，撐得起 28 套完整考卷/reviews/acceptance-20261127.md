@@ -38,6 +38,7 @@
 - 跨主題有一組配對對象相近：「五份文獻／五個來源」（`children-reading` v1、`literature-review` v1），不同主題、不放同一套，保留。
 - `app-usability` 原本兩個情境都配「五項功能」，review 建議 1 已修：`results` 改成「五類受測者遇到的問題」，design 表同步。
 - `museum-tour` 的說話者角色原本寫「導覽員」，和 v2 電台公關對不上；review 建議 3 已改成「博物館的人員（導覽員或公關，看情境）」。
+- `dissertation-choice`、`work-placement`、`literature-review` 是個人作業，原本照抄「年輕是同組同學」說不通；review 建議 4 已改：年輕的 A 是同系做過的學長姊（論文、實習）或同修這門課、各寫各的同學（期末報告），中年以上是導師。`dissertation-choice` `timeline` 前半改成截止日、字數、怎麼約指導老師，A 是學長姊或導師都說得通（D4）。
 - 和 design 的不同：無。`field-trip`、`tourism-impact` 的情境 id 照 design 用 `planning`。
 
 ## 出題進度（AC-3、T7）
@@ -72,3 +73,14 @@
 
 - 加主題、改 `volunteer-programme` 的情境：不會，現有題組有 `content.json` 快照。
 - 改 plan 指示（T6）：會。#301 之前出的 Section 2、3 題組（`s2-volunteer-0001～0003`、`s3-study-0001～0002`，在別的 worktree）plan 以下會標過期。這個 worktree 沒有題組，沒有實際跑 `status` 確認；照指紋鏈的設計（`prompt_hash("plan", section)`）是預期內的。已經合成的考卷成品不受影響。
+
+## review 建議修正（2026-11-27，review-20261127-01 建議 1～4）
+
+| 建議 | 修了什麼 | commit |
+|---|---|---|
+| 1 | `app-usability` `results` 的配對改成「五類受測者遇到的問題」，design 表同步 | `82fff59` |
+| 2 | plan 指示第 10 條：distractor 兩題以上時才要求至少兩種方式；只有 0～1 題時不准在 paraphrase 題點名來湊（D15，指紋再變一次，影響範圍同 T6） | `b5473b4` |
+| 3 | `museum-tour` 說話者角色改成「導覽員或公關，看情境」 | `0dd91c9` |
+| 4 | `dissertation-choice`、`work-placement`、`literature-review` 的角色改成個人作業說得通；`dissertation-choice` `timeline` 前半配合 D4（D16） | 本表所在的 commit |
+
+修完 `uv run pytest -q` 639 passed，`uv run ruff check .` 沒有問題。

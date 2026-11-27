@@ -238,6 +238,7 @@
 | D13 | Marsen（2026-11-27） | M4 Section 4 主題 | 另開 #314，這張不做 | 照建議 |
 | D14 | Marsen（2026-11-27） | M5 AC-3 範圍 | 只跑到 AI 審稿，不錄音 | 照建議 |
 | D15 | 團隊（review 建議 2） | plan 指示第 10 條「至少兩種方式」 | 加條件「distractor 兩題以上時」，只有 0～1 題時不准在 paraphrase 題點名選項來湊 | 抽籤模擬約 13% 的配對只有 0～1 題 distractor。指示檔再改一次指紋，影響範圍和 T6 一樣（#301 之前的 S2、S3 題組 plan 以下過期；這張還沒出新題組） |
+| D16 | 團隊（review 建議 4） | S3 個人作業主題的 A | `dissertation-choice`、`work-placement` 年輕的 A 是做過的學長姊；`literature-review` 是同修這門課、各寫各的同學；中年以上是導師 | D4「同學或導師都說得通」；這三個不是小組作業 |
 
 ## 待 Marsen 決定
 
