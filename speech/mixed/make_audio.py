@@ -52,13 +52,14 @@ def level(a, target=0.08):
 
 
 class Segment:
-    """要念的一段：誰念（voice）、說話或拼字（kind）、念的文字（text）、檢查用的稿子（want）。"""
-    def __init__(self, voice, kind, raw):
+    """要念的一段：誰念（voice）、說話或拼字（kind）、念的文字（text）、檢查用的稿子（want）。
+    read_as：稿子寫明的號碼念法（#310），只改送進引擎的文字，want 仍是逐字稿原文。"""
+    def __init__(self, voice, kind, raw, read_as=None):
         self.voice, self.kind = voice, kind
         if kind == "spell":
             self.text, self.want = ", ".join(raw) + ".", raw
         else:
-            t = prep(raw)
+            t = prep(raw, read_as)
             self.text, self.want = (t if voice["engine"] == "kokoro" else say_numbers(t)), raw
         engine = ENGINE_CLASSES.get(voice["engine"])
         settings = engine.settings(voice) if hasattr(engine, "settings") else {}     # 語速、模型參數、參考錄音：改了就要重念
@@ -73,14 +74,14 @@ def voices_for(cast):
 
 def lay_out(script, groups, a, voices, fetch, progress=False):
     """排出整份錄音。fetch(Segment) 回傳那一段的音訊。"""
-    def turn(text, speaker):
+    def turn(text, speaker, read_as=None):
         out = []
         for kind, val in split_turn(text):
             if kind == "spell":
                 out += [silence(SPELL_BEFORE), fetch(Segment(voices[speaker], "spell", val)), silence(SPELL_AFTER)]
             else:
                 for c in chunks(val):
-                    out += [fetch(Segment(voices[speaker], "say", c)), silence(CHUNK_GAP)]
+                    out += [fetch(Segment(voices[speaker], "say", c, read_as)), silence(CHUNK_GAP)]
         return np.concatenate(out[:-1] if len(out) > 1 else out)
     def announce(t):
         return fetch(Segment(voices["announcer"], "say", t))

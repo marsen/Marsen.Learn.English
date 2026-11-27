@@ -6,6 +6,7 @@
 from ...core.choice import is_choice, option_text, paper_text, questions_of
 from ...core.jsonio import jn
 from ...core.locale import locale_of
+from ...core.read_as import READ_AS_NOTE, has_long_number
 from ...core.prompt_kit import fill, label_of, read_step_prompt, speakers_text
 from ...core.template import show_template
 from ...errors import AssembleError
@@ -82,6 +83,8 @@ def build_script_prompt(topic, plan, profile):
         *[f"| {a['question_id']} | {label_of(topic, a['field_id'])} | {a['answer']} | {' / '.join(a.get('accepted') or []) or '-'} | {wrong(a)} | {a['trap']} | {what_to_do(a)} |"
           for a in plan["answers"]],
     ])
+    if any(has_long_number(a["answer"]) for a in plan["answers"]):     # #310：程式接在答案表後面，不改 prompt.md（改了全部 Section 1 的 script 會過期）
+        answers += "\n\n" + READ_AS_NOTE
 
     def qid_of(f):
         return next((a["question_id"] for a in plan["answers"] if a["field_id"] == f), "undefined")

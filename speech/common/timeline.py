@@ -137,7 +137,7 @@ def build_monologue(script, groups, section, scenario, pause_sec, check_sec, ann
         add(silence(pause_sec), {"type": "pause", "id": f"pause{i + 1}", "seconds": pause_sec, "questions": [g["first"], g["last"]]})
         say(f"now{i + 1}", f"Now listen carefully and answer questions {qrange(g)}." if i == 0 else f"Now listen to the rest of the {rest} and answer questions {qrange(g)}.")
         for t in turns[g["t0"]:g["t1"] + 1]:
-            add(turn(t["text"], t["speaker"]), {"type": "turn", "id": t["id"], "speaker": t["speaker"], "text": t["text"], "group": i + 1})
+            add(turn(t["text"], t["speaker"], t.get("read_as")), {"type": "turn", "id": t["id"], "speaker": t["speaker"], "text": t["text"], "group": i + 1})
             add(silence(0.6), {"type": "gap"})
         if i < len(groups) - 1:
             say(f"look{i + 2}", f"Before you hear the rest of the {rest}, you have some time to look at questions {qrange(groups[i + 1])}.")
@@ -147,7 +147,7 @@ def build_monologue(script, groups, section, scenario, pause_sec, check_sec, ann
 
 
 def build(script, groups, scenario, pause_sec, check_sec, announce, turn, progress=True, first_question=1):
-    """照題組排出整份錄音。announce(text) 和 turn(text, speaker) 回傳音訊（numpy，SR 取樣）。回傳 (音訊, 事件)。
+    """照題組排出整份錄音。announce(text) 和 turn(text, speaker, read_as) 回傳音訊（numpy，SR 取樣）。回傳 (音訊, 事件)。
     first_question：這一段的第一題在整份考卷是第幾題（合成完整考卷用）；預設 1，播報和停頓的題號照 groups 原樣。"""
     off = first_question - 1
     groups = [dict(g, first=g["first"] + off, last=g["last"] + off) for g in groups] if off else groups
@@ -179,7 +179,7 @@ def build(script, groups, scenario, pause_sec, check_sec, announce, turn, progre
         pause(f"pause{i+1}", pause_sec, [g["first"], g["last"]])
         say(f"now{i+1}", f"Now listen and answer questions {qs}." if i == 0 else f"Now listen to the rest of the conversation and answer questions {qs}.")
         for t in turns[g["t0"]:g["t1"] + 1]:
-            add(turn(t["text"], t["speaker"]), {"type": "turn", "id": t["id"], "speaker": t["speaker"], "text": t["text"], "group": i + 1})
+            add(turn(t["text"], t["speaker"], t.get("read_as")), {"type": "turn", "id": t["id"], "speaker": t["speaker"], "text": t["text"], "group": i + 1})
             add(silence(0.5 if t["speaker"] == "A" else 0.7), {"type": "gap"})
         if i < len(groups) - 1:
             say(f"look{i+2}", f"Before you hear the rest of the conversation, you have some time to look at questions {qrange(groups[i + 1])}.")

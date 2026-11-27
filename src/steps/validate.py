@@ -1,4 +1,4 @@
-"""步驟：validate（程式）— 驗證 V1–V24
+"""步驟：validate（程式）— 驗證 V1–V24、V26
 讀：skeleton、plan、script、paper、主題庫、配方、考試設定　寫：驗證結果登記進 meta.json
 「擋」級問題不通過，要帶原因讓 AI 重寫；「警示」級只提醒。每條規則（V1–V15）在下面各函式的註解與訊息裡說明。
 """
@@ -10,6 +10,7 @@ from ..core.answer import bare_last_word_turns, find_in_text, find_spelled, inst
 from ..core.jsonio import jn, read_json
 from ..core.locale import host_of, locale_of
 from ..core.normalize import normalize
+from ..core.read_as import read_as_problems
 from ..core.spelling import describe_problems, paper_texts, spelling_problems
 from ..core.template import field_order
 from .base import Step
@@ -145,6 +146,13 @@ def _check_choice(skeleton, plan, script, paper, recipes, evidence_span, block, 
         first = min((evidence_span[q]["ti"] for q in nxt if q in evidence_span), default=None)
         if last is not None and first is not None and last >= first:
             block("V22", f"{prev[-1]} 和 {nxt[0]} 的證據要在不同輪次（中間要停下來看題），而且前一組的證據要全部在 {nxt[0]} 之前", nxt[0])
+
+
+def _check_read_as(script, block):
+    """V26 號碼念法（#310）：對話拿號碼的分組念法說事（seventeen／seventy）時，那一輪要寫 read_as，錄音才會照分組念。
+    規則在 core/read_as.py；放在獨立函式，Section 1～4 都查。"""
+    for tid, message in read_as_problems(script["turns"]):
+        block("V26", message)
 
 
 def validate(skeleton, plan, script, paper, topic, recipes, profile):
@@ -440,6 +448,8 @@ def validate(skeleton, plan, script, paper, topic, recipes, profile):
         first = script["turns"][0]
         if first["speaker"] != host:
             block("V24", f"Section 3 要由 Host（{host}）先開口，逐字稿第一輪 {first['id']} 是 {first['speaker']} 說的")
+
+    _check_read_as(script, block)
 
     if choice:
         _check_choice(skeleton, plan, script, paper, recipes, evidence_span, block, warn)

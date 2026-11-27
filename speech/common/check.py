@@ -16,6 +16,7 @@ REPEAT = {"double": 2, "triple": 3}
 def words(text):
     """比對用的字。電話的念法統一成一位一位的數字：稿子寫 oh double seven，語音辨識常寫成 07700 或 739-0482。"""
     text = re.sub(r"(?<=\d),(?=\d{3})", "", text)
+    text = re.sub(r"(?<=\d), (?=\d)", "", text)            # 分組念的號碼（#310）：84, 17, 263 也連起來
     text = re.sub(r"(?<=\d)[- ](?=\d)", "", text)            # 739-0482、07700 900 418 → 連成一串，交給 prep 逐位念
     out, ws = [], re.findall(r"[a-z']+", say_numbers(prep(text)).lower().replace("-", " "))
     i = 0

@@ -99,17 +99,26 @@
     {
       "id": "t20",
       "speaker": "B",
-      "text": "Let me have a look. It's here somewhere, um, in my wallet. Right, it's 24163085. Quite a mouthful, isn't it?"
+      "text": "Let me have a look. It's here somewhere, um, in my wallet. Right, it's 24163085. Quite a mouthful, isn't it?",
+      "read_as": {
+        "24163085": "24-16-30-85"
+      }
     },
     {
       "id": "t21",
       "speaker": "A",
-      "text": "Just checking I've typed it properly. Was it 2460 3085?"
+      "text": "Just checking I've typed it properly. Was it 2460 3085?",
+      "read_as": {
+        "2460": "24-60"
+      }
     },
     {
       "id": "t22",
       "speaker": "B",
-      "text": "No, 2416. Sixteen, not sixty. Then 3085 after that."
+      "text": "No, 2416. Sixteen, not sixty. Then 3085 after that.",
+      "read_as": {
+        "2416": "24-16"
+      }
     },
     {
       "id": "t23",

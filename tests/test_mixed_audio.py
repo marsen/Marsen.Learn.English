@@ -137,3 +137,20 @@ def test_kokoro_pace_is_logged_but_not_counted(tmp_path, monkeypatch):
     kok, hig = (next(x for x in log if x["voice"] == i) for i in ("af_bella", "higgs-gb-m-old-1"))
     assert kok["ok"] and "不計" in kok["why"]
     assert not hig["ok"] and "不計" not in hig["why"]
+
+
+def test_read_as_reaches_the_engine_but_the_check_keeps_the_transcript(tmp_path, monkeypatch):
+    """#310：稿子寫明的念法送進引擎；Whisper 比對仍用逐字稿原文。沒寫念法的段落快取鍵不變。"""
+    script = {"set_id": "t", "turns": [
+        {"id": "t1", "speaker": "A", "text": "Can I have your name?"},
+        {"id": "t2", "speaker": "B", "text": "It's 8417263. Seventeen, not seventy.", "read_as": {"8417263": "84-17-263"}},
+    ], "evidence": [{"question_id": "q1", "turn": "t2"}]}
+    voices = mk.voices_for(CAST)
+    segs = []
+    mk.lay_out(script, GROUPS, ARGS, voices, lambda s: segs.append(s) or mk.silence(0.01))
+    t2 = [s for s in segs if s.voice["id"] == "higgs-gb-m-old-1"]
+    assert [s.text for s in t2] == ["It's eighty-four, seventeen, two six three. Seventeen, not seventy."]
+    assert [s.want for s in t2] == ["It's 8417263. Seventeen, not seventy."]
+    plain = []
+    mk.lay_out(SCRIPT, GROUPS, ARGS, voices, lambda s: plain.append(s) or mk.silence(0.01))
+    assert mk.Segment(voices["A"], "say", "Can I have your name?").key == next(s.key for s in plain if s.want == "Can I have your name?")
