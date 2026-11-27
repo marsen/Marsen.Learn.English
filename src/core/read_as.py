@@ -66,7 +66,7 @@ def read_as_problems(turns):
                 out.append((t.get("id"), f"read_as 的 {number} 分組寫成「{groups}」：要是用連字號分開的數字（每組 1～3 位），接起來等於 {number}"))
         window = " ".join(x.get("text") or "" for x in turns[max(0, i - 2): i + 3])
         heard = _mentions(window)
-        for number in dict.fromkeys(said):
+        for number in dict.fromkeys(long_numbers(spoken.say_years(text))):     # 年份照年份念（#313），不用分組
             groups = read_as.get(number)
             parts = groups.split("-") if isinstance(groups, str) else []
             missing = "、".join(sorted(n for n in heard if n in number and n not in parts))

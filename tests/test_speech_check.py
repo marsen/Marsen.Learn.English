@@ -70,3 +70,16 @@ def test_grouped_numbers_heard_with_commas_still_match():
     """#310：稿子寫 8417263、照 84-17-263 分組念，語音辨識常寫成 84, 17, 263。"""
     for heard in ("No, it's 84, 17, 263.", "No, it's 84-17-263.", "No, it's 84 17 263."):
         assert check.miss_rate("No, it's 8417263.", heard) == 0
+
+
+def test_years_heard_as_digits_or_words_still_match():
+    """#313：稿子寫年份、錄音照年份念，語音辨識寫成數字或英文字都算對。"""
+    for heard in ("Until the early 1970s, they stayed.", "Until the early nineteen seventies, they stayed."):
+        assert check.miss_rate("Until the early 1970s, they stayed.", heard) == 0
+    for heard in ("from 1914 to 1918", "from nineteen fourteen to nineteen eighteen"):
+        assert check.miss_rate("from 1914-1918", heard) == 0
+    assert check.miss_rate("in 2005", "in two thousand and five") == 0
+
+
+def test_years_said_digit_by_digit_are_caught():
+    assert check.miss_rate("Until the early 1970s.", "Until the early one nine seven zeros.") > 0

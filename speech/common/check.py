@@ -1,7 +1,7 @@
 """錄音品質檢查：每段念完用語音辨識聽一次，算漏字率，太快太慢也扣分。只用標準函式庫，測試不用載入模型。"""
 import re
 
-from spoken import prep, say_numbers
+from spoken import prep, say_numbers, say_years
 
 RETRY_AT = 0.15            # 分數超過就換亂數種子重念
 PACE = (100, 215)          # 每分鐘字數；超出就加 PACE_PENALTY
@@ -15,6 +15,7 @@ REPEAT = {"double": 2, "triple": 3}
 
 def words(text):
     """比對用的字。電話的念法統一成一位一位的數字：稿子寫 oh double seven，語音辨識常寫成 07700 或 739-0482。"""
+    text = say_years(text)                                   # 年份（#313）先換：不然 1914-1918 會被接成 8 位號碼
     text = re.sub(r"(?<=\d),(?=\d{3})", "", text)
     text = re.sub(r"(?<=\d), (?=\d)", "", text)            # 分組念的號碼（#310）：84, 17, 263 也連起來
     text = re.sub(r"(?<=\d)[- ](?=\d)", "", text)            # 739-0482、07700 900 418 → 連成一串，交給 prep 逐位念
