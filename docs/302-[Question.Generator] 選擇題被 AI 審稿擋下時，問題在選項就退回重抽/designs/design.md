@@ -106,27 +106,27 @@ if _is_choice_set(d):
 
 ## 任務
 
-- [ ] T1：`choice_fix`：判斷被擋的意見要改選項還是稿子
+- [x] T1：`choice_fix`：判斷被擋的意見要改選項還是稿子
   - 影響：新增 `src/steps/choice_fix/__init__.py`、`src/steps/choice_fix/prompt.md`；`_generate_logged` 從 `src/steps/answer_fix/__init__.py` 搬到共用模組；`src/core/usage.py`（`ORDER` 加 `choice_fix`）；新增 `tests/test_choice_fix.py`
   - 驗證：prompt 裡有題目卷（含選項）、逐字稿、字母和選項文字、每條意見和建議；回覆 `questions`／`transcript` 照收；沒回、格式不對、不認得的值都當 `transcript`；events.jsonl 有 `kind: "choice_fix"` 的 `generate` 一行；`ProviderError` 往上丟
   - 對應：AC-1
-- [ ] T2：`_review_gate` 的選擇題分支：選項那邊重抽、稿子那邊重寫，各有上限
+- [x] T2：`_review_gate` 的選擇題分支：選項那邊重抽、稿子那邊重寫，各有上限
   - 影響：`src/orchestrator.py`（新增重抽函式：寫 `plan.feedback.md`、舊回覆改名、重出 plan、失敗時走 `_auto_replan`、`count_rewrite(d, "plan")`、從 `paper` 跑到 `ai_review`；旗標 `review-replans`、`review-rewrites`；停下的訊息）；`src/core/meta.py`（`REVIEW_REDO_LIMIT`）；`tests/test_auto.py`（`gate` fixture 加假的 `choice_fix`）
   - 驗證：`tests/test_auto.py` 新案例：選項那邊 → 回饋寫進 `plan.feedback.md`（有 message、suggestion、舊回覆），接著跑 `("paper", "ai_review")`，旗標 `review-replans == 1`；全部在稿子那邊 → 跟現在一樣重寫、跑 `("validate", "ai_review")`；重抽額度用完、還有選項那邊的意見 → 停、不重寫；兩個額度都用完 → 停、沒呼叫 `choice_fix`；`choice_fix` 失敗 → 結束碼 1；手動模式照舊停。原有 `test_gate_*` 不改就通過（填空題行為不變）
   - 對應：AC-1、AC-2
-- [ ] T3：記錄：events.jsonl 的 `review_redo`、meta.json 的次數、`stats`、審稿報告
+- [x] T3：記錄：events.jsonl 的 `review_redo`、meta.json 的次數、`stats`、審稿報告
   - 影響：`src/orchestrator.py`（重抽、重寫、停下各記一行 `review_redo`）；`src/core/events.py`（`summarize`、`format_summary`）；`src/core/report.py`（選擇題的〈問題在哪一邊〉）；`tests/test_events_doctor.py`、`tests/test_auto.py`
   - 驗證：假 events 算出重抽／重寫／停下的次數，`stats` 印出那一行，`review_redo` 不在步驟表；重抽後 `meta.json` 的 `retries.plan`、`review_rewrites.plan` 是 1，`retry_allowed(meta, "plan")` 不受影響；報告列出每條意見判在哪一邊
   - 對應：AC-3
-- [ ] T4：整段跑一次（假 claude）：Section 2 題組審稿擋下、判在選項 → 重抽 → 再審通過
+- [x] T4：整段跑一次（假 claude）：Section 2 題組審稿擋下、判在選項 → 重抽 → 再審通過
   - 影響：`tests/test_auto.py` 或 `tests/test_choice.py`（用 `tests/fake_claude.py` 的佇列：plan、script、blind、ai_review（擋）、choice_fix（questions）、plan、script、blind、ai_review（乾淨））
   - 驗證：結束碼 0；`responses/` 有 plan 的備份；`plan.feedback.md` 已刪；events.jsonl 有一行 `review_redo` `redo: "plan"`；第二次 plan 的 prompt 帶著審稿意見
   - 對應：AC-1、AC-3、AC-4
-- [ ] T5：文件：README、`design-choice-matching.md:20`
+- [x] T5：文件：README、`design-choice-matching.md:20`
   - 影響：`README.md`（第 44 行 `USAGE` 對應的說明、第 121、285、294 行、`stats` 那一列）；`src/orchestrator.py` 的 `USAGE`；`docs/283-*/designs/design-choice-matching.md:20` 改成「被擋下：先判斷問題在選項還是稿子，選項重抽 plan 1 次、稿子重寫 1 次（#302）」
   - 驗證：讀過；`uv run pytest -q` 全部通過
   - 對應：AC-1、AC-2（把行為寫清楚）
-- [ ] T6：驗收：`uv run pytest -q` 全部通過；`uv run ruff check` 沒有新問題
+- [x] T6：驗收：`uv run pytest -q` 全部通過；`uv run ruff check` 沒有新問題
   - 影響：—
   - 驗證：測試數比 main 多、沒有失敗
   - 對應：AC-4
@@ -178,6 +178,9 @@ if _is_choice_set(d):
 | 12 | 這次只寫 design，不實跑真的 claude | brief 要求不花額度；判斷準確度等量產時看 events |
 | 13 | （Marsen 2026-11-27 核可）上限重抽、重寫各 1 次（`REVIEW_REDO_LIMIT` 各 1） | 照〈待 Marsen 決定〉1 的建議 |
 | 14 | （Marsen 2026-11-27 核可）#302 先做先合，不等擱置中的 #309 | 照〈待 Marsen 決定〉2 的建議；#309 合併時照〈做法 4〉處理衝突 |
+| 15 | （實作）T4 的整段測試只讓 choice_fix 和 plan 走假 claude，重抽之後「從題目卷跑到審稿」換成記錄呼叫 | 要讓假的稿子通過全部驗證規則、盲答、審稿，測試會比被測的東西還大；後半段是現有的 `run_stages`，已有自己的測試。真的整段在驗收實跑（`reviews/acceptance-20261127.md`） |
+| 16 | （實作）`_generate_logged` 搬到 `core/events.py` 改名 `logged_generate(provider, kind, prompt, d, flags)` | answer_fix、choice_fix 共用一份；多一個 kind 參數 |
+| 17 | （實作）重抽額度用完但還有重寫額度時，仍會先呼叫 choice_fix 判斷 | 判斷之前不知道是不是全在稿子那邊；全在稿子就還能重寫。只有兩個額度都用完才不呼叫 |
 
 ## 待 Marsen 決定
 

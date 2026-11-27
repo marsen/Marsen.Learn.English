@@ -77,7 +77,7 @@ uv run python -m src preview results/sets/<id> --open      # 產生預覽頁並�
 | `speak <資料夾> [--speech mixed／kokoro]`、`bundle <資料夾> [--out <資料夾>]` | 錄音與時間軸（預設混用模型）；輸出 `set.json` ＋ `audio.mp3` |
 | `status`、`accept`、`stamp` | 看進度與指紋鏈、手改後重新認可、替舊題組補登記 |
 | `snapshot <資料夾>` | 替舊題組補內容快照（見下方〈指紋鏈與過期〉） |
-| `stats [sets 資料夾]` | 統計：逐字稿重寫次數、盲答警示率、各步驟次數與平均耗時、驗證最常觸發的規則 |
+| `stats [sets 資料夾]` | 統計：逐字稿重寫次數、盲答警示率、各步驟次數與平均耗時、驗證最常觸發的規則、AI 審稿擋下後自動重抽／重寫／到上限停下各幾次 |
 | `stats <題組或完整考卷資料夾> [--csv]` | 出題花了多少 token（見下方〈看出題花了多少〉） |
 | `revoice <資料夾>` | 只換錄音聲音：角色的口音、性別、年齡和拼字角色不變，題目和對話不用重寫。聲音寫在 `voice.json`，接著 `run <set> --from speak --force` 重錄 |
 | `cast <資料夾> [--recast]` | 給還沒選角的舊題組補選角（依題組的種子）；`--recast` 照目前的聲音名單重抽角色。**會換掉角色，對話要重寫**：補完要 `accept <set> skeleton --note "理由"`，再用 `run <set> --from plan --force` 重新出題和錄音。只想換聲音用 `revoice` |
@@ -118,7 +118,7 @@ uv run python -m src preview results/sets/s2-volunteer-0001 --open   # 看題目
 - **驗證**：填空專用的規則跳過，多了 V19（答案是選項的字母、選項數對、配對一個選項最多用一次）、V20（選項文字不重複）、V21（正確選項的文字原封不動出現在證據句，只警示）、V22（第 5、6 題的證據要在不同輪次，中間要停下來看題）。V23（拼法）四個 section 都有，見〈國家、Host、用詞、拼法〉。Section 3 另有 V24（逐字稿第一輪要是 Host 說的，見同一段）。
 - **錄音**：分兩組。看第 1–5 題 30 秒 → 聽前半 →「Before you hear the rest of the talk／discussion, …」→ 看第 6–10 題 30 秒 → 聽後半 → 結尾。秒數是設定檔的 `preview_seconds`。
 - **不單獨打包**：2.2 格式沒有這兩種題型，現在的網站不能收，`run` 走到打包會略過。用下面的 `exam` 合成完整考卷。
-- **被 AI 審稿擋下**：見〈被 AI 審稿擋下時怎麼辦〉。選擇題沒有「補答案」這條路，自動處理一律是重寫稿子（一次）；還是不過就照那一節手動重寫，或 `run --new --section 2 --text claude` 重抽一套。
+- **被 AI 審稿擋下**：見〈被 AI 審稿擋下時怎麼辦〉。選擇題沒有「補答案」這條路。自動模式先另外問一次 AI（`choice_fix`，指示檔 `src/steps/choice_fix/prompt.md`）每條意見是**選項的問題**（題幹、選項、配對選項框、字母或題目卷的字要改：兩個選項意思重疊、靠常識就能選、沒用到的選項跟內容太接近、題目卷拼法錯）還是**稿子的問題**（干擾選項沒排除乾淨、證據不清楚、對話矛盾），拿不準的一律當稿子的問題。有任何一條在選項：把審稿意見附在 plan 的 prompt 後面**退回 plan 重抽**，接著重做題目卷、稿子、驗證、盲答、審稿；全部在稿子：重寫稿子。一次 `run` 裡重抽、重寫各最多 1 次（`REVIEW_REDO_LIMIT`，#302），到上限就停下來等人；選項的問題重抽額度用完就停，不改去重寫稿子（修不到）。還是不過就照那一節手動處理，或 `run --new --section 2 --text claude` 重抽一套。
 
 ## 完整考卷（幾個 section 合成一份）
 
@@ -282,7 +282,7 @@ CSV 另有：時間、題組、section、第幾次（`attempt`，沿用的留空
 
 **語言**：打包進 set.json 的東西是給網站上的老師（看英文）看的，所以 AI 審稿的 `reason`、`message`、`suggestion`、`summary` 一律寫英文（prompt 有要求），程式示警也有英文版 `message_en`，打包時用英文。命令列、notebook、`review-report.md` 給出題的人看，程式示警維持中文。舊題組要變英文：重跑 AI 審稿（`run --from ai_review --force`，或在 notebook 那一格加 `force=True`）再重新打包，題目和錄音不用重做。
 
-結論 `verdict` **由程式依規則判定，不採信 AI 自己說的**。要全部符合才是 `pass`：驗證是最新且通過、AI 審稿是最新的（上游改過就過期）、每條示警都被裁決為 ok 且附理由、沒有 warn／block 級的 AI 發現；否則是 `needs_human`（有疑慮）。AI 審稿報出答案不唯一（`ambiguity`）或對話前後矛盾（`consistency`），等級 warn 以上時，自動處理 1 輪再審：先判斷問題在哪邊，答案清單太窄就補可接受答案（存在 `answer_fix.json`，不改 `plan.json`，對話和錄音不用重做），對話的問題就重寫對話；還是有問題就不打包，停下來等人處理。補上的字都要出現在對話裡、沒超過字數、不是陷阱答案，判斷不了的一律當對話問題。一般文字答案打包時會自動補上加冠詞的寫法（例如 `the ceramics`），加上去超過字數就不補，這是本專案的判斷，不是官方規定。人工確認沒問題可用 `accept <set> ai_review --note "理由"` 放行，重新審稿後放行失效。其他疑慮照樣打包，結論與示警隨成品帶走，由下游決定。
+結論 `verdict` **由程式依規則判定，不採信 AI 自己說的**。要全部符合才是 `pass`：驗證是最新且通過、AI 審稿是最新的（上游改過就過期）、每條示警都被裁決為 ok 且附理由、沒有 warn／block 級的 AI 發現；否則是 `needs_human`（有疑慮）。AI 審稿報出答案不唯一（`ambiguity`）或對話前後矛盾（`consistency`），等級 warn 以上時，自動處理 1 輪再審：先判斷問題在哪邊，答案清單太窄就補可接受答案（存在 `answer_fix.json`，不改 `plan.json`，對話和錄音不用重做），對話的問題就重寫對話；還是有問題就不打包，停下來等人處理（選擇題的做法見〈Section 2、3〉的「被 AI 審稿擋下」：判斷在選項還是稿子，重抽 plan、重寫稿子各最多 1 次）。每次自動重抽、重寫和到上限停下都在 `events.jsonl` 記一行 `review_redo`（每條意見判在哪一邊、原因），`stats` 和 `review-report.md`〈AI 審稿擋下後的處理〉看得到；次數也記進 `meta.json` 的 `retries`／`review_rewrites`（重抽算 plan）。補上的字都要出現在對話裡、沒超過字數、不是陷阱答案，判斷不了的一律當對話問題。一般文字答案打包時會自動補上加冠詞的寫法（例如 `the ceramics`），加上去超過字數就不補，這是本專案的判斷，不是官方規定。人工確認沒問題可用 `accept <set> ai_review --note "理由"` 放行，重新審稿後放行失效。其他疑慮照樣打包，結論與示警隨成品帶走，由下游決定。
 
 ### 被 AI 審稿擋下時怎麼辦
 
@@ -291,7 +291,7 @@ CSV 另有：時間、題組、section、第幾次（`attempt`，沿用的留空
 1. 看 `results/sets/<id>/review-report.md` 的「疑慮的原因」，知道是哪一題、什麼問題。
 2. 要重寫對話：`uv run python -m src run results/sets/<id> --from script --force --text claude`（重寫、驗證、盲答、重新審稿，再錄音打包）。
 3. 只想改一兩句：手改 `script.json`（題目卷的句子改主題檔和題組的 `content.json`），`accept <set> script --note "改了什麼"`（改了骨架的輸入用 `accept <set> skeleton`），再 `run <set> --from validate --force --text claude`；錄音只會重念改到的片段。
-4. Section 2、3（單選、配對）答案不唯一、選項有兩個說得通時，通常是稿子沒把干擾選項排除乾淨：照第 2 步重寫稿子；題目或選項本身有問題（兩個選項意思重疊）就重出題 `run <set> --from plan --force --text claude`，或重抽一套。
+4. Section 2、3（單選、配對）：停下來的訊息和 `review-report.md`〈AI 審稿擋下後的處理〉寫了每條意見判在選項還是稿子、哪個額度用完。稿子的問題照第 2 步重寫稿子；選項本身有問題（兩個選項意思重疊）就重出題 `run <set> --from plan --force --text claude`，或重抽一套。人工重跑時額度重新算。
 5. 人工確認其實沒問題才用 `accept <set> ai_review --note "理由"` 放行。
 
 ## 資料夾
