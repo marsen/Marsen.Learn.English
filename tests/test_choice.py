@@ -389,4 +389,4 @@ def test_matching_plan_follows_the_trap_and_varies_how_the_answer_comes_out(sect
     assert "which other option will seem possible for a moment" not in text
     assert "for PARAPHRASE, no other option is named" in text
     assert "A PARAPHRASE item names no other option from the box" in text
-    assert "use at least two different ways" in text and "the answer comes first and the other option is mentioned and dismissed afterwards" in text
+    assert "When there are two or more distractor items, use at least two different ways" in text and "do not name an option in a paraphrase item to make up for it" in text and "the answer comes first and the other option is mentioned and dismissed afterwards" in text

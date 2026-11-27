@@ -22,7 +22,7 @@
 - **`volunteer-programme`**：`welcome-evening` 寫明配對是「五種志工工作」；`open-day` 改成配對「中心的五個空間最近的改變」，避開志工工作（design 現況第 2 點的撞題）
 - **#299（T6）**：`src/steps/plan/prompt.s2.md`、`prompt.s3.md`
   - 第 33 行配對的 `plan` 說明：不再要求每題都點名排除一個選項，改成照陷阱欄寫
-  - 加第 10 條：paraphrase 不點名其他選項；distractor 點名一個並排除，至少用兩種方式（答案先說再排除、先排除再給答案、先說像別的再改口；S3 另有「一人提議另一人糾正」「同一人改變主意」），也不要每次用同一句轉折引出答案
+  - 加第 10 條：paraphrase 不點名其他選項；distractor 點名一個並排除，distractor 兩題以上時至少用兩種方式（review 建議 2 加的條件；只有 0～1 題時不准在 paraphrase 題點名來湊，決定紀錄 D15）（答案先說再排除、先排除再給答案、先說像別的再改口；S3 另有「一人提議另一人糾正」「同一人改變主意」），也不要每次用同一句轉折引出答案
 - **測試**：
   - `tests/test_choice.py`：`skeleton_of` 照抽到的主題拿，不再用 `topics[0]`；「只有一個主題」改成「每個主題」；播報檢查不再寫死志工那句；新增 #299 指示檔的測試
   - `tests/test_locale.py`：第 115 行照 id 拿 `volunteer-programme`
