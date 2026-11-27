@@ -110,10 +110,10 @@ def test_section4_has_its_own_instructions_and_section1_files_are_untouched():
         assert prompt_file(STEPS / name, 4).name == "prompt.md"
     # 原本的指示檔一個位元組都不能動：動了，舊題組全部會被標成過期
     # 例外：ai_review 在 #284／#292（2026-11-26）加了「不評整份、整段的難易度」，Marsen 接受現有 Section 1 題組的 AI 審稿過期
-    # （原本是 96a77367f2b5b73a）；#292 AC-4（2026-11-27）再加「不報題目設計偏好（沒有干擾選項、可以更難）」，同樣接受過期（前一版 237cc354e2679cf0）。
+    # （原本是 96a77367f2b5b73a）；#292 AC-4（2026-11-27）再加「不報題目設計偏好（沒有干擾選項、可以更難）」，同樣接受過期（前一版 237cc354e2679cf0；同分支 review 後補「靠規律猜到」「陷阱太明顯」，未合併前的中間版 fa4111520a1b2a7c）。
     # plan、script、blind 仍不能動：國家、拼法、用詞的說明由程式產生，不寫進指示檔
     assert {n: prompt_hash(n) for n in ("plan", "script", "blind", "ai_review")} == {
-        "plan": "b3369eeef4ce1b5e", "script": "3d812eac072c1e0b", "blind": "b2e164365699e6da", "ai_review": "fa4111520a1b2a7c"}
+        "plan": "b3369eeef4ce1b5e", "script": "3d812eac072c1e0b", "blind": "b2e164365699e6da", "ai_review": "521b2eba8c51ba35"}
 
 
 def test_section_of_a_set_comes_from_its_skeleton():
