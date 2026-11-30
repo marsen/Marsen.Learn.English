@@ -125,49 +125,49 @@
 
 ## 任務
 
-- [ ] T0：在 `feat/314-next`（worktree `qg-314`，從最新 main 開，已建立）上工作
+- [x] T0：在 `feat/314-next`（worktree `qg-314`，從最新 main 開，已建立）上工作
   - 影響：—
   - 驗證：`git -C qg-314 log --oneline -1` 是 main 最新
   - 對應：—（前置）
-- [ ] T1：改現有 3 個主題：v1 欄位加 `only_variants`、補 `setting` 焦點和 `announce`；`public` 換成新寫的 v2（各 12–13 列、3–4 段）；大標改成主題層級
+- [x] T1：改現有 3 個主題：v1 欄位加 `only_variants`、補 `setting` 焦點和 `announce`；`public` 換成新寫的 v2（各 12–13 列、3–4 段）；大標改成主題層級
   - 影響：`content/topics/{coral-reefs,memory-sleep,roman-concrete}.json`
   - 驗證：`uv run pytest -q tests/test_section4.py`；`uv run python -m src draw --topic <id> --variant <v> --seed 1 --out /tmp/x` 兩個情境都抽得出，題目卷只有那個情境的列
   - 對應：AC-1、AC-2
-- [ ] T2：寫 11 個新主題檔
+- [x] T2：寫 11 個新主題檔
   - 影響：`content/topics/{octopus-intelligence,bee-pollination,urban-heat,ocean-energy,clock-history,infant-language,consumer-choice,gut-bacteria,volcano-hazards,lighthouse-history,space-debris}.json`
   - 內容：`section: 4`、`country: "GB"`、`host: "A"`、`speakers` 一位 A（講師）、`about`、`form`（`title`、`instruction`、兩個情境各 12–13 列、`section_styles`）、`variants` 兩個（各帶 `setting`、`announce`）、`fields_pool`（每個欄位一個 `only_variants`）；拼法英式
   - 驗證：同 T1
   - 對應：AC-1、AC-2
-- [ ] T3：測試改成支援 14 個主題，並加 Section 4 主題檔規則的測試
+- [x] T3：測試改成支援 14 個主題，並加 Section 4 主題檔規則的測試
   - 影響：`tests/test_section4.py`（第 33–44 行）
   - 改：`len(topics) == 3` 改成每個主題的規則；第一個字不和 Section 1、2、3 重複
   - 新測試：每個主題至少 2 個情境；每個欄位都有 `only_variants` 且只屬於一個情境、兩個情境不共用欄位；每個情境至少 10 個欄位；每個情境有 `announce`（以 `You will hear` 開頭）；沒有 `public` 情境、情境 id 不是 `customer_ages` 的鍵；`country`、`host` 有寫且 Host 在說話者裡；每個情境抽 20 個種子都抽得出 10 題、`build_paper` 的列都屬於那個情境、每列的段標題都在 `section_styles` 裡
   - 驗證：`uv run pytest -q` 全過
   - 對應：AC-4、AC-1、AC-2
-- [ ] T4：README 更新
+- [x] T4：README 更新
   - 影響：`README.md`〈Section 4（學術演講）〉的「主題」那一條（每個情境一組自己的筆記用 `only_variants`；情境都是大學課堂、帶 `announce`；id 第一個字不重複；每個主題在 28 套內用 2 次）
   - 驗證：人工讀過，和主題檔一致
   - 對應：AC-1
-- [ ] T4a：分配表變成檔案、加測試（AC-5 的「擴充分配表、檢查不撞題材」要有地方改、有東西檢查）
+- [x] T4a：分配表變成檔案、加測試（AC-5 的「擴充分配表、檢查不撞題材」要有地方改、有東西檢查）
   - 影響：新增 `content/allocation.json`（#301 的 S1–S3 ＋ 本張的 S4，加 `apart` 不同套清單）、`tests/test_allocation.py`
   - 測試：每一項是那個 section 真的主題和情境；S2–S4 的情境最多用一次；題庫每個主題都在表裡（新增主題沒擴充表就失敗）；`apart` 的兩個主題不同套
   - 驗證：`uv run pytest -q tests/test_allocation.py`
   - 對應：AC-5
-- [ ] T4b：README〈新增或替換〉加〈新增主題的步驟〉：寫主題檔（各 section 的規則）、擴充 `allocation.json`、檢查不撞題材（`apart`）、跑哪些測試、實際出一套；改／刪主題指向 #316、#317
+- [x] T4b：README〈新增或替換〉加〈新增主題的步驟〉：寫主題檔（各 section 的規則）、擴充 `allocation.json`、檢查不撞題材（`apart`）、跑哪些測試、實際出一套；改／刪主題指向 #316、#317
   - 影響：`README.md`
   - 驗證：人工讀過，照步驟走得通（本張新增 11 個主題就是照這幾步做的）
   - 對應：AC-5
-- [ ] T5：主題檔自己檢查一輪（不花額度）
+- [x] T5：主題檔自己檢查一輪（不花額度）（以 T6 實跑結果代替，見驗收紀錄）
   - 影響：無（只讀）
   - 內容：對每組筆記問四個問題：段落順序像不像一堂課？每列句子裡寫的事實講者講得自然嗎？空格旁有沒有會被原樣念出、讓題目變成只聽一個字的提示字（現況第 7 點）？和同主題另一組、和「不同套」清單有沒有撞？有問題回 T1、T2 改
   - 驗證：檢查結果寫進驗收紀錄
   - 對應：AC-2
-- [ ] T6：產生 14 套，跑到 AI 審稿
+- [x] T6：產生 14 套，跑到 AI 審稿
   - 影響：`results/sets/s4-*-0001`、`s4-{coral,memory,roman}-000N`（不進版控）；`docs/314-…/reviews/acceptance-<日期>.md`
   - 內容：照第 5 節；每 5 套一批；記每套的驗證、盲答、AI 審稿結論、重寫次數、`stats` 費用
   - 驗證：每套 `uv run python -m src status results/sets/<id>` 到「AI 審稿完成」、驗證沒有擋；驗收紀錄 14 列都有結果
   - 對應：AC-3
-- [ ] T7：收尾驗收
+- [x] T7：收尾驗收
   - 影響：—
   - 驗證：`uv run pytest -q`、`uv run ruff check .` 全過；`git diff main --stat` 只有 `content/topics/`、`content/allocation.json`、`tests/`、`README.md`、`docs/314-…/`；不含 `notebooks/pipeline.ipynb`、`results/`；`src/` 沒有改動
   - 對應：AC-4
