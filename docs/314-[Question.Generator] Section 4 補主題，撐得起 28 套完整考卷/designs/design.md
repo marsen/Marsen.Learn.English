@@ -113,7 +113,7 @@
 | 27 | restaurant-booking | outdoor-centre v2 | tourism-impact v2 | space-debris v2 |
 | 28 | tour-booking | recycling-centre v2 | language-learning v2 | coral-reefs v2 |
 
-- 已有的 `s4-coral-0001`（`undergraduate`）可以當第 14 套的 S4；`s4-memory-0001` 是 `public`，情境拿掉後不對應任何一列，要不要用由 #278 決定（它本身沒壞，有快照）。
+- 已有的 `qg-accept/s4-coral-0001`（`undergraduate`）可以當第 14 套的 S4；`qg-accept/s4-memory-0001` 和 `qg-284/s4-roman-0002` 是 `public`，情境拿掉後不對應任何一列，要不要用由 #278 決定（本身沒壞，有快照）。
 
 ### 5. AC-3 怎麼產生
 

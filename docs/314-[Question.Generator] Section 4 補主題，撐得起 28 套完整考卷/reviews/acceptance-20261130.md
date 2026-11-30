@@ -37,6 +37,20 @@
 
 `--new` 自動取號時只看本 worktree 的 `results/sets/`。`s4-coral-0001`、`s4-memory-0001` 在 `qg-accept` 也有，是**不同的兩套**（qg-accept 那兩套是 undergraduate / public 情境）。和 `s1-car-0003` 同一類問題。之後把題組搬到同一個地方（或組卷）前要先改名，或讓 `--new` 取號看所有已產出的地方。
 
+## 舊題組沒有過期（main 與分支比對）
+
+把 `qg-accept` 的 `s4-coral-0001`、`s4-memory-0001` 和 `qg-284` 的 `s4-roman-0002` 複製到暫存資料夾，用 `origin/main`（暫時開的 worktree）和 `feat/314-next` 的程式＋題庫各跑一次 `status`（check_chain，用題組的快照）：
+
+| 題組 | 情境 | main | 分支 |
+|---|---|---|---|
+| qg-accept s4-coral-0001 | undergraduate | planned：script、ai_review「prompt 已改」過期（#284 起就是這樣） | 同 main |
+| qg-accept s4-memory-0001 | public | voiced，全部最新 | 同 main |
+| qg-284 s4-roman-0002 | **public** | planned：script、ai_review「prompt 已改」過期（#284 起就是這樣） | 同 main |
+
+- main 和分支結果一模一樣：這張沒有讓任何舊題組過期（design「會不會讓現有題組過期：不會」成立）。
+- **`qg-284/s4-roman-0002` 也是 `public` 情境**（之前只記到 `s4-memory-0001`）。這兩套的 `public` 只剩在各自的快照裡；之後有人照 README 同步 `content.json` 再 `accept skeleton`（或 #317 的重新整理快照）時，會在題庫裡找不到這個情境。design 第 4 節同步補上。
+- R4（題目卷多出另一個情境的段標題）：網站 `src/application/exam/paperView.ts:56` 只照每列的段標題查 `section_styles`，多出的鍵不會顯示（review-20261130-01 確認）。
+
 ## T5（主題檔人工檢查）
 
 - **v1（14 組）**：以 T6 實跑結果代替：都撐得起 10 題、通過審稿；發現的筆記問題就是上面 bee（已修）和兩個 warn（留給 #278）。
