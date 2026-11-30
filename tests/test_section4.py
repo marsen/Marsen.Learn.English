@@ -31,11 +31,10 @@ S4 = for_section(C, 4)
 
 # ---- 內容與抽籤 ----
 
-def test_three_academic_topics_with_distinct_short_names():
-    topics = S4["topics"]
-    assert len(topics) == 3
+def test_academic_topics_with_distinct_short_names():
+    topics = S4["topics"]                                                            # 主題數量和情境的規則在 test_topics_s4.py（#314）
     shorts = [t["id"].split("-")[0] for t in topics]
-    assert len(set(shorts)) == 3
+    assert len(set(shorts)) == len(topics)
     assert not set(shorts) & {t["id"].split("-")[0] for t in C["topics"]}          # 不和 Section 1 的主題簡稱重複
     for t in topics:
         assert [s["id"] for s in t["speakers"]] == ["A"]                           # 一人獨白
@@ -235,7 +234,7 @@ def test_speak_reads_preview_time_and_topic_from_the_section_settings(tmp_path):
     content = {"topics": [topic], "profile": profile}
     o = section_options(tmp_path, content, {})
     assert o == {"section": 4, "first_question": 1, "pause_seconds": 30.0, "check_seconds": 30.0,
-                 "scenario": "You will hear a lecture about coral reefs and how they recover from bleaching."}
+                 "scenario": next(v for v in topic["variants"] if v["id"] == sk["variant"])["announce"]}   # 情境的 announce 優先（#314）
     assert section_options(tmp_path, content, {"pause": "5"})["pause_seconds"] == 5.0
     sk.pop("ielts_section")
     (tmp_path / "skeleton.json").write_text(json.dumps(sk), encoding="utf-8")

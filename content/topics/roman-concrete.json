@@ -1,10 +1,10 @@
 {
   "id": "roman-concrete",
-  "title": "古羅馬混凝土為什麼耐久",
+  "title": "古羅馬混凝土",
   "section": 4,
   "country": "GB",
   "host": "A",
-  "about": "Roman concrete and why it has lasted so long",
+  "about": "Roman concrete",
   "speakers": [
     {
       "id": "A",
@@ -92,23 +92,101 @@
         "field_id": "disadvantage",
         "section": "Modern research and uses",
         "template": "The main disadvantage of the Roman method is its slow {}."
+      },
+      {
+        "label": "Volcanic material",
+        "field_id": "carried_by",
+        "section": "Materials and transport",
+        "template": "The volcanic material was often carried to building sites by {}."
+      },
+      {
+        "label": "Lime",
+        "field_id": "lime_source",
+        "section": "Materials and transport",
+        "template": "Lime was made by heating {} in large kilns."
+      },
+      {
+        "label": "Water",
+        "field_id": "water_supply",
+        "section": "Materials and transport",
+        "template": "Water for mixing was brought to the site through {}."
+      },
+      {
+        "label": "Frames",
+        "field_id": "frame_material",
+        "section": "On the building site",
+        "template": "The wet mixture was poured into frames made of {}."
+      },
+      {
+        "label": "Pressing down",
+        "field_id": "trapped_material",
+        "section": "On the building site",
+        "template": "Each layer was pressed down to remove trapped {}."
+      },
+      {
+        "label": "Wall faces",
+        "field_id": "facing_material",
+        "section": "On the building site",
+        "template": "The outer faces of walls were often covered with small {}."
+      },
+      {
+        "label": "Top of a dome",
+        "field_id": "dome_top",
+        "section": "Domes and vaults",
+        "template": "Near the top of a dome, builders used lighter {}."
+      },
+      {
+        "label": "Ceiling hollows",
+        "field_id": "hollow_saving",
+        "section": "Domes and vaults",
+        "template": "Square hollows in the ceiling saved large amounts of {}."
+      },
+      {
+        "label": "Support",
+        "field_id": "temporary_support",
+        "section": "Domes and vaults",
+        "template": "Temporary wooden {} held the dome up until the concrete set."
+      },
+      {
+        "label": "Threat",
+        "field_id": "main_threat",
+        "section": "Conservation today",
+        "template": "The greatest threat to surviving buildings is damage from {}."
+      },
+      {
+        "label": "Repairs",
+        "field_id": "repair_match",
+        "section": "Conservation today",
+        "template": "Repairs must now match the {} of the original material."
+      },
+      {
+        "label": "Visitors",
+        "field_id": "visitor_damage",
+        "section": "Conservation today",
+        "template": "Visitors' {} slowly wear down ancient floors."
       }
     ],
     "section_styles": {
       "Background": "list",
       "Ingredients": "list",
       "Why it lasts": "list",
-      "Modern research and uses": "list"
+      "Modern research and uses": "list",
+      "Materials and transport": "list",
+      "On the building site": "list",
+      "Domes and vaults": "list",
+      "Conservation today": "list"
     }
   },
   "variants": [
     {
       "id": "undergraduate",
-      "setting": "大學部導論課的一堂課，聽眾是一年級學生"
+      "setting": "大學一年級「考古學導論」課的一堂，這堂講羅馬混凝土的背景、成分、為什麼耐久、現代研究和應用；聽眾是修課學生",
+      "announce": "You will hear a lecture about Roman concrete and why it has lasted so long."
     },
     {
-      "id": "public",
-      "setting": "大學對外開放的公開講座，聽眾是一般民眾"
+      "id": "building-site",
+      "setting": "大學二年級「古代建築技術」課的一堂，這堂講材料怎麼運來、工地上怎麼施工、圓頂和拱頂、今天的保存；聽眾是修課學生",
+      "announce": "You will hear a lecture about how the Romans built with concrete."
     }
   ],
   "fields_pool": [
@@ -121,7 +199,10 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "only_variants": [
+        "undergraduate"
+      ]
     },
     {
       "field_id": "modern_lifetime",
@@ -132,7 +213,10 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "only_variants": [
+        "undergraduate"
+      ]
     },
     {
       "field_id": "volcanic_ingredient",
@@ -143,7 +227,10 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "only_variants": [
+        "undergraduate"
+      ]
     },
     {
       "field_id": "mixing_liquid",
@@ -154,7 +241,10 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "only_variants": [
+        "undergraduate"
+      ]
     },
     {
       "field_id": "filler",
@@ -165,7 +255,10 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "only_variants": [
+        "undergraduate"
+      ]
     },
     {
       "field_id": "lump_belief",
@@ -176,7 +269,10 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "only_variants": [
+        "undergraduate"
+      ]
     },
     {
       "field_id": "repair_product",
@@ -187,7 +283,10 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "only_variants": [
+        "undergraduate"
+      ]
     },
     {
       "field_id": "sea_strength",
@@ -198,7 +297,10 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "only_variants": [
+        "undergraduate"
+      ]
     },
     {
       "field_id": "sample_tool",
@@ -209,7 +311,10 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "only_variants": [
+        "undergraduate"
+      ]
     },
     {
       "field_id": "repair_time",
@@ -220,7 +325,10 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "only_variants": [
+        "undergraduate"
+      ]
     },
     {
       "field_id": "cement_need",
@@ -231,7 +339,10 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "only_variants": [
+        "undergraduate"
+      ]
     },
     {
       "field_id": "first_use",
@@ -242,7 +353,10 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "only_variants": [
+        "undergraduate"
+      ]
     },
     {
       "field_id": "disadvantage",
@@ -253,7 +367,178 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "only_variants": [
+        "undergraduate"
+      ]
+    },
+    {
+      "field_id": "carried_by",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "building-site"
+      ]
+    },
+    {
+      "field_id": "lime_source",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "building-site"
+      ]
+    },
+    {
+      "field_id": "water_supply",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "building-site"
+      ]
+    },
+    {
+      "field_id": "frame_material",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "building-site"
+      ]
+    },
+    {
+      "field_id": "trapped_material",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "building-site"
+      ]
+    },
+    {
+      "field_id": "facing_material",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "building-site"
+      ]
+    },
+    {
+      "field_id": "dome_top",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "building-site"
+      ]
+    },
+    {
+      "field_id": "hollow_saving",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "building-site"
+      ]
+    },
+    {
+      "field_id": "temporary_support",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "building-site"
+      ]
+    },
+    {
+      "field_id": "main_threat",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "building-site"
+      ]
+    },
+    {
+      "field_id": "repair_match",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "building-site"
+      ]
+    },
+    {
+      "field_id": "visitor_damage",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "building-site"
+      ]
     }
   ]
 }

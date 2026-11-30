@@ -92,23 +92,101 @@
         "field_id": "next_group",
         "section": "Practical advice",
         "template": "The speaker's next project will look at sleep in older {}."
+      },
+      {
+        "label": "Babies",
+        "field_id": "baby_reason",
+        "section": "Sleep across the lifespan",
+        "template": "Babies need far more sleep because their {} is developing rapidly."
+      },
+      {
+        "label": "Teenagers",
+        "field_id": "teen_cause",
+        "section": "Sleep across the lifespan",
+        "template": "Teenagers fall asleep later because of changes in their {}."
+      },
+      {
+        "label": "Later life",
+        "field_id": "daytime_rest",
+        "section": "Sleep across the lifespan",
+        "template": "Many older people take a {} during the day."
+      },
+      {
+        "label": "Strengths",
+        "field_id": "older_strength",
+        "section": "Memory in later life",
+        "template": "Older adults are often better than younger ones at remembering {}."
+      },
+      {
+        "label": "Biggest decline",
+        "field_id": "declining_memory",
+        "section": "Memory in later life",
+        "template": "The kind of memory that declines most with age is memory for {}."
+      },
+      {
+        "label": "Poor sleep",
+        "field_id": "linked_problem",
+        "section": "Memory in later life",
+        "template": "Poor sleep in older people has been linked to problems with {}."
+      },
+      {
+        "label": "Length",
+        "field_id": "study_length",
+        "section": "A long-term study",
+        "template": "The study followed the same people for more than ten {}."
+      },
+      {
+        "label": "Measuring sleep",
+        "field_id": "worn_place",
+        "section": "A long-term study",
+        "template": "Sleep was measured with a device worn on the {}."
+      },
+      {
+        "label": "Finding",
+        "field_id": "declining_test",
+        "section": "A long-term study",
+        "template": "People who slept badly did worse over time on tests of {}."
+      },
+      {
+        "label": "Outdoors",
+        "field_id": "outdoor_help",
+        "section": "Helping older adults",
+        "template": "Spending time outdoors in natural {} helps to reset the body clock."
+      },
+      {
+        "label": "Afternoons",
+        "field_id": "afternoon_activity",
+        "section": "Helping older adults",
+        "template": "Regular {} in the afternoon improved sleep."
+      },
+      {
+        "label": "Care homes",
+        "field_id": "care_change",
+        "section": "Helping older adults",
+        "template": "Some care homes have cut down on {} given at night."
       }
     ],
     "section_styles": {
       "Early ideas": "list",
       "Stages of sleep": "list",
       "A key study": "list",
-      "Practical advice": "list"
+      "Practical advice": "list",
+      "Sleep across the lifespan": "list",
+      "Memory in later life": "list",
+      "A long-term study": "list",
+      "Helping older adults": "list"
     }
   },
   "variants": [
     {
       "id": "undergraduate",
-      "setting": "大學部導論課的一堂課，聽眾是一年級學生"
+      "setting": "大學一年級「心理學導論」課的一堂，這堂講早期的看法、睡眠的階段、一項關鍵研究、給學生的建議；聽眾是修課學生",
+      "announce": "You will hear a lecture about how sleep helps us to remember."
     },
     {
-      "id": "public",
-      "setting": "大學對外開放的公開講座，聽眾是一般民眾"
+      "id": "ageing",
+      "setting": "大學二年級「發展心理學」課的一堂，這堂講一生中睡眠怎麼變、年長後的記憶、一項長期研究、怎麼幫助年長者；聽眾是修課學生",
+      "announce": "You will hear a lecture about how sleep and memory change as we get older."
     }
   ],
   "fields_pool": [
@@ -121,7 +199,10 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "only_variants": [
+        "undergraduate"
+      ]
     },
     {
       "field_id": "classic_material",
@@ -132,7 +213,10 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "only_variants": [
+        "undergraduate"
+      ]
     },
     {
       "field_id": "deep_sleep_memory",
@@ -143,7 +227,10 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "only_variants": [
+        "undergraduate"
+      ]
     },
     {
       "field_id": "dream_sleep_learning",
@@ -154,7 +241,10 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "only_variants": [
+        "undergraduate"
+      ]
     },
     {
       "field_id": "replay_feature",
@@ -165,7 +255,10 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "only_variants": [
+        "undergraduate"
+      ]
     },
     {
       "field_id": "study_task",
@@ -176,7 +269,10 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "only_variants": [
+        "undergraduate"
+      ]
     },
     {
       "field_id": "rest_type",
@@ -187,7 +283,10 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "only_variants": [
+        "undergraduate"
+      ]
     },
     {
       "field_id": "gain_link",
@@ -198,7 +297,10 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "only_variants": [
+        "undergraduate"
+      ]
     },
     {
       "field_id": "bedroom_problem",
@@ -209,7 +311,10 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "only_variants": [
+        "undergraduate"
+      ]
     },
     {
       "field_id": "evening_avoid",
@@ -220,7 +325,10 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "only_variants": [
+        "undergraduate"
+      ]
     },
     {
       "field_id": "bedtime_revision",
@@ -231,7 +339,10 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "only_variants": [
+        "undergraduate"
+      ]
     },
     {
       "field_id": "regular_thing",
@@ -242,7 +353,10 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "only_variants": [
+        "undergraduate"
+      ]
     },
     {
       "field_id": "next_group",
@@ -253,7 +367,178 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "only_variants": [
+        "undergraduate"
+      ]
+    },
+    {
+      "field_id": "baby_reason",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "ageing"
+      ]
+    },
+    {
+      "field_id": "teen_cause",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "ageing"
+      ]
+    },
+    {
+      "field_id": "daytime_rest",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "ageing"
+      ]
+    },
+    {
+      "field_id": "older_strength",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "ageing"
+      ]
+    },
+    {
+      "field_id": "declining_memory",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "ageing"
+      ]
+    },
+    {
+      "field_id": "linked_problem",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "ageing"
+      ]
+    },
+    {
+      "field_id": "study_length",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "ageing"
+      ]
+    },
+    {
+      "field_id": "worn_place",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "ageing"
+      ]
+    },
+    {
+      "field_id": "declining_test",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "ageing"
+      ]
+    },
+    {
+      "field_id": "outdoor_help",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "ageing"
+      ]
+    },
+    {
+      "field_id": "afternoon_activity",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "ageing"
+      ]
+    },
+    {
+      "field_id": "care_change",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "ageing"
+      ]
     }
   ]
 }
