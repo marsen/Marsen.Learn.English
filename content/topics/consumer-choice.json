@@ -133,7 +133,7 @@
         "label": "What happens next",
         "field_id": "extra_fate",
         "section": "Delivery charges",
-        "template": "Many of these extra items are later {}."
+        "template": "Many of these extra items end up in the {}."
       },
       {
         "label": "Charging for returns",
@@ -145,19 +145,19 @@
         "label": "New rules",
         "field_id": "shown_from_start",
         "section": "Protecting shoppers",
-        "template": "New rules require the full {} to be shown from the start."
+        "template": "Under new rules, fake {} can lead to large fines."
       },
       {
-        "label": "Pressure",
+        "label": "Fines",
         "field_id": "banned_feature",
         "section": "Protecting shoppers",
-        "template": "Countdown {} that create false pressure are banned in some places."
+        "template": "Some shops have been fined for showing false {} next to their prices."
       },
       {
         "label": "Advice",
         "field_id": "shopper_advice",
         "section": "Protecting shoppers",
-        "template": "Consumer groups advise people to make a {} before going online."
+        "template": "Consumer groups advise people to wait a {} before buying expensive items."
       }
     ],
     "section_styles": {

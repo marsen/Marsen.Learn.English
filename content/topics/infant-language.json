@@ -91,7 +91,7 @@
         "label": "One parent, one language",
         "field_id": "parent_place",
         "section": "Growing up with two languages",
-        "template": "In many families, each parent uses a different language at {}."
+        "template": "In many families, each parent speaks a different language during {}."
       },
       {
         "label": "Mixing",
@@ -103,7 +103,7 @@
         "label": "Second language",
         "field_id": "second_language_place",
         "section": "Growing up with two languages",
-        "template": "The second language is often learned at {}."
+        "template": "Many children pick up the second language mainly from {}."
       },
       {
         "label": "Old fear",
@@ -130,22 +130,22 @@
         "template": "Bilingual children are better at switching between {}."
       },
       {
-        "label": "Vocabulary",
+        "label": "Understanding others",
         "field_id": "vocab_stage",
         "section": "Research findings",
-        "template": "Their vocabulary in each language may be smaller at {}."
+        "template": "Bilingual children are often better at understanding other people's {}."
       },
       {
-        "label": "Later life",
+        "label": "Weak points",
         "field_id": "later_benefit",
         "section": "Research findings",
-        "template": "Bilingual adults may keep a sharper memory in old {}."
+        "template": "Some studies of older bilingual adults used very small {}."
       },
       {
         "label": "Which language",
         "field_id": "best_language",
         "section": "Advice for families",
-        "template": "Parents should use the language they speak {}."
+        "template": "Parents should use the language in which they usually tell {}."
       },
       {
         "label": "Contact",
@@ -157,7 +157,7 @@
         "label": "Amount",
         "field_id": "exposure_amount",
         "section": "Advice for families",
-        "template": "Children need to hear each language for a good part of the {}."
+        "template": "Children need to hear each language from more than one {}."
       }
     ],
     "section_styles": {

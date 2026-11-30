@@ -112,10 +112,10 @@
         "template": "A returning bee dances on the surface of the {}."
       },
       {
-        "label": "Direction",
+        "label": "In the dark",
         "field_id": "direction_reference",
         "section": "The dance",
-        "template": "The angle of the dance gives the direction in relation to the {}."
+        "template": "Inside the dark hive, other bees follow the dance mainly by {}."
       },
       {
         "label": "Length",
@@ -136,10 +136,10 @@
         "template": "Bees still found their way home on {} days."
       },
       {
-        "label": "Another sense",
+        "label": "Landmarks",
         "field_id": "magnetic_sense",
         "section": "Navigation experiments",
-        "template": "Bees may also sense the earth's magnetic {}."
+        "template": "Bees may also be guided by the shape of the {} around them."
       },
       {
         "label": "Machines",

@@ -91,7 +91,7 @@
         "label": "Catching",
         "field_id": "catch_tool",
         "section": "Ideas for removal",
-        "template": "One idea is to catch debris in a large {}."
+        "template": "One design traps small objects by covering them with a kind of {}."
       },
       {
         "label": "Pulling down",
@@ -109,7 +109,7 @@
         "label": "Launch",
         "field_id": "launch_point",
         "section": "A test mission",
-        "template": "The test satellite was released from the space {}."
+        "template": "The test satellite was carried into space on a {} flight."
       },
       {
         "label": "Target",
@@ -121,7 +121,7 @@
         "label": "Difficulty",
         "field_id": "target_problem",
         "section": "A test mission",
-        "template": "The main difficulty was that real debris is often {}."
+        "template": "The main difficulty was judging the {} of the target."
       },
       {
         "label": "Leaving orbit",
@@ -139,7 +139,7 @@
         "label": "Survivors",
         "field_id": "surviving_part",
         "section": "Designing satellites to burn up",
-        "template": "Fuel tanks are the parts most likely to reach the {}."
+        "template": "Satellites designed to burn up may cost more to {}."
       },
       {
         "label": "Yearly charge",

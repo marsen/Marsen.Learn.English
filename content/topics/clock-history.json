@@ -88,10 +88,10 @@
         "template": "Pocket watches became a symbol of {}."
       },
       {
-        "label": "North or south",
+        "label": "Speed",
         "field_id": "position_guide",
         "section": "The problem at sea",
-        "template": "Sailors could find how far north or south they were by using the {}."
+        "template": "Sailors had to estimate their speed by throwing a {} into the water."
       },
       {
         "label": "Errors",
@@ -118,10 +118,10 @@
         "template": "Ordinary clocks failed at sea because of the ship's {}."
       },
       {
-        "label": "Metal parts",
+        "label": "Sea air",
         "field_id": "metal_problem",
         "section": "Early attempts",
-        "template": "Changes in {} made the metal parts expand."
+        "template": "Ordinary clocks were also affected by the {} of the air at sea."
       },
       {
         "label": "Size",
@@ -139,13 +139,13 @@
         "label": "Test voyage",
         "field_id": "voyage_loss",
         "section": "The marine clock",
-        "template": "On a long test voyage it lost only a few {}."
+        "template": "On a long test voyage, its time was checked by {}."
       },
       {
         "label": "Local time",
         "field_id": "local_time",
         "section": "Standard time on land",
-        "template": "Towns once set their clocks by the {} at midday."
+        "template": "Towns once set their clocks by a {} on the church wall."
       },
       {
         "label": "Need for one time",

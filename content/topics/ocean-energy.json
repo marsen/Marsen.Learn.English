@@ -88,10 +88,10 @@
         "template": "Noise from building work can disturb {}."
       },
       {
-        "label": "Waves",
+        "label": "Best season",
         "field_id": "wave_cause",
         "section": "How wave devices work",
-        "template": "Waves are created by {} blowing across the surface of the sea."
+        "template": "Wave energy is most reliable in the {} months."
       },
       {
         "label": "Floating device",
@@ -112,10 +112,10 @@
         "template": "Devices are first tested in large {} on land."
       },
       {
-        "label": "Damage",
+        "label": "Early failure",
         "field_id": "damage_cause",
         "section": "Testing at sea",
-        "template": "The first full-size device was damaged by a {}."
+        "template": "The first full-size device failed after only a few {}."
       },
       {
         "label": "Fixing",
@@ -139,7 +139,7 @@
         "label": "Repairs",
         "field_id": "repair_condition",
         "section": "Costs",
-        "template": "Repairs can only be carried out in calm {}."
+        "template": "Repairs are usually done in {} when the sea is calmer."
       },
       {
         "label": "Best use",
@@ -148,10 +148,10 @@
         "template": "Wave power could be most useful for remote {}."
       },
       {
-        "label": "Second product",
+        "label": "Other uses",
         "field_id": "second_product",
         "section": "Future prospects",
-        "template": "Some devices could also produce fresh {}."
+        "template": "Some devices could also provide power to fish {}."
       },
       {
         "label": "Investors",

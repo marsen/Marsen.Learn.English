@@ -88,16 +88,16 @@
         "template": "Hospitals saw more patients with problems affecting the {}."
       },
       {
-        "label": "Cooling",
+        "label": "Plants",
         "field_id": "leaf_loss",
         "section": "Green roofs",
-        "template": "Plants on roofs cool buildings mainly through the loss of {} from their leaves."
+        "template": "The plants chosen for green roofs are usually low-growing {}."
       },
       {
         "label": "Heavy rain",
         "field_id": "rain_risk",
         "section": "Green roofs",
-        "template": "Green roofs also reduce the risk of {} after storms."
+        "template": "Green roofs also slow down the flow of water into the {}."
       },
       {
         "label": "Drawback",
@@ -127,7 +127,7 @@
         "label": "Roofs",
         "field_id": "roof_colour",
         "section": "Reflective surfaces",
-        "template": "Painting roofs {} reflects much of the sun's energy."
+        "template": "Painting roofs a pale colour lowered temperatures in top-floor {}."
       },
       {
         "label": "Pavements",
@@ -151,13 +151,13 @@
         "label": "Data",
         "field_id": "weather_network",
         "section": "Evaluating a city project",
-        "template": "Temperatures were compared using a network of small weather {}."
+        "template": "Temperatures were recorded by sensors attached to street {}."
       },
       {
         "label": "Main success",
         "field_id": "summer_saving",
         "section": "Evaluating a city project",
-        "template": "The biggest success was a fall in summer {} use."
+        "template": "The biggest success was fewer calls to emergency {} during heatwaves."
       }
     ],
     "section_styles": {

@@ -97,13 +97,13 @@
         "label": "Records",
         "field_id": "logbook_entry",
         "section": "A keeper's duties",
-        "template": "They recorded the {} in a logbook every few hours."
+        "template": "They recorded every passing {} in a logbook."
       },
       {
         "label": "Fog",
         "field_id": "fog_signal",
         "section": "A keeper's duties",
-        "template": "In fog, they sounded a {} to warn ships."
+        "template": "In fog, they fired a {} at regular intervals."
       },
       {
         "label": "Space",
@@ -127,19 +127,19 @@
         "label": "On land",
         "field_id": "family_members",
         "section": "Families and supplies",
-        "template": "On the mainland, keepers lived with their wives and {}."
+        "template": "On the mainland, keepers' families often kept {} for food."
       },
       {
         "label": "Deliveries",
         "field_id": "delivery_gap",
         "section": "Families and supplies",
-        "template": "Supplies arrived by boat about every two {}."
+        "template": "Supplies were often delayed for weeks by {}."
       },
       {
         "label": "Education",
         "field_id": "school_journey",
         "section": "Families and supplies",
-        "template": "Their children often had to travel a long way to reach a {}."
+        "template": "Their children were often taught at home by their {}."
       },
       {
         "label": "Cottages",

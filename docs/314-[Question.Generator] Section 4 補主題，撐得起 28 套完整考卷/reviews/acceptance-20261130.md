@@ -39,7 +39,25 @@
 
 ## T5（主題檔人工檢查）
 
-前一輪團隊沒留下 T5 的紀錄。這次以 T6 實跑結果代替：14 組 v1 筆記都撐得起 10 題且通過審稿；發現的筆記問題就是上面 bee（已修）和兩個 warn。新主題的 v2 筆記沒有實跑（design R2，M3 決定）。
+- **v1（14 組）**：以 T6 實跑結果代替：都撐得起 10 題、通過審稿；發現的筆記問題就是上面 bee（已修）和兩個 warn（留給 #278）。
+- **新主題的 v2（11 組）**：2026-11-30 補人工檢查（review-20261130-01 第 5 節退回）。每列看三件事：冠詞或文法洩漏答案、一個字的答案不唯一（同義詞、副詞、形容詞都通）、不聽也填得出（固定搭配、常識）。132 列裡改了 49 列，只動那一列的 `label`、`template`，`field_id`、欄位池、段標題不變。
+
+| 主題 / v2 | 改了幾列 | 看到的問題（改之前的句子 → 原因） |
+|---|---|---|
+| octopus-intelligence / camouflage | 6 | `lose an ____`（an 洩漏 arm）；`less than a ____`（second）、`a jet of ____`（water）、`animal ____ laws`（welfare）、`alter the ____ of its skin`（texture）不聽也填得出；`approaches from ____`（behind／above／below 都通） |
+| bee-pollination / bee-communication | 2 | `in relation to the ____`（sun）、`the earth's magnetic ____`（field）不聽也填得出 |
+| urban-heat / cooling-cities | 5 | `loss of ____ from their leaves`（water）、`painting roofs ____`（white）、`small weather ____`（stations）、`risk of ____ after storms`（flooding）不聽也填得出；`summer ____ use`（energy／electricity 都通） |
+| ocean-energy / wave-power | 4 | `____ blowing across the sea`（wind）、`fresh ____`（water）、`damaged by a ____`（storm）不聽也填得出；`calm ____`（weather／conditions／seas 都通） |
+| clock-history / time-at-sea | 4 | `by using the ____`（sun／stars 都通）、`clocks by the ____ at midday`（sun）、`lost only a few ____`（seconds）、`changes in ____ made the metal expand`（temperature）不聽也填得出 |
+| infant-language / bilingual-children | 6 | `the language they speak ____`（best／well／fluently 都通）、`smaller at ____`（first／initially）；`at ____`（home）、`in old ____`（age）不聽也填得出；`learned at ____`（school／nursery）、`a good part of the ____`（day／week）都通 |
+| consumer-choice / online-shopping | 4 | `the full ____`（price／cost）、`countdown ____`（clocks／timers）都通；`make a ____`（list）、`later ____`（returned）不聽也填得出 |
+| gut-bacteria / early-life | 5 | `feed ____ bacteria`（good／helpful／healthy）、`less ____`（often／frequently）、`grow ____`（faster／bigger）、`born too ____`（early／soon）、`bacteria are ____`（unique／different）都通 |
+| volcano-hazards / living-nearby | 4 | `Volcanic ____ … farming`（soil）、`clean ____`（water）不聽也填得出；`for ____`（generations／centuries）、`clouds of hot ____`（gas／ash）都通 |
+| lighthouse-history / keepers | 5 | `wives and ____`（children）、`every two ____`（weeks）、`reach a ____`（school）、`recorded the ____`（weather）不聽也填得出；`sounded a ____`（horn／bell）都通 |
+| space-debris / clean-up | 4 | `catch debris in a large ____`（net）、`the space ____`（station）、`reach the ____`（ground）不聽也填得出；`debris is often ____`（spinning／tumbling）都通 |
+
+- 沒改、但 #278 第二輪要留意的：`ink_sense`（sense of smell／sight）、`weather_condition`（cloudy 等多個天氣形容詞）、`signal_method`（telegraph／radio）、`exit_device`（sail／engine）這類答案要靠講稿說死，由盲答和 AI 審稿把關。
+- **不影響已跑的 14 套**：這 11 組 v2 沒有被任何一套用到（14 套用的是新主題的 v1 和現有三主題的 v2），而且每套都有 `content.json` 快照。複製 14 套到暫存資料夾用改後的題庫跑 `status`，14 套全部最新（盲答警示照舊）。
 
 ## T7
 

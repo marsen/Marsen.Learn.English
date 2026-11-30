@@ -97,7 +97,7 @@
         "label": "Milk",
         "field_id": "milk_feeds",
         "section": "How babies gain bacteria",
-        "template": "Breast milk contains sugars that feed {} bacteria."
+        "template": "Babies fed with {} have a different mix of bacteria."
       },
       {
         "label": "Family",
@@ -115,13 +115,13 @@
         "label": "Doctors now",
         "field_id": "prescribing_change",
         "section": "Antibiotics",
-        "template": "Doctors now give antibiotics to young children less {}."
+        "template": "Doctors now give antibiotics to babies only for serious {}."
       },
       {
         "label": "Farming",
         "field_id": "farm_use",
         "section": "Antibiotics",
-        "template": "Antibiotics are also used on farms to make animals grow {}."
+        "template": "Antibiotics given to farm animals can reach us through {}."
       },
       {
         "label": "Pets",
@@ -151,13 +151,13 @@
         "label": "First trials",
         "field_id": "trial_group",
         "section": "Future treatments",
-        "template": "The first trials have been with babies who were born too {}."
+        "template": "The first trials have been with babies born with a very low {}."
       },
       {
         "label": "Main problem",
         "field_id": "main_problem",
         "section": "Future treatments",
-        "template": "The main problem is that each person's bacteria are {}."
+        "template": "The main problem at present is the high {} of the treatments."
       }
     ],
     "section_styles": {

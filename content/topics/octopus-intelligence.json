@@ -94,16 +94,16 @@
         "template": "Colour changes are produced by thousands of tiny {} in the skin."
       },
       {
-        "label": "Speed",
+        "label": "Energy",
         "field_id": "change_speed",
         "section": "How the skin changes",
-        "template": "An octopus can change its appearance in less than a {}."
+        "template": "Changing colour uses up a surprising amount of the animal's {}."
       },
       {
         "label": "Surface",
         "field_id": "skin_texture",
         "section": "How the skin changes",
-        "template": "It can also alter the {} of its skin to look like rock."
+        "template": "It can also raise small bumps on its skin to copy the surface of {}."
       },
       {
         "label": "Moving bands",
@@ -112,16 +112,16 @@
         "template": "Dark bands moving across the body may confuse {}."
       },
       {
-        "label": "Approach",
+        "label": "Timing",
         "field_id": "approach_direction",
         "section": "Hunting",
-        "template": "When hunting crabs, an octopus usually approaches from {}."
+        "template": "Some octopuses hunt for crabs mainly at {}."
       },
       {
-        "label": "Speed",
+        "label": "Breaking shells",
         "field_id": "jet_material",
         "section": "Hunting",
-        "template": "A jet of {} lets the octopus move quickly when it attacks."
+        "template": "It uses its {} to break open crab shells."
       },
       {
         "label": "Ink",
@@ -139,7 +139,7 @@
         "label": "Losing a limb",
         "field_id": "regrown_part",
         "section": "Defence",
-        "template": "If caught, an octopus can lose an {} and grow it back."
+        "template": "If caught, an octopus may leave a damaged {} behind and later grow a new one."
       },
       {
         "label": "Bare tanks",
@@ -157,7 +157,7 @@
         "label": "Protection",
         "field_id": "protection_law",
         "section": "Studying octopuses in captivity",
-        "template": "In some countries, octopuses are now covered by animal {} laws."
+        "template": "In some countries, scientists now need a {} before experimenting on octopuses."
       }
     ],
     "section_styles": {

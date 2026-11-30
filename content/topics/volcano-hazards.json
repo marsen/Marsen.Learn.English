@@ -91,7 +91,7 @@
         "label": "Farming",
         "field_id": "farming_benefit",
         "section": "Why people stay",
-        "template": "Volcanic {} is especially good for farming."
+        "template": "The most valuable crop grown on the slopes is often {}."
       },
       {
         "label": "Heat",
@@ -100,16 +100,16 @@
         "template": "Some countries use the heat underground to produce {}."
       },
       {
-        "label": "Family ties",
+        "label": "Staying",
         "field_id": "time_lived",
         "section": "Why people stay",
-        "template": "Many families have lived near the volcano for {}."
+        "template": "Many people stay because they do not trust the {}."
       },
       {
         "label": "Greatest danger",
         "field_id": "hot_cloud",
         "section": "Main hazards",
-        "template": "The greatest danger comes from fast-moving clouds of hot {}."
+        "template": "The greatest danger comes from clouds of hot gas that travel faster than a {}."
       },
       {
         "label": "Roofs",
@@ -139,7 +139,7 @@
         "label": "Households",
         "field_id": "household_supply",
         "section": "Planning for an eruption",
-        "template": "Each household should keep a supply of clean {}."
+        "template": "Each household should keep a bag ready with copies of important {}."
       },
       {
         "label": "First priority",
