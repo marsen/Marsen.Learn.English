@@ -4,24 +4,25 @@
 
 ## AC-3：14 套產生結果
 
-| # | 題組 | 主題 / 情境 | 驗證 | 盲答警示 | 稿子重寫 | AI 審稿 | 費用（換算 USD） |
-|---|---|---|---|---|---|---|---|
-| 1 | s4-octopus-0001 | octopus-intelligence / problem-solving | 過 | 1 | 0 | info ×4 | 0.43 |
-| 2 | s4-bee-0002 | bee-pollination / colony-decline | 過 | 0 | 0 | info ×3 | 0.42 |
-| 3 | s4-urban-0001 | urban-heat / causes | 過 | 0 | 0 | **warn ×1**、info ×3 | 0.39 |
-| 4 | s4-ocean-0001 | ocean-energy / tidal-power | 過 | 0 | 1 | info ×3 | 0.64 |
-| 5 | s4-clock-0001 | clock-history / early-clocks | 過 | 0 | 0 | info ×1 | 0.39 |
-| 6 | s4-infant-0001 | infant-language / first-words | 過 | 0 | 0 | info ×3 | 0.41 |
-| 7 | s4-consumer-0001 | consumer-choice / in-store | 過 | 0 | 0 | info ×5 | 0.36 |
-| 8 | s4-gut-0001 | gut-bacteria / diet | 過 | 0 | 0 | info ×1 | 0.34 |
-| 9 | s4-volcano-0001 | volcano-hazards / prediction | 過 | 0 | 0 | **warn ×1**、info ×2 | 0.39 |
-| 10 | s4-lighthouse-0001 | lighthouse-history / engineering | 過 | 0 | 0 | info ×3 | 0.42 |
-| 11 | s4-space-0001 | space-debris / the-problem | 過 | 0 | 1 | info ×4 | 0.58 |
-| 12 | s4-coral-0001 | coral-reefs / reef-life（v2） | 過 | 0 | 0 | info ×4 | 0.45 |
-| 13 | s4-memory-0001 | memory-sleep / ageing（v2） | 過 | 2 | 0 | info ×2 | 0.33 |
-| 14 | s4-roman-0001 | roman-concrete / building-site（v2） | 過 | 2 | 0 | info ×3 | 0.46 |
+| # | 題組 | 主題 / 情境 | 驗證 | 盲答警示 | 驗證擋下重寫 | 審稿擋下重寫 | AI 審稿 | 費用（換算 USD） |
+|---|---|---|---|---|---|---|---|---|
+| 1 | s4-octopus-0001 | octopus-intelligence / problem-solving | 過 | 1 | 1 | 0 | info ×4 | 0.43 |
+| 2 | s4-bee-0002 | bee-pollination / colony-decline | 過 | 0 | 1 | 0 | info ×3 | 0.42 |
+| 3 | s4-urban-0001 | urban-heat / causes | 過 | 0 | 0 | 0 | **warn ×1**、info ×3 | 0.39 |
+| 4 | s4-ocean-0001 | ocean-energy / tidal-power | 過 | 0 | 1 | 1 | info ×3 | 0.64 |
+| 5 | s4-clock-0001 | clock-history / early-clocks | 過 | 0 | 0 | 0 | info ×1 | 0.39 |
+| 6 | s4-infant-0001 | infant-language / first-words | 過 | 0 | 1 | 0 | info ×3 | 0.41 |
+| 7 | s4-consumer-0001 | consumer-choice / in-store | 過 | 0 | 0 | 0 | info ×5 | 0.36 |
+| 8 | s4-gut-0001 | gut-bacteria / diet | 過 | 0 | 0 | 0 | info ×1 | 0.34 |
+| 9 | s4-volcano-0001 | volcano-hazards / prediction | 過 | 0 | 1 | 0 | **warn ×1**、info ×2 | 0.39 |
+| 10 | s4-lighthouse-0001 | lighthouse-history / engineering | 過 | 0 | 1 | 0 | info ×3 | 0.42 |
+| 11 | s4-space-0001 | space-debris / the-problem | 過 | 0 | 0 | 1 | info ×4 | 0.58 |
+| 12 | s4-coral-0001 | coral-reefs / reef-life（v2） | 過 | 0 | 1 | 0 | info ×4 | 0.45 |
+| 13 | s4-memory-0001 | memory-sleep / ageing（v2） | 過 | 2 | 0 | 0 | info ×2 | 0.33 |
+| 14 | s4-roman-0001 | roman-concrete / building-site（v2） | 過 | 2 | 0 | 0 | info ×3 | 0.46 |
 
-- 14 套都到「AI 審稿完成」，驗證沒有擋；沒有一套停在「不打包」。
+- 重寫次數取自各套 `meta.json` 的 `retries.script`：「驗證擋下重寫」是第一份稿子被驗證擋、自動重寫；「審稿擋下重寫」是 AI 審稿報出對話問題後的重寫（ocean 兩種各 1，合計 2）。14 套共 9 次重寫。
+- 14 套都到「AI 審稿完成」，最後一份稿子驗證都過；沒有一套停在「不打包」。
 - 14 套合計 6.01 USD，加作廢的 s4-bee-0001 0.63，合計 6.64 USD；走訂閱 `claude -p`，這次沒撞到上限。
 - **s4-bee-0001 作廢**：AI 審稿擋下 q02（ambiguity：「smaller ______」單複數都通），自動重寫一次還是擋。照 design 第 5 節判定是筆記問題，改主題檔那一列（commit 75e390b）、重抽 s4-bee-0002 通過。
 
