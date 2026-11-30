@@ -431,6 +431,8 @@ plan 和 script 的 prompt 會列出每個人的性別、年齡和口音，對�
 ## 新增或替換
 
 - **新主題**：照下面〈新增主題的步驟〉。改主題、刪主題的連動（進行中的題組、分配表）另見 #316、#317，還沒寫進這裡。
+- **新的文字提供者**：在 `src/providers/text/` 新增一個檔案，介面是 `generate(kind, prompt, dir)` → `{"status": "done", "data": …}` 或 `{"status": "pending", "instructions": …}`，登記在該資料夾的 `__init__.py`，用 `--text <名>` 選用。
+- **新的語音提供者**：`src/providers/speech/`，輸出 `audio/full.mp3` 與 `audio/timing.json`。時間必須取自實際合成的音檔，不能用文字長度估算。
 
 ### 新增主題的步驟
 
@@ -439,12 +441,12 @@ plan 和 script 的 prompt 會列出每個人的性別、年齡和口音，對�
    - Section 1：說話者、表單、欄位池、情境（見既有檔案）。
    - Section 2、3：情境的 `setting` 寫明聽眾、前半單選講什麼、後半配對五樣東西是什麼（見〈Section 2、3〉）。
    - Section 4：每個情境一組自己的筆記（`only_variants`）、大學課堂、各帶 `announce`（見〈Section 4〉）。筆記句子裡寫的事實講者一定要講到，句子不要把會被原樣念出的提示字放在空格旁邊（例如 `a rough ____` 會讓題目變成只聽一個字）。
-2. **擴充分配表** `content/allocation.json`：28 套完整考卷每套用哪些主題、情境（S1 只寫主題；S2–S4 寫 `[主題, 情境]`）。新主題要放進至少一套：換掉某套的同 section 主題，或往後加第 29 套起；同一個情境不重複用。
+2. **擴充分配表** `content/allocation.json`：28 套完整考卷每套用哪些主題、情境（S1 只寫主題；S2–S4 寫 `[主題, 情境]`）。S2–S4 的 28 個情境（14 個主題 × 2）在 28 套裡**已經全部用掉**，同一個情境不能重複用（測試會擋）。新主題要放進表裡有兩種做法：
+   - 換掉某一套同 section 的主題：被換下的主題另一個情境仍在別套用著，測試照樣過。
+   - 往後加第 29 套起：每加一套，S2、S3、S4 都要有還沒用過的情境，所以要先替這三個 section 的某些主題加新情境（S4 是一組新的筆記），再加套。
 3. **檢查不撞題材**：新主題和其他 section 題材相近的（例如 S2 博物館導覽和 S4 燈塔的歷史），把這一對加進 `allocation.json` 的 `apart`，再確認放進的那幾套沒有和 `apart` 裡的主題同一套。同主題兩個情境的焦點（配對對象、筆記段落）也要不同。
 4. **跑測試**：`uv run pytest -q`（主題檔的規則在 `tests/test_topics_s23.py`、`tests/test_topics_s4.py`、`tests/test_locale.py`，分配表在 `tests/test_allocation.py`）、`uv run ruff check .`；再每個情境抽一次看題目卷：`uv run python -m src draw --topic <id> --variant <情境> --seed 1 --out /tmp/x`。
-5. **實際出一套**：`uv run python -m src run --new --topic <id> --variant <情境> --text claude`，看驗證、盲答、AI 審稿。被擋先懷疑主題檔寫得不好（見〈被 AI 審稿擋下時怎麼辦〉）。
-- **新的文字提供者**：在 `src/providers/text/` 新增一個檔案，介面是 `generate(kind, prompt, dir)` → `{"status": "done", "data": …}` 或 `{"status": "pending", "instructions": …}`，登記在該資料夾的 `__init__.py`，用 `--text <名>` 選用。
-- **新的語音提供者**：`src/providers/speech/`，輸出 `audio/full.mp3` 與 `audio/timing.json`。時間必須取自實際合成的音檔，不能用文字長度估算。
+5. **實際出一套**：`uv run python -m src run --new --topic <id> --variant <情境> --text claude`，看驗證、盲答、AI 審稿。被擋先懷疑主題檔寫得不好（見〈被 AI 審稿擋下時怎麼辦〉）。`--new` 取號只看本機（這個 worktree）的 `results/sets/`，在不同 worktree 各出一套會撞名（例如兩邊都有 `s4-coral-0001`，見 #319）；搬到同一個地方或組卷前先確認名稱。
 
 ## 環境變數
 
