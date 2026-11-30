@@ -25,7 +25,7 @@
         "label": "Crops",
         "field_id": "crop_effect",
         "section": "Why bees matter",
-        "template": "Fruit trees produce smaller {} without enough bees."
+        "template": "Without enough bees, each fruit tree gives a much smaller {}."
       },
       {
         "label": "Renting bees",
