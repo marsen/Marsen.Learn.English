@@ -78,13 +78,13 @@ def test_years_are_said_as_years(text, said):
     ("Room 1205, please.", "Room one two zero five, please."),
     ("My number is 1205.", "My number is one two zero five."),
     ("Member number 3417.", "Member number three four one seven."),
-    ("a total of 1500", "a total of one five zero zero"),
+    ("a total of 1500", "a total of one thousand five hundred"),     # #315 起照數量念（不是年份）
     ("2010 was a hard year", "two zero one zero was a hard year"),
     ("the 1975s", "the one nine seven fives"),
     ("It costs £1970.", "It costs 1970 pounds."),
-    ("about 1,970 visitors", "about 1,970 visitors"),
+    ("about 1,970 visitors", "about one thousand nine hundred and seventy visitors"),     # #315：千分位照數量念
     ("1970.5 metres", "1970.5 metres"),
-    ("in 12000 years", "in one two zero zero zero years"),
+    ("in 12000 years", "in twelve thousand years"),     # #315：後面接單位照數量念
     ("in 19700", "in one nine seven zero zero"),
     ("It's 07700 900 386.", "It's oh double seven double oh, nine double oh, three eight six."),
     ("Code 1234-5678.", "Code one two three four-five six seven eight."),
@@ -100,10 +100,10 @@ def test_years_are_said_as_years(text, said):
     ("The numbers are 1205 and 1207.", "The numbers are one two zero five and one two zero seven."),
     ("Tickets 1001 to 1050 are sold.", "Tickets one zero zero one to one zero five zero are sold."),
     ("the war 1914 to 1918 ended", "the war one nine one four to one nine one eight ended"),
-    ("In 2005, 1847 members joined.", "In two thousand and five, one eight four seven members joined."),
+    ("In 2005, 1847 members joined.", "In two thousand and five, one thousand eight hundred and forty-seven members joined."),     # #315：1847 照數量念，不是年份
     ("In 2019, 1205 was booked.", "In twenty nineteen, one two zero five was booked."),
     ("In 1066, 1205 soldiers", "In ten sixty-six, one two zero five soldiers"),
-    ("the 1970s, 1205 visitors", "the nineteen seventies, one two zero five visitors"),
+    ("the 1970s, 1205 visitors", "the nineteen seventies, one thousand two hundred and five visitors"),     # #315
     ("in 1914 or 1205", "in nineteen fourteen or one two zero five"),
     ("In 1914, 1915 and 1916 it flooded.", "In nineteen fourteen, one nine one five and one nine one six it flooded."),
     # 電話、證件號碼、金額（#250、#310）

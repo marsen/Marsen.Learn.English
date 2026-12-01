@@ -1,7 +1,8 @@
 """錄音品質檢查：每段念完用語音辨識聽一次，算漏字率，太快太慢也扣分。只用標準函式庫，測試不用載入模型。"""
 import re
+from collections import Counter
 
-from spoken import prep, say_numbers, say_years
+from spoken import prep, say_numbers, say_quantities, say_years
 
 RETRY_AT = 0.15            # 分數超過就換亂數種子重念
 PACE = (100, 215)          # 每分鐘字數；超出就加 PACE_PENALTY
@@ -13,14 +14,17 @@ DIGIT_WORD = {"oh": "zero", "o": "zero"}
 REPEAT = {"double": 2, "triple": 3}
 
 
-def words(text, loose=False):
+def words(text, loose=False, quantities_first=False):
     """比對用的字。電話的念法統一成一位一位的數字：稿子寫 oh double seven，語音辨識常寫成 07700 或 739-0482。
-    loose=True 只給語音辨識那邊用（#313）：沒有提示字的 1914 to 1918 也當年份。稿子那邊一律 strict，跟 prep 的念法一致。"""
-    text = say_years(text, loose)                            # 年份（#313）先換：不然 1914-1918 會被接成 8 位號碼
+    loose=True 只給語音辨識那邊用（#313）：沒有提示字的 1914 to 1918 也當年份；4～7 位、開頭不是 0 的也當數量（#315）。稿子那邊一律 strict，跟 prep 的念法一致。"""
+    # 年份（#313）、數量（#315）先換：不然 1914-1918 會被接成 8 位號碼，聽到的 1, 450 接成 1450 後也不能再當數量。
+    # quantities_first 只給聽到的字用：Whisper 把 around 1,450 寫成 around 1450，around 是年份提示字，先換年份會變成 fourteen fifty
+    for step in ((say_quantities, say_years) if quantities_first else (say_years, say_quantities)):
+        text = step(text, loose)
     text = re.sub(r"(?<=\d),(?=\d{3})", "", text)
     text = re.sub(r"(?<=\d), (?=\d)", "", text)            # 分組念的號碼（#310）：84, 17, 263 也連起來
     text = re.sub(r"(?<=\d)[- ](?=\d)", "", text)            # 739-0482、07700 900 418 → 連成一串，交給 prep 逐位念
-    out, ws = [], re.findall(r"[a-z']+", say_numbers(prep(text)).lower().replace("-", " "))
+    out, ws = [], re.findall(r"[a-z']+", say_numbers(prep(text, quantities=False)).lower().replace("-", " "))
     i = 0
     while i < len(ws):
         w = ws[i]
@@ -35,12 +39,18 @@ def words(text, loose=False):
 
 def miss_rate(want, heard):
     """稿子裡的字有多少比例沒被聽到；多念出來的字也算。
-    稿子照實際念法（strict）；聽到的字 strict、loose 各算一次取低的（#313）：念成年份的 (1914–1918)
-    Whisper 常寫成 1914 to 1918，要對得上；一位一位念的 Rooms 1205 to 1210 寫成 1-2-0-5 也要對得上。"""
+    稿子照實際念法（strict）；聽到的字照 heard_words 的三種讀法各算一次取低的（#313、#315）：念成年份的 (1914–1918)
+    Whisper 常寫成 1914 to 1918，要對得上；一位一位念的 Rooms 1205 to 1210 寫成 1-2-0-5 也要對得上；
+    念成數量的 around 1,450 寫成 around 1450 也要對得上。"""
     w = words(want)
     if not w:
         return 0.0
-    return min(_miss(w, words(heard)), _miss(w, words(heard, loose=True)))
+    return min(_miss(w, h) for h in heard_words(heard))
+
+
+def heard_words(heard):
+    """聽到的字的三種讀法，比對時取對得最好的：strict、loose（#313）、loose 且數量先換（#315）。"""
+    return [words(heard), words(heard, loose=True), words(heard, loose=True, quantities_first=True)]
 
 
 def _miss(w, h):
@@ -56,6 +66,18 @@ def _miss(w, h):
     return max(miss / len(w), max(len(h) - len(w), 0) / len(w))
 
 
+BIG = ("thousand", "million", "billion")
+
+
+def big_numbers_ok(want, heard):
+    """大數字（#315）：稿子念到的 thousand／million／billion 一個都不能少。一句裡只漏一個字，漏字率過不了門檻，
+    但 one, four hundred and fifty（漏了 thousand）是把數量念錯。聽到的字三種讀法有一種夠就算對。"""
+    need = Counter(x for x in words(want) if x in BIG)
+    if not need:
+        return True
+    return any(all(Counter(h)[x] >= n for x, n in need.items()) for h in heard_words(heard))
+
+
 def spell_ok(letters, heard):
     """拼字只看字母：聽到的字母連起來要和稿子一模一樣。"""
     return "".join(re.findall(r"[a-z]", heard.lower())) == "".join(letters).lower()
@@ -69,6 +91,9 @@ def score(kind, want, heard, seconds, pace=True):
     s, why = miss_rate(want, heard), []
     if s > 0:
         why.append(f"漏字 {s:.0%}")
+    if not big_numbers_ok(want, heard):
+        s = max(s, 1.0)
+        why.append("大數字沒念對")
     n = len(words(want))
     if n >= PACE_MIN_WORDS and seconds > 0:
         wpm = n / seconds * 60

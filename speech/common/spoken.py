@@ -53,7 +53,8 @@ def apply_read_as(text, read_as):
     return text
 
 
-def prep(text, read_as=None):
+def prep(text, read_as=None, quantities=True):
+    """quantities=False 只給錄音檢查用（check.words 已經先換過數量，接起來的號碼不能再當數量）。"""
     # 稿子寫明的念法（#310）要最先套：換成英文字之後，下面的規則都碰不到
     text = apply_read_as(text, read_as)
     # 拼字：R-H-I-A -> "R. H. I. A."（錄音時由 make_audio 一個字母一個字母念）
@@ -62,6 +63,9 @@ def prep(text, read_as=None):
     text = PHONE_RE.sub(lambda m: ", ".join(_phone_part(p) for p in m.group(0).split()), text)
     # 年份（#313）：要在逐位念之前，不然 1970s 會念成 one nine seven zeros
     text = say_years(text)
+    # 數量（#315）：千分位、後面接單位名詞、前面有 about／over…；要在逐位念之前，看不出是數量的不動
+    if quantities:
+        text = say_quantities(text)
     # 4 位以上純數字（房號、郵遞區號、編號）逐位念
     text = re.sub(LONG_NUMBER, lambda m: " ".join(DIGIT[int(c)] for c in m.group(0)), text)
     # 金額：單位念在數字後面，數字交給語音引擎
@@ -73,15 +77,20 @@ TENS = "_ _ twenty thirty forty fifty sixty seventy eighty ninety".split()
 ORD = {"one": "first", "two": "second", "three": "third", "five": "fifth", "eight": "eighth", "nine": "ninth", "twelve": "twelfth"}
 
 
+BIG = [(10 ** 9, "billion"), (10 ** 6, "million"), (1000, "thousand")]
+
+
 def number_words(n):
-    """0 到 9999 的英式念法：480 → four hundred and eighty。"""
+    """英式念法：480 → four hundred and eighty、1450 → one thousand four hundred and fifty、12000 → twelve thousand。"""
     if n < 20:
         return ONES[n]
     if n < 100:
         return TENS[n // 10] + ("-" + ONES[n % 10] if n % 10 else "")
     if n < 1000:
         return ONES[n // 100] + " hundred" + (" and " + number_words(n % 100) if n % 100 else "")
-    return number_words(n // 1000) + " thousand" + ((" and " if n % 1000 < 100 else " ") + number_words(n % 1000) if n % 1000 else "")
+    size, name = next((size, name) for size, name in BIG if n >= size)
+    rest = n % size
+    return number_words(n // size) + " " + name + ((" and " if rest < 100 else " ") + number_words(rest) if rest else "")
 
 
 def ordinal_words(n):
@@ -155,6 +164,49 @@ def say_years(text, loose=False):
     return "".join(out) + text[last:]
 
 
+COMMA_NUMBER = r"[1-9]\d{0,2}(?:,\d{3})+"            # 千分位：1,450、12,000
+QTY_RE = re.compile(r"(?<![\d£$.,A-Za-z#])(?:(?P<comma>" + COMMA_NUMBER + r")|(?P<n>[1-9]\d{3,6}))(?![\d,.]\d|\d)")
+QTY_UNIT = re.compile(r"(?:\s+|-)(?:people|persons?|visitors?|tourists?|students?|pupils?|children|adults?|residents?|members?|"
+                      r"participants?|volunteers?|respondents?|patients?|workers?|employees?|staff|users?|customers?|households?|"
+                      r"families|homes?|houses?|species|animals?|birds?|trees?|plants?|insects?|bees?|cells?|samples?|specimens?|"
+                      r"cases?|deaths?|jobs?|cars?|vehicles?|ships?|boats?|seats?|buildings?|islands?|languages?|years?|days?|"
+                      r"times?|words?|pages?|books?|copies|items?|objects?|articles?|letters?|photos?|images?|records?|"
+                      r"kilometres?|kilometers?|km|metres?|meters?|miles?|feet|foot|degrees?|tonnes?|tons?|litres?|liters?|"
+                      r"kilograms?|kilos?|kg|hectares?|acres?|square|cubic|calories?)\b", re.IGNORECASE)
+QTY_CUE = re.compile(r"\b(?:(?<!what )(?<!how )about|around|approximately|roughly|nearly|almost|over|more than|less than|"
+                     r"fewer than|up to|at least|as many as|as much as|a total of|an estimated|estimated|population of|"
+                     r"reached|reaching|totalled|totaled|totalling|totaling)\s+$", re.IGNORECASE)
+QTY_LINK = re.compile(r"\s*(?:to|and|or|[-–])\s*$")
+
+
+def say_quantities(text, loose=False):
+    """把看得出是數量的大數字換成英文字（#315）：1,450 → one thousand four hundred and fifty、12000 visitors → twelve thousand visitors。
+    算數量的條件（要有證據，看不出來的不動，留給後面一位一位念；寧可漏判，不要把房號、證件號碼念成數量）：
+    ① 有千分位逗號（1,450、12,000）；前面是 £、$ 的是金額，不動
+    ② 4～7 位、開頭不是 0，後面緊接單位或可數名詞（12000 visitors、1450 degrees、a 2000-word essay）
+    ③ 4～7 位、開頭不是 0，前面緊接 about、over、nearly、more than、a total of、reached… （what about 1205、how about 1205 不算）
+    ④ 範圍：後面的數已經判成數量、用 to／and／or／連字號接起來、前面比後面小（12000 to 15000 visitors）
+    年份（say_years）先換，1000～2099 有時間提示字的照年份念，這裡碰不到。
+    loose=True 只給錄音檢查聽到的字用：4～7 位、開頭不是 0 的都當數量（Whisper 常把 1,450 寫成 1450）。"""
+    ms = list(QTY_RE.finditer(text))
+    ok = [bool(m["comma"]) or loose or bool(QTY_UNIT.match(text, m.end()) or QTY_CUE.search(text[max(0, m.start() - 30):m.start()]))
+          for m in ms]
+    for i in range(len(ms) - 2, -1, -1):
+        a, b = ms[i], ms[i + 1]
+        if not ok[i] and ok[i + 1] and QTY_LINK.match(text[a.end():b.start()]) and _int(a) < _int(b):
+            ok[i] = True
+    out, last = [], 0
+    for m, good in zip(ms, ok):
+        if good:
+            out += [text[last:m.start()], number_words(_int(m))]
+            last = m.end()
+    return "".join(out) + text[last:]
+
+
+def _int(m):
+    return int(m[0].replace(",", ""))
+
+
 def say_numbers(text):
     """把 prep 之後還留著的阿拉伯數字改成英文字。新的語音模型看到數字常念錯，Kokoro 不需要。"""
     def clock(m):
@@ -162,4 +214,5 @@ def say_numbers(text):
         return number_words(h) + (" o'clock" if mm == 0 else " oh " + number_words(mm) if mm < 10 else " " + number_words(mm))
     text = re.sub(r"\b(\d{1,2}):(\d{2})\b", clock, text)
     text = re.sub(r"\b(\d+)(?:st|nd|rd|th)\b", lambda m: ordinal_words(int(m[1])), text)
+    text = re.sub(r"\b" + COMMA_NUMBER + r"\b(?!\.\d)", lambda m: number_words(int(m[0].replace(",", ""))), text)     # 金額留下的 1,250 pounds（#315）
     return re.sub(r"\b\d+\b", lambda m: number_words(int(m[0])), text)
