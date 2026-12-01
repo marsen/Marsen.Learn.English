@@ -7,7 +7,7 @@ import sys
 
 from .providers.speech.kokoro import KOKORO_DIR
 from .providers.speech.mixed import MIXED_DIR
-from .settings import ConfigError, ai_model, ai_prompt_cache
+from .settings import ConfigError, ai_model, ai_prompt_cache, load_ai_settings
 
 OK, WARN, FAIL = "OK", "提醒", "缺"
 
@@ -57,7 +57,10 @@ def checks(content_loader, sets_dir, which=shutil.which, run=subprocess.run, env
     add(OK if which(claude) else WARN, "claude 指令", "找到了（可用 --text claude 自動模式）" if which(claude) else "找不到；只能用手動模式（貼 AI 回覆）。自動模式需要先安裝並登入 Claude Code")
 
     try:
-        add(OK, "AI 設定（qgen.toml）", f"模型 {ai_model()}；提示快取 {ai_prompt_cache() or '沒設定（照 Claude Code 自己決定）'}")
+        s = load_ai_settings()
+        own = "、".join(f"{k} " + "／".join(v for v in (o["model"], o["effort"] and f"effort {o['effort']}") if v) for k, o in s["steps"].items())
+        add(OK, "AI 設定（qgen.toml）", f"模型 {ai_model()}；effort {s['effort'] or '沒設定（模型預設）'}；提示快取 {ai_prompt_cache() or '沒設定（照 Claude Code 自己決定）'}"
+            + (f"；每一步：{own}" if own else ""))
     except ConfigError as e:
         add(WARN, "AI 設定（qgen.toml）", f"{e}；自動模式（--text claude）會停下來")
 

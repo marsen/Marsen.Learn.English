@@ -122,6 +122,51 @@ def test_prompt_cache_from_qgen_toml_is_passed_as_env(tmp_path, fake, monkeypatc
     assert os.environ["FORCE_PROMPT_CACHING_5M"] == "1"               # 只改給 claude 的那份，不改自己的環境
 
 
+def test_each_step_gets_its_own_model_and_effort(tmp_path, fake, monkeypatch):
+    """#308：每次呼叫帶這一步的 --model、--effort；沒設的步驟用 [ai]；effort 沒設就不帶。"""
+    cfg = tmp_path / "qgen.toml"
+    cfg.write_text('[ai]\nmodel = "opus"\n\n[ai.steps.blind]\nmodel = "claude-sonnet-5-5"\neffort = "low"\n\n[ai.steps.script]\neffort = "low"\n', encoding="utf-8")
+    monkeypatch.setattr(settings, "CONFIG_FILE", cfg)
+    d = tmp_path / "set"
+    d.mkdir()
+    provider = get_text_provider("claude")
+    for kind in ("plan", "script", "blind"):
+        f = tmp_path / f"{kind}.json"
+        f.write_text('{"ok": true}')
+        fake.queue(f)
+        out = provider["generate"](kind, "PROMPT", d)
+        assert out["model"] == {"plan": "opus", "script": "opus", "blind": "claude-sonnet-5-5"}[kind]
+    plan, script, blind = (c["args"] for c in fake.calls())
+    assert plan[-2:] == ["--model", "opus"] and "--effort" not in plan
+    assert script[-4:] == ["--model", "opus", "--effort", "low"]
+    assert blind[-4:] == ["--model", "claude-sonnet-5-5", "--effort", "low"]
+
+
+def test_command_line_model_overrides_every_step(tmp_path, fake, monkeypatch):
+    """指令列 --model 蓋過所有步驟的 model（effort 照設定）。"""
+    cfg = tmp_path / "qgen.toml"
+    cfg.write_text('[ai]\nmodel = "opus"\n\n[ai.steps.blind]\nmodel = "haiku"\neffort = "low"\n', encoding="utf-8")
+    monkeypatch.setattr(settings, "CONFIG_FILE", cfg)
+    f = tmp_path / "r.json"
+    f.write_text('{"ok": true}')
+    fake.queue(f)
+    d = tmp_path / "set"
+    d.mkdir()
+    get_text_provider("claude", model="sonnet")["generate"]("blind", "PROMPT", d)
+    (call,) = fake.calls()
+    assert call["args"][-4:] == ["--model", "sonnet", "--effort", "low"] and call["args"].count("--model") == 1
+
+
+def test_bad_step_settings_stop_claude_mode(tmp_path, fake, monkeypatch):
+    fake.queue("FAIL")
+    cfg = tmp_path / "qgen.toml"
+    cfg.write_text('[ai]\nmodel = "opus"\n\n[ai.steps.script]\neffort = "lowest"\n', encoding="utf-8")
+    monkeypatch.setattr(settings, "CONFIG_FILE", cfg)
+    with pytest.raises(settings.ConfigError, match="effort"):
+        get_text_provider("claude")
+    assert fake.calls() == []
+
+
 def test_bad_prompt_cache_stops_claude_mode(tmp_path, fake, monkeypatch):
     fake.queue("FAIL")
     cfg = tmp_path / "qgen.toml"

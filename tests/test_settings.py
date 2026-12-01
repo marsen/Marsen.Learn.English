@@ -2,7 +2,7 @@
 import pytest
 
 from src import settings
-from src.settings import ConfigError, ai_model, ai_prompt_cache, load_ai_settings
+from src.settings import ConfigError, ai_model, ai_prompt_cache, load_ai_settings, step_settings
 
 
 def test_repo_has_qgen_toml_with_model():
@@ -10,12 +10,38 @@ def test_repo_has_qgen_toml_with_model():
     assert isinstance(ai_model(), str) and ai_model()
 
 
-def test_reads_global_model_and_keeps_room_for_step_overrides(tmp_path):
+def test_step_overrides_model_and_effort(tmp_path):
+    """#308：[ai.steps.<步驟>] 覆寫 model、effort，沒寫的欄位用 [ai]。"""
     f = tmp_path / "qgen.toml"
-    f.write_text('[ai]\nmodel = "sonnet"\n\n[ai.steps.blind]\nmodel = "haiku"\n', encoding="utf-8")
-    s = load_ai_settings(f)
-    assert s["model"] == "sonnet" and s["steps"] == {"blind": {"model": "haiku"}}
-    assert ai_model("blind", path=f) == "sonnet"          # 每一步覆寫還沒實作（下一張 PBI），先一律用全域模型
+    f.write_text('[ai]\nmodel = "opus"\neffort = "medium"\n\n[ai.steps.blind]\nmodel = "haiku"\n\n[ai.steps.script]\neffort = "low"\n', encoding="utf-8")
+    assert step_settings("blind", f) == {"model": "haiku", "effort": "medium"}
+    assert step_settings("script", f) == {"model": "opus", "effort": "low"}
+    assert step_settings("plan", f) == {"model": "opus", "effort": "medium"}
+    assert ai_model("blind", path=f) == "haiku" and ai_model(path=f) == "opus"
+
+
+def test_effort_is_optional(tmp_path):
+    """effort 沒寫是 None：不帶 --effort，用模型預設。"""
+    f = tmp_path / "qgen.toml"
+    f.write_text('[ai]\nmodel = "opus"\n\n[ai.steps.blind]\nmodel = "sonnet"\n', encoding="utf-8")
+    assert step_settings("blind", f) == {"model": "sonnet", "effort": None} and step_settings("plan", f) == {"model": "opus", "effort": None}
+
+
+@pytest.mark.parametrize("text, match", [
+    ('[ai]\nmodel = "opus"\neffort = "bogus"\n', "effort"),
+    ('[ai]\nmodel = "opus"\n[ai.steps.script]\neffort = "Low"\n', "effort"),
+    ('[ai]\nmodel = "opus"\n[ai.steps.blnd]\nmodel = "haiku"\n', "不認得的步驟"),
+    ('[ai]\nmodel = "opus"\n[ai.steps.blind]\nmodle = "haiku"\n', "只能寫"),
+    ('[ai]\nmodel = "opus"\n[ai.steps.blind]\nmodel = ""\n', "model"),
+    ('[ai]\nmodel = "opus"\n[ai.steps.blind]\nmodel = 3\n', "model"),
+    ('[ai]\nmodel = "opus"\n[ai.steps]\nblind = "haiku"\n', "表格"),
+])
+def test_bad_step_settings_are_errors(tmp_path, text, match):
+    """寫錯就報錯：claude 收到不認得的 effort 只警告、照預設跑，照樣花錢。"""
+    f = tmp_path / "qgen.toml"
+    f.write_text(text, encoding="utf-8")
+    with pytest.raises(ConfigError, match=match):
+        load_ai_settings(f)
 
 
 def test_reads_file_only_once(tmp_path):
