@@ -97,11 +97,20 @@ M、L 兩組各 3 套 × 2 次跑完。額度 3（12/01 12:53～13:00Z）：盲�
 | answer_fix | Opus 5.5 | 預設（medium） | Sonnet、Haiku 判斷都有 1/4 和 Opus 不一樣，代價比省的多 |
 | choice_fix | Opus 5.5 | 預設（medium） | 沒量（這次只觸發 1 次） |
 
-建議的 `qgen.toml`（還沒改，等 Marsen 決定）：
+## 決定（Marsen 2026-12-01）
+
+**盲答換成 Sonnet 5.5**，其他步驟維持 Opus 5.5、預設 effort。`qgen.toml`：
 
 ```toml
 [ai.steps.blind]
 model = "claude-sonnet-5-5"
 ```
 
-說明：這只省價錢，不省 token 數。訂閱額度怎麼按模型算官方沒有公開數字；如果額度只看 token 數，這一項幾乎沒效果。這張真正省 token 的是 1a 換系統提示（約 −24%）。
+依據：
+
+- 正確率相同：11 套盲答 Sonnet 全對（11／11），和 Opus 一樣；B2 警示也差不多
+- 牌價 −49%（每次 $0.0209 → $0.0106）；token 數幾乎一樣（+1%）
+- 官方用量說明建議多數工作用 Sonnet，因為 token 成本比 Opus 低（[Manage usage credits for paid Claude plans](https://support.claude.com/en/articles/12429409-manage-usage-credits-for-paid-claude-plans)）
+- 訂閱額度裡各模型怎麼折算（倍率）官方沒公開，所以省多少額度量不出來；如果額度只看 token 數，這一項幾乎沒效果。這張真正省 token 的是 1a 換系統提示（約 −24%）
+
+驗證：`doctor` 顯示「每一步：blind claude-sonnet-5-5」；`uv run pytest -q` 1065 passed；`uv run ruff check .` All checks passed。改了模型不會讓現有題組顯示過期（指紋不含模型，和 1a 系統提示一樣，用 `events.jsonl` 的 `claude_args`、`usage.model` 追溯）。

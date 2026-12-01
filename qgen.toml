@@ -8,5 +8,7 @@ prompt_cache = "5m"     # 選填：提示快取時效 "5m"／"1h"／"off"，用�
 # effort = "medium"    # 選填：全域思考深度 low／medium／high／xhigh／max；不寫就用模型預設
 
 # 每一步覆寫（#308），沒寫的欄位用 [ai]。步驟：plan、script、blind、ai_review、answer_fix、choice_fix
-# [ai.steps.script]
-# effort = "low"
+# 量測結果與理由見 docs/308-*/reviews/acceptance-effort-20261201.md
+
+[ai.steps.blind]
+model = "claude-sonnet-5-5"   # 盲答：11 套全對（和 Opus 一樣），牌價約一半（Marsen 2026-12-01）
