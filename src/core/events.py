@@ -17,10 +17,11 @@ REVIEW_REDO = "review_redo"      # AI 審稿擋下後的自動處理：redo 是 
 SKIP = {"run", "status", "prompt", "assemble", "preview", "stamp", "exam", "stats", "topic-usage"}      # exam、stats、topic-usage 只讀題組資料夾，不在裡面留記錄
 
 
-def log_event(d, step, code, seconds, **extra):
-    """追加一筆事件。題組還沒有 meta.json 就不記；寫不進去也不能影響流程。"""
+def log_event(d, step, code, seconds, need_meta=True, **extra):
+    """追加一筆事件。題組還沒有 meta.json 就不記；寫不進去也不能影響流程。
+    need_meta=False 給完整考卷的工作資料夾用（沒有 meta.json，聽錄音作答的用量記在那裡，#307）。"""
     d = Path(d)
-    if not (d / "meta.json").exists():
+    if need_meta and not (d / "meta.json").exists():
         return
     # usage 是 None 也要記（沒呼叫 AI、手動模式：報告寫「沒有記錄」），其他欄位是 None 就不記
     row = {"at": iso(), "step": step, "code": code, "seconds": round(seconds, 1), **{k: v for k, v in extra.items() if v is not None or k == "usage"}}

@@ -256,7 +256,8 @@ def _run(ctx):
         raise StepError("\n".join(f"不能合成：{p}" for p in problems), 1)
     out = write_exam(exam, audio, out_root)
     page = work / "preview.html"
-    page.write_text(render_exam_preview(exam, audio="audio/full.mp3"), encoding="utf-8")
+    from .listen import listen_result      # 同一個考卷編號重組過、錄音換了，預覽頁會標出結果是舊的
+    page.write_text(render_exam_preview(exam, audio="audio/full.mp3", listen=listen_result(work)), encoding="utf-8")
     if flags.get("open") is True:
         webbrowser.open(page.as_uri())
     return {"stdout": f"{exam_id}「{exam['title']}」{len(order)} 段、{exam['question_count']} 題，錄音 {exam['audio']['seconds'] / 60:.1f} 分鐘，AI 審稿結論 {exam['ai_review_verdict']}\n"

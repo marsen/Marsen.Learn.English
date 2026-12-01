@@ -23,7 +23,7 @@ _LOADED = {}
 
 PROMPT_CACHE_VALUES = ("5m", "1h", "off")
 EFFORT_VALUES = ("low", "medium", "high", "xhigh", "max")
-AI_STEP_NAMES = ("plan", "script", "blind", "ai_review", "answer_fix", "choice_fix")
+AI_STEP_NAMES = ("plan", "script", "blind", "ai_review", "answer_fix", "choice_fix", "listen")     # listen：聽錄音作答（#307），不在出題流程裡
 STEP_KEYS = ("model", "effort")
 
 

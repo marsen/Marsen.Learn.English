@@ -45,6 +45,36 @@ def _player(audio):
     return f'<h2>錄音</h2><audio controls preload="metadata" src="{esc(audio)}" style="width:100%"></audio>\n' if audio else ""
 
 
+_LISTEN_CSS = ".listen td{font-size:.92rem}.listen .warn{color:#b4476a;font-weight:700}.listen .info{color:#6e5c66}.listen .stale{background:#fff3cd;padding:.4rem .6rem}"
+_SEEK_JS = ("<script>function qgSeek(t){var a=document.querySelector('audio');if(a){a.currentTime=t;a.play();}return false;}</script>")
+
+
+def _listen_html(listen):
+    """聽錄音作答（#307）的結果：答錯的題、答案句對不上的地方、AI 覺得聽不懂的地方；秒數按了播放器跳過去。沒有結果回傳空字串。"""
+    if not listen:
+        return ""
+    found = listen.get("wrong", []) + listen.get("mismatch", [])
+
+    def at(x):
+        return f'<a href="#" onclick="return qgSeek({float(x["start"])})">{esc(x["at"])}</a>' if "start" in x else ""
+    rows = []
+    for f in found:
+        lines = f.get("lines") or [{}]
+        for k, x in enumerate(lines):
+            head = (f'<td rowspan="{len(lines)}">{esc(f["question_number"])}</td><td rowspan="{len(lines)}" class="{esc(f["level"])}">{esc(f["level"])} {esc(f["check"])}</td>'
+                    f'<td rowspan="{len(lines)}">{esc(f["why"])}' + (f'<br><i>{esc(f["note"])}</i>' if f.get("note") else "") + "</td>") if k == 0 else ""
+            rows.append(f"<tr>{head}<td>{esc(x.get('turn', ''))} {at(x)}</td><td>{esc(x.get('transcript', ''))}</td><td>{esc(x.get('heard', ''))}</td></tr>")
+    unclear = "".join(f"<li>{esc(u.get('turn', ''))} {at(u)} {esc(u.get('what', ''))}</li>" for u in listen.get("unclear", []))
+    warn = sum(f["level"] == "warn" for f in found)
+    wrong = len({(f.get("section"), f["question_id"]) for f in listen.get("wrong", []) if f["check"] == "L1"})
+    head = "只轉文字、比對答案句（沒有問 AI）" if listen.get("asr_only") else f"AI 只聽錄音作答：{esc(listen.get('questions'))} 題答錯 {wrong} 題"
+    return (f'<div class="listen"><style>{_LISTEN_CSS}</style>{_SEEK_JS}<h2>聽錄音作答</h2>\n'
+            + ('<p class="stale">錄音已經換過，這份結果是舊的：重跑 <code>listen</code>。</p>' if listen.get("stale") else "")
+            + f'<p class="meta">{head} ・warn {warn} 項、info {len(found) - warn} 項 ・語音辨識 {esc(listen.get("model"))}</p>'
+            + (f"<table><tr><th>題</th><th>等級</th><th>原因</th><th>輪次／秒數</th><th>逐字稿</th><th>錄音聽到</th></tr>{''.join(rows)}</table>" if rows else "<p>答案句都對得上。</p>")
+            + (f"<h3>AI 覺得聽不懂的地方</h3><ul>{unclear}</ul>" if unclear else "") + "</div>\n")
+
+
 def _pieces(paper, skeleton, plan=None, script=None):
     """題目卷的表格列、題目骨架表的列、逐字稿，三段 HTML。單一題組的預覽和完整考卷的預覽共用。"""
     ans_of = {a["question_id"]: a for a in ((plan or {}).get("answers") or [])}
@@ -118,7 +148,7 @@ def _block_html(block, rows, ans_of):
     return f"<p><i>{esc(block['instruction'])}</i></p><table>{options}</table><table>{items}</table>\n"
 
 
-def render_exam_preview(exam, audio=None):
+def render_exam_preview(exam, audio=None, listen=None):
     """完整考卷（3.0）的預覽頁：整段錄音的播放器，各段的題目卷、答案、逐字稿。沿用單一題組預覽的畫法。"""
     out = []
     for s in exam["sections"]:
@@ -137,13 +167,14 @@ def render_exam_preview(exam, audio=None):
         f"<title>完整考卷預覽 {esc(exam['set_id'])}</title>\n<style>\n{_CSS}</style></head><body>\n"
         f"<h1>{esc(exam['title'])}</h1>\n"
         f'<p class="meta">考卷 {esc(exam["set_id"])} ・{esc(exam["question_count"])} 題 ・錄音 {esc(round(exam["audio"]["seconds"] / 60, 1))} 分鐘 ・AI 審稿結論 {esc(exam["ai_review_verdict"])} ・格式 {esc(exam["schema_version"])}.{esc(exam["schema_minor"])}</p>\n'
-        f"{_player(audio)}" + "".join(out) + "</body></html>"
+        f"{_player(audio)}{_listen_html(listen)}" + "".join(out) + "</body></html>"
     )
 
 
-def render_preview(paper, skeleton, plan=None, script=None, audio=None):
-    """audio：錄音檔相對預覽頁的路徑；有給才多一個播放器（沒有錄音時輸出和以前一個字都不差）。"""
-    player = _player(audio)
+def render_preview(paper, skeleton, plan=None, script=None, audio=None, listen=None):
+    """audio：錄音檔相對預覽頁的路徑；有給才多一個播放器（沒有錄音時輸出和以前一個字都不差）。
+    listen：聽錄音作答的結果（#307，listen/result.json）；有給才多一段，沒給輸出不變。"""
+    player = _player(audio) + _listen_html(listen)
     blocks = paper.get("blocks")                    # 單選、配對的題目卷（Section 2、3）；填空的題目卷沒有這一項，輸出不變
     rows, qtable, transcript = _pieces({"rows": []} if blocks else paper, skeleton, plan, script)
     if blocks:

@@ -5,6 +5,7 @@ import sys
 from .commands import accept, assemble, cast, revoice, doctor, generate, preview, prompt, report, snapshot, stamp_cmd, stats, status
 from .content import load_content
 from .exam import exam
+from .listen import listen_cmd
 from .orchestrator import run
 from .runner import run_step
 from .topic_usage import topic_usage
@@ -20,6 +21,7 @@ COMMANDS = {
     "bundle": step_by_name("bundle"),
     "run": run,
     "exam": exam,
+    "listen": listen_cmd,
     "prompt": prompt, "assemble": assemble, "generate": generate, "preview": preview, "status": status, "accept": accept, "cast": cast, "revoice": revoice, "stamp": stamp_cmd, "stats": stats, "doctor": doctor, "snapshot": snapshot, "report": report,
     "topic-usage": topic_usage,
 }
@@ -36,6 +38,7 @@ USAGE = """用法：
   python -m src speak <set 資料夾> [--speech mixed|kokoro] [--pause 20]   產生 audio/full.mp3 與 timing.json
   python -m src bundle <set 資料夾> [--out <資料夾>]   輸出 set.json + audio.mp3
   python -m src exam <題組資料夾> [<題組資料夾>…] [--id 考卷編號] [--open]   把幾個 section 的題組合成一份完整考卷（格式 3.0）；--open 打開預覽頁
+  python -m src listen <題組或完整考卷資料夾> [--text claude|manual] [--asr-only] [--force]   聽錄音作答：Whisper 把錄音轉回文字，AI 只聽這個作答，列出念錯、聽不清楚的地方
   python -m src blind <set 資料夾>   盲答與標準答案比對
   python -m src validate <set 資料夾>
   python -m src status <set 資料夾>   看整條指紋鏈哪裡過期

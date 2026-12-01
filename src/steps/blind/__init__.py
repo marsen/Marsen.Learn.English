@@ -10,19 +10,22 @@ from ..base import Step
 
 
 
-def build_blind_prompt(paper, script, section=1):
-    """盲答只拿到題目卷與逐字稿的 turns，不給 evidence、不給答案。section 決定用哪個指示檔（和指紋同源，#304）。"""
-    transcript = "\n".join(f"{t['speaker']}: {t['text']}" for t in script["turns"])
+def form_text(paper):
+    """題目卷畫成給 AI 作答的文字（盲答、聽錄音作答共用，#307）。"""
     if "blocks" in paper:        # 單選、配對：選項由程式畫進題目，blind/prompt.md 不動；每題回一個字母
-        form = paper_text(paper) + "\n\nFor every question above, the answer you write is ONE LETTER only (the letter of the option you choose)."
-        return fill(read_step_prompt("blind", section), {"FORM": form, "TRANSCRIPT": transcript})
+        return paper_text(paper) + "\n\nFor every question above, the answer you write is ONE LETTER only (the letter of the option you choose)."
     lines = [f"Title: {paper['title']}", f"Instruction: {paper['instruction']}"]
     for r in paper["rows"]:
         line = " ".join(f"[{p['blank']}] ______" if p.get("blank") else p["text"] for p in r["parts"])
         body = line if r.get("inline") else f"{r['label']}: {line}"
         lines.append(f"- {body}" + (f"   (section: {r['section']})" if r.get("section") else ""))
+    return "\n".join(lines)
+
+
+def build_blind_prompt(paper, script, section=1):
+    """盲答只拿到題目卷與逐字稿的 turns，不給 evidence、不給答案。section 決定用哪個指示檔（和指紋同源，#304）。"""
     transcript = "\n".join(f"{t['speaker']}: {t['text']}" for t in script["turns"])
-    return fill(read_step_prompt("blind", section), {"FORM": "\n".join(lines), "TRANSCRIPT": transcript})
+    return fill(read_step_prompt("blind", section), {"FORM": form_text(paper), "TRANSCRIPT": transcript})
 
 
 STEP = Step(

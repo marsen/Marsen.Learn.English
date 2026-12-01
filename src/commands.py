@@ -83,7 +83,8 @@ def _preview(ctx):
     skeleton = load("skeleton.json")
     paper = load("paper.json") or build_paper(topic=next(t for t in ctx["content"]["topics"] if t["id"] == skeleton["topic"]), skeleton=skeleton)
     audio = "audio/full.mp3" if (d / "audio" / "full.mp3").exists() else None      # 有錄音才放播放器
-    (d / "preview.html").write_text(render_preview(paper, skeleton, load("plan.json"), load("script.json"), audio=audio), encoding="utf-8")
+    from .listen import listen_result
+    (d / "preview.html").write_text(render_preview(paper, skeleton, load("plan.json"), load("script.json"), audio=audio, listen=listen_result(d)), encoding="utf-8")
     if ctx["flags"].get("open") is True:
         webbrowser.open((d / "preview.html").as_uri())
     return {"stdout": f"已寫入 {d / 'preview.html'}" + ("" if audio else "（還沒有錄音，沒有播放器）")}
@@ -228,7 +229,8 @@ def _stats(ctx):
         return {"stdout": to_csv([d]).rstrip("\n") if as_csv else format_set(d)}
     exam = exam_sets(d)
     if exam is not None:
-        return {"stdout": to_csv([s for _, s in exam if (s / "meta.json").exists()]).rstrip("\n") if as_csv else format_exam(d, exam)}
+        return {"stdout": to_csv([*(s for _, s in exam if (s / "meta.json").exists()), *([d] if (d / "events.jsonl").exists() else [])]).rstrip("\n")
+                if as_csv else format_exam(d, exam)}
     if as_csv:
         return {"stdout": to_csv([p.parent for p in sorted(Path(d).glob("*/meta.json"))]).rstrip("\n")}
     return {"stdout": format_summary(summarize(d))}
