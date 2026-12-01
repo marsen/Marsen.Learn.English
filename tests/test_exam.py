@@ -147,7 +147,7 @@ def test_four_sections_compose_into_a_valid_exam(tmp_path):
     sets, timing, audio = four_sections(tmp_path)
     exam = compose_exam("s1-fix-0001", list(reversed(sets)), timing, b"mp3" * 5000, 10)   # 順序亂給也照 section 排
     assert list(V3.iter_errors(exam)) == [] and check_exam(exam) == []
-    assert (exam["schema_version"], exam["schema_minor"], exam["set_id"], exam["question_count"]) == (3, 0, "s1-fix-0001", 40)
+    assert (exam["schema_version"], exam["schema_minor"], exam["set_id"], exam["question_count"]) == (3, 1, "s1-fix-0001", 40)
     assert [(s["ielts_section"], s["first_question"], s["last_question"]) for s in exam["sections"]] == [(1, 1, 10), (2, 11, 20), (3, 21, 30), (4, 31, 40)]
     assert [s["source_set_id"] for s in exam["sections"]] == ["s1-fix-0001", "s2-sample-0001", "s3-sample-0001", "s4-fix-0001"]
     ids = [a["question_id"] for s in exam["sections"] for a in s["answers"]["answers"]]
