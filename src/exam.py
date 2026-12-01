@@ -26,7 +26,7 @@ from .steps.bundle import _pick, prepare_bundle
 from .steps.speak import S1_CHECK_SECONDS, S1_PAUSE_SECONDS, section_options
 
 EXAM_SCHEMA_VERSION = 3
-EXAM_SCHEMA_MINOR = 0
+EXAM_SCHEMA_MINOR = 1
 GAP_SECONDS = 2                       # 段和段之間的空檔
 CLOSING = "That is the end of the listening test."
 _QID = re.compile(r"\bq(\d{2})\b")

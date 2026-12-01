@@ -135,7 +135,7 @@ uv run python -m src exam results/sets/s1-tour-0002 results/sets/s4-roman-0002 -
 - **題號**：全卷唯一，每段照它在完整考卷的位置編號（Section 4 一定是 31–40，就算前面缺段）。時間軸和逐字稿的 id 加段落前綴（`s1-intro`、`s4-t5`）。AI 審稿意見和自動警告裡的句子編號也補段號：`t10` → `s1-t10`，範圍 `t19-20`、`t19–t20`、`t19 – t20` → `s1-t19–s1-t20`（破折號前後有空白時後面要接 `t` 才算範圍，`t5 - 10 seconds` 只補 `s1-t5`），已經有段號的不動。
 - **播報**：每段開頭播報、「First you have some time to look at questions X to Y.」、看題（Section 1 是 20 秒，其他照那個 section 的設定）；全卷最後一句「That is the end of the listening test.」。
 - **錄音**：講話的片段沿用各題組單獨錄音時的快取（`speech/mixed/slice_cache/`），命中的不重念，只有題號變了的播報句會重念；跑完會印 `cached segments: N / M`。**舊題組不會自動命中，見下面〈沿用舊題組的錄音〉。**
-- **格式是 3.0**：規格在 `schema/exam.schema.json`，寫檔前會照它檢查，不合就停下、列出出錯的欄位，不寫任何檔（#300）；設計在 `docs/281-…/designs/design-full-paper.md`。網站從 #282 起收 3.0，可以上傳；上傳前先打開預覽頁聽一遍。單一 section 的題組維持 2.2，照樣能上傳。
+- **格式是 3.1**（3.1 起：出題流程大改後升版——#307 聽錄音作答、#308 每步模型設定、#312／#320 可接受答案字數、#321 專有名詞要拼字；欄位和 3.0 相同，網站收任何 3.x）：規格在 `schema/exam.schema.json`，寫檔前會照它檢查，不合就停下、列出出錯的欄位，不寫任何檔（#300）；設計在 `docs/281-…/designs/design-full-paper.md`。網站從 #282 起收 3.0，可以上傳；上傳前先打開預覽頁聽一遍。單一 section 的題組維持 2.2，照樣能上傳。
 - **四段都有時**：把四個題組資料夾都給它，就是 40 題的完整考卷：`uv run python -m src exam results/sets/s1-tour-0002 results/sets/<Section 2 題組> results/sets/<Section 3 題組> results/sets/s4-roman-0002 --open`。
 
 ### 換掉完整考卷其中幾段
@@ -499,6 +499,7 @@ results/out/<set_id>/audio.mp3
 
 - **相容的改動**（加欄位）：升 `schema_minor`。讀的一方不認得的欄位會略過，新欄位一律當作可有可無
 - **不相容的改動**（改名、刪除、改變意思）：升 `schema_version`，而且**下游（網站）要先能收新的大版號，才開始產出**；要停收舊的大版號前，舊題組要先重新打包
+- **出題流程大改**（格式沒變，但出題、審稿、錄音的做法改了不少）：也升 `schema_minor`，讓網站上看得出新舊考卷是哪一版流程做的（Marsen 2026-12-01；完整考卷 3.0→3.1）
 
 成品的 `provenance.ai_review` 記錄 AI 審稿的模型、時間與結論 `verdict`。
 
