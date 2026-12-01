@@ -352,3 +352,24 @@ def test_轉文字腳本只轉每一輪_前後多留一點():
     turns = asr.transcribe(audio, 10, events, lambda a: got.append((a[0], a[-1])) or "hi")
     assert [t["id"] for t in turns] == ["s1-t1", "s1-t2"] and turns[0]["section"] == 1 and turns[1]["heard"] == "hi"
     assert got == [(39, 60), (64, 99)]   # 3.9～6.1 秒、6.4～10 秒（最後不超過整份錄音）
+
+
+# ---- review-20261201-01 的兩個拼字誤報 ----
+
+ZED = {"turns": [{"id": "t1", "speaker": "B", "text": "It's Hazelwood, H-A-Z-E-L-W-O-O-D."}], "evidence": [{"question_id": "q01", "turn": "t1"}]}
+ZED_PLAN = {"answers": [{"question_id": "q01", "answer": "Hazelwood", "accepted": [], "type": "name_spelled", "answer_policy": "exact_word"}]}
+
+
+def test_拼字的Z念成zed_不誤報():
+    for heard in ("It's Hazelwood, H-A-zed-E-L-W-O-O-D.", "It's Hazelwood. H. A. Zed. E. L. W. O. O. D."):
+        found = find_mismatches(ZED_PLAN, ZED, heard_map({"t1": heard}))
+        assert [f for f in found if f["check"] == "C1"] == [], heard
+
+
+def test_拼字用點寫_名字聽成同音別字_不算聽不到():
+    script = {"turns": [{"id": "t1", "speaker": "B", "text": "It's Halden, H-A-L-D-E-N."}], "evidence": [{"question_id": "q01", "turn": "t1"}]}
+    plan = {"answers": [{"question_id": "q01", "answer": "Halden", "accepted": [], "type": "name_spelled", "answer_policy": "exact_word"}]}
+    found = find_mismatches(plan, script, heard_map({"t1": "It's Haldon. H. A. L. D. E. N."}))
+    assert [f for f in found if f["check"] == "C1"] == []
+    found = find_mismatches(plan, script, heard_map({"t1": "It's Haldon. H. A. L. D. O. N."}))       # 拼錯照樣報
+    assert {f["level"] for f in found if f["check"] == "C1"} == {"warn"}

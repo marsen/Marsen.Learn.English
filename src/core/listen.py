@@ -52,15 +52,20 @@ def answer_heard(entry, heard):
         return True
     if heard and find_in_text(policy, entry, heard):
         return True
+    words = {re.sub(r"[^a-z]", "", w) for c in [entry["answer"], *(entry.get("accepted") or [])] for w in [c.lower(), *c.lower().split()]}
+    if words & set(heard_spellings(heard)):       # 拼對了就算聽到：拼字用點寫（H. A. L. D. E. N.）、名字又聽成同音別字時
+        return True
     return any(_said_in(c, heard or "") for c in [entry["answer"], *(entry.get("accepted") or [])])
 
 
+_ZED = re.compile(r"(?<![\w'’])zed(?![\w'’])", re.IGNORECASE)
 _HEARD_SPELLING = re.compile(r"(?<![\w'’])[A-Za-z](?:[\s.,-]+[A-Za-z](?![\w'’])){2,}")      # That's 的 s 不算
 
 
 def heard_spellings(heard):
     """聽到的字裡一個一個念的字母：Whisper 寫成 W-I-T-T、W. I. T. T、W, I, T, T 都算。回傳小寫字母串的清單。"""
-    return [re.sub(r"[^a-z]", "", m.group().lower()) for m in _HEARD_SPELLING.finditer(heard or "")]
+    heard = _ZED.sub("Z", heard or "")        # 錄音把 Z 念成 zed（spoken.letter_text），Whisper 會照寫 zed／Zed
+    return [re.sub(r"[^a-z]", "", m.group().lower()) for m in _HEARD_SPELLING.finditer(heard)]
 
 
 def spelled_answer(entry, text):
