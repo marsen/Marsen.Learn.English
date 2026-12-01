@@ -70,7 +70,7 @@
 
 - 陷阱跟著改成 `spelling`／`none`（和其他 `name_spelled`、`place` 欄位一樣）；字數上限不變
 - 沒改的：bike-hire、lost-property、tour-booking、hotel-booking、restaurant-booking 的地點類欄位（`workplace`、`meeting_point`、`view`、`room`…），表格要的是一般名詞（aquarium、castle、library），歷來答案也是一般名詞。Section 2～4 不是表格填空或答案是一般名詞，沒有這類欄位
-- 為什麼改類型不改指示：類型改了，拼字變成程式檢查得到的要求（V8），不靠 AI 自發；指示的寫法「`word` 型專有名詞也要拼」要 AI 自己判斷什麼算專有名詞，程式查不到。代價：這些欄位算進專有名詞題數上限（V15，每套最多 1 題、偶爾 2 題），抽到的機率稍降；種子 1～50 的抽題基準有 7 筆換了欄位（`tests/fixtures/section1-draw-baseline.json`）
+- 為什麼改類型不改指示：類型改了，拼字變成程式檢查得到的要求（V8），不靠 AI 自發；指示的寫法「`word` 型專有名詞也要拼」要 AI 自己判斷什麼算專有名詞，程式查不到。代價：這些欄位算進專有名詞題數上限（V15，每套最多 1 題、偶爾 2 題），抽到的機率稍降；種子 1～50 的抽題基準有 7 筆變了：6 筆換了欄位／陷阱，種子 20 只換了選角（branch 改型後要有人拼字，B 的聲音跟著換）（`tests/fixtures/section1-draw-baseline.json`）
 - **舊題組**：主題有快照的題組不受影響，`status` 照樣是最新；`topic-usage car-rental`（等 5 個主題）會列出用舊版主題的題組。沒有快照的舊題組會標過期。新抽的題才會照新類型
 
 **重跑**：同一套 `s1-car-0003` × 2 次。複本的主題快照換成新版、骨架 q05 改 `name_spelled`（`accept skeleton` 記下），`run --from plan --until ai_review --force --text claude`。明細：[measure-fix.csv](measure-fix.csv)、[review-gate-fix.csv](review-gate-fix.csv)

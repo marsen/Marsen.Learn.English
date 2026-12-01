@@ -90,13 +90,13 @@
 4. C 只做 S1；S2、S3 是選擇題，已有規則 6、7；S4 本來就有
 5. C 的例子不用量測主題，避免量測偏高
 
-6. 量測後看到 S1 住宿名稱不拼字母（舊指示 8 份有 7 份 AI 自發拼、新指示 3 份 0 份，獨立 review 判斷很可能是新規則 8 引起）。Marsen 12/01 決定同一張修：主題裡要聽拼字才寫得出的專有名詞欄位從 `word` 改成 `name_spelled`／`place`（car-rental `hotel_name`、`company_name`，clinic-registration `employer`，gym-membership `employer`、`campus`，job-agency `current_employer`，library-card `branch`）。選改類型不選改指示：類型改了 V8 查得到，不靠 AI 自己判斷什麼算專有名詞；不放寬 V 規則。影響：這些欄位算進專有名詞題數上限（V15），抽題基準 50 筆有 7 筆換欄位；有快照的舊題組不受影響（`topic-usage` 會列出用舊主題的題組），沒快照的會標過期。重跑 S1 2 套：住宿名稱 2／2 有拼，V11、旁邊名詞都還是 0，見驗收紀錄
+6. 量測後看到 S1 住宿名稱不拼字母（舊指示 8 份有 7 份 AI 自發拼、新指示 3 份 0 份，獨立 review 判斷很可能是新規則 8 引起）。Marsen 12/01 決定同一張修：主題裡要聽拼字才寫得出的專有名詞欄位從 `word` 改成 `name_spelled`／`place`（car-rental `hotel_name`、`company_name`，clinic-registration `employer`，gym-membership `employer`、`campus`，job-agency `current_employer`，library-card `branch`）。選改類型不選改指示：類型改了 V8 查得到，不靠 AI 自己判斷什麼算專有名詞；不放寬 V 規則。影響：這些欄位算進專有名詞題數上限（V15），抽題基準 50 筆有 6 筆換了欄位／陷阱、1 筆（種子 20）只換了選角；有快照的舊題組不受影響（`topic-usage` 會列出用舊主題的題組），沒快照的會標過期。重跑 S1 2 套：住宿名稱 2／2 有拼，V11、旁邊名詞都還是 0，見驗收紀錄
 
 ## 實作差異
 
 - golden 測試（`tests/golden/render.json` 兩組 S1 script prompt、`hash.json` 的 script 指紋）照新指示檔更新；`tests/test_section4.py` 原本鎖住 S1 指示檔不能動，改成記下這次 Marsen 決定接受 S1 script 過期（舊指紋 `3d812eac072c1e0b`）
 - 新增 `tests/test_gap_margin.py`：S1～S4 的 script prompt 寫 35（S4 是 review 後補的）；V11 隔 30 個字照樣過、隔 21 個字擋（訊息「至少要 25」）
-- review 後（決定紀錄 6）：改 5 個主題檔的 7 個欄位；`tests/fixtures/section1-draw-baseline.json` 重產 7 筆並在 `test_section1_unchanged.py` 記原因；`test_topic_usage.py` 的 library-card fixture 骨架是舊類型，`branch.type` 列入「改了也不影響」並寫明原因；`measure_review.py` 改照審稿次數取檔
+- review 後（決定紀錄 6）：改 5 個主題檔的 7 個欄位；`tests/fixtures/section1-draw-baseline.json` 重產 7 筆（6 筆換了欄位／陷阱，種子 20 只換了選角）並在 `test_section1_unchanged.py` 記原因；`test_topic_usage.py` 的 library-card fixture 骨架是舊類型，`branch.type` 列入「改了也不影響」並寫明原因；`measure_review.py` 改照審稿次數取檔
 
 ## 待釐清
 - 無（A＋C、不做 B 已由 Marsen 12/01 決定）
