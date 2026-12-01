@@ -90,3 +90,10 @@ def test_bad_prompt_cache_is_an_error(tmp_path, value):
     f.write_text(f'[ai]\nmodel = "opus"\nprompt_cache = {value}\n', encoding="utf-8")
     with pytest.raises(ConfigError, match="prompt_cache"):
         load_ai_settings(f)
+
+
+def test_step_names_cover_every_ai_call():
+    """[ai.steps.<步驟>] 認得的名字 = pipeline 的 AI 步驟＋另外呼叫 AI 的 answer_fix、choice_fix。新增 AI 步驟時要一起加，不然設定會被當成寫錯。"""
+    from src.settings import AI_STEP_NAMES
+    from src.steps import AI_STEPS
+    assert set(AI_STEP_NAMES) == set(AI_STEPS) | {"answer_fix", "choice_fix"}

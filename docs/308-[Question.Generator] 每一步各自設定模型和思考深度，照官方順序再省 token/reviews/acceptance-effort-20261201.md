@@ -114,3 +114,16 @@ model = "claude-sonnet-5-5"
 - 訂閱額度裡各模型怎麼折算（倍率）官方沒公開，所以省多少額度量不出來；如果額度只看 token 數，這一項幾乎沒效果。這張真正省 token 的是 1a 換系統提示（約 −24%）
 
 驗證：`doctor` 顯示「每一步：blind claude-sonnet-5-5」；`uv run pytest -q` 1065 passed；`uv run ruff check .` All checks passed。改了模型不會讓現有題組顯示過期（指紋不含模型，和 1a 系統提示一樣，用 `events.jsonl` 的 `claude_args`、`usage.model` 追溯）。
+
+## 驗收條件逐條對照
+
+| AC | 結果 | 證據 |
+|---|---|---|
+| AC-1 每一步設定 model、effort，沒設用 `[ai]`，啟動讀一次 | ✅ | `src/settings.py`（`step_settings`、寫錯就報錯）、`claude_cli.py`（每次帶這一步的 `--model`／`--effort`）；`tests/test_settings.py`、`tests/test_auto.py` |
+| AC-2 換掉系統提示，量省多少、品質 | ✅ | 1a 已合併（PR #31）；`acceptance-20261201.md`：約 −24%，品質沒看到變差；S2、S3 共 8 套格式錯誤 0（上面） |
+| AC-3 結構化輸出 | 評估過、不做 | 格式錯誤本來就幾乎沒有（qg-accept 69 次 0 次、qg-314 76 次 1 次，這次 12 套 0 次），每次呼叫反而多約 520 token。design §3，Marsen 12/01 同意 |
+| AC-4 每一步試 effort，記下選定值和理由 | ✅ | script 試了 low，不採用（上面）；plan、ai_review 維持預設是 Marsen 決定；blind、answer_fix、choice_fix 用模型預設 |
+| AC-5 換模型只試盲答、補答案 | ✅ | 盲答改 Sonnet 5.5、補答案維持 Opus（上面）；寫稿、審稿沒換 |
+| AC-6 每個改動量總成本和品質訊號，一次改一件 | ✅ | `measure-effort.csv`、`measure-blind.csv`、`replay-answer-fix.csv`；AI 審稿結論照 Marsen 12/01 只記錄 |
+| AC-7 固定指示在前讓快取吃得到 | 評估過、不做 | 快取只比對到斷點，要搬進系統提示才有用；token 數不變、只省 3～8% 價錢，又會讓所有舊題組顯示過期，量測花費和省下的差不多。design §3，Marsen 12/01 同意 |
+| AC-8 原有測試全過、README 說明每一步設定 | ✅ | `uv run pytest -q`、`uv run ruff check .` 全過；README〈AI 設定（qgen.toml）〉 |

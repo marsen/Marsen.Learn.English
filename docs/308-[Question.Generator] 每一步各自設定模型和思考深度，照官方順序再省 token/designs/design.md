@@ -211,10 +211,10 @@ script 輸出每套約 12k（S1、S4），其中思考一半以上。假設思�
 - [x] T1：1a 換系統提示。`claude_cli.py`（`SYSTEM_PROMPT`、`SYSTEM_ARGS`）、`tests/fake_claude.py`、`tests/test_auto.py`、`tests/test_usage.py`。對應 AC-2
 - [x] T2：1a 跑 1 套 S1，結果寫進驗收紀錄（`reviews/acceptance-20261201.md`：換系統提示本身約 −24%，品質沒看到變差）。對應 AC-2、AC-6
 - [x] T3：每一步 model／effort 設定（`settings.py`、`claude_cli.py`、`answer_fix`／`choice_fix` 呼叫處、`qgen.toml`、`tests/test_settings.py`、`tests/test_auto.py`）。對應 AC-1
-- [ ] T4：量測腳本 `docs/308-*/reviews/measure.py`（從 `events.jsonl`、`check.json` 算 §4 的欄位；補答案重播）
-- [ ] T5：script effort 量測（M、L 組）、試聽。對應 AC-4、AC-6
-- [ ] T5b：盲答、補答案換模型（共用 M、L 組的題組）。對應 AC-5
-- [ ] T6：驗收紀錄（含 AC-3、AC-7 不做的理由）；README〈AI 設定（qgen.toml）〉〈AI 回覆：自動或手動〉；`uv run pytest -q`、`uv run ruff check .` 全過。對應 AC-8
+- [x] T4：量測腳本 `docs/308-*/reviews/measure.py`（從 `events.jsonl`、`check.json` 算 §4 的欄位；補答案重播 `replay_answer_fix.py`、盲答比較 `measure_blind.py`）
+- [x] T5：script effort 量測（M、L 組）。low 沒通過（V 一次過 1/6 對 3/6），維持 medium，所以不試聽（§4：L 組通過後才試聽）。對應 AC-4、AC-6
+- [x] T5b：盲答、補答案換模型（共用 M、L 組的題組）。盲答改 Sonnet 5.5（Marsen 12/01），補答案維持 Opus。對應 AC-5
+- [x] T6：驗收紀錄（含 AC-3、AC-7 不做的理由）；README〈AI 設定（qgen.toml）〉〈AI 回覆：自動或手動〉；`uv run pytest -q`、`uv run ruff check .` 全過。對應 AC-8
 
 ## 決定紀錄（團隊自行決定，Marsen 可推翻）
 

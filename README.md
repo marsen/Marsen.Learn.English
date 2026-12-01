@@ -261,7 +261,7 @@ model = "claude-sonnet-5-5"
 - 步驟：`plan`、`script`、`blind`、`ai_review`、`answer_fix`、`choice_fix`
 - `effort` 只收 `low`、`medium`、`high`、`xhigh`、`max`。`claude` 收到不認得的值只印警告、照預設跑（照樣花錢），所以步驟名、欄位、值寫錯，自動模式一開始就報錯
 - 每次呼叫帶這一步的 `--model`，有設 effort 才帶 `--effort`；`stats --csv` 的 `claude_args` 看得到每一步帶了什麼。`doctor` 會列出每一步的設定
-- 每一步選定的值和理由見 `docs/308-*/reviews/`
+- 目前 `qgen.toml` 只有盲答改用 Sonnet 5.5（11 套全對、和 Opus 一樣，價錢約一半），其他步驟都是 Opus 5.5、模型預設 effort；寫稿試過 `low`，V 規則一次過變少，沒採用。數字和理由見 `docs/308-*/reviews/acceptance-effort-20261201.md`
 
 ## 看出題花了多少
 
