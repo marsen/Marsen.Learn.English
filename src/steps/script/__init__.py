@@ -23,6 +23,15 @@ SCRIPT_TRAP = {
     "paraphrase": "do not use the form label's words",
     "none": "state it directly once",
 }
+# 寫稿指示要求的答案間距比 V11 檢查的（考試設定 min_gap_words）多留幾個字：AI 自己估字數常差 1～4 個字，
+# 只差一點就被 V11 擋下重寫（#321）。V11 照樣檢查 min_gap_words，這裡只影響給 AI 的指示。
+GAP_MARGIN = 10
+
+
+def gap_target(profile):
+    return jn(profile["min_gap_words"]["value"] + GAP_MARGIN)
+
+
 # 姓名、地名題不管抽到什麼陷阱都要拼出來（真實考試一定會拼）
 SCRIPT_NAME_NONE = "say it once and spell it out letter by letter, e.g. H-A-R-L-O-W; no other tricks"
 
@@ -64,7 +73,7 @@ def build_choice_script_prompt(topic, plan, profile):
         "ANSWERS": "\n".join(lines),
         "TARGET_WORDS": f"{jn(lo)} to {jn(hi)}",
         "WARMUP": jn(profile["min_warmup_turns"]["value"]),
-        "MIN_GAP": jn(profile["min_gap_words"]["value"]),
+        "MIN_GAP": gap_target(profile),
     })
 
 
@@ -114,7 +123,7 @@ def build_script_prompt(topic, plan, profile):
         "ANSWERS": answers,
         "TARGET_WORDS": f"{jn(lo)} to {jn(hi)}",
         "WARMUP": jn(profile["min_warmup_turns"]["value"]),
-        "MIN_GAP": jn(profile["min_gap_words"]["value"]),
+        "MIN_GAP": gap_target(profile),
     })
 
 

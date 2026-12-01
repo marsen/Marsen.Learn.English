@@ -235,6 +235,8 @@ uv run python -m src listen results/sets/s1-car-0003 --asr-only           # 只�
 - **手動**（預設）：停下來，把 `results/sets/<id>/prompts/<步驟>.md` 交給任何 AI，回覆的 JSON 存成 `responses/<步驟>.json`，再跑一次。盲答要用**全新的對話**，且不能附上答案。
 - **自動**（`--text claude`）：呼叫 Claude Code 的 `claude -p`，不需要 API key，走你的訂閱。每次都是全新的對話、在空的資料夾執行（看不到專案檔案），所以盲答看不到答案。每次都用同一個空資料夾（系統暫存區的 `qgen-claude-empty`）：Claude Code 的系統提示裡有工作目錄的路徑，每次換資料夾，系統提示約 2,400 token 就讀不到快取（#311）；那個資料夾不是空的、是 symlink、擁有者不是自己、或群組／其他人可以寫，就不用它，改用一次性的暫存資料夾。出題只要 AI 回一段 JSON，所以呼叫時關掉用不到的東西：`--tools ""`（內建工具）、`--strict-mcp-config`（MCP 伺服器）、`--disable-slash-commands`（skill、slash 指令）、`--setting-sources ""`（不讀任何 Claude Code 設定檔，包括全域 CLAUDE.md 和 settings.json）、`--no-session-persistence`（不把每次對話存到 `~/.claude/projects/`：回覆已存在題組的 `responses/`、用量在 `events.jsonl`，出題也從不接續對話，#311）。所以用哪個模型由出題工具自己的 `qgen.toml` 決定，每次呼叫都帶 `--model`，見〈AI 設定（qgen.toml）〉。每次呼叫的固定輸入從約 3 萬 token 降到約 3 千（#298）。Claude Code 自己的系統提示（約 2,400 token，寫程式、用工具的說明）也用 `--system-prompt` 換成一小段「照 user 訊息做、只回一個 JSON」，出題規則本來就全在指示檔裡；一套 S1 總 token 約少三成（#308，Claude Code 自己還會加約 600 token，拿不掉）。`--bare` 更省但要 API key，訂閱方案不能用。驗證沒過時，把問題清單附在 prompt 後面自動重寫逐字稿，最多 2 次，還不過就停下來。AI 審稿擋下後自動重寫的那一次也記進 `meta.json` 的 `retries.script`（`status`、`stats` 的重寫次數會算到），另記在 `review_rewrites`，不佔驗證沒過時的 2 次重寫額度。沒有 `claude` 指令就只能手動。
 
+**寫稿指示的間距多留 10 個字（#321）**：V11 檢查答案之間至少隔 25 個字（考試設定 `min_gap_words`），但寫稿指示（`{{MIN_GAP}}`）寫的是 35（`src/steps/script/__init__.py` 的 `GAP_MARGIN`）。AI 自己估字數常差 1～4 個字，只差一點就被擋下重寫（每次約 12k token）。只改代入的數字、沒改指示檔，所以 Section 2～4 的舊題組不會顯示過期；要知道某套是照哪個數字寫的，看它的 `prompts/script.md`。同一張也在 Section 1 的寫稿指示（規則 8）補上「答案前後兩輪別講另一個也填得進那一列的名詞」（Section 4 規則 10 的寫法），改了指示檔，現有 Section 1 題組的 script 會顯示「script prompt 已改」（過期），成品不受影響。量測見 `docs/321-*/reviews/`。
+
 指紋鏈會誠實記錄每一步的 `mode`（manual／claude）與 `model`。
 
 ## AI 設定（qgen.toml）
