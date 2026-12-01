@@ -16,7 +16,7 @@
 
 每個額度最多約 0.35M（Marsen：最多用一半）。每次跑前用 `ps` 確認沒有其他 `src run`、`claude -p` 在跑，一次只跑一套。L 組跑的時候 `qgen.toml` 暫時加上 `[ai.steps.script] effort = "low"`，跑完還原（沒有 commit）。
 
-M、L 兩組各 3 套 × 2 次跑完。額度 3（12/01 12:53～13:00Z）：盲答換模型 22 次＋補答案重播 32 次，約 0.2M。
+M、L 兩組各 3 套 × 2 次跑完。
 
 ## script effort：M（medium）對 L（low）
 
@@ -113,7 +113,7 @@ model = "claude-sonnet-5-5"
 - 官方用量說明建議多數工作用 Sonnet，因為 token 成本比 Opus 低（[Manage usage credits for paid Claude plans](https://support.claude.com/en/articles/12429409-manage-usage-credits-for-paid-claude-plans)）
 - 訂閱額度裡各模型怎麼折算（倍率）官方沒公開，所以省多少額度量不出來；如果額度只看 token 數，這一項幾乎沒效果。這張真正省 token 的是 1a 換系統提示（約 −24%）
 
-驗證：`doctor` 顯示「每一步：blind claude-sonnet-5-5」；`uv run pytest -q` 1065 passed；`uv run ruff check .` All checks passed。改了模型不會讓現有題組顯示過期（指紋不含模型，和 1a 系統提示一樣，用 `events.jsonl` 的 `claude_args`、`usage.model` 追溯）。
+驗證：`doctor` 顯示「每一步：blind claude-sonnet-5-5」；`uv run pytest -q` 1066 passed；`uv run ruff check .` All checks passed。改了模型不會讓現有題組顯示過期（指紋不含模型，和 1a 系統提示一樣，用 `events.jsonl` 的 `claude_args`、`usage.model` 追溯）。
 
 ## 驗收條件逐條對照
 
