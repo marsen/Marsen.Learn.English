@@ -31,6 +31,42 @@ def _same_set(a, b):
     return len(a) == len(b) and all(x in b for x in a)
 
 
+def skeleton_topic_problems(skeleton, topic):
+    """V13 裡「骨架對主題」那段：抽到的欄位還在欄位池、陷阱還允許、屬於這個情境、type／answer_policy／max_words 一樣、
+    題號順序照表格列、成組欄位沒被拆開。回傳 [(訊息, 題號或 None)]，照檢查順序。
+    validate 和 topic-usage（主題檔改過後，舊題組的骨架還合不合）共用這一份規則。"""
+    out = []
+    row_index = field_order(topic)
+    for i, s in enumerate(skeleton["slots"]):
+        f = next((x for x in topic["fields_pool"] if x["field_id"] == s["field_id"]), None)
+        if not f:
+            out.append((f"骨架的欄位 {s['field_id']} 不在主題欄位池", s["question_id"]))
+            continue
+        if s["trap"] not in f["allowed_traps"]:
+            out.append((f"欄位 {s['field_id']} 不允許陷阱 {s['trap']}", s["question_id"]))
+        if f.get("only_variants") and skeleton["variant"] not in f["only_variants"]:
+            out.append((f"欄位 {s['field_id']} 不屬於情境 {skeleton['variant']}", s["question_id"]))
+        for k in ["type", "answer_policy", "max_words"]:
+            if s.get(k) != f.get(k):
+                out.append((f"骨架 {s['question_id']} 的 {k} 與主題欄位不一致", s["question_id"]))
+        if i > 0:
+            cur, prev = row_index.get(s["field_id"]), row_index.get(skeleton["slots"][i - 1]["field_id"])
+            if cur is not None and prev is not None and cur < prev:
+                out.append((f"骨架題號順序與表格列順序不一致（{s['question_id']}）", s["question_id"]))
+    chosen = {s["field_id"] for s in skeleton["slots"]}
+
+    def in_variant(f):
+        return not f.get("only_variants") or skeleton["variant"] in f["only_variants"]
+
+    groups = list(dict.fromkeys(f["group"] for f in topic["fields_pool"] if f.get("group") and in_variant(f)))
+    for g in groups:
+        members = [f for f in topic["fields_pool"] if f.get("group") == g and in_variant(f)]
+        n = sum(1 for f in members if f["field_id"] in chosen)
+        if n != 0 and n != len(members):
+            out.append((f"成組欄位 {g} 被拆開", None))
+    return out
+
+
 def _check_consistency(skeleton, plan, topic, recipes, total, slot_of, block):
     """V13 骨架與 plan、配方、主題一致（題數、陷阱配額、欄位池、順序、成組欄位、plan 對骨架）。"""
     recipe = next((r for r in recipes if r["id"] == skeleton["recipe"]), None)
@@ -45,34 +81,8 @@ def _check_consistency(skeleton, plan, topic, recipes, total, slot_of, block):
         for t in TRAPS:
             if counts.get(t, 0) != recipe["traps"].get(t, 0):
                 block("V13", f"陷阱 {t} 有 {counts.get(t, 0)} 題，配方 {recipe['id']} 要 {recipe['traps'].get(t, 0)}")
-    row_index = field_order(topic)
-    for i, s in enumerate(skeleton["slots"]):
-        f = next((x for x in topic["fields_pool"] if x["field_id"] == s["field_id"]), None)
-        if not f:
-            block("V13", f"骨架的欄位 {s['field_id']} 不在主題欄位池", s["question_id"])
-            continue
-        if s["trap"] not in f["allowed_traps"]:
-            block("V13", f"欄位 {s['field_id']} 不允許陷阱 {s['trap']}", s["question_id"])
-        if f.get("only_variants") and skeleton["variant"] not in f["only_variants"]:
-            block("V13", f"欄位 {s['field_id']} 不屬於情境 {skeleton['variant']}", s["question_id"])
-        for k in ["type", "answer_policy", "max_words"]:
-            if s.get(k) != f.get(k):
-                block("V13", f"骨架 {s['question_id']} 的 {k} 與主題欄位不一致", s["question_id"])
-        if i > 0:
-            cur, prev = row_index.get(s["field_id"]), row_index.get(skeleton["slots"][i - 1]["field_id"])
-            if cur is not None and prev is not None and cur < prev:
-                block("V13", f"骨架題號順序與表格列順序不一致（{s['question_id']}）", s["question_id"])
-    chosen = {s["field_id"] for s in skeleton["slots"]}
-
-    def in_variant(f):
-        return not f.get("only_variants") or skeleton["variant"] in f["only_variants"]
-
-    groups = list(dict.fromkeys(f["group"] for f in topic["fields_pool"] if f.get("group") and in_variant(f)))
-    for g in groups:
-        members = [f for f in topic["fields_pool"] if f.get("group") == g and in_variant(f)]
-        n = sum(1 for f in members if f["field_id"] in chosen)
-        if n != 0 and n != len(members):
-            block("V13", f"成組欄位 {g} 被拆開")
+    for message, qid in skeleton_topic_problems(skeleton, topic):
+        block("V13", message, qid)
     for a in plan["answers"]:
         s = slot_of.get(a["question_id"])
         if not s:
