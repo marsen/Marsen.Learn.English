@@ -127,9 +127,9 @@ def say_years(text, loose=False):
     ③ 前面是月份或季節（May 2010、3 May 2010、May 3rd, 2010、the summer of 1969）
     ④ 範圍：1914–1918、(1914-18)（後面比前面大、差不到 100）；或前一個年份後面接 to／and／until（from 1914 to 1918）。
        只有連字號、沒有其他證據的（1990-1995）不算；逗號、or 後面的數不接（In 2005, 1847 members、in 1914 or 1205）
-    loose=True 只給錄音檢查（check.words）用：沒有提示字、用 to／and 連的 1914 to 1918（差不到 100）也算年份。
-    Whisper 常把念成年份的 (1914–1918) 寫成 1914 to 1918，兩邊都放寬才對得上；念的時候（prep）不放寬，
-    Rooms 1205 to 1210 照舊一位一位念。"""
+    loose=True 只給錄音檢查聽到的字用：沒有提示字、用 to／and 連的 1914 to 1918（差不到 100）也算年份。
+    check.miss_rate 的稿子那邊不放寬（跟念法一致）；聽到的字放寬、不放寬各算一次取漏字率低的，
+    Whisper 把念成年份的 (1914–1918) 寫成 1914 to 1918 才對得上。念的時候（prep）不放寬，Rooms 1205 to 1210 照舊一位一位念。"""
     out, last, prev_end = [], 0, None
     for m in YEAR_RE.finditer(text):
         y, before = int(m["y"]), text[:m.start()]
