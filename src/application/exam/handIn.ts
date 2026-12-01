@@ -10,6 +10,9 @@ import { blanksOf } from "@/domain/exam/paper";
 import type { ExamSetRepository } from "@/domain/examSet/examSetRepository";
 import { parseAnswerKey } from "@/application/examSet/answerKey";
 
+/** 題組的答案卡無法批改（資料壞掉）：交卷時是意外，結算時跳過這一筆 */
+export class AnswerKeyUnusableError extends Error {}
+
 /**
  * 交一次作答（SubmitExam 與 SettleOverdueAttempts 共用）：
  * - 期限內：用送來的答案，交卷時間是現在
@@ -31,7 +34,7 @@ export async function handIn(
   if (!set || !secret) return null;
   const key = parseAnswerKey(secret.answers);
   if (!key.ok)
-    throw new Error(
+    throw new AnswerKeyUnusableError(
       `題組 ${set.setId} 的答案卡無法批改：${key.problems.map((p) => `${p.path} ${p.message}`).join("；")}`,
     );
 

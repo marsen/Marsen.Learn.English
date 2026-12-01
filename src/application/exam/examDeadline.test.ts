@@ -1,5 +1,5 @@
 import { verdictsFor } from "../../../tests/reviewVerdicts";
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { UploadExamSet } from "@/application/examSet/uploadExamSet";
 import { ReviewExamSet } from "@/application/examSet/reviewExamSet";
@@ -138,6 +138,23 @@ describe("SubmitExam：期限內交卷（AC-1）", () => {
   });
 });
 
+describe("SubmitExam：錄音長度不是正數（舊資料）", () => {
+  it("應該不套期限，照常用送來的答案交卷", async () => {
+    const id = await start(student, "s1-members");
+    const set = (await sets.findById("s1-members"))!;
+    await sets.replace(
+      { ...set, timing: { ...set.timing, totalSeconds: 0 } },
+      sets.privateOf("s1-members")!,
+    );
+    clock = later(3 * DAY);
+    const r = await submit(student, id, ALL_CORRECT);
+    expect(r.ok && r.overdue).toBe(false);
+    const saved = await attempts.findById(id);
+    expect(saved?.result?.score).toBe(saved?.result?.total);
+    expect(saved?.submittedAt).toEqual(clock);
+  });
+});
+
 describe("SubmitExam：超過期限才交（AC-2）", () => {
   it("應該不用送來的答案，記成白卷 0 分，交卷時間是期限時間", async () => {
     const id = await start(student, "s1-members");
@@ -222,6 +239,26 @@ describe("沒回來的作答：讀到時結算成白卷（AC-3）", () => {
     clock = later(DAY);
     await start(student, "s1-public");
     expect((await attempts.findById(left))?.submittedAt).toBeNull();
+  });
+
+  it("應該跳過答案卡無法批改的作答（記 log），其他照常結算", async () => {
+    const broken = await start(student, "s1-members");
+    const ok = await start(student, "s1-public");
+    await sets.replace((await sets.findById("s1-members"))!, {
+      ...sets.privateOf("s1-members")!,
+      answers: {},
+    });
+    clock = later(DAY);
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      expect(await history(student)).toEqual([
+        expect.objectContaining({ attemptId: ok, score: 0 }),
+      ]);
+      expect(log).toHaveBeenCalledWith(expect.stringContaining(broken));
+    } finally {
+      log.mockRestore();
+    }
+    expect((await attempts.findById(broken))?.submittedAt).toBeNull();
   });
 
   it("應該讓結算過的作答不能再交", async () => {

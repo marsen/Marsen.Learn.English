@@ -111,6 +111,19 @@ describe("UploadExamSet", () => {
       expect(r.problems).toContainEqual(expect.objectContaining({ path: "paper" }));
   });
 
+  it("應該擋下錄音長度（total_seconds）是 0 或負數的 set.json", async () => {
+    for (const seconds of [0, -1]) {
+      const r = await upload(
+        admin,
+        bundle((b) => {
+          b.timing.total_seconds = seconds;
+        }),
+      );
+      expect(r.ok).toBe(false);
+    }
+    expect(await sets.list()).toHaveLength(0);
+  });
+
   it("應該擋下沒有 AI 審稿結論的舊格式（只有 provenance.review）", async () => {
     const r = await upload(
       admin,

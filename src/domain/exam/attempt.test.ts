@@ -71,4 +71,11 @@ describe("examDeadline", () => {
     expect(isPastDeadline(start, 300, deadline)).toBe(false);
     expect(isPastDeadline(start, 300, new Date(deadline.getTime() + 1))).toBe(true);
   });
+
+  it("應該在錄音長度是 0 或負數時不套期限", () => {
+    const muchLater = new Date(start.getTime() + 3 * 24 * 3600 * 1000);
+    expect(isPastDeadline(start, 0, muchLater)).toBe(false);
+    expect(isPastDeadline(start, -5, muchLater)).toBe(false);
+    expect(isPastDeadline(start, Number.NaN, muchLater)).toBe(false);
+  });
 });

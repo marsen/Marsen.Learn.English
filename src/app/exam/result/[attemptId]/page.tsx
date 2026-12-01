@@ -22,13 +22,20 @@ export default async function ResultPage({
   searchParams,
 }: {
   params: Promise<{ attemptId: string }>;
-  searchParams: Promise<{ left?: string }>;
+  searchParams: Promise<{ left?: string; late?: string }>;
 }) {
   const { attemptId } = await params;
   // 考試中離開、回來時用暫存答案交的卷（#285 AC-3）；late＝超過期限才回來，記成白卷（#293）
-  const left = (await searchParams).left;
+  // late＝考試頁交卷時已超過期限，記成白卷（#293）
+  const { left, late } = await searchParams;
   const leftNotice =
-    left === "1" ? "result.leftExam" : left === "late" ? "result.leftExamLate" : null;
+    left === "1"
+      ? "result.leftExam"
+      : left === "late"
+        ? "result.leftExamLate"
+        : late === "1"
+          ? "result.submittedLate"
+          : null;
   const actor = await getCurrentAccount();
   const guestId = actor ? null : await readGuestId();
   const result = await getAttemptResult().execute({ actor, guestId, attemptId });

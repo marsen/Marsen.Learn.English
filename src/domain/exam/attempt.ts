@@ -30,12 +30,16 @@ export function examDeadline(startedAt: Date, audioSeconds: number): Date {
   return new Date(startedAt.getTime() + (audioSeconds + EXAM_GRACE_SECONDS) * 1000);
 }
 
-/** 現在是否已超過交卷期限（剛好到期限還算期限內） */
+/**
+ * 現在是否已超過交卷期限（剛好到期限還算期限內）。
+ * 錄音長度不是正數（舊資料壞掉）時不套期限：當作沒過期，照常用送來的答案交卷。
+ */
 export function isPastDeadline(
   startedAt: Date,
   audioSeconds: number,
   now: Date,
 ): boolean {
+  if (!(audioSeconds > 0)) return false;
   return now.getTime() > examDeadline(startedAt, audioSeconds).getTime();
 }
 

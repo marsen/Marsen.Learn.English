@@ -149,6 +149,16 @@ describe("上傳完整考卷（set.json 3.0）", () => {
     expect(r.ok).toBe(false);
   });
 
+  it("錄音長度（total_seconds）是 0 就擋下", async () => {
+    const r = await upload(
+      exam((b) => {
+        b.timing.total_seconds = 0;
+      }),
+    );
+    expect(r.ok).toBe(false);
+    expect(await sets.list()).toHaveLength(0);
+  });
+
   it("錄音雜湊對不上照樣擋下", async () => {
     const r = await upload(
       exam((b) => {

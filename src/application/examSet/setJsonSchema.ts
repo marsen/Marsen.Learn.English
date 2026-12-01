@@ -19,7 +19,7 @@ export const setJsonSchema = z.object({
   paper: jsonObject,
   answers: jsonObject,
   timing: z.object({
-    total_seconds: z.number(),
+    total_seconds: z.number().positive(),
     events: z.array(jsonObject),
   }),
   audio: z.object({
