@@ -418,10 +418,9 @@
     },
     {
       "field_id": "campus",
-      "type": "word",
+      "type": "place",
       "allowed_traps": [
-        "paraphrase",
-        "distractor",
+        "spelling",
         "none"
       ],
       "answer_policy": "exact_word",
@@ -432,10 +431,9 @@
     },
     {
       "field_id": "employer",
-      "type": "word",
+      "type": "name_spelled",
       "allowed_traps": [
-        "paraphrase",
-        "distractor",
+        "spelling",
         "none"
       ],
       "answer_policy": "exact_word",

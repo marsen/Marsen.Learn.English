@@ -9,6 +9,7 @@ from src.content import load_content
 from src.steps.script import GAP_MARGIN, build_script_prompt
 
 from .test_choice import a_set, check
+from .test_section4 import _drawn
 
 HERE = Path(__file__).resolve().parent
 
@@ -29,6 +30,14 @@ def test_choice_script_prompt_asks_for_the_gap_plus_the_margin(section):
     sk, plan, script, paper, topic, s = a_set(section)
     gap = s["profile"]["min_gap_words"]["value"]
     assert f"at least {gap + GAP_MARGIN} words between the end of one answer's quote" in build_script_prompt(topic, plan, s["profile"])
+
+
+def test_section4_script_prompt_asks_for_the_gap_plus_the_margin():
+    topic, sk, profile = _drawn()
+    plan = {"variant": sk["variant"], "cast": sk["cast"], "scenario": {"setting": "A lecture hall."},
+            "answers": [{**s, "answer": f"word{i}", "accepted": []} for i, s in enumerate(sk["slots"])]}
+    gap = profile["min_gap_words"]["value"]
+    assert f"at least {gap + GAP_MARGIN} words between the end of one answer's quote" in build_script_prompt(topic, plan, profile)
 
 
 def with_gap(section, filler_words):
