@@ -5,7 +5,7 @@ AI 只填「值」（答案、可接受寫法、wrong_value）。欄位、陷阱
 """
 import re
 
-from ...core.answer import number_word_to_digits, parse_date
+from ...core.answer import count_words, instruction_limit, number_word_to_digits, over_limit_forms, parse_date
 from ...core.choice import CHOICE_INSTRUCTION, CHOICE_KEYS, MATCHING_EXTRA, is_choice, matching_instruction
 from ...core.locale import locale_of
 from ...core.prompt_kit import fill, label_of, printed_text, read_step_prompt, section_of, speakers_text
@@ -200,16 +200,44 @@ def too_big(skeleton, values):
     return out
 
 
-def plan_problems(skeleton, values):
-    """回覆裡程式能抓出來、要 AI 重寫的問題（英文，會附在重寫的 prompt 後面）。"""
+def limit_of(load):
+    """這套題說明的字數上限：題組的內容快照（主題說明）優先，沒有快照的舊題組看題目卷，都沒有就是沒有上限。
+    不能只看題目卷：plan 跑的時候題目卷可能還沒產生。"""
+    for name, pick in (("content.json", lambda c: (c.get("topic") or {}).get("form") or {}), ("paper.json", lambda p: p)):
+        try:
+            return instruction_limit(pick(load(name)))
+        except FileNotFoundError:
+            continue
+    return float("inf")
+
+
+def long_forms(skeleton, values, limit):
+    """可接受答案超過說明字數上限的寫法：[(題號, 寫法)]（#309）。"""
+    slots = {s["question_id"]: s for s in skeleton["slots"]}
+    out = []
+    for v in values.get("values") or []:
+        s = slots.get(v.get("question_id"))
+        if s and isinstance(v.get("accepted"), list):
+            out += [(s["question_id"], x) for x in over_limit_forms({"answer_policy": s["answer_policy"], "accepted": v["accepted"]}, limit)]
+    return out
+
+
+def _words_text(n):
+    return f"{n} word" + ("" if n == 1 else "s")
+
+
+def plan_problems(skeleton, values, limit=float("inf")):
+    """回覆裡程式能抓出來、要 AI 重寫的問題（英文，會附在重寫的 prompt 後面）。limit：說明的字數上限（見 limit_of）。"""
     if is_choice(skeleton["slots"]):
         return choice_plan_problems(skeleton, values)
     return [*[f"{q}: this question's trap needs `wrong_value`. Put the wrong value in the `wrong_value` key." for q in missing_wrong_values(skeleton, values)],
             *[f"{q}: the day of a date answer must be 13 or later, so that a date such as 23/5 can only be read one way." for q in early_dates(skeleton, values)],
-            *[f"{q}: the answer must be a whole number from 1 to {top}." for q, top in too_big(skeleton, values)]]
+            *[f"{q}: the answer must be a whole number from 1 to {top}." for q, top in too_big(skeleton, values)],
+            *[f"{q}: \"{x}\" in `accepted` has {_words_text(count_words(x))}, but the form allows at most {_words_text(limit)} (a/an/the count). "
+              "Remove it from `accepted`; never add a/an/the or another word to make a variant longer than the limit." for q, x in long_forms(skeleton, values, limit)]]
 
 
-def assemble_plan(skeleton, values, set_id):
+def assemble_plan(skeleton, values, set_id, limit=float("inf")):
     if is_choice(skeleton["slots"]):
         return assemble_choice_plan(skeleton, values, set_id)
     given = {}
@@ -243,6 +271,9 @@ def assemble_plan(skeleton, values, set_id):
     big = too_big(skeleton, values)
     if big:
         raise AssembleError("、".join(f"{q} 的答案要在 1 到 {top} 之間" for q, top in big))
+    long = long_forms(skeleton, values, limit)
+    if long:
+        raise AssembleError("、".join(f"{q} 的可接受答案「{x}」超過說明的字數上限 {limit} 字" for q, x in long))
     plan = {"set_id": set_id, "topic": skeleton["topic"], "variant": skeleton["variant"], "recipe": skeleton["recipe"], "seed": skeleton["seed"],
             "scenario": values["scenario"] if values.get("scenario") is not None else {}, "answers": answers}
     if skeleton.get("cast"):
@@ -255,5 +286,5 @@ def assemble_plan(skeleton, values, set_id):
 STEP = Step(
     name="plan", kind="ai", needs=["skeleton.json"], produces="plan.json", stage="plan", chain="plan", response="plan", retries=True,
     prompt=lambda load, topic, profile: build_plan_prompt(topic, load("skeleton.json"), profile),
-    assemble=lambda load, input, set_id: assemble_plan(load("skeleton.json"), input, set_id),
+    assemble=lambda load, input, set_id: assemble_plan(load("skeleton.json"), input, set_id, limit_of(load)),
 )
