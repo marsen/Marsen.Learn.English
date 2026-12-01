@@ -120,9 +120,10 @@ export function ExamRunner({ setId, overview, audioUrl, start, submit }: Props) 
       .then((r) => {
         if (cancelled) return;
         clearDraft(browserStorage(), draft.attemptId);
+        // 超過期限才回來：暫存的答案沒用上，記成白卷（#293）
         if (r.ok || r.reason === "already_submitted")
           window.location.assign(
-            `/exam/result/${r.ok ? r.attemptId : draft.attemptId}?left=1`,
+            `/exam/result/${r.ok ? r.attemptId : draft.attemptId}?left=${r.ok && r.overdue ? "late" : "1"}`,
           );
         else setResumeFailed(true);
       })

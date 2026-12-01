@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { EXAM_GRACE_SECONDS } from "@/domain/exam/attempt";
 import { getTranslations } from "next-intl/server";
 import { Page, PageHeader } from "@/presentation/components/ui/Page";
 import { Alert } from "@/presentation/components/ui/Alert";
@@ -24,8 +25,10 @@ export default async function ResultPage({
   searchParams: Promise<{ left?: string }>;
 }) {
   const { attemptId } = await params;
-  // 考試中離開、回來時用暫存答案交的卷（#285 AC-3）
-  const leftExam = (await searchParams).left === "1";
+  // 考試中離開、回來時用暫存答案交的卷（#285 AC-3）；late＝超過期限才回來，記成白卷（#293）
+  const left = (await searchParams).left;
+  const leftNotice =
+    left === "1" ? "result.leftExam" : left === "late" ? "result.leftExamLate" : null;
   const actor = await getCurrentAccount();
   const guestId = actor ? null : await readGuestId();
   const result = await getAttemptResult().execute({ actor, guestId, attemptId });
@@ -34,9 +37,9 @@ export default async function ResultPage({
     <Page>
       <DocumentTitle id="result.title" />
       <PageHeader title={<Msg id="result.title" />} />
-      {result && leftExam && (
+      {result && leftNotice && (
         <Alert className="mb-6">
-          <Msg id="result.leftExam" />
+          <Msg id={leftNotice} values={{ minutes: EXAM_GRACE_SECONDS / 60 }} />
         </Alert>
       )}
       {!result && (

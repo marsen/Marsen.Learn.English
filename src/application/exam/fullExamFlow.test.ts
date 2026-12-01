@@ -144,7 +144,7 @@ describe("完整考卷：考試與成績", () => {
       attemptId: started.sheet.attemptId,
       answers,
     });
-    expect(sub).toEqual({ ok: true, attemptId: started.sheet.attemptId });
+    expect(sub).toEqual({ ok: true, overdue: false, attemptId: started.sheet.attemptId });
 
     const v = await new GetAttemptResult(sets, attempts).execute({
       actor: student,

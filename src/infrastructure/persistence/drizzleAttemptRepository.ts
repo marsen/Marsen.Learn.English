@@ -85,6 +85,23 @@ export class DrizzleAttemptRepository implements AttemptRepository {
     return rows.map(toDomain);
   }
 
+  async listUnsubmittedByOwner(owner: {
+    accountId: string | null;
+    guestId: string | null;
+  }): Promise<Attempt[]> {
+    const who = owner.accountId
+      ? eq(examAttempts.accountId, owner.accountId)
+      : owner.guestId
+        ? and(isNull(examAttempts.accountId), eq(examAttempts.guestId, owner.guestId))
+        : null;
+    if (!who) return [];
+    const rows = await this.db
+      .select()
+      .from(examAttempts)
+      .where(and(who, isNull(examAttempts.submittedAt)));
+    return rows.map(toDomain);
+  }
+
   async countBySet(setId: string): Promise<number> {
     const [row] = await this.db
       .select({ n: count() })

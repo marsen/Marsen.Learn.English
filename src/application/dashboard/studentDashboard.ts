@@ -5,6 +5,7 @@ import type { ExamSet } from "@/domain/examSet/examSet";
 import type { ExamSetRepository } from "@/domain/examSet/examSetRepository";
 import type { AttemptRepository } from "@/domain/exam/attemptRepository";
 import { trapsOf } from "@/application/examSet/reviewView";
+import { SettleOverdueAttempts } from "@/application/exam/settleOverdueAttempts";
 
 export type Recommendation = {
   setId: string;
@@ -54,10 +55,16 @@ export class GetStudentDashboard {
   constructor(
     private readonly sets: ExamSetRepository,
     private readonly attempts: AttemptRepository,
+    private readonly now: () => Date = () => new Date(),
   ) {}
 
   async execute(input: { actor: Account }): Promise<StudentDashboardView | null> {
     if (!can(input.actor.roles, "keepRecords")) return null;
+    // 和考試紀錄一致：過期沒交的作答先結算成白卷（#293）
+    await new SettleOverdueAttempts(this.sets, this.attempts, this.now).execute({
+      accountId: input.actor.id,
+      guestId: null,
+    });
 
     const [allSets, submitted] = await Promise.all([
       this.sets.list(),

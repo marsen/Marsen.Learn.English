@@ -1,0 +1,241 @@
+import { verdictsFor } from "../../../tests/reviewVerdicts";
+import { describe, it, expect, beforeEach } from "vitest";
+import { readFileSync } from "node:fs";
+import { UploadExamSet } from "@/application/examSet/uploadExamSet";
+import { ReviewExamSet } from "@/application/examSet/reviewExamSet";
+import { SetExamAccess } from "@/application/examSet/setExamAccess";
+import { GetStudentDashboard } from "@/application/dashboard/studentDashboard";
+import { StartExam } from "./startExam";
+import { SubmitExam } from "./submitExam";
+import { ListMyAttempts } from "./listMyAttempts";
+import { SettleOverdueAttempts } from "./settleOverdueAttempts";
+import type { Account } from "@/domain/account/account";
+import type { Role } from "@/domain/account/role";
+import { EXAM_GRACE_SECONDS, examDeadline } from "@/domain/exam/attempt";
+import { InMemoryExamSetRepository } from "@/infrastructure/persistence/inMemoryExamSetRepository";
+import { InMemoryAttemptRepository } from "@/infrastructure/persistence/inMemoryAttemptRepository";
+import { InMemoryAudioStorage } from "@/infrastructure/storage/inMemoryAudioStorage";
+import { NodeSha256 } from "@/infrastructure/crypto/nodeSha256";
+
+const sha256 = new NodeSha256();
+const fixture = JSON.parse(
+  readFileSync(
+    new URL("../../../tests/fixtures/set.sample.json", import.meta.url),
+    "utf8",
+  ),
+);
+const AUDIO_SECONDS: number = fixture.timing.total_seconds;
+const ALL_CORRECT: Record<string, string> = Object.fromEntries(
+  fixture.answers.answers.map((a: { question_id: string; answer: string }) => [
+    a.question_id,
+    String(a.answer),
+  ]),
+);
+
+const account = (id: string, roles: Role[]): Account => ({
+  id,
+  email: `${id}@marsen.me`,
+  roles,
+  createdAt: new Date(),
+});
+const admin = account("admin", ["admin"]);
+const teacher = account("teacher", ["teacher"]);
+const student = account("student", ["student"]);
+const student2 = account("student2", ["student"]);
+
+const T0 = new Date("2026-12-01T10:00:00Z");
+/** 期限：開始時間＋錄音長度＋緩衝 */
+const DEADLINE = new Date(T0.getTime() + (AUDIO_SECONDS + EXAM_GRACE_SECONDS) * 1000);
+const later = (ms: number) => new Date(T0.getTime() + ms);
+const MINUTE = 60_000;
+const DAY = 24 * 60 * MINUTE;
+
+let sets: InMemoryExamSetRepository;
+let attempts: InMemoryAttemptRepository;
+/** 假時鐘：測試裡隨意撥 */
+let clock: Date;
+const now = () => clock;
+
+async function addSet(setId: string, access: "public" | "members") {
+  const audio = new Uint8Array(20_000).map((_, i) => (i + setId.length) % 251);
+  const b = structuredClone(fixture);
+  b.set_id = setId;
+  b.audio = { ...b.audio, bytes: audio.byteLength, sha256: sha256.hex(audio) };
+  await new UploadExamSet(sets, new InMemoryAudioStorage(), sha256).execute({
+    actor: admin,
+    setJsonText: JSON.stringify(b),
+    audio,
+  });
+  await new ReviewExamSet(sets).execute({
+    actor: teacher,
+    setId,
+    verdicts: verdictsFor("approved"),
+  });
+  await new SetExamAccess(sets).execute({ actor: admin, setId, access });
+}
+
+const owner = (actor: Account | null, guestId: string | null) =>
+  actor ? { actor, guestId: null } : { actor, guestId };
+
+async function start(actor: Account | null, setId: string, guestId = "browser-1") {
+  const r = await new StartExam(sets, attempts, now).execute({
+    ...owner(actor, guestId),
+    setId,
+  });
+  if (!r.ok) throw new Error(r.reason);
+  return r.sheet.attemptId;
+}
+
+const submit = (
+  actor: Account | null,
+  attemptId: string,
+  answers: Record<string, string>,
+  guestId = "browser-1",
+) =>
+  new SubmitExam(sets, attempts, now).execute({
+    ...owner(actor, guestId),
+    attemptId,
+    answers,
+  });
+
+const history = (actor: Account) =>
+  new ListMyAttempts(sets, attempts, now).execute({ actor });
+
+beforeEach(async () => {
+  sets = new InMemoryExamSetRepository();
+  attempts = new InMemoryAttemptRepository();
+  await addSet("s1-members", "members");
+  await addSet("s1-public", "public");
+  clock = T0;
+});
+
+describe("交卷期限", () => {
+  it("應該用題組錄音長度算期限（開始時間＋錄音長度＋緩衝）", () => {
+    expect(examDeadline(T0, AUDIO_SECONDS)).toEqual(DEADLINE);
+  });
+});
+
+describe("SubmitExam：期限內交卷（AC-1）", () => {
+  it("應該在期限內回來時，用送來的答案交卷，交卷時間是現在", async () => {
+    const id = await start(student, "s1-members");
+    clock = later(15 * MINUTE);
+    expect(await submit(student, id, ALL_CORRECT)).toEqual({
+      ok: true,
+      attemptId: id,
+      overdue: false,
+    });
+    const saved = await attempts.findById(id);
+    expect(saved?.result?.score).toBe(saved?.result?.total);
+    expect(saved?.submittedAt).toEqual(clock);
+  });
+
+  it("應該在剛好到期限時還算期限內", async () => {
+    const id = await start(student, "s1-members");
+    clock = DEADLINE;
+    const r = await submit(student, id, ALL_CORRECT);
+    expect(r.ok && r.overdue).toBe(false);
+    expect((await attempts.findById(id))?.result?.score).toBeGreaterThan(0);
+  });
+});
+
+describe("SubmitExam：超過期限才交（AC-2）", () => {
+  it("應該不用送來的答案，記成白卷 0 分，交卷時間是期限時間", async () => {
+    const id = await start(student, "s1-members");
+    clock = later(3 * DAY);
+    expect(await submit(student, id, ALL_CORRECT)).toEqual({
+      ok: true,
+      attemptId: id,
+      overdue: true,
+    });
+    const saved = await attempts.findById(id);
+    expect(saved?.result?.score).toBe(0);
+    expect(saved?.result?.total).toBe(fixture.answers.answers.length);
+    expect(Object.values(saved?.answers ?? {}).every((a) => a === "")).toBe(true);
+    expect(saved?.submittedAt).toEqual(DEADLINE);
+  });
+
+  it("應該在期限過了 1 毫秒就算超時", async () => {
+    const id = await start(student, "s1-members");
+    clock = new Date(DEADLINE.getTime() + 1);
+    const r = await submit(student, id, ALL_CORRECT);
+    expect(r.ok && r.overdue).toBe(true);
+  });
+});
+
+describe("沒回來的作答：讀到時結算成白卷（AC-3）", () => {
+  it("應該在學生開新考試時，把過期沒交的作答結算成白卷 0 分，交卷時間是期限時間", async () => {
+    const left = await start(student, "s1-members");
+    clock = later(2 * DAY);
+    const fresh = await start(student, "s1-public");
+    const saved = await attempts.findById(left);
+    expect(saved?.result?.score).toBe(0);
+    expect(saved?.submittedAt).toEqual(DEADLINE);
+    // 新開的這次還沒交
+    expect((await attempts.findById(fresh))?.submittedAt).toBeNull();
+  });
+
+  it("應該在看考試紀錄時結算，紀錄裡多一筆 0 分", async () => {
+    const left = await start(student, "s1-members");
+    clock = later(DAY);
+    expect(await history(student)).toEqual([
+      expect.objectContaining({ attemptId: left, score: 0, submittedAt: DEADLINE }),
+    ]);
+  });
+
+  it("應該在看學生總覽時也結算，和考試紀錄一致", async () => {
+    await start(student, "s1-members");
+    clock = later(DAY);
+    const v = await new GetStudentDashboard(sets, attempts, now).execute({
+      actor: student,
+    });
+    expect(v?.attemptCount).toBe(1);
+    expect(v?.averagePercent).toBe(0);
+  });
+
+  it("應該不動還沒過期的作答", async () => {
+    const running = await start(student, "s1-members");
+    clock = later(5 * MINUTE);
+    expect(await history(student)).toEqual([]);
+    expect((await attempts.findById(running))?.submittedAt).toBeNull();
+  });
+
+  it("應該只結算自己的，別人的過期作答不動", async () => {
+    const others = await start(student2, "s1-members");
+    clock = later(DAY);
+    await history(student);
+    await start(student, "s1-public");
+    expect((await attempts.findById(others))?.submittedAt).toBeNull();
+  });
+
+  it("應該在路人開新考試時，結算同一個瀏覽器過期的作答，別的瀏覽器不動", async () => {
+    const mine = await start(null, "s1-public", "browser-A");
+    const otherBrowser = await start(null, "s1-public", "browser-B");
+    clock = later(DAY);
+    await start(null, "s1-public", "browser-A");
+    expect((await attempts.findById(mine))?.result?.score).toBe(0);
+    expect((await attempts.findById(otherBrowser))?.submittedAt).toBeNull();
+  });
+
+  it("應該跳過題組已刪除的作答（沒有錄音長度可算），不擋開新考試", async () => {
+    const left = await start(student, "s1-members");
+    await sets.delete("s1-members");
+    clock = later(DAY);
+    await start(student, "s1-public");
+    expect((await attempts.findById(left))?.submittedAt).toBeNull();
+  });
+
+  it("應該讓結算過的作答不能再交", async () => {
+    const left = await start(student, "s1-members");
+    clock = later(DAY);
+    expect(
+      await new SettleOverdueAttempts(sets, attempts, now).execute({
+        accountId: "student",
+        guestId: null,
+      }),
+    ).toBe(1);
+    expect(await submit(student, left, ALL_CORRECT)).toEqual({
+      ok: false,
+      reason: "already_submitted",
+    });
+  });
+});

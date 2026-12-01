@@ -180,6 +180,7 @@ describe("SubmitExam", () => {
     expect(await submit(student, id, { q01: " 37 ", q99: "hack" })).toEqual({
       ok: true,
       attemptId: id,
+      overdue: false,
     });
     const saved = await attempts.findById(id);
     expect(saved?.answers?.q01).toBe("37");

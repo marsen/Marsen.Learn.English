@@ -17,6 +17,11 @@ export interface AttemptRepository {
     result: GradeResult,
     at: Date,
   ): Promise<boolean>;
+  /** 這個人（帳號，或路人的瀏覽器）還沒交卷的作答 */
+  listUnsubmittedByOwner(owner: {
+    accountId: string | null;
+    guestId: string | null;
+  }): Promise<Attempt[]>;
   /** 這套題被寫過幾次（含還沒交卷的） */
   countBySet(setId: string): Promise<number>;
   /** 每套題被寫過幾次（含還沒交卷的）；沒人寫過的 setId 也會有，值是 0 */

@@ -19,6 +19,26 @@ export type Attempt = {
   submittedAt: Date | null;
 };
 
+/**
+ * 考試時間的緩衝（秒）：期限＝開始時間＋錄音長度＋緩衝（和真實雅思聽力一樣多 10 分鐘）。
+ * 緩衝只定義在這裡。
+ */
+export const EXAM_GRACE_SECONDS = 10 * 60;
+
+/** 這次作答的交卷期限：開始時間＋錄音長度（秒）＋緩衝 */
+export function examDeadline(startedAt: Date, audioSeconds: number): Date {
+  return new Date(startedAt.getTime() + (audioSeconds + EXAM_GRACE_SECONDS) * 1000);
+}
+
+/** 現在是否已超過交卷期限（剛好到期限還算期限內） */
+export function isPastDeadline(
+  startedAt: Date,
+  audioSeconds: number,
+  now: Date,
+): boolean {
+  return now.getTime() > examDeadline(startedAt, audioSeconds).getTime();
+}
+
 /** 每格答案最多幾個字（擋掉亂塞的資料） */
 export const MAX_ANSWER_LENGTH = 100;
 

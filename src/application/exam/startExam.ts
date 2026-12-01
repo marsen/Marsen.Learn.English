@@ -4,9 +4,11 @@ import type { ExamSetRepository } from "@/domain/examSet/examSetRepository";
 import { ownerOf, rolesOf, type ExamTaker } from "@/application/shared/actor";
 import type { StartExamResult } from "./examResult";
 import { toSheetPapers } from "./paperView";
+import { SettleOverdueAttempts } from "./settleOverdueAttempts";
 
 /**
  * 開始考一張考卷：建立一次作答，回傳題目卷與時間軸（不含答案）。
+ * 開始前先結算這個人過期沒交的作答（當白卷）。
  * 不能考的考卷（不存在、未合格、沒開放給你）一律回 not_available，不透露是哪一種。
  */
 export class StartExam {
@@ -24,6 +26,8 @@ export class StartExam {
     // 路人一定要有瀏覽器識別，不然交卷後沒有人找得回這次作答
     if (!owner.accountId && !owner.guestId) return { ok: false, reason: "not_available" };
 
+    // 開新考試前，先把這個人過期沒交的作答結算成白卷（#293）
+    await new SettleOverdueAttempts(this.sets, this.attempts, this.now).execute(owner);
     const attempt = await this.attempts.create({
       setId: set.setId,
       ...owner,
