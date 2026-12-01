@@ -314,6 +314,11 @@ def test_drawn_field_removed_means_redraw(lib_set):
     assert {"path": "fields_pool[branch]", "change": "removed"} in r["fields"]["related"]
 
 
+def test_whole_fields_pool_removed_means_redraw(lib_set):
+    r = compare_set(lib_set, edited("library-card", lambda t: t.pop("fields_pool")))
+    assert (r["state"], r["redo_from"]) == ("inconsistent", "skeleton") and "主題檔沒有欄位池（fields_pool）" in r["reasons"]
+
+
 def test_drawn_field_trap_no_longer_allowed_means_redraw(lib_set):
     slot = next(s for s in json.loads((lib_set / "skeleton.json").read_text())["slots"] if s["field_id"] == "branch")
     r = compare_set(lib_set, edited("library-card", lambda t: pool(t, "branch")["allowed_traps"].remove(slot["trap"])))
@@ -685,6 +690,20 @@ def test_cli_bad_location_exits_2(tmp_path):
     code, _, err = qgen("topic-usage", "library-card", tmp_path)
     assert code == 2 and "不是 results 資料夾" in err
     assert qgen("topic-usage", "library-card", "--nope")[0] == 2
+    assert qgen("topic-usage", "library-card", "no-such-folder")[0] == 2           # 兩個都不是路徑：只能有一個主題 id
+
+
+def test_cli_given_a_set_folder_by_mistake_writes_nothing(lib_set):
+    """位置給成題組資料夾（有 meta.json）：結束碼 2，也不能在題組裡留下 events.jsonl（AC-4）。"""
+    before = fingerprint(lib_set)
+    assert qgen("topic-usage", "library-card", lib_set)[0] == 2
+    assert fingerprint(lib_set) == before
+
+
+def test_cli_topic_id_can_come_after_the_locations(tmp_path):
+    a, _, s1, _ = two_roots(tmp_path)
+    code, out, _ = qgen("topic-usage", a, "--json", "library-card")
+    assert code == 0 and json.loads(out)["topic"] == "library-card" and json.loads(out)["roots"][0]["path"] == str(a)
 
 
 def test_cli_default_location_is_results_dir(tmp_path):

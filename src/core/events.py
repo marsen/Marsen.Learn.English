@@ -14,7 +14,7 @@ from .prompt_kit import section_of
 FILE = "events.jsonl"
 REVIEW_REDO = "review_redo"      # AI 審稿擋下後的自動處理：redo 是 plan（重抽）｜script（重寫）｜stop（到上限停下）（#302）
 # 這些指令只是檢視或輔助，不記
-SKIP = {"run", "status", "prompt", "assemble", "preview", "stamp", "exam", "stats"}      # exam、stats 只讀題組資料夾，不在裡面留記錄
+SKIP = {"run", "status", "prompt", "assemble", "preview", "stamp", "exam", "stats", "topic-usage"}      # exam、stats、topic-usage 只讀題組資料夾，不在裡面留記錄
 
 
 def log_event(d, step, code, seconds, **extra):

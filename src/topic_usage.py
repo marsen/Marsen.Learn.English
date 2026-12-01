@@ -248,8 +248,10 @@ def _step_changed(fn, old, new):
 
 def skeleton_problems(skeleton, plan, old, new):
     """骨架還合不合目前的主題（validate V13 同一套規則；快照本來就有的問題不算），加上新加的 max_value：答案沒超過就不算（D14）。"""
-    if is_choice(skeleton["slots"]) or "fields_pool" not in new:
+    if is_choice(skeleton["slots"]):
         return []
+    if "fields_pool" not in new:
+        return ["主題檔沒有欄位池（fields_pool）"]
     before = set(skeleton_topic_problems(skeleton, old)) if "fields_pool" in old else set()
     out = [m for m, _ in skeleton_topic_problems(skeleton, new) if (m, _) not in before]
     pool = {f["field_id"]: f for f in new["fields_pool"]}
@@ -625,7 +627,12 @@ def _run(ctx):
     unknown = [k for k in flags if k != "json"]
     if unknown:
         raise StepError(f"不認得的參數：{'、'.join('--' + k for k in unknown)}\n用法：topic-usage [<主題 id>] [<results 資料夾>…] [--json]", 2)
-    topic_id = args.pop(0) if args and "/" not in args[0] and not Path(args[0]).expanduser().is_dir() else None
+    ids = [a for a in args if "/" not in a and not Path(a).expanduser().is_dir()]      # 主題 id 不是路徑；放在哪個位置都行
+    if len(ids) > 1:
+        raise StepError(f"只能給一個主題 id（{'、'.join(ids)}）；位置要是存在的資料夾", 2)
+    topic_id = ids[0] if ids else None
+    if topic_id:
+        args.remove(topic_id)
     roots = resolve_roots(args)
     topics = all_topics(ctx["content"])
     if topic_id:
