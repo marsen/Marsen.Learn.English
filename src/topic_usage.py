@@ -192,23 +192,31 @@ def field_changes(old, new, path=""):
     return out
 
 
+_STYLES = "form.section_styles."
 _ITEM = re.compile(r"^(variants|fields_pool|form\.rows)\[([^\]]+)\]")
 
 
 def is_related(path, skeleton, old, new):
     """這個欄位跟這套題有沒有關係：別的情境、沒抽到的欄位和表格列不相關；其他（主題層的欄位、抽到的、printed 列）都相關。"""
+    chosen = {s["field_id"] for s in skeleton["slots"]}
+    rows = [*((old or {}).get("form") or {}).get("rows", []), *((new or {}).get("form") or {}).get("rows", [])]
+
+    def row_related(row):
+        return "printed" in row or bool(set(fields_of(row)) & chosen)
+
+    if path.startswith(_STYLES):                              # 分段樣式照段標題：這套的列有在那一段才相關
+        name = path[len(_STYLES):]
+        return any(r.get("section") == name and row_related(r) for r in rows)
     m = _ITEM.match(path)
     if not m:
         return True
     kind, key = m.group(1), m.group(2).split("#")[0]
     if kind == "variants":
         return key == skeleton.get("variant")
-    chosen = {s["field_id"] for s in skeleton["slots"]}
     if kind == "fields_pool":
         return key in chosen
-    rows = [*((old or {}).get("form") or {}).get("rows", []), *((new or {}).get("form") or {}).get("rows", [])]
     row = next((r for r in rows if _key(r) == key), None)
-    return bool(row) and ("printed" in row or bool(set(fields_of(row)) & chosen))
+    return bool(row) and row_related(row)
 
 
 def split_fields(old, new, skeleton):
@@ -571,20 +579,24 @@ def format_usage(u):
         for s in r["sets"]:
             lines += _set_lines(s)
             if s["commands"]:
-                commands.append((s["set_id"], REDO_LABEL[s["redo_from"]], s["commands"]))
+                commands.append((r["path"], s["set_id"], REDO_LABEL[s["redo_from"]], s["commands"]))
         redo = sum(1 for e in r["exams"] if e["needs_recompose"])
         lines.append(f"  完整考卷（{len(r['exams'])} 份" + (f"，{redo} 份要重組" if redo else "") + "）" if r["exams"] else "  完整考卷：沒有")
         for e in r["exams"]:
             lines += _exam_lines(e, u["topic"])
             if e["commands"]:
-                listed = {c for _, _, cs in commands for c in cs}
-                commands.append((f"考卷 {e['exam_id']}", "題組都重產完，再重組完整考卷",
+                listed = {c for *_, cs in commands for c in cs}
+                commands.append((r["path"], f"考卷 {e['exam_id']}", "題組都重產完，再重組完整考卷",
                                  [c for c in e["commands"] if c not in listed] + [f"# {n}" for n in e["notes"]]))
     if commands:
         lines += ["", f"重產指令（在 {u['run_in']} 執行）"]
-        for name, why, cmds in commands:
-            lines.append(f"  # {name}：{why}")
-            lines += [f"  {c}" for c in cmds]
+        root = None
+        for where, name, why, cmds in commands:
+            if where != root:
+                root = where
+                lines.append(f"  {where}")
+            lines.append(f"    # {name}：{why}")
+            lines += [f"    {c}" for c in cmds]
     if not u["topic_exists"] and any(r["sets"] or r["exams"] for r in u["roots"]):
         lines += ["", "主題檔已經沒有這個主題，不印重產指令；換主題重組是 #316 之後的事"]
     return "\n".join(lines)

@@ -295,6 +295,18 @@ def test_printed_row_is_related(lib_set):
     assert r["fields"]["related"] == [{"path": "form.rows[Application type].printed", "change": "changed"}]
 
 
+def test_section_style_follows_the_rows_of_that_section(tmp_path):
+    d = drawn(tmp_path / "results", "s4-memory-0001", "memory-sleep", variant="undergraduate")
+
+    def styles(t):
+        t["form"]["section_styles"]["Early ideas"] = "paragraph"             # 這套（undergraduate）的段落
+        t["form"]["section_styles"]["Memory in later life"] = "paragraph"    # 只有 ageing 有的段落
+    r = compare_set(d, edited("memory-sleep", styles))
+    assert r["fields"] == {"related": [{"path": "form.section_styles.Early ideas", "change": "changed"}],
+                           "unrelated": [{"path": "form.section_styles.Memory in later life", "change": "changed"}]}
+    assert r["redo_from"] == "paper"                                         # 分段樣式只有題目卷讀
+
+
 def test_drawn_field_removed_means_redraw(lib_set):
     r = compare_set(lib_set, edited("library-card", lambda t: t["fields_pool"].remove(pool(t, "branch"))))
     assert (r["state"], r["redo_from"]) == ("inconsistent", "skeleton")

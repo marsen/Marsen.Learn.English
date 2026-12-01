@@ -403,7 +403,8 @@ uv run python -m src topic-usage volunteer-programme --json                     
 | `section`、`speakers` 的增減、`host`、`country`（主題或情境） | 抽題、選角（`section` 也決定 prompt 用哪個指示檔） | 骨架或選角 |
 | `title`、`speakers[].role` | plan、script 的 prompt | plan |
 | `about` | plan、script 的 prompt（Section 2、3）；沒有 `announce` 時的播報 | plan 或錄音 |
-| `paper_title`、`form.title`、`form.instruction`、`form.section_styles` | plan（Section 2、3）、題目卷、script | plan |
+| `paper_title`、`form.title`、`form.instruction` | plan（`paper_title` 是 Section 2、3）、題目卷、script | plan |
+| `form.section_styles` | 題目卷（照段標題，這套的列在那一段才相關） | 題目卷 |
 | `variants[抽到的].setting` | plan、script | plan |
 | `variants[抽到的].announce`、主題的 `announce` | 錄音播報、完整考卷的 scenario（Section 2～4；情境有自己的就輪不到主題的） | 錄音 |
 | `form.rows[抽到的或 printed]` | plan（標籤）、題目卷、script（句型、`says`） | plan |
