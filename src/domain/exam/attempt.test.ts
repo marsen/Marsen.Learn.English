@@ -3,6 +3,9 @@ import {
   normalizeAnswers,
   ownsAttempt,
   MAX_ANSWER_LENGTH,
+  EXAM_GRACE_SECONDS,
+  examDeadline,
+  isPastDeadline,
   type Attempt,
 } from "./attempt";
 
@@ -51,5 +54,28 @@ describe("normalizeAnswers", () => {
   it("應該截斷過長的答案", () => {
     const long = "a".repeat(MAX_ANSWER_LENGTH + 10);
     expect(normalizeAnswers({ q01: long }, ["q01"]).q01).toHaveLength(MAX_ANSWER_LENGTH);
+  });
+});
+
+describe("examDeadline", () => {
+  const start = new Date("2026-12-01T10:00:00Z");
+
+  it("應該是開始時間＋錄音長度＋10 分鐘", () => {
+    expect(EXAM_GRACE_SECONDS).toBe(600);
+    expect(examDeadline(start, 396.2).toISOString()).toBe("2026-12-01T10:16:36.200Z");
+  });
+
+  it("應該在期限內（含剛好到期限）不算超時，過了才算", () => {
+    const deadline = examDeadline(start, 300);
+    expect(isPastDeadline(start, 300, new Date(start.getTime() + 60_000))).toBe(false);
+    expect(isPastDeadline(start, 300, deadline)).toBe(false);
+    expect(isPastDeadline(start, 300, new Date(deadline.getTime() + 1))).toBe(true);
+  });
+
+  it("應該在錄音長度是 0 或負數時不套期限", () => {
+    const muchLater = new Date(start.getTime() + 3 * 24 * 3600 * 1000);
+    expect(isPastDeadline(start, 0, muchLater)).toBe(false);
+    expect(isPastDeadline(start, -5, muchLater)).toBe(false);
+    expect(isPastDeadline(start, Number.NaN, muchLater)).toBe(false);
   });
 });

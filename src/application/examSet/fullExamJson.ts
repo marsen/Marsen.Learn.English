@@ -76,7 +76,9 @@ export const fullExamJsonSchema = z
     title: z.string().min(1),
     question_count: z.number().int().positive(),
     sections: z.array(section).min(1).max(4),
-    timing: z.object({ total_seconds: z.number(), events: z.array(jsonObject) }).loose(),
+    timing: z
+      .object({ total_seconds: z.number().positive(), events: z.array(jsonObject) })
+      .loose(),
     audio: z.object({ bytes: z.number().int(), sha256: z.string() }).loose(),
     ai_review_verdict: z.unknown(),
   })

@@ -30,7 +30,8 @@ export type StartExamResult =
   { ok: true; sheet: ExamSheet } | { ok: false; reason: "not_available" };
 
 export type SubmitExamResult =
-  | { ok: true; attemptId: string }
+  /** overdue：超過期限才交，送來的答案沒用，記成白卷 */
+  | { ok: true; attemptId: string; overdue: boolean }
   | { ok: false; reason: "not_found" | "already_submitted" };
 
 /** 結果頁的一題。沒有「看正解」權限時 expected 為 null、accepted 為空（正解根本不會送出伺服器） */
