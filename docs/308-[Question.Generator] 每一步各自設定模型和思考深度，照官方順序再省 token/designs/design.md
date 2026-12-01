@@ -81,7 +81,7 @@ S4（每套約 49k token、$0.43、呼叫 5.4 次）：script 占費用 65%、ai
 
 S1 的指示檔只有「兩個字的答案，最後一個字不能單獨講」（規則 8），沒有 S4 規則 10 那條「別在答案旁邊講另一個也填得進空格的名詞」。
 
-### 能減少重做的改法（都不在這張，建議另開 PBI）
+### 能減少重做的改法（都不在這張，另開 #321）
 
 | 改法 | 怎麼做 | 預估省多少 | 誰決定 |
 |---|---|---|---|
@@ -106,7 +106,9 @@ You are one step of a program that writes IELTS-style listening practice materia
 
 預期：每次呼叫少讀約 2,400 token 快取。S1 每套 8 次 → **少約 19k token（−25%）**；照價錢算 <1%。要看輸出（思考）有沒有變長。
 
-**驗證**：跑 1 套 S1（`s1-car-0003`），看輸出 token、V 規則一次過、盲答全對；AI 審稿結論只記錄。結果（`reviews/acceptance-20261201.md`）：同樣 8 次呼叫，總 token 75.8k → 51.2k（−32%），輸出沒變長，盲答全對，V11 擋 1 次（以前就有）。另外發現換掉後快取讀變 0（剩下約 600 token 每次重寫），影響很小。
+**驗證**：跑 1 套 S1（`s1-car-0003`），看輸出 token、V 規則一次過、盲答全對；AI 審稿結論只記錄。結果（`reviews/acceptance-20261201.md`）：換系統提示本身約 −24%（每次輸入少約 2.3k）；這套總 token 75.8k → 51.2k（−32%），其中約 8 點是輸出變短，只有 1 套不算證據。盲答全對，V11 擋 1 次（以前就有）。快取讀變 0（2,427 那段消失，寫入只多約 100），影響很小。
+
+**指紋**：系統提示不算進 `prompt_hash`（只算步驟指示檔），換掉後現有題組不會顯示過期。和 `--model` 一樣屬於「怎麼呼叫 AI」，要追溯看 `events.jsonl` 的 `claude_args`。
 
 ### 不做的兩項
 
@@ -165,13 +167,13 @@ effort = "low"
 
 ### 換模型（AC-5）
 
-只試盲答、補答案（Marsen 決定），但這兩步合計只占費用約 10%，整套最多省約 8%；換模型快取要重寫，Haiku 同樣的字多約 30% token。**建議先不做**，等 script effort 結果出來再決定。
+**要量（Marsen 12/01）**：只試盲答、補答案，除非效果不好才不採用。這兩步合計只占費用約 10%，整套最多省約 8%；Haiku 同樣的字多約 30% token。做法和預估在 feat/308-effort 分支的 design 補上。
 
 ---
 
 ## 5. 不在這張
 
-- 減少重寫、補答案（§2 的 A～D，建議另開 PBI；D 在 #309）
+- 減少重寫、補答案（§2 的 A～C 在 #321；D 在 #309）
 - 結構化輸出、指示順序（§3，評估過不做）
 - 批次處理（訂閱方案不能用）、多模型協作、快取時效（#311 已定）
 - plan、ai_review 的 effort（script 結果出來再決定要不要開）
@@ -179,13 +181,12 @@ effort = "low"
 ## Marsen 要決定的點
 
 1. **script effort 量測可以開始嗎**：約 0.8M token（最多 1.1M），分兩個 5 小時額度
-2. 換模型（盲答、補答案）要不要直接不做（建議：先不做，理由見 §4）
-3. §2 的 B（V11 間距改從答案量）要不要開 PBI
+2. （已決定，12/01）換模型要量；減少重寫另開 #321；script effort 量測同意
 
 ## 任務
 
 - [x] T1：1a 換系統提示。`claude_cli.py`（`SYSTEM_PROMPT`、`SYSTEM_ARGS`）、`tests/fake_claude.py`、`tests/test_auto.py`、`tests/test_usage.py`。對應 AC-2
-- [x] T2：1a 跑 1 套 S1，結果寫進驗收紀錄（`reviews/acceptance-20261201.md`：總 token −32%，品質沒看到變差）。對應 AC-2、AC-6
+- [x] T2：1a 跑 1 套 S1，結果寫進驗收紀錄（`reviews/acceptance-20261201.md`：換系統提示本身約 −24%，品質沒看到變差）。對應 AC-2、AC-6
 - [ ] T3：每一步 model／effort 設定（`settings.py`、`claude_cli.py`、`answer_fix`／`choice_fix` 呼叫處、`qgen.toml`、`tests/test_settings.py`、`tests/test_auto.py`）。對應 AC-1
 - [ ] T4：量測腳本 `docs/308-*/reviews/measure.py`（從 `events.jsonl`、`check.json` 算 §4 的欄位）
 - [ ] T5：**Marsen 同意後**：script effort 量測、試聽。對應 AC-4、AC-6
