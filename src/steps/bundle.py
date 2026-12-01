@@ -2,6 +2,7 @@
   <out>/<set_id>/set.json    結構檔：題目卷、標準答案、時間軸（不含逐字稿）、來源紀錄
   <out>/<set_id>/audio.mp3   錄音
 規則：驗證要是最新且通過；有 audio/full.mp3 與 timing.json，且時間軸的每一輪都對得上逐字稿；
+      完整答案清單（要寫進 set.json 的那一份）沒有超過說明字數上限的可接受答案（#312，最後一道關卡）；
       不經人工審稿：AI 審稿的結論（provenance.ai_review.verdict）、AI 的其他發現（provenance.ai_review.findings）
       與程式的所有示警（provenance.warnings，附 AI 的裁決）隨成品帶走，有疑慮的題組照樣打包，由下游決定。
 版本：大版號 schema_version ＋ 小版號 schema_minor，合起來寫成 2.2。
@@ -15,7 +16,7 @@
 import hashlib
 from pathlib import Path
 
-from ..core.answer import full_key, note_of, read_fixes
+from ..core.answer import full_key, instruction_limit, key_over_limit, note_of, read_fixes
 from ..core.artifact import GENERATOR_VERSION
 from ..core.jsonio import dumps, read_json
 from ..core.meta import check_chain, load_meta, read_set, section_of_set
@@ -125,6 +126,15 @@ def prepare_bundle(d, content):
     transcript, tproblems = build_transcript(script, timing, [a["question_id"] for a in plan["answers"]])
     if tproblems:
         return {"ok": False, "problems": tproblems, "warnings": warnings}
+    # 最後一道關卡（#312）：驗證登記的是當時的規則，V25 之前驗過的舊題組重新打包不會再驗一次；
+    # 所以照要寫進 set.json 的完整答案清單（含 answer_fix 補的）再算一次字數，超過就不打包
+    key = full_key(plan, paper, read_fixes(d))
+    limit = instruction_limit(paper)
+    over = key_over_limit(key, limit)
+    if over:
+        return {"ok": False, "warnings": warnings, "problems": [
+            *[f"{q} 可接受答案「{x}」超過說明的字數上限（{limit} 字，冠詞也算）" for q, x in over],
+            "從 plan.json（或 answer_fix.json）拿掉這些寫法，再重新打包"]}
     stages = meta.get("stages") or {}
     report = build_report(d, content)
     if report["gate"]:
@@ -140,7 +150,7 @@ def prepare_bundle(d, content):
         "topic": plan["topic"],
         "question_count": len(plan["answers"]),
         "paper": paper,
-        "answers": answers_with_notes(full_key(plan, paper, read_fixes(d)), script),
+        "answers": answers_with_notes(key, script),
         "timing": sanitize_timing(timing),
         # 逐字稿只給老師審稿用（網站存在考生拿不到的地方）；timing 照舊不含文字
         "transcript": transcript,

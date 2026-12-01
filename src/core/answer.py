@@ -54,6 +54,11 @@ def over_limit_forms(answer, limit):
     return [x for x in answer.get("accepted") or [] if count_words(x) > limit]
 
 
+def key_over_limit(key, limit):
+    """整份答案清單（plan 或 full_key 組出來的）裡超字數的可接受答案：[(題號, 寫法)]。打包的最後一道關卡和 over-limit 掃描共用（#312）。"""
+    return [(a["question_id"], x) for a in key["answers"] for x in over_limit_forms(a, limit)]
+
+
 def article_variants(answer, limit):
     """多寫冠詞也算對的寫法。加上冠詞後超過字數就不算；結尾是 s 的多半是複數，不加 a／an。
     大寫開頭（星期、專有名詞）、含數字、次數副詞前面不會有冠詞，不補。"""
