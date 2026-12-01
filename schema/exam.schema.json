@@ -21,7 +21,7 @@
       "const": 3
     },
     "schema_minor": {
-      "description": "Compatible changes only; a lower bound, so readers of 3.0 accept any 3.x.",
+      "description": "Compatible changes only (new fields, or a major change to how sets are generated with the same fields, see README); a lower bound, so readers of 3.0 accept any 3.x.",
       "type": "integer",
       "minimum": 0
     },
