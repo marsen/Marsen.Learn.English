@@ -238,40 +238,40 @@ uv run python -m src topic-usage [<主題 id>] [<results 資料夾>…] [--json]
   - 影響：—
   - 驗證：`git -C qg-317 log --oneline -1` 是 main 最新
   - 對應：—（前置）
-- [ ] T1：骨架對主題的檢查抽成共用函式
+- [x] T1：骨架對主題的檢查抽成共用函式
   - 影響：`src/steps/validate.py`（`_check_consistency` 裡骨架對欄位池、情境那段）
   - 驗證：`uv run pytest -q tests/test_golden.py tests/test_similar_number_fields.py` 不變；新函式的單元測試（欄位刪了、陷阱不允許、情境不對、`type` 改了各一條）
   - 對應：AC-2、AC-4
-- [ ] T2：找出用到某主題的題組與完整考卷
+- [x] T2：找出用到某主題的題組與完整考卷
   - 影響：`src/topic_usage.py`（新檔）
   - 內容：第 3 節的位置規則（results 或 checkout 根目錄、去重複）；題組從 `sets/*/skeleton.json`；考卷從 `exams/*/exam.json`（`set_dir` 找不到就用資料夾名在同位置找）和 `out/exams/*/set.json`；每套的情境、抽題日期、進度、打包狀態與「成品比題組舊」；每份考卷的段落、合成時間、沒合成完
   - 驗證：單元測試用 `tmp_path` 組兩個 results 位置（一個 S1 有打包、一個 S2 只在考卷裡、一份 `set_dir` 指到不存在路徑的考卷）
   - 對應：AC-1、AC-3
-- [ ] T3：比對快照和目前主題檔
+- [x] T3：比對快照和目前主題檔
   - 影響：`src/topic_usage.py`
   - 內容：第 1 節的重算比對（骨架、選角、plan、paper、script、播報），算出最早影響的步驟；第 2 節的欄位差異分「相關」「不影響這套」；狀態六種（含情境已刪、來源已刪、沒有快照比指紋）；函式出錯當有影響
   - 驗證：單元測試，一個欄位一條：改抽到的情境 `setting` → plan；改別的情境 → 不影響；`country` 補上和 Host 口音相同 → 不影響、不同 → 選角；改 `announce` → speak；改抽到的表格列句型 → plan；改沒抽到的列 → 不影響；拿掉抽到的欄位 → 骨架；`max_value` 新增、答案沒超過 → 不影響；刪情境 → 情境已刪；刪主題 → 來源已刪
   - 對應：AC-2、AC-3
-- [ ] T4：重產指令
+- [x] T4：重產指令
   - 影響：`src/topic_usage.py`；`src/commands.py`（`_snapshot` 加 `--refresh-topic`）
   - 內容：第 5 節的對照表；其他位置加 `QG_RESULTS=`；考卷重組帶原編號 `--id`（編號和算出來的不同時）；重抽印 `run --new` 帶原種子；情境已刪列出可選情境；來源已刪不印
   - 驗證：單元測試比對印出的指令；`snapshot --refresh-topic` 的測試：只換 `topic`、配方設定不動、之後 `status` 骨架顯示「輸入已改：topic」、`accept skeleton` 後回到最新；主題不存在時拒絕；端到端一條：改 fixture 主題的 `announce` → 照印出的指令跑 `snapshot`、`accept`，`run --from speak --dry-run` 顯示要重錄
   - 對應：AC-2
-- [ ] T5：`topic-usage` 指令和兩種輸出
+- [x] T5：`topic-usage` 指令和兩種輸出
   - 影響：`src/cli.py`（`COMMANDS`、`USAGE`）、`src/topic_usage.py`
   - 內容：有 id／沒 id（總表，含主題檔已沒有的 id）；文字格式照第 4 節；`--json`；結束碼 0／2
   - 驗證：`tests/test_topic_usage.py` 用 `qgen("topic-usage", …)` 跑文字和 JSON；只讀測試（跑前跑後每個檔案的雜湊和修改時間一樣）
   - 對應：AC-1、AC-2、AC-3、AC-4
-- [ ] T6：README
+- [x] T6：README
   - 影響：`README.md`〈命令列〉表格加 `topic-usage`、`snapshot --refresh-topic`；〈指紋鏈與過期〉補一段「主題檔改了怎麼找影響範圍、怎麼重產」（含第 2 節欄位對照表、在功能分支跑可以預覽）；〈Section 2、3〉那句「要同步 `content.json` 再 accept」改成指向這段
   - 驗證：人工讀過，指令照抄能跑
   - 對應：AC-4
-- [ ] T7：實地跑一次（只讀）
+- [x] T7：實地跑一次（只讀）
   - 影響：`docs/317-…/reviews/acceptance-<日期>.md`
   - 內容：在 `Question.Generator`（main）對 Marsen 的 results 和 `qg-accept`、`qg-284` 跑沒 id 的總表和 `volunteer-programme`；在 `qg-314` 跑 `memory-sleep`，確認 `s4-memory-0001` 標情境已刪、`s1-car-0003` 考卷要重組。結果和第「現況」第 3 點的雛型對得上。不照印出的指令重產（那要 Marsen 決定，見 M1）
   - 驗證：驗收紀錄附輸出；跑前跑後 `git -C … status` 和 results 檔案雜湊不變
   - 對應：AC-1、AC-2、AC-3
-- [ ] T8：收尾
+- [x] T8：收尾
   - 影響：—
   - 驗證：`uv run pytest -q` 全過、`uv run ruff check`；`git diff main --stat` 只有 `src/topic_usage.py`、`src/cli.py`、`src/commands.py`、`src/steps/validate.py`、`tests/`、`README.md`、`docs/317-…/`；不含 `notebooks/pipeline.ipynb`、`content/`
   - 對應：AC-4
