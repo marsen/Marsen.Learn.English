@@ -75,3 +75,14 @@ review-20261127-02 退回兩條放寬規則後，Marsen 選 B：退回第一版�
 `Rooms 1205 to 1210`、`In 2005, 1847 members joined` 的 1847、`in 1914 or 1205` 的 1205 都照舊一位一位念；電話、證件號碼、金額不變（測試見 `tests/test_spoken_years.py`）。
 
 重跑全量比對（同一支盤點腳本，origin/main 對本分支，不呼叫 AI、不重錄）：44 套 1211 輪，`prep`／`say_numbers(prep())` 仍只差 s2-volunteer-0003 t2、s3-study-0001 t22 兩句，和複本重錄送進引擎的文字一樣，試聽頁不變；`check.words` 差 3 句（多的仍是 s4-roman-0002 t10）。
+
+## review-20261201-03 後的修正（2026-12-01，Marsen 選 A 照審查修法）
+
+| 項目 | 處理 |
+|---|---|
+| 必須修正：`check.words` 稿子那邊也用 loose | `miss_rate` 的稿子那邊改 strict（跟 `prep` 念法一致）；聽到的字 strict、loose 各算一次取低的。`Rooms 1205 to 1210` 對 `1-2-0-5 to 1-2-1-0`、one two zero five…：0；`The numbers are 1205 and 1207`、`Tickets 1001 to 1050` 對一位一位的英文字：0；對 twelve oh five to twelve ten：0.5（抓得到）；`(1914–1918)` 對 `1914 to 1918`、對 nineteen fourteen…：0；第 1 輪整句重現：0 |
+| 第 1 輪重現 `the war of 1914-18` 對 `the war of 1914 to 1918` | 現在漏字 0.333，**是預期**：連字號單獨不算範圍後 `prep` 一位一位念，Whisper 寫成 `1914 to 1918` 表示引擎沒照稿念。第 1 輪那句重現已不適用，不是回歸 |
+
+只動比對端，`prep`、`read_as`（V26）不變。重跑全量比對：44 套 1211 輪，`prep` 仍只差那 2 句，`check.words`（稿子那邊）差 3 句，同前。
+
+測試：`uv run pytest -q` 923 passed（rebase 到 origin/main 後；上面 736 是 rebase 前的數字），相關三檔 test_spoken_years、test_speech_check、test_read_as 共 113 個；`uv run ruff check .` All checks passed。

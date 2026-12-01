@@ -357,8 +357,8 @@ tests/              測試（fixtures 測試資料、golden 回歸基準；golde
 - 不算的（2026-12-01 Marsen 選保守規則）：沒有提示字、用 to／and 連的（`Rooms 1205 to 1210`、`1914 to 1918`）；逗號、or 後面的數（`In 2005, 1847 members joined` 的 1847、`in 1914 or 1205` 的 1205、`In 1914, 1915 and 1916` 只有第一個）
 
 念法：`1970` nineteen seventy、`1905` nineteen oh five、`1900` nineteen hundred、`2005` two thousand and five、`2010` twenty ten、`1066` ten sixty-six。沒有提示字的（`2010 was…`）、兩位數年代（`the '70s`）不處理。
-`read_as` 最先套，號碼被誤判成年份時可以寫 `read_as` 蓋過去；V26 不把年份當長號碼。錄音檢查（`check.words`）也先換年份，Whisper 寫成 `1970s` 或 nineteen seventies 都算對；比對時另外把沒有提示字的 `1914 to 1918`（差不到 100）也當年份（`say_years(…, loose=True)`），Whisper 把念成年份的 `(1914–1918)` 寫成 `1914 to 1918` 才對得上，念的時候不放寬。
-已知會誤判成年份的（機率低，碰到就寫 `read_as`）：時間提示字後面的號碼（`It's in 1205`）、年份後面用 and／to 接的號碼（`in 1914 and 1205`）、括號裡的連字號號碼（`(1205-1210)`）。
+`read_as` 最先套，號碼被誤判成年份時可以寫 `read_as` 蓋過去；V26 不把年份當長號碼。錄音檢查（`check.words`）也先換年份，Whisper 寫成 `1970s` 或 nineteen seventies 都算對；稿子那邊照實際念法（跟 `prep` 一樣的規則）；聽到的字另外用放寬的規則（`say_years(…, loose=True)`，沒有提示字的 `1914 to 1918`、差不到 100 也當年份）再算一次，兩次取漏字率低的。這樣 Whisper 把念成年份的 `(1914–1918)` 寫成 `1914 to 1918` 對得上，一位一位念的 `Rooms 1205 to 1210` 寫成 `1-2-0-5 to 1-2-1-0` 也對得上，引擎把它念成 twelve oh five 時抓得到。
+已知會誤判成年份的（機率低，碰到就寫 `read_as`）：時間提示字後面的號碼（`It's in 1205`）、年份後面用 and／to 接的號碼（`in 1914 and 1205`）、括號裡的連字號號碼（`(1205-1210)`）、提示字後面的 24 小時制（`open from 1000 to 1800` 念成 one thousand to eighteen hundred，稿子一般寫 `10:00`）。
 
 ### 指紋鏈與過期
 
