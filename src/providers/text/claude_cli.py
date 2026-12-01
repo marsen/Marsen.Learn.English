@@ -13,6 +13,8 @@
   skill 和 slash 指令（--disable-slash-commands）、使用者／專案設定（--setting-sources ""）。每次呼叫的固定輸入從約 3 萬 token 降到約 3 千（#298）。
   也不把對話存到 ~/.claude/projects/（--no-session-persistence，#311）：回覆已存在 responses/、用量在 events.jsonl，從不 resume。
   --bare 更省但要 API key，訂閱方案不能用。
+- 系統提示也換掉（SYSTEM_ARGS，--system-prompt，#308）：Claude Code 原本的系統提示約 3,000 token，出題用不到，
+  只留一小段「照 user 訊息做、只回一個 JSON」。Claude Code 自己還會加約 600 token，拿不掉。
 - 不讀設定檔，所以模型由出題工具自己的 qgen.toml 決定（src/settings.py）：建立提供者時讀一次，每次呼叫都帶 --model。
   指令列的 --model 優先於 qgen.toml。qgen.toml 沒有或沒寫 model 就報錯（ConfigError），不猜預設值。
 - 提示快取時效也由 qgen.toml 的 prompt_cache 決定（#311）。用環境變數帶（優先順序最高；--settings 的 promptCacheTtl 也行，但環境變數才關得掉快取）（2.1.332 實測）：
@@ -39,6 +41,12 @@ from ...settings import ai_model, ai_prompt_cache
 
 TIMEOUT_SECONDS = 900
 LEAN_ARGS = ["--tools", "", "--strict-mcp-config", "--disable-slash-commands", "--setting-sources", "", "--no-session-persistence"]
+# 換掉 Claude Code 自己的系統提示（#308）：原本約 3,000 token 都是寫程式、用工具、環境的說明，出題用不到；
+# 出題規則全在指示檔（user 訊息）裡。只留「照 user 訊息做、只回一個 JSON」。改這段文字要重新量（claude_args 會記下內容）。
+SYSTEM_PROMPT = ("You are one step of a program that writes IELTS-style listening practice material. "
+                 "The user message contains the whole task. Follow it exactly. "
+                 "Reply with exactly one JSON object as the task specifies: no code fences, no commentary.")
+SYSTEM_ARGS = ["--system-prompt", SYSTEM_PROMPT]
 CACHE_ENV = {"5m": {"CLAUDE_CODE_PROMPT_CACHE_TTL": "5m"}, "1h": {"CLAUDE_CODE_PROMPT_CACHE_TTL": "1h"}, "off": {"DISABLE_PROMPT_CACHING": "1"}}
 _CACHE_VARS = ("FORCE_PROMPT_CACHING_5M", "ENABLE_PROMPT_CACHING_1H", "CLAUDE_CODE_PROMPT_CACHE_TTL", "CLAUDE_CODE_MESSAGES_PROMPT_CACHE_TTL")
 EMPTY_CWD = Path(tempfile.gettempdir()) / "qgen-claude-empty"
@@ -146,7 +154,7 @@ def create_claude_provider(model=None):
             raise ProviderError("找不到 claude 指令（要先安裝 Claude Code 並登入）。沒有的話請改用手動模式：不要傳 text=\"claude\"")
         feedback = d / "prompts" / f"{kind}.feedback.md"
         full = prompt + ("\n\n" + feedback.read_text(encoding="utf-8") if feedback.exists() else "")
-        args = ["-p", "--output-format", "json", *LEAN_ARGS, "--model", model]
+        args = ["-p", "--output-format", "json", *LEAN_ARGS, *SYSTEM_ARGS, "--model", model]
         print(f"    呼叫 claude -p（{kind}），等它回覆，通常 1～2 分鐘…", file=sys.stderr, flush=True)
         env, extra_env = claude_env(prompt_cache)
         t0 = time.time()

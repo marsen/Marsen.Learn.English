@@ -10,7 +10,7 @@ import pytest
 from src import orchestrator
 from src.errors import ProviderError
 from src.providers.text import get_text_provider
-from src.providers.text.claude_cli import extract_json
+from src.providers.text.claude_cli import SYSTEM_PROMPT, extract_json
 from src import settings
 from src.settings import ai_model
 from tests.test_run import FIX, ROOT, plan_response
@@ -38,7 +38,7 @@ def test_provider_calls_claude_in_empty_dir_and_saves_response(tmp_path, fake):
     assert out["status"] == "done" and out["data"] == {"ok": True} and out["model"] == "sonnet"
     assert json.loads((d / "responses" / "plan.json").read_text()) == {"ok": True}
     (call,) = fake.calls()
-    assert call["prompt"] == "PROMPT" and call["args"] == ["-p", "--output-format", "json", "--tools", "", "--strict-mcp-config", "--disable-slash-commands", "--setting-sources", "", "--no-session-persistence", "--model", "sonnet"]
+    assert call["prompt"] == "PROMPT" and call["args"] == ["-p", "--output-format", "json", "--tools", "", "--strict-mcp-config", "--disable-slash-commands", "--setting-sources", "", "--no-session-persistence", "--system-prompt", SYSTEM_PROMPT, "--model", "sonnet"]
     assert call["cwd_files"] == [] and not str(ROOT) in call["cwd"]       # 空的暫存資料夾，看不到專案檔案
 
 
@@ -53,9 +53,24 @@ def test_claude_is_called_without_unused_tools_and_settings(tmp_path, fake):
     (call,) = fake.calls()
     args = call["args"]
     assert args == ["-p", "--output-format", "json", "--tools", "", "--strict-mcp-config", "--disable-slash-commands", "--setting-sources", "", "--no-session-persistence",
-                    "--model", ai_model()]
+                    "--system-prompt", SYSTEM_PROMPT, "--model", ai_model()]
     assert args[args.index("--tools") + 1] == "" and args[args.index("--setting-sources") + 1] == ""   # 空字串：一個都不要
     assert "--no-session-persistence" in args                         # #311：不把出題的對話存到 ~/.claude/projects/
+
+
+def test_claude_system_prompt_is_replaced_with_a_short_one(tmp_path, fake):
+    """#308：換掉 Claude Code 自己的系統提示（出題用不到），只留「照 user 訊息做、只回一個 JSON」；出題規則照樣在 user 訊息。"""
+    f = tmp_path / "r.json"
+    f.write_text('{"ok": true}')
+    fake.queue(f)
+    d = tmp_path / "set"
+    d.mkdir()
+    get_text_provider("claude")["generate"]("plan", "PROMPT", d)
+    (call,) = fake.calls()
+    args = call["args"]
+    assert args.count("--system-prompt") == 1 and args[args.index("--system-prompt") + 1] == SYSTEM_PROMPT
+    assert "JSON" in SYSTEM_PROMPT and len(SYSTEM_PROMPT) < 400
+    assert call["prompt"] == "PROMPT"                                  # 指示照樣整份從 user 訊息送
 
 
 def test_model_comes_from_qgen_toml_and_command_line_overrides(tmp_path, fake):

@@ -11,7 +11,7 @@ import sys
 if sys.argv[1:] == ["--version"]:
     print("9.9.9 (Fake Claude)")
     sys.exit(0)
-WITH_VALUE = {"--output-format", "--model", "--tools", "--setting-sources"}
+WITH_VALUE = {"--output-format", "--model", "--tools", "--setting-sources", "--system-prompt"}
 FLAGS = {"-p", "--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence"}
 argv = sys.argv[1:]
 i = 0
