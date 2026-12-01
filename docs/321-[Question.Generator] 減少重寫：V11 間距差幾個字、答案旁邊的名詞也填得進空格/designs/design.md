@@ -23,7 +23,7 @@
 - 做法：`src/steps/script/__init__.py` 代入指示檔 `{{MIN_GAP}}` 時，用 `min_gap_words`（25）＋`GAP_MARGIN`（10）＝ 35。四個 Section 的指示檔都用同一個 `{{MIN_GAP}}`，所以 S1～S4 一起生效
 - V11（`src/steps/validate.py`）不動，照樣讀 `min_gap_words` 檢查 25
 - `GAP_MARGIN` 寫成 `script/__init__.py` 的常數，不放考試設定（`content/exam-profile*.json`）：考試設定會快照進每套題組的 `content.json`，舊題組的快照沒有新欄位，放進去就得在程式寫預設值；而且它不是考試規則，是「怎麼叫 AI 寫才不容易差一點」的寫法
-- 留 10 個字：被擋的 7 份差 1～4 個字，留 10 個字蓋得住；再多會讓稿子變長（S1 目標 350～450 字，10 題 × 9 個間距）
+- 留 10 個字：被擋的 7 份差 1～4 個字，留 10 個字蓋得住；再多會讓稿子變長（S1 目標 650～800 字，10 題有 9 個間距，35 字 × 9 已占 300 多字）
 - V 重寫的問題清單照舊寫「至少要 25」（程式量的就是 25），和指示寫 35 不衝突
 
 ### C：S1 規則 8 補上 S4 規則 10 的寫法
@@ -57,23 +57,23 @@
 
 ## 任務
 
-- [ ] T1：A：`GAP_MARGIN`，代入 `{{MIN_GAP}}` 時加上
+- [x] T1：A：`GAP_MARGIN`，代入 `{{MIN_GAP}}` 時加上
   - 影響：`src/steps/script/__init__.py`（填空、選擇題兩處）、測試
   - 驗證：測試確認 S1～S4 的 script prompt 寫 35、V11 仍以 25 擋；`uv run pytest -q`
   - 對應：AC-1
-- [ ] T2：C：S1 `script/prompt.md` 規則 8 補「別講另一個也填得進的名詞」
+- [x] T2：C：S1 `script/prompt.md` 規則 8 補「別講另一個也填得進的名詞」
   - 影響：`src/steps/script/prompt.md`
   - 驗證：讀 render 出來的 prompt；`uv run pytest -q`（指紋相關測試）
   - 對應：AC-2
-- [ ] T3：README 寫指示間距 35／程式檢查 25、S1 舊題組過期
+- [x] T3：README 寫指示間距 35／程式檢查 25、S1 舊題組過期
   - 影響：`README.md`
   - 驗證：目視
   - 對應：—（說明文件）
-- [ ] T4：量測改之後 6 套，比 AC-1～AC-4，寫驗收紀錄
+- [x] T4：量測改之後 6 套，比 AC-1～AC-4，寫驗收紀錄
   - 影響：`results/measure-321/`（不 commit）、`docs/321-*/reviews/`（CSV、驗收紀錄）
   - 驗證：`measure.py`、`measure_review.py` 產生的 CSV；前後比較表
   - 對應：AC-1、AC-2、AC-3、AC-4
-- [ ] T5：`uv run pytest -q`、`uv run ruff check .` 全過；commit、push、開 PR（不合併）
+- [x] T5：`uv run pytest -q`、`uv run ruff check .` 全過；commit、push、開 PR（不合併）
   - 影響：—
   - 驗證：指令輸出
   - 對應：—（交付）
@@ -89,6 +89,13 @@
 3. A 不改指示檔（S2～S4 不過期）、C 改指示檔（S1 過期）：理由見〈指紋與舊題組〉
 4. C 只做 S1；S2、S3 是選擇題，已有規則 6、7；S4 本來就有
 5. C 的例子不用量測主題，避免量測偏高
+
+6. 量測後看到的新訊號（S1 兩套的住宿名稱都沒拼字母）不在這張修：題型是 `word`、陷阱 `none`，指示本來就不要求拼；AI 審稿只列 `other` warn（不擋打包）。是主題把住宿名稱標成 `word` 的問題，另開 PBI 處理，見驗收紀錄
+
+## 實作差異
+
+- golden 測試（`tests/golden/render.json` 兩組 S1 script prompt、`hash.json` 的 script 指紋）照新指示檔更新；`tests/test_section4.py` 原本鎖住 S1 指示檔不能動，改成記下這次 Marsen 決定接受 S1 script 過期（舊指紋 `3d812eac072c1e0b`）
+- 新增 `tests/test_gap_margin.py`：S1、S2、S3 的 script prompt 寫 35；V11 隔 30 個字照樣過、隔 21 個字擋（訊息「至少要 25」）
 
 ## 待釐清
 - 無（A＋C、不做 B 已由 Marsen 12/01 決定）

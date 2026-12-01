@@ -1,0 +1,7 @@
+run,calls,total,input,cache_read,output,script_output,cost_usd,v_first_pass,v_blocks,b1,b1_questions,format_errors,limit_hits,review,effort,models
+s1-car-0003-1,4,31089,16379,0,14710,11646,0.3653,True,,0,,0,0,沒擋或補答案後過,,blind=claude-sonnet-5-5
+s1-car-0003-2,5,41311,21239,3291,16781,13015,0.4313,False,V26/V9,0,,0,0,沒擋或補答案後過,,blind=claude-sonnet-5-5
+s2-volunteer-0003-1,4,30937,17686,0,13251,7100,0.3429,True,,0,,0,0,沒擋或補答案後過,,blind=claude-sonnet-5-5
+s2-volunteer-0003-2,4,35219,13798,3962,17459,10475,0.4085,True,,0,,0,0,沒擋或補答案後過,,blind=claude-sonnet-5-5
+s3-study-0002-1,8,63757,41403,0,22354,13845,0.6317,True,,0,,0,0,重做後過,,blind=claude-sonnet-5-5
+s3-study-0002-2,4,36682,14833,4144,17705,11344,0.418,True,,0,,0,0,沒擋或補答案後過,,blind=claude-sonnet-5-5
