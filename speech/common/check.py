@@ -2,7 +2,7 @@
 import re
 from collections import Counter
 
-from spoken import YEAR_CUE, prep, say_numbers, say_quantities, say_years
+from spoken import YEAR_CUE, YEAR_LINK, prep, say_numbers, say_quantities, say_years
 
 RETRY_AT = 0.15            # 分數超過就換亂數種子重念
 PACE = (100, 215)          # 每分鐘字數；超出就加 PACE_PENALTY
@@ -52,7 +52,7 @@ def heard_words(heard):
     """聽到的字的幾種讀法，比對時取對得最好的：strict、loose（#313）、loose 且數量先換（#315）；
     有年份提示字後面的千分位（around 1,500）時，再加一種去掉那個逗號的 strict（#315 review-20261201-01）。"""
     out = [words(heard), words(heard, loose=True), words(heard, loose=True, quantities_first=True)]
-    plain = YEAR_COMMA.sub(_drop_year_comma, heard)
+    plain = _drop_year_commas(heard)
     if plain != heard:
         out.append(words(plain))
     return out
@@ -61,12 +61,20 @@ def heard_words(heard):
 YEAR_COMMA = re.compile(r"(?<![\d£$.,])(?P<n>[12],\d{3})(?![\d,.]\d|\d|[A-Za-z])")
 
 
-def _drop_year_comma(m):
+def _drop_year_commas(text):
     """稿子 around 1500 people 照 #313 念年份（fifteen hundred），Whisper 常寫 around 1,500 people。
-    只去 1,000～2,099、前面緊接年份提示字的逗號；It's 5,218 這種不動，號碼念成數量照樣抓得到。"""
-    n = int(m["n"].replace(",", ""))
-    before = m.string[:m.start()]
-    return m["n"].replace(",", "") if 1000 <= n <= 2099 and YEAR_CUE.search(before) else m["n"]
+    只去 1,000～2,099、前面緊接年份提示字的逗號；前一個數去過逗號、中間是 to／and／until／till 的也去
+    （from 1,500 to 1,600、between 1,200 and 1,500）。It's 5,218、Rooms 1,205 to 1,210 這種不動，號碼念成數量照樣抓得到。"""
+    out, last, prev_end = [], 0, None
+    for m in YEAR_COMMA.finditer(text):
+        n = int(m["n"].replace(",", ""))
+        linked = prev_end is not None and YEAR_LINK.match(text[prev_end:m.start()])
+        if 1000 <= n <= 2099 and (YEAR_CUE.search(text[:m.start()]) or linked):
+            out += [text[last:m.start()], m["n"].replace(",", "")]
+            last = prev_end = m.end()
+        else:
+            prev_end = None
+    return "".join(out) + text[last:]
 
 
 def _miss(w, h):

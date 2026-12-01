@@ -156,6 +156,8 @@ KILN = "Manufacturing modern cement means running huge kilns at around 1,450 deg
     ("around 1500 people", "around 1,500 people"),
     ("around 1500 people", "around fifteen hundred people"),
     ("It ran at around 1450 degrees.", "It ran at around 1,450 degrees."),
+    ("from 1500 to 1600 people", "from 1,500 to 1,600 people"),        # review-20261201-02：範圍的第二個數也去逗號
+    ("between 1200 and 1500 people", "between 1,200 and 1,500 people"),
     ("Last year we had 12000 visitors.", "Last year we had 12,000 visitors."),
     ("Last year we had 12000 visitors.", "Last year we had twelve thousand visitors."),
     ("A population of 3,400,000.", "A population of 3,400,000."),
@@ -186,6 +188,8 @@ def test_big_number_said_wrong_is_caught(heard):
     ("It's 5218.", "It's five thousand two hundred and eighteen."),        # 號碼被念成數量
     ("It's 5218.", "It's 5,218."),
     ("Was that 1205?", "Was that 1,205?"),                                  # 沒有年份提示字，逗號不去
+    ("Rooms 1205 to 1210 are upstairs.", "Rooms 1,205 to 1,210 are upstairs."),     # 前一個沒去逗號，後面也不接
+    ("My number is 46182.", "My number is 46,182."),
     ("Rooms 1205 to 1210 are upstairs.", "Rooms twelve hundred and five to twelve hundred and ten are upstairs."),
 ])
 def test_numbers_said_the_wrong_way_are_caught(want, heard):

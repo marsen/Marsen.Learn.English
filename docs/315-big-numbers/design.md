@@ -97,6 +97,8 @@ read_as（#310）→ 拼字 → 電話 → 年份（#313）→ 數量（#315，�
 | `Rooms 1205 to 1210`（#313 的例子） | `1-2-0-5 to 1-2-1-0` | 通過，和 main 一樣 |
 | `around 1500 people`（#313 念年份） | `around 1,500 people`、around fifteen hundred people | 通過（多一種去逗號的讀法） |
 | `It's 5218.` | `It's 5,218.` | 抓到（沒有年份提示字，不去逗號） |
+| `from 1500 to 1600 people`、`between 1200 and 1500 people`（#313 念年份） | `from 1,500 to 1,600 people`、`between 1,200 and 1,500 people` | 通過：前一個數去過逗號、中間是 to／and／until／till 的也去（review-20261201-02） |
+| `Rooms 1205 to 1210` | `Rooms 1,205 to 1,210` | 抓到（前一個沒有提示字、沒去逗號，後面也不接） |
 | `2,000-3,000 people` | `2,000 to 3,000 people` | 通過（念法換成 to） |
 
 抓不到的：引擎念錯、但 Whisper 又寫回 `1,450`（qg-284 s4-roman-0002 t10 現在的 `speech_check` 就是這樣，`ok`）。語音辨識會把聽到的數量正規化，這種只有人聽得出來；本張讓引擎不再收到錯的文字，從源頭解決。
