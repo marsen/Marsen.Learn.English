@@ -46,6 +46,14 @@ def count_words(s):
     return sum(1 for t in str(s).split() if not re.fullmatch(r"[0-9]+", t))
 
 
+def over_limit_forms(answer, limit):
+    """可接受答案裡超過說明字數上限的寫法（#309）。只看 exact_word：其他規則評分看值，不逐字比對 accepted。
+    字數照 count_words：冠詞、介系詞都算，純數字不算。"""
+    if answer.get("answer_policy") != "exact_word":
+        return []
+    return [x for x in answer.get("accepted") or [] if count_words(x) > limit]
+
+
 def article_variants(answer, limit):
     """多寫冠詞也算對的寫法。加上冠詞後超過字數就不算；結尾是 s 的多半是複數，不加 a／an。
     大寫開頭（星期、專有名詞）、含數字、次數副詞前面不會有冠詞，不補。"""

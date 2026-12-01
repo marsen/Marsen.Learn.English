@@ -10,6 +10,7 @@
 """
 import contextlib
 import io
+import re
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -29,7 +30,7 @@ from .steps.answer_fix import fix_answers
 from .steps.base import Step
 from .steps.choice_fix import QUESTIONS, TRANSCRIPT, problem_line
 from .steps.choice_fix import locate as locate_choice
-from .steps.plan import plan_problems
+from .steps.plan import limit_of, plan_problems
 
 # 流程順序來自 steps.STEPS（順序只在那裡定義）；run 不在流程裡，bundle 以外的指令也不是。
 STAGES = [{"name": s.alias or s.name, "kind": s.kind, "chain": s.chain, "response": s.response, "step": s.name} for s in STEPS]
@@ -183,10 +184,18 @@ def _rewrite_script(d, content, flags, out, feedback, message):
     return code
 
 
+PLAN_SIDE_RULE = re.compile(r"^擋\s+V25\b", re.MULTILINE)       # 驗證輸出裡 plan 那邊的規則（#309）
+
+
 def _auto_rewrite(d, content, flags, out, validate_text):
     """自動模式下驗證沒過：把問題清單附在 prompt 後面，自動重寫逐字稿，最多 MAX_RETRIES 次。回傳結束碼。"""
     validate = step_by_name("validate")
     while True:
+        if PLAN_SIDE_RULE.search(validate_text):
+            out("    可接受答案超過字數上限（V25）是 plan 的問題，重寫對話修不好，停下來等你處理：")
+            out(f"      重做 plan：python -m src run {d} --from plan --force --text claude")
+            out("      或手改 plan.json 刪掉那個寫法，再 accept plan")
+            return 1
         meta = load_meta(d)
         if not retry_allowed(meta, "script"):
             out(f"    script 已重寫 {MAX_RETRIES} 次仍未通過驗證，停下來等你處理（手動修改後 accept，或換一套題）")
@@ -333,7 +342,7 @@ def _auto_replan(d, content, flags, out):
     fb = d / "prompts" / "plan.feedback.md"
     for n in range(1, MAX_RETRIES + 1):
         res = d / "responses" / "plan.json"
-        problems = plan_problems(skeleton, read_json(res)) if res.exists() else []
+        problems = plan_problems(skeleton, read_json(res), limit_of(lambda n: read_json(d / n))) if res.exists() else []
         if not problems:
             return 1                                       # 不是這類問題，照原本的失敗處理
         fb.parent.mkdir(parents=True, exist_ok=True)

@@ -1,4 +1,4 @@
-"""步驟：validate（程式）— 驗證 V1–V24、V26
+"""步驟：validate（程式）— 驗證 V1–V26
 讀：skeleton、plan、script、paper、主題庫、配方、考試設定　寫：驗證結果登記進 meta.json
 「擋」級問題不通過，要帶原因讓 AI 重寫；「警示」級只提醒。每條規則（V1–V15）在下面各函式的註解與訊息裡說明。
 """
@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 from ..core.choice import CHOICE_KEYS, MATCHING_EXTRA, option_text, questions_of
-from ..core.answer import bare_last_word_turns, find_in_text, find_spelled, instruction_limit, note_of
+from ..core.answer import bare_last_word_turns, find_in_text, find_spelled, instruction_limit, note_of, over_limit_forms
 from ..core.jsonio import jn, read_json
 from ..core.locale import host_of, locale_of
 from ..core.normalize import normalize
@@ -292,6 +292,11 @@ def validate(skeleton, plan, script, paper, topic, recipes, profile):
             block("V5", f"答案「{a['answer']}」超過說明的字數上限", a["question_id"])
         if word_count + (1 if numeric else 0) > field_max:
             block("V5", f"答案「{a['answer']}」超過欄位上限 {jn(field_max)}", a["question_id"])
+
+    # ---- V25 可接受答案超過說明的字數上限（#309）：plan 那一步已經擋，這裡抓手改 plan 和舊題組 ----
+    for a in fill_in:
+        for x in over_limit_forms(a, word_limit):
+            block("V25", f"可接受答案「{x}」超過說明的字數上限（{jn(word_limit)} 字，冠詞也算）", a["question_id"])
 
     # ---- V6 洩漏：只看學生看得到的文字 ----
     for a in fill_in:
