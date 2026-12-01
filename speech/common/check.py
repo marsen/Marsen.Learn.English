@@ -1,7 +1,7 @@
 """錄音品質檢查：每段念完用語音辨識聽一次，算漏字率，太快太慢也扣分。只用標準函式庫，測試不用載入模型。"""
 import re
 
-from spoken import prep, say_numbers
+from spoken import prep, say_numbers, say_years
 
 RETRY_AT = 0.15            # 分數超過就換亂數種子重念
 PACE = (100, 215)          # 每分鐘字數；超出就加 PACE_PENALTY
@@ -13,8 +13,10 @@ DIGIT_WORD = {"oh": "zero", "o": "zero"}
 REPEAT = {"double": 2, "triple": 3}
 
 
-def words(text):
-    """比對用的字。電話的念法統一成一位一位的數字：稿子寫 oh double seven，語音辨識常寫成 07700 或 739-0482。"""
+def words(text, loose=False):
+    """比對用的字。電話的念法統一成一位一位的數字：稿子寫 oh double seven，語音辨識常寫成 07700 或 739-0482。
+    loose=True 只給語音辨識那邊用（#313）：沒有提示字的 1914 to 1918 也當年份。稿子那邊一律 strict，跟 prep 的念法一致。"""
+    text = say_years(text, loose)                            # 年份（#313）先換：不然 1914-1918 會被接成 8 位號碼
     text = re.sub(r"(?<=\d),(?=\d{3})", "", text)
     text = re.sub(r"(?<=\d), (?=\d)", "", text)            # 分組念的號碼（#310）：84, 17, 263 也連起來
     text = re.sub(r"(?<=\d)[- ](?=\d)", "", text)            # 739-0482、07700 900 418 → 連成一串，交給 prep 逐位念
@@ -32,10 +34,16 @@ def words(text):
 
 
 def miss_rate(want, heard):
-    """稿子裡的字有多少比例沒被聽到；多念出來的字也算。"""
-    w, h = words(want), words(heard)
+    """稿子裡的字有多少比例沒被聽到；多念出來的字也算。
+    稿子照實際念法（strict）；聽到的字 strict、loose 各算一次取低的（#313）：念成年份的 (1914–1918)
+    Whisper 常寫成 1914 to 1918，要對得上；一位一位念的 Rooms 1205 to 1210 寫成 1-2-0-5 也要對得上。"""
+    w = words(want)
     if not w:
         return 0.0
+    return min(_miss(w, words(heard)), _miss(w, words(heard, loose=True)))
+
+
+def _miss(w, h):
     pool = {}
     for x in h:
         pool[x] = pool.get(x, 0) + 1

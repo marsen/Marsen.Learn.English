@@ -60,6 +60,8 @@ def prep(text, read_as=None):
     text = re.sub(r"\b(?:[A-Z]-){2,}[A-Z]\b", lambda m: " ".join(letter_text(c) for c in m.group(0).split("-")), text)
     # 電話：要在逐位念之前，不然 07700 會先變成 zero seven…
     text = PHONE_RE.sub(lambda m: ", ".join(_phone_part(p) for p in m.group(0).split()), text)
+    # 年份（#313）：要在逐位念之前，不然 1970s 會念成 one nine seven zeros
+    text = say_years(text)
     # 4 位以上純數字（房號、郵遞區號、編號）逐位念
     text = re.sub(LONG_NUMBER, lambda m: " ".join(DIGIT[int(c)] for c in m.group(0)), text)
     # 金額：單位念在數字後面，數字交給語音引擎
@@ -90,6 +92,67 @@ def ordinal_words(n):
     else:
         last = ORD.get(last, last + "th")
     return head + sep + last
+
+
+YEAR_RE = re.compile(r"(?<![\d£$.,])(?P<y>1\d{3}|20\d{2})"
+                     r"(?:(?P<dec>'?s)\b|(?P<sep>\s*[-–]\s*)(?P<y2>\d{4}|\d{2})\b)?(?![\d,.]\d|\d)")
+YEAR_CUE = re.compile(r"(?:\b(?:in|since|until|till|by|from|before|after|during|between|around|circa|year|early|mid|late)\s+"
+                      r"|\bc\.\s*|\bmid-)$", re.IGNORECASE)
+YEAR_DATE = re.compile(r"(?:\b(?:January|February|March|April|May|June|July|August|September|October|November|December)"
+                       r"|\b(?i:spring|summer|autumn|winter))(?:\s+of|\s+\d{1,2}(?:st|nd|rd|th)?,?)?\s+$")
+YEAR_LINK = re.compile(r"^\s+(?:to|and|until|till)\s+$")      # 接在年份後面的範圍：to、and、until
+YEAR_TO = re.compile(r"\s+(?:to|and|until|till)\s+(?P<y>1\d{3}|20\d{2})\b(?![\d,.]\d)")     # 1914 to 1918：只給錄音檢查比對用（loose）
+
+
+def year_words(n, decade=False):
+    """年份的英式念法（#313）：1970 → nineteen seventy、1905 → nineteen oh five、2005 → two thousand and five、2010 → twenty ten。
+    decade=True 是年代：最後一個字變複數，1970s → nineteen seventies。"""
+    hi, lo = divmod(n, 100)
+    if hi % 10 == 0 and lo < 10:                 # 1000～1009、2000～2009 當一般數字念
+        words = number_words(n)
+    elif lo == 0:
+        words = number_words(hi) + " hundred"
+    else:
+        words = number_words(hi) + (" oh " + ONES[lo] if lo < 10 else " " + number_words(lo))
+    if decade:
+        words = words[:-1] + "ies" if words.endswith("y") else words + "s"
+    return words
+
+
+def say_years(text, loose=False):
+    """把看得出是年份的 4 位數（1000～2099）換成年份念法；看不出來的不動，留給後面一位一位念。
+    算年份的條件（要有證據，寧可漏判，不要把證件號碼念成年份）：
+    ① 年代：個位是 0、後面接 s 或 's（1970s）
+    ② 前面緊接時間的字（in、since、until、from、early、the year…）
+    ③ 前面是月份或季節（May 2010、3 May 2010、May 3rd, 2010、the summer of 1969）
+    ④ 範圍：1914–1918、(1914-18)（後面比前面大、差不到 100）；或前一個年份後面接 to／and／until（from 1914 to 1918）。
+       只有連字號、沒有其他證據的（1990-1995）不算；逗號、or 後面的數不接（In 2005, 1847 members、in 1914 or 1205）
+    loose=True 只給錄音檢查聽到的字用：沒有提示字、用 to／and 連的 1914 to 1918（差不到 100）也算年份。
+    check.miss_rate 的稿子那邊不放寬（跟念法一致）；聽到的字放寬、不放寬各算一次取漏字率低的，
+    Whisper 把念成年份的 (1914–1918) 寫成 1914 to 1918 才對得上。念的時候（prep）不放寬，Rooms 1205 to 1210 照舊一位一位念。"""
+    out, last, prev_end = [], 0, None
+    for m in YEAR_RE.finditer(text):
+        y, before = int(m["y"]), text[:m.start()]
+        end = y // 100 * 100 + int(m["y2"]) if m["y2"] and len(m["y2"]) == 2 else int(m["y2"]) if m["y2"] else None
+        is_range = end is not None and 0 < end - y < 100
+        # 連字號單獨不算證據（Reference 1990-1995、Order 2010-15 是編號）：要 en dash、括號或其他證據
+        dash_range = is_range and ("–" in m["sep"] or (before.endswith("(") and text.startswith(")", m.end())))
+        to = YEAR_TO.match(text, m.end()) if loose and not m["sep"] and not m["dec"] else None
+        evidence = (YEAR_CUE.search(before) or YEAR_DATE.search(before) or dash_range or (to and 0 < int(to["y"]) - y < 100)
+                    or (prev_end is not None and YEAR_LINK.match(text[prev_end:m.start()])))
+        if m["dec"]:
+            said = year_words(y, decade=True) if y % 10 == 0 else None
+        elif not evidence:
+            said = None
+        elif is_range:
+            said = year_words(y) + " to " + year_words(end)
+        else:
+            said = year_words(y) + (m["sep"] + m["y2"] if m["sep"] else "")
+        if said is None:
+            continue
+        out += [text[last:m.start()], said]
+        last = prev_end = m.end()
+    return "".join(out) + text[last:]
 
 
 def say_numbers(text):

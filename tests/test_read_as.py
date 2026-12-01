@@ -135,3 +135,17 @@ def test_v26_still_blocks_in_section_1(good):
     s, topic, content = good
     issues = v26(big_number_talk(s, 1), topic, content)
     assert issues and all(i["level"] == "block" for i in issues)
+
+
+def test_years_do_not_need_read_as():
+    """#313：年份照年份念，不會一位一位念，旁邊講 seventy 也不用寫 read_as。"""
+    turns = [{"id": "t1", "text": "The hall opened in 1970."}, {"id": "t2", "text": "That's over seventy years ago... well, nearly."}]
+    assert read_as_problems(turns) == []
+    turns = [{"id": "t1", "text": "Until the early 1970s it was a school."}, {"id": "t2", "text": "Seventy children studied here."}]
+    assert read_as_problems(turns) == []
+
+
+def test_read_as_can_still_be_written_on_a_year():
+    """號碼被誤判成年份時，寫 read_as 蓋過去不能被格式檢查擋。"""
+    turns = [{"id": "t1", "text": "It's in 1205.", "read_as": {"1205": "12-05"}}]
+    assert read_as_problems(turns) == []
