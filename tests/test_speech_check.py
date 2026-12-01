@@ -82,5 +82,14 @@ def test_years_heard_as_digits_or_words_still_match():
     assert check.miss_rate("the war (1914–1918) ended", "the war 1914 to 1918 ended") == 0      # 沒有提示字的範圍
 
 
+def test_year_range_without_cue_matches_when_heard_as_to():
+    """#313 review-20261127-01 必須修正：稿子 (1914–1918) 念成年份，Whisper 寫 1914 to 1918 也要對得上。
+    只在比對放寬（loose），念的時候 Rooms 1205 to 1210 照舊一位一位念。"""
+    s = "The museum covers the war (1914–1918) and the years after it, when the town slowly rebuilt its main square."
+    assert check.miss_rate(s, s.replace("(1914–1918)", "1914 to 1918")) == 0
+    assert check.miss_rate("the war (1914-18) ended", "the war 1914 to 1918 ended") == 0
+    assert check.miss_rate("Rooms 1205 to 1210 are upstairs.", "Rooms 1205 to 1210 are upstairs.") == 0
+
+
 def test_years_said_digit_by_digit_are_caught():
     assert check.miss_rate("Until the early 1970s.", "Until the early one nine seven zeros.") > 0

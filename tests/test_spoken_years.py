@@ -63,13 +63,10 @@ def test_decade_words(n, said):
     ("the war (1914-18)", "the war (nineteen fourteen to nineteen eighteen)"),
     ("the war of 1914–18", "the war of nineteen fourteen to nineteen eighteen"),
     ("data from 1990-1995", "data from nineteen ninety to nineteen ninety-five"),
-    # 列舉：前一個年份後面接逗號、and、or
-    ("In 1914, 1915 and 1916 it flooded.", "In nineteen fourteen, nineteen fifteen and nineteen sixteen it flooded."),
-    ("since 1990, 1995, and 2000", "since nineteen ninety, nineteen ninety-five, and two thousand"),
-    ("in 1914 or 1915", "in nineteen fourteen or nineteen fifteen"),
-    # 沒有提示字、用 to／and 連的範圍（Whisper 常把 1914–1918 寫成 1914 to 1918）
-    ("the war 1914 to 1918 ended", "the war nineteen fourteen to nineteen eighteen ended"),
-    ("the war, 1914 and 1918", "the war, nineteen fourteen and nineteen eighteen"),
+    ("in 1914 to 1918", "in nineteen fourteen to nineteen eighteen"),
+    ("during 1939 and 1945", "during nineteen thirty-nine and nineteen forty-five"),
+    ("the 1970s and 1980s", "the nineteen seventies and nineteen eighties"),
+    ("since 2005, the hall has grown", "since two thousand and five, the hall has grown"),
 ])
 def test_years_are_said_as_years(text, said):
     assert prep(text) == said
@@ -98,6 +95,23 @@ def test_years_are_said_as_years(text, said):
     ("Order 2010-15, please.", "Order two zero one zero-15, please."),
     ("the war of 1914-18", "the war of one nine one four-18"),
     ("It's 1205 to 1350.", "It's one two zero five to one three five zero."),     # 差超過 100，不算範圍
+    # 2026-12-01 Marsen 選 B：沒有提示字的「X to／and Y」不算範圍，逗號、or 後面的數不接
+    ("Rooms 1205 to 1210 are upstairs.", "Rooms one two zero five to one two one zero are upstairs."),
+    ("The numbers are 1205 and 1207.", "The numbers are one two zero five and one two zero seven."),
+    ("Tickets 1001 to 1050 are sold.", "Tickets one zero zero one to one zero five zero are sold."),
+    ("the war 1914 to 1918 ended", "the war one nine one four to one nine one eight ended"),
+    ("In 2005, 1847 members joined.", "In two thousand and five, one eight four seven members joined."),
+    ("In 2019, 1205 was booked.", "In twenty nineteen, one two zero five was booked."),
+    ("In 1066, 1205 soldiers", "In ten sixty-six, one two zero five soldiers"),
+    ("the 1970s, 1205 visitors", "the nineteen seventies, one two zero five visitors"),
+    ("in 1914 or 1205", "in nineteen fourteen or one two zero five"),
+    ("In 1914, 1915 and 1916 it flooded.", "In nineteen fourteen, one nine one five and one nine one six it flooded."),
+    # 電話、證件號碼、金額（#250、#310）
+    ("Call 1800 555 123.", "Call one eight zero zero 555 123."),
+    ("Passport number 2019 4410.", "Passport number two zero one nine four four one zero."),
+    ("Your ID is 1984 2005.", "Your ID is one nine eight four two zero zero five."),
+    ("It's $2005.", "It's $2005."),
+    ("It costs £1205.50.", "It costs 1205 pounds 50."),
 ])
 def test_other_numbers_are_not_years(text, said):
     assert prep(text) == said
