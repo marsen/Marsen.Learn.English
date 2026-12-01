@@ -3,6 +3,8 @@ import importlib.util
 import sys
 from pathlib import Path
 
+import pytest
+
 _dir = Path(__file__).resolve().parent.parent / "speech" / "common"
 sys.path.insert(0, str(_dir))
 _spec = importlib.util.spec_from_file_location("speech_check", _dir / "check.py")
@@ -89,6 +91,23 @@ def test_year_range_without_cue_matches_when_heard_as_to():
     assert check.miss_rate(s, s.replace("(1914–1918)", "1914 to 1918")) == 0
     assert check.miss_rate("the war (1914-18) ended", "the war 1914 to 1918 ended") == 0
     assert check.miss_rate("Rooms 1205 to 1210 are upstairs.", "Rooms 1205 to 1210 are upstairs.") == 0
+    assert check.miss_rate("the war (1914–1918) ended", "the war nineteen fourteen to nineteen eighteen ended") == 0
+
+
+@pytest.mark.parametrize("want, heard", [
+    ("Rooms 1205 to 1210 are upstairs.", "Rooms 1-2-0-5 to 1-2-1-0 are upstairs."),
+    ("Rooms 1205 to 1210 are upstairs.", "Rooms one two zero five to one two one zero are upstairs."),
+    ("The numbers are 1205 and 1207.", "The numbers are one two zero five and one two zero seven."),
+    ("Tickets 1001 to 1050 are sold.", "Tickets one zero zero one to one zero five zero are sold."),
+])
+def test_numbers_said_digit_by_digit_still_match(want, heard):
+    """#313 review-20261201-03：稿子那邊照實際念法（一位一位），不用 loose。"""
+    assert check.miss_rate(want, heard) == 0
+
+
+def test_number_range_said_as_years_is_caught():
+    """引擎把沒有提示字的房號範圍念成年份，要抓得到。"""
+    assert check.miss_rate("Rooms 1205 to 1210 are upstairs.", "Rooms twelve oh five to twelve ten are upstairs.") > check.RETRY_AT
 
 
 def test_years_said_digit_by_digit_are_caught():
