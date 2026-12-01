@@ -474,6 +474,7 @@ EXPECTED_UNAFFECTED = {
         "fields_pool[phone].allowed_traps",           # 同上（phone 的 similar_numbers）
         "fields_pool[house_number].group",            # group 只有抽題用；兩個欄位都抽到了，換名字不拆組
         "fields_pool[street_name].group",
+        "fields_pool[branch].type",                   # fixture 的骨架是 #321 之前抽的（branch 是 word），主題已改成 place，骨架本來就對不上：快照已經有的問題不算
     },
     "volunteer-programme": {"announce"},              # 兩個情境都有自己的 announce，主題層的那句輪不到
     "memory-sleep": {"about"},                        # Section 4 的 prompt 只讀 title；播報用情境自己的 announce

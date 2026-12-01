@@ -406,10 +406,9 @@
     },
     {
       "field_id": "hotel_name",
-      "type": "word",
+      "type": "name_spelled",
       "allowed_traps": [
-        "paraphrase",
-        "distractor",
+        "spelling",
         "none"
       ],
       "answer_policy": "exact_word",
@@ -420,10 +419,9 @@
     },
     {
       "field_id": "company_name",
-      "type": "word",
+      "type": "name_spelled",
       "allowed_traps": [
-        "paraphrase",
-        "distractor",
+        "spelling",
         "none"
       ],
       "answer_policy": "exact_word",

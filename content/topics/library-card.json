@@ -333,10 +333,9 @@
     },
     {
       "field_id": "branch",
-      "type": "word",
+      "type": "place",
       "allowed_traps": [
-        "paraphrase",
-        "distractor",
+        "spelling",
         "none"
       ],
       "answer_policy": "exact_word",

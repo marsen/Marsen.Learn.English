@@ -298,10 +298,9 @@
     },
     {
       "field_id": "employer",
-      "type": "word",
+      "type": "name_spelled",
       "allowed_traps": [
-        "paraphrase",
-        "distractor",
+        "spelling",
         "none"
       ],
       "answer_policy": "exact_word",
