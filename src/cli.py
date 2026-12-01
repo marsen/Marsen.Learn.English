@@ -7,6 +7,7 @@ from .content import load_content
 from .exam import exam
 from .orchestrator import run
 from .runner import run_step
+from .topic_usage import topic_usage
 from .steps import step_by_name
 
 # 指令名稱 → 步驟（注意：指令 blind 是「盲答比對」；叫 AI 做盲答用 generate blind／prompt blind）
@@ -20,6 +21,7 @@ COMMANDS = {
     "run": run,
     "exam": exam,
     "prompt": prompt, "assemble": assemble, "generate": generate, "preview": preview, "status": status, "accept": accept, "cast": cast, "revoice": revoice, "stamp": stamp_cmd, "stats": stats, "doctor": doctor, "snapshot": snapshot, "report": report,
+    "topic-usage": topic_usage,
 }
 
 USAGE = """用法：
@@ -41,7 +43,8 @@ USAGE = """用法：
   python -m src revoice <set 資料夾>          只換錄音聲音（角色不變、對話不用重寫），寫 voice.json，再重跑 speak
   python -m src cast <set 資料夾> [--recast]   給舊題組補選角，--recast 照目前聲音名單重抽；完要 accept skeleton 再從 plan 重跑
   python -m src report <set 資料夾>     產出審稿報告 review-report.md（程式示警＋AI 審稿結果）
-  python -m src snapshot <set 資料夾>   給舊題組補內容快照（之後改題庫不影響它）
+  python -m src snapshot <set 資料夾> [--refresh-topic]   給舊題組補內容快照（之後改題庫不影響它）；--refresh-topic 把快照的主題換成目前主題檔（配方、設定不動），接著要 accept skeleton
+  python -m src topic-usage [<主題 id>] [<results 資料夾>…] [--json]   反查主題被哪些題組、完整考卷用到，主題檔改過後標出不一致、印重產指令（只讀）；不給 id 是每個主題一行的總表
   python -m src doctor   檢查這台機器的環境（ffmpeg、Kokoro、claude 指令…）
   python -m src stats [sets 資料夾]   統計：重寫率、盲答警示率、各步耗時
   python -m src stats <題組資料夾|完整考卷資料夾> [--csv]   出題花了多少 token：每一步、每一段、合計；--csv 一行一次呼叫

@@ -76,7 +76,8 @@ uv run python -m src preview results/sets/<id> --open      # 產生預覽頁並�
 | `report <資料夾>` | 產出審稿報告 `review-report.md`（程式示警＋AI 審稿結果） |
 | `speak <資料夾> [--speech mixed／kokoro]`、`bundle <資料夾> [--out <資料夾>]` | 錄音與時間軸（預設混用模型）；輸出 `set.json` ＋ `audio.mp3` |
 | `status`、`accept`、`stamp` | 看進度與指紋鏈、手改後重新認可、替舊題組補登記 |
-| `snapshot <資料夾>` | 替舊題組補內容快照（見下方〈指紋鏈與過期〉） |
+| `snapshot <資料夾> [--refresh-topic]` | 替舊題組補內容快照；`--refresh-topic` 把快照的主題換成目前主題檔（配方、設定不動），接著 `accept <set> skeleton`（見下方〈主題檔改了：找影響範圍、重產〉） |
+| `topic-usage [<主題 id>] [<results 資料夾>…] [--json]` | 只讀：主題被哪些題組、完整考卷用到，主題檔改過後哪些題組不一致、要從哪一步重產（印出指令）；不給 id 是每個主題一行的總表（見下方〈主題檔改了：找影響範圍、重產〉） |
 | `stats [sets 資料夾]` | 統計：逐字稿重寫次數、盲答警示率、各步驟次數與平均耗時、驗證最常觸發的規則、AI 審稿擋下後自動重抽／重寫／到上限停下各幾次 |
 | `stats <題組或完整考卷資料夾> [--csv]` | 出題花了多少 token（見下方〈看出題花了多少〉） |
 | `revoice <資料夾>` | 只換錄音聲音：角色的口音、性別、年齡和拼字角色不變，題目和對話不用重寫。聲音寫在 `voice.json`，接著 `run <set> --from speak --force` 重錄 |
@@ -111,7 +112,7 @@ uv run python -m src run --new --section 3 --text claude         # 抽一套 Sec
 uv run python -m src preview results/sets/s2-volunteer-0001 --open   # 看題目卷、答案，聽錄音
 ```
 
-- **主題**：各 14 個，每個 2 個情境（#301），撐得起 28 套完整考卷：每個主題用 2 次、一個情境一次，同一個情境不重複用（清單在 `docs/301-…/designs/design.md`，28 套的分配草案在 `content/allocation.json`）。量產時用 `--topic <id> --variant <id>` 指定，`--section` 是純隨機、不避開用過的主題。國家、Host 見〈國家、Host、用詞、拼法〉。新增主題的規則：情境的 `setting` 寫明聽眾（Section 3 是誰和誰討論）、前半單選講什麼、後半配對的五樣東西是什麼，同主題兩個情境的配對對象要不同（只寫聽眾的話，同主題幾套的配對會撞在一起）；同一個 section 的主題 id 第一個字不能重複（題組名稱用它）；Section 3 的 A 年輕是同學、中年以上是導師（看抽到的聲音），情境要寫成兩種都說得通，情境 id 不用 `voices.json` 的 `customer_ages` 的鍵（`student`、`parent`…）。`tests/test_topics_s23.py` 檢查這些。主題檔只寫情境和講者，沒有欄位池和表格：`about`、`announce`（播報念的那句「You will hear …」）、`paper_title`、`speakers`（Section 2 一位、Section 3 兩位）、`variants`。情境（`variants` 裡的一項）也可以帶自己的 `announce`：錄音的播報依「情境 → 主題 → 預設」讀，聽眾不同的情境（例如開放日對居民、歡迎會對新志工）要各寫一句。改了主題檔，進行中的題組要同步 `content.json` 再 `accept <set> skeleton --note …`。配方和設定在 `content/recipes/section{2,3}.json`、`content/exam-profile-section{2,3}.json`（題型與題數在設定的 `question_types`）。
+- **主題**：各 14 個，每個 2 個情境（#301），撐得起 28 套完整考卷：每個主題用 2 次、一個情境一次，同一個情境不重複用（清單在 `docs/301-…/designs/design.md`，28 套的分配草案在 `content/allocation.json`）。量產時用 `--topic <id> --variant <id>` 指定，`--section` 是純隨機、不避開用過的主題。國家、Host 見〈國家、Host、用詞、拼法〉。新增主題的規則：情境的 `setting` 寫明聽眾（Section 3 是誰和誰討論）、前半單選講什麼、後半配對的五樣東西是什麼，同主題兩個情境的配對對象要不同（只寫聽眾的話，同主題幾套的配對會撞在一起）；同一個 section 的主題 id 第一個字不能重複（題組名稱用它）；Section 3 的 A 年輕是同學、中年以上是導師（看抽到的聲音），情境要寫成兩種都說得通，情境 id 不用 `voices.json` 的 `customer_ages` 的鍵（`student`、`parent`…）。`tests/test_topics_s23.py` 檢查這些。主題檔只寫情境和講者，沒有欄位池和表格：`about`、`announce`（播報念的那句「You will hear …」）、`paper_title`、`speakers`（Section 2 一位、Section 3 兩位）、`variants`。情境（`variants` 裡的一項）也可以帶自己的 `announce`：錄音的播報依「情境 → 主題 → 預設」讀，聽眾不同的情境（例如開放日對居民、歡迎會對新志工）要各寫一句。改了主題檔，用 `topic-usage <主題 id>` 看哪些題組受影響，照它印的指令同步快照、重產（見〈主題檔改了：找影響範圍、重產〉）。配方和設定在 `content/recipes/section{2,3}.json`、`content/exam-profile-section{2,3}.json`（題型與題數在設定的 `question_types`）。
 - **題目是 AI 出的**：抽籤只排題號、題型、陷阱配額；plan 那一步由 AI 出題幹、選項、正確字母，以及每題稿子怎麼安排：正確選項怎麼換句話說、點名排除哪**一個**誘答；另一個錯的選項不點名，靠內容排除。配對題照陷阱欄寫（#299）：paraphrase 不點名其他選項；distractor 點名一個其他選項排除，排除的位置不固定（答案之前、之後、先說像別的再改口），避免學生只要等「排除那句」的下一句。這次改了 plan 指示，#301 之前出的 Section 2、3 題組 plan 以下會標過期（已合成的考卷成品不受影響）。題目卷 `paper.json` 是 `blocks`（格式見 `schema/exam.schema.json`），從 plan 組出來。答案是選項的字母，比對規則 `letter`。
 - **指示檔**：plan、script、ai_review 各有 `prompt.s2.md`、`prompt.s3.md`；盲答沿用 `prompt.md`（選項由程式畫進題目）。
 - **答案唯一靠誰把關**：程式只檢查得到格式（字母、選項數、配對不重複用），選擇題「只有一個答案說得通」**主要靠盲答和 AI 審稿**把關。寫稿指示要求每題最多點名否定一個錯的選項，另一個靠內容自然排除，避免聽起來像在念選項。
@@ -303,6 +304,7 @@ src/                程式（Python 套件，指令是 python -m src）
   orchestrator.py   run：照順序跑一段、略過最新的、遇到要人做的就停
   steps/            流程步驟，順序在 steps/__init__.py；AI 步驟是資料夾（prompt.md ＋ __init__.py）
   commands.py       prompt、assemble、generate、preview、status、accept、stamp、snapshot、report、stats、doctor、cast、revoice
+  topic_usage.py    topic-usage：反查主題被哪些題組、完整考卷用到，主題改過後標出不一致（只讀）
   core/             共用零件：指紋鏈（meta）、事件記錄（events）、出題用量（usage）、答案比對、題目卷、預覽、亂數
   doctor.py         環境檢查
   providers/text/   文字提供者：manual、claude（claude -p）
@@ -351,6 +353,65 @@ tests/              測試（fixtures 測試資料、golden 回歸基準；golde
 `meta.json` 記錄每個階段產物的指紋（雜湊）與它依據的上游指紋。上游改了，下游自動標為過期；用 `status` 看，手動改檔後用 `accept --note "改了什麼"` 重新認可並留下記錄。錄音也在鏈裡：記的是 `full.mp3` 與 `timing.json` 的內容指紋（不看修改時間），逐字稿或題目卷改了、錄音檔被換掉，都會標過期。
 
 抽題時主題、配方、考試設定會複製進題組的 `content.json`，之後改題庫**不會**影響進行中的題組，只影響之後抽的題。沒有快照的舊題組仍跟著題庫走（改了會標過期）；用 `snapshot <資料夾>` 補快照，前提是題庫還和抽題當時一樣。
+
+#### 主題檔改了：找影響範圍、重產
+
+快照讓題組不受主題檔影響，所以主題改了，`status` 照樣顯示「最新」。要知道哪些已產出的題組、完整考卷用的是舊版主題，用 `topic-usage`（#317，只讀，不寫任何檔）：
+
+```bash
+uv run python -m src topic-usage volunteer-programme                                   # 這個主題：results_dir() 裡的題組、完整考卷、比對結果、重產指令
+uv run python -m src topic-usage volunteer-programme ~/Repo/Marsen/.team-worktrees/*/results   # 也看幾個 worktree 的 results（可以給 checkout 根目錄）
+uv run python -m src topic-usage                                                       # 每個主題一行：題組幾套、不一致幾套、沒快照幾套、考卷幾份；最後列出主題檔已經沒有的
+uv run python -m src topic-usage volunteer-programme --json                            # 同樣的內容給程式用（狀態是英文代碼）
+```
+
+- **比的是跑指令那個 checkout 的 `content/topics/`**（輸出第一行印出路徑）。在功能分支跑，就能在合併前預覽「這次改主題會影響哪些已產出的題組」。
+- **位置**：不給就是 `results_dir()`（有設 `QG_RESULTS` 就看那裡）；給了就只看給的（results 資料夾或底下有 `results/` 的 checkout，同一個給兩次只算一次）。不自動掃 worktree。不同位置的同名題組各列各的。
+- **找什麼**：`sets/*/skeleton.json` 的主題是這個 id 的題組（不看 `sets-backup-*`）；`exams/*/exam.json`（每段的 `set_dir`，路徑不在了就到同一個位置的 `sets/<資料夾名>` 找）和只有成品的 `out/exams/*/set.json`。每套題組列情境、抽題日期、進度（`meta.json` 的 `status`）、打包狀態（Section 1、4 看 `out/<id>/set.json`，比題組最後一步舊就標「要重新打包」；單選、配對不單獨打包）；每份考卷列每一段的狀態、合成時間，沒有成品標「沒合成完」，有段落比成品新標「要重組」。
+- **怎麼判斷有沒有影響**：不是逐欄位比，而是把快照裡的主題換成目前主題檔、其他（骨架、plan、配方、設定）照這套題自己的，重算每一步會看到的輸入，和用快照算的比：骨架還合不合（和 `validate` V13 同一套規則；新加的 `max_value` 看 plan 的答案有沒有超過）、選角的國家／Host／說話者、plan 的 prompt、題目卷、稿子的 prompt、錄音播報句。以後有人在 prompt 多讀一個主題欄位，這裡自動算進去。目前主題讓某一步算不出來（例如拿掉了那一步要的欄位）也算有影響。只比主題，配方、設定改了看不出來。
+- **欄位差異**另外逐欄位比一次，只是告訴人改了哪裡，分「相關」（主題層、這套抽到的情境、欄位、表格列、printed 列）和「不影響這套」（別的情境、沒抽到的欄位和列）。陣列照 `id`／`field_id`／`label` 對齊。
+
+每套題組的狀態：
+
+| 狀態（JSON） | 意思 |
+| --- | --- |
+| 一致（`same`） | 快照和主題檔一樣 |
+| 有差異，這套沒影響（`unaffected`） | 只差在別的情境、沒抽到的欄位，或相關欄位改了但每一步看到的都一樣（例如 `country` 補上的值和這套 Host 的口音一樣） |
+| 不一致（`inconsistent`） | 某一步看到的內容變了，寫最早從哪一步重產 |
+| 情境已刪（`variant_deleted`） | 主題還在，這套抽到的情境沒了：要重抽一套新的 |
+| 來源已刪（`topic_deleted`） | 主題檔沒有這個 id；不印指令，換主題重組是 #316 之後的事 |
+| 沒有快照（`no_snapshot`） | 舊題組跟著題庫走，只比指紋；不一樣時 `status` 本來就會標過期 |
+
+**重產指令**照「最早影響到哪一步」印，指令在跑 `topic-usage` 的那個 checkout 執行（快照才會同步成剛剛比對的那份主題檔）；位置不是 `results_dir()` 的，每行前面加 `QG_RESULTS=<那個位置>`，打包、合成的成品才會寫回同一個 results。**`topic-usage` 只印，不會自己跑**，要不要重產由人決定：
+
+| 最早 | 指令 | 花不花 AI 額度 |
+| --- | --- | --- |
+| 錄音播報 | `snapshot <set> --refresh-topic` → `accept <set> skeleton --note …` → `run <set> --from speak --force` | 不花 |
+| 稿子／題目卷／plan | 同上前兩行 → `run <set> --from script｜paper｜plan --force --text claude` | 稿子以下／盲答、審稿／整套 |
+| 選角（國家、Host） | `snapshot --refresh-topic` → `cast <set> --recast` → `accept skeleton` → `run --from plan --force --text claude` | 整套（`--recast` 連聲音一起換） |
+| 骨架不合、情境已刪 | 重抽一套新的：`run --new --section <n> --topic <id> --variant <情境> --seed <原本的種子> --text claude`（情境刪了就從目前的情境挑一個） | 整套，新編號 |
+
+- 為什麼要 `--force`：`accept skeleton` 只換 `meta.json` 的輸入指紋，骨架檔案沒變，下游不會自己過期。
+- 骨架不合不在原資料夾重抽：`run --from draw --force` 不會重抽；在原資料夾重抽會留著舊的 AI 回覆，下次 `run` 可能套錯。新題組編號不同，用到它的完整考卷重組後編號也會變，網站上的舊考卷要另外下架。
+- 完整考卷：任一段要重產，最後印一行 `exam <各段，照段序>`。原地重做的段落編號不變，考卷編號也不變，覆蓋原本的成品；原本的編號不是算出來的（例如當時用 `--id` 給的）就帶 `--id <原編號>`；標題當初是另外給的會提醒自己補 `--title`。網站上的考卷覆蓋上傳後會回到待審。
+
+主題檔每個欄位目前是誰在讀（給改主題的人看；判斷不靠這張表）：
+
+| 欄位 | 誰讀 | 改了最早影響 |
+| --- | --- | --- |
+| `id` | 全部 | 改 id 等於刪舊的、加新的：用舊 id 的題組標「來源已刪」 |
+| `section`、`speakers` 的增減、`host`、`country`（主題或情境） | 抽題、選角（`section` 也決定 prompt 用哪個指示檔） | 骨架或選角 |
+| `title`、`speakers[].role` | plan、script 的 prompt | plan |
+| `about` | plan、script 的 prompt（Section 2、3）；沒有 `announce` 時的播報 | plan 或錄音 |
+| `paper_title`、`form.title`、`form.instruction` | plan（`paper_title` 是 Section 2、3）、題目卷、script | plan |
+| `form.section_styles` | 題目卷（照段標題，這套的列在那一段才相關） | 題目卷 |
+| `variants[抽到的].setting` | plan、script | plan |
+| `variants[抽到的].announce`、主題的 `announce` | 錄音播報、完整考卷的 scenario（Section 2～4；情境有自己的就輪不到主題的） | 錄音 |
+| `form.rows[抽到的或 printed]` | plan（標籤）、題目卷、script（句型、`says`） | plan |
+| `fields_pool[抽到的]` | 抽題、驗證 V13（`group` 只有抽題用） | 骨架 |
+| 別的情境、沒抽到的欄位和列 | 只有之後新抽的題會用 | 不影響這套 |
+
+`tests/test_topic_usage.py` 把主題檔每個欄位都改一次，判成「不影響」的一定要在預期清單裡；新增主題欄位或某一步不再讀某個欄位時，那張清單要跟著看一次。
 
 ## 打包格式
 
