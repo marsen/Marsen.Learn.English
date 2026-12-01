@@ -139,35 +139,59 @@ effort = "low"
 - 沒寫 `effort` 就不帶 `--effort`（用模型預設，Opus 5.5 是 medium）；指令列 `--model` 仍優先
 - 用量紀錄的 `claude_args` 看得到每一步帶了什麼
 
-### 量測
+### 量測（script effort 和換模型共用同一批執行）
+
+**script effort**
 
 - **只改 script 的 effort：medium（預設）→ low**。目的是省，所以不往上試
-- 先驗證 effort 真的有效：同一份 script prompt 用 `low` 跑 1 次，和已有的 medium 紀錄比輸出 token（約 2 萬 token）
-- 對照組：1a 定案設定（script medium），3 套（S1 `s1-car-0003`、S2 `s2-volunteer-0003`、S3 `s3-study-0002`）× 2 次。1a 驗證跑的那套 S1 算第 1 次，再跑 5 次
-- 實驗組：script `low`，同樣 3 套 × 2 次
-- 跑法：從 qg-accept 複製到 `results/measure-308/<設定>/<id>-<第幾次>/`（不含錄音），`run <題組> --from plan --until ai_review --force --text claude`。順序 S1#1 → S2#1 → S3#1 → S1#2 → S2#2 → S3#2。一組在一個 5 小時額度內跑完，量測時不跑別的出題；撞到上限那次作廢重跑
-- 比較：每套總 token（含重寫、補答案）、script 輸出 token、V 規則一次過、盲答全對（沒有 B1）、格式錯誤；AI 審稿結論只記錄
+- 對照組 M：1a 設定（script medium），3 套（S1 `s1-car-0003`、S2 `s2-volunteer-0003`、S3 `s3-study-0002`）× 2 次。1a 驗證跑的那套 S1 算第 1 次，再跑 5 次
+- 實驗組 L：`[ai.steps.script] effort = "low"`，同樣 3 套 × 2 次
+- 不另外花 token 驗證 effort 有效：L 第一套的第一次 script 呼叫跑完就看輸出 token（medium 約 6～10k），沒有明顯變少就停下查
+- 跑法：從 qg-accept 複製到 `results/measure-308/<組>/<id>-<第幾次>/`（不含錄音），`run <題組> --from plan --until ai_review --force --text claude`
+- 比較：每套總 token（含重寫、補答案）、script 輸出 token、V 規則一次過、盲答全對（沒有 B1）、每一步格式錯誤次數（S2、S3 順便補上 1a review 建議 6：plan／script 的 s2、s3 指示檔和 choice_fix 換系統提示後有沒有格式錯）；AI 審稿結論只記錄
 - **採用門檻**：V 規則一次過次數 ≥ 對照、盲答全對次數 ≥ 對照、每套平均總 token 比對照低；只差 1 次時三套各加跑 1 次再比
 - 注意：low 想得少，可能讓 V 規則擋更多、重寫更多。重寫一次約 12～13k token，所以看的是含重寫的總 token
-- **Marsen 試聽**：實驗組通過後，拿實驗組的 S3 第 1 次錄音（錄音不用 Claude 額度），Marsen 試聽沒問題才把 `[ai.steps.script] effort = "low"` 留在 `qgen.toml`
+- **Marsen 試聽**：L 組通過後，拿 L 組 S3 第 1 次加錄音（錄音不用 Claude 額度），Marsen 試聽沒問題才把 `effort = "low"` 留在 `qgen.toml`
+
+**換模型：盲答、補答案（AC-5，Marsen 12/01：要量）**
+
+試 `claude-sonnet-5-5`、`claude-haiku-5-5`，各用模型自己的預設 effort（不帶 `--effort`）。不重跑 plan、script，拿 M、L 兩組跑出來的題組當凍結輸入：
+
+- **盲答**：M、L 共 11 套，每套複製一份，`run <複本> --from blind --until compare --force --text claude --model <模型>`（只跑 blind 和比對）。品質：**盲答全對**，逐題比：Opus 在同一份稿子答對的題，換的模型也要答對（沒有新的 B1）。11 套 × 2 個模型 = 22 次呼叫
+- **補答案**：只有 AI 審稿擋下才會跑（S2、S3 是選擇題，走 choice_fix，不跑 answer_fix），自然次數不夠。重播：收集 11/26 之後存下的 `prompts/answer_fix.md` 和 Opus 的回覆 `responses/answer_fix.json`（現有約 6 份＋這次量測產生的 S1 約 3 份），用同一份 prompt 給每個模型各跑 2 次（`measure.py` 呼叫 claude 提供者，`kind = answer_fix`、指定模型，寫到暫存資料夾）
+  - 品質一：判斷（`fix_in`：答案清單／對話）和 Opus 一樣
+  - 品質二：**補上的答案被 AI 審稿接受的比例**。回覆和 Opus 一樣（同 `fix_in`、補的答案經 `_allowed` 過濾後一樣）就沿用 Opus 那次的審稿結果；不一樣的，複製題組、套上這個模型的補答案，重跑一次 AI 審稿（Opus）看是否接受，最多 6 次
+- **採用門檻**：盲答沒有新的 B1；補答案判斷全部和 Opus 一樣，被接受的比例 ≥ Opus；而且每次呼叫的 token 比 Opus 少。兩個模型都過就選 token 少的
+- **對整套的影響**：盲答、補答案合計只占費用約 10%，整套最多省約 8%；Haiku 同樣的字多約 30% token，要看實際數字
 
 ### 預估用量
 
 | 項目 | 次數 | token | 牌價 |
 |---|---|---|---|
-| 驗證 effort 有效 | 1 次 script 呼叫 | ~0.02M | ~$0.2 |
-| 對照組（medium） | 5 套（1a 那套算 1 次） | ~0.40M（每套 75～90k） | ~$3.3 |
-| 實驗組（low） | 6 套 | ~0.40～0.50M（script 思考少，每套 65～85k） | ~$3.5 |
-| 平手加跑（最多一組） | 3 套 | ~0.25M | ~$2 |
-| **合計** | | **約 0.8M（加跑時 1.1M）** | **約 $7（$9）** |
+| M 組（medium） | 5 套（1a 那套算 1 次） | ~0.40M（每套 75～90k） | ~$3.3 |
+| L 組（low） | 6 套 | ~0.40～0.50M（每套 65～85k） | ~$3.5 |
+| 盲答換模型 | 22 次呼叫 | ~0.09M（每次約 3～5k） | ~$0.3 |
+| 補答案重播 | 約 9 份 × 2 模型 × 2 次 = 36 次 | ~0.15M（每次約 4k） | ~$0.3 |
+| 補答案不一樣時重跑審稿 | 最多 6 次 | ~0.07M | ~$0.4 |
+| **合計** | | **約 1.1～1.2M** | **約 $8** |
+| 平手加跑（最多一組 3 套） | | +0.25M（合計 1.4M） | +$2 |
 
-額度：11/30 一個小時內出題用了 61 萬 token 沒撞到上限，但當時其他工作用了多少不知道，5 小時額度的比例算不出來。保守安排：對照組、實驗組各用一個 5 小時額度。換成量產單位：約 2.5～3.5 份 40 題完整考卷的文字步驟。
+沒超過 Marsen 定的 1.5M。實際用量超過 1.5M 就停下回報。
 
-如果 low 通過，每套省多少：script 輸出每套約 12k（S1）、12k（S4），其中思考一半以上。假設思考減半 → 每套少約 3～4k 輸出 token（token 數 −5%），照價錢算 −10～15%（輸出單價高）。實際以量測為準。
+**額度安排**：官方沒公開 5 小時額度是多少 token；11/30 一個小時內出題用了 61 萬 token 沒撞到上限。照 Marsen「每個額度最多用一半」，保守抓每個 5 小時額度最多約 **0.35M（約 4 套完整文字步驟）**，跑完就停下等下一個額度；中途看到撞上限（呼叫 1～2 秒就失敗、0 token）也停下。全部約要 4 個額度。
 
-### 換模型（AC-5）
+順序（讓前面的結果早點看出要不要繼續）：
 
-**要量（Marsen 12/01）**：只試盲答、補答案，除非效果不好才不採用。這兩步合計只占費用約 10%，整套最多省約 8%；Haiku 同樣的字多約 30% token。做法和預估在 feat/308-effort 分支的 design 補上。
+1. 額度 1：M S2#1 → M S3#1 → L S1#1 → L S2#1
+2. 額度 2：L S3#1 → M S1#2 → M S2#2 → M S3#2
+3. 額度 3：L S1#2 → L S2#2 → L S3#2，加盲答換模型（22 次，約 0.09M）
+4. 額度 4：補答案重播、需要時重跑審稿、平手加跑
+
+每次跑前確認沒有其他出題在跑（`ps` 看不到 `src run`、`claude -p`），一次只跑一套。
+
+### 如果 low 通過，每套省多少
+
+script 輸出每套約 12k（S1、S4），其中思考一半以上。假設思考減半 → 每套少約 3～4k 輸出 token（token 數 −5%），照價錢算 −10～15%（輸出單價高）。實際以量測為準。
 
 ---
 
@@ -180,17 +204,17 @@ effort = "low"
 
 ## Marsen 要決定的點
 
-1. **script effort 量測可以開始嗎**：約 0.8M token（最多 1.1M），分兩個 5 小時額度
-2. （已決定，12/01）換模型要量；減少重寫另開 #321；script effort 量測同意
+（已決定，12/01）script effort 量測同意；換模型要量；減少重寫另開 #321。目前沒有待決定的點。
 
 ## 任務
 
 - [x] T1：1a 換系統提示。`claude_cli.py`（`SYSTEM_PROMPT`、`SYSTEM_ARGS`）、`tests/fake_claude.py`、`tests/test_auto.py`、`tests/test_usage.py`。對應 AC-2
 - [x] T2：1a 跑 1 套 S1，結果寫進驗收紀錄（`reviews/acceptance-20261201.md`：換系統提示本身約 −24%，品質沒看到變差）。對應 AC-2、AC-6
-- [ ] T3：每一步 model／effort 設定（`settings.py`、`claude_cli.py`、`answer_fix`／`choice_fix` 呼叫處、`qgen.toml`、`tests/test_settings.py`、`tests/test_auto.py`）。對應 AC-1
-- [ ] T4：量測腳本 `docs/308-*/reviews/measure.py`（從 `events.jsonl`、`check.json` 算 §4 的欄位）
-- [ ] T5：**Marsen 同意後**：script effort 量測、試聽。對應 AC-4、AC-6
-- [ ] T6：驗收紀錄（含 AC-3、AC-5、AC-7 不做的理由）；README〈AI 設定（qgen.toml）〉〈AI 回覆：自動或手動〉；`uv run pytest -q`、`uv run ruff check .` 全過。對應 AC-8
+- [x] T3：每一步 model／effort 設定（`settings.py`、`claude_cli.py`、`answer_fix`／`choice_fix` 呼叫處、`qgen.toml`、`tests/test_settings.py`、`tests/test_auto.py`）。對應 AC-1
+- [x] T4：量測腳本 `docs/308-*/reviews/measure.py`（從 `events.jsonl`、`check.json` 算 §4 的欄位；補答案重播 `replay_answer_fix.py`、盲答比較 `measure_blind.py`）
+- [x] T5：script effort 量測（M、L 組）。low 沒通過（V 一次過 1/6 對 3/6），維持 medium，所以不試聽（§4：L 組通過後才試聽）。對應 AC-4、AC-6
+- [x] T5b：盲答、補答案換模型（共用 M、L 組的題組）。盲答改 Sonnet 5.5（Marsen 12/01），補答案維持 Opus。對應 AC-5
+- [x] T6：驗收紀錄（含 AC-3、AC-7 不做的理由）；README〈AI 設定（qgen.toml）〉〈AI 回覆：自動或手動〉；`uv run pytest -q`、`uv run ruff check .` 全過。對應 AC-8
 
 ## 決定紀錄（團隊自行決定，Marsen 可推翻）
 
@@ -198,3 +222,7 @@ effort = "low"
 2. script effort 只試 low，不往上試：目的是省
 3. 試聽用實驗組跑出來的那套加錄音，不另外出一套：不多花文字步驟的額度
 4. 重寫原因的改法（§2）不放這張：改指示檔要另外量品質，混在 effort 量測裡會分不出是哪一件的影響
+5. 換模型用 M、L 組的題組當凍結輸入，不另外跑完整流程：只換盲答、補答案時重跑 plan、script 只會加雜訊和花費
+6. 補答案用重播 prompt 補樣本：自然觸發次數不夠，而且 S2、S3 不會觸發
+7. 每個 5 小時額度最多約 0.35M：額度大小不知道，照 Marsen「最多用一半」保守抓
+8. 盲答採用門檻改看價錢（Marsen 12/01）：§4 原寫「每次呼叫的 token 比 Opus 少」，Sonnet 實際 +1%。改看正確率相同（11／11）、牌價 −49%，官方用量說明建議多數工作用 Sonnet（token 成本比 Opus 低），所以採用 Sonnet 5.5

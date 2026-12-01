@@ -5,7 +5,10 @@
 model = "opus"          # 必填：每次呼叫 claude -p 帶的 --model
 prompt_cache = "5m"     # 選填：提示快取時效 "5m"／"1h"／"off"，用環境變數帶給 claude；不寫就照 Claude Code 自己決定（訂閱方案 1 小時）（#311）
 
-# 預留：每一步覆寫（還沒實作，下一張 PBI）
-# [ai.steps.blind]
-# model = "sonnet"
-# effort = "low"
+# effort = "medium"    # 選填：全域思考深度 low／medium／high／xhigh／max；不寫就用模型預設
+
+# 每一步覆寫（#308），沒寫的欄位用 [ai]。步驟：plan、script、blind、ai_review、answer_fix、choice_fix
+# 量測結果與理由見 docs/308-*/reviews/acceptance-effort-20261201.md
+
+[ai.steps.blind]
+model = "claude-sonnet-5-5"   # 盲答：11 套全對（和 Opus 一樣），牌價約一半（Marsen 2026-12-01）

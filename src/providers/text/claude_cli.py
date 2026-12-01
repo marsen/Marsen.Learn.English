@@ -15,8 +15,8 @@
   --bare 更省但要 API key，訂閱方案不能用。
 - 系統提示也換掉（SYSTEM_ARGS，--system-prompt，#308）：Claude Code 原本的系統提示約 3,000 token，出題用不到，
   只留一小段「照 user 訊息做、只回一個 JSON」。Claude Code 自己還會加約 600 token，拿不掉。
-- 不讀設定檔，所以模型由出題工具自己的 qgen.toml 決定（src/settings.py）：建立提供者時讀一次，每次呼叫都帶 --model。
-  指令列的 --model 優先於 qgen.toml。qgen.toml 沒有或沒寫 model 就報錯（ConfigError），不猜預設值。
+- 不讀設定檔，所以模型由出題工具自己的 qgen.toml 決定（src/settings.py）：建立提供者時讀一次，每次呼叫都帶這一步的 --model，
+  有設定 effort 就帶 --effort（[ai.steps.<步驟>] 沒寫的用 [ai]，#308）。指令列的 --model 優先於 qgen.toml，而且蓋過每一步的設定。qgen.toml 沒有或沒寫 model 就報錯（ConfigError），不猜預設值。
 - 提示快取時效也由 qgen.toml 的 prompt_cache 決定（#311）。用環境變數帶（優先順序最高；--settings 的 promptCacheTtl 也行，但環境變數才關得掉快取）（2.1.332 實測）：
   "5m"／"1h" → CLAUDE_CODE_PROMPT_CACHE_TTL，"off" → DISABLE_PROMPT_CACHING=1。有設定時先拿掉繼承來的其他快取環境變數
   （例如 FORCE_PROMPT_CACHING_5M 優先順序比較高），只留這一個，才是 qgen.toml 說了算。沒設定就不動環境變數（訂閱方案 claude 自己用 1 小時）。
@@ -37,7 +37,7 @@ from pathlib import Path
 
 from ...core.jsonio import dumps, read_json
 from ...errors import ProviderError
-from ...settings import ai_model, ai_prompt_cache
+from ...settings import ai_prompt_cache, load_ai_settings, step_settings
 
 TIMEOUT_SECONDS = 900
 LEAN_ARGS = ["--tools", "", "--strict-mcp-config", "--disable-slash-commands", "--setting-sources", "", "--no-session-persistence"]
@@ -142,7 +142,8 @@ def extract_json(text):
 
 
 def create_claude_provider(model=None):
-    model = str(model) if model and model is not True else ai_model()      # 指令列 --model 優先，否則 qgen.toml；啟動時就讀，設定缺了馬上報錯
+    load_ai_settings()                      # 啟動時就讀 qgen.toml，設定缺了或寫錯馬上報錯
+    cli_model = str(model) if model and model is not True else None       # 指令列 --model 優先，而且蓋過每一步的設定
     prompt_cache = ai_prompt_cache()        # 啟動時讀一次；環境變數在每次呼叫時才組（拿當時的環境）
     def generate(kind, prompt, dir):
         d = Path(dir)
@@ -154,7 +155,9 @@ def create_claude_provider(model=None):
             raise ProviderError("找不到 claude 指令（要先安裝 Claude Code 並登入）。沒有的話請改用手動模式：不要傳 text=\"claude\"")
         feedback = d / "prompts" / f"{kind}.feedback.md"
         full = prompt + ("\n\n" + feedback.read_text(encoding="utf-8") if feedback.exists() else "")
-        args = ["-p", "--output-format", "json", *LEAN_ARGS, *SYSTEM_ARGS, "--model", model]
+        step = step_settings(kind)          # 這一步的 model／effort：[ai.steps.<kind>] 沒寫就用 [ai]（#308）
+        model = cli_model or step["model"]
+        args = ["-p", "--output-format", "json", *LEAN_ARGS, *SYSTEM_ARGS, "--model", model, *(["--effort", step["effort"]] if step["effort"] else [])]
         print(f"    呼叫 claude -p（{kind}），等它回覆，通常 1～2 分鐘…", file=sys.stderr, flush=True)
         env, extra_env = claude_env(prompt_cache)
         t0 = time.time()
