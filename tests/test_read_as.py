@@ -117,11 +117,12 @@ def test_script_prompt_explains_read_as_only_for_long_number_answers(good):
 
 
 def big_number_talk(s, section):
-    """review 的例子：講稿裡的大數字旁邊剛好講到 twenty years（12000 含 20），跟念法無關。"""
+    """review 的例子：講稿裡的長號碼旁邊剛好講到 twenty years（12000 含 20），跟念法無關。
+    #315 起 12000 visitors 照數量念、不觸發 V26，改用看不出是數量的寫法。"""
     s = copy.deepcopy(s)
     s["skeleton"]["ielts_section"] = section
     t = s["script"]["turns"][-1]
-    t["text"] += " Last year we had 12000 visitors, and we've been open for twenty years."
+    t["text"] += " Our site code is 12000, and we've been open for twenty years."
     return s
 
 
@@ -135,6 +136,14 @@ def test_v26_still_blocks_in_section_1(good):
     s, topic, content = good
     issues = v26(big_number_talk(s, 1), topic, content)
     assert issues and all(i["level"] == "block" for i in issues)
+
+
+def test_quantities_do_not_need_read_as():
+    """#315：看得出是數量的照數量念（twelve thousand），旁邊講 twenty 也不用寫 read_as。"""
+    turns = [{"id": "t1", "text": "Last year we had 12000 visitors."}, {"id": "t2", "text": "And we've been open for twenty years."}]
+    assert read_as_problems(turns) == []
+    turns = [{"id": "t1", "text": "Our site code is 12000."}, {"id": "t2", "text": "And we've been open for twenty years."}]
+    assert read_as_problems(turns)
 
 
 def test_years_do_not_need_read_as():
