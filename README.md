@@ -365,12 +365,12 @@ tests/              測試（fixtures 測試資料、golden 回歸基準；golde
 - 有千分位逗號：`1,450` → one thousand four hundred and fifty、`2,000` → two thousand、`3,400,000` → three million four hundred thousand。前面是 `£`、`$` 的是金額，照 #250 處理
 - 4～7 位、開頭不是 0，後面緊接單位或可數名詞（people、visitors、students、members、species、years、degrees、kilometres、hectares、words…，也可以用連字號：`a 2000-word essay`）：`12000 visitors` → twelve thousand visitors
 - 4～7 位、開頭不是 0，前面緊接 about、around、approximately、roughly、nearly、almost、over、more than、less than、fewer than、up to、at least、as many as、a total of、an estimated、population of、reached、totalled：`about 12000` → about twelve thousand（`What about 1205?`、`How about 1205` 不算）
-- 範圍：後面的數有證據、用 to／and／or／連字號接、前面比後面小：`12000 to 15000 visitors`、`between 12000 and 15000 people`
-- 不算的：`It's 5218`、`Was that 12000?`、`Room 1205`、`Rooms 1205 to 1210`、`number 46182`、`zip code 90210`、`at 1430 hours`、開頭是 0 或 8 位以上的號碼、小數（`1,450.5` 不動）
+- 範圍：後面的數有證據、用 to／and／or／連字號接、前面比後面小：`12000 to 15000 visitors`、`between 12000 and 15000 people`。兩個都是數量、中間是 `-`／`–` 的念 to：`3000-4000 species`、`2,000-3,000 people` → two thousand to three thousand people（`a 2000-word essay` 接單位的連字號不換）
+- 不算的：`It's 5218`、`Was that 12000?`、`Room 1205`、`Rooms 1205 to 1210`、`number 46182`、`zip code 90210`、`at 1430 hours`、開頭是 0 或 8 位以上的號碼、小數（`1,450.5` 不動）、後面黏字母的（`1,450kg`、`the 1,001st`、`1,000s` 不動）
 
-1000～2099 有時間提示字的照年份念（`around 1500 people` → fifteen hundred people，`in 1990 people…` 是年份），沒有的照數量念（`1990 people` → one thousand nine hundred and ninety people）。英式念法加 and：`12050` → twelve thousand and fifty。
+1000～2099 有時間提示字的照年份念（`around 1500 people` → fifteen hundred people，`in 1990 people…` 是年份），沒有的照數量念（`1990 people` → one thousand nine hundred and ninety people）。已知會誤判成年份的數量（#313 規則先套）：`around 1847 members` → eighteen forty-seven members、`around 1450 degrees` → fourteen fifty degrees、`between 1200 and 1500 people` → twelve hundred and fifteen hundred people、`by 1850 people had left` → eighteen fifty people；`around`、`by` 本身有歧義（`around 1850 people began to…` 是年份），程式不處理，逃生口是把稿子寫成千分位（`around 1,847 members`），千分位一律照數量念。英式念法加 and：`12050` → twelve thousand and fifty。
 非 Kokoro 的聲音以前會把 `1,450` 念成 one,four hundred and fifty、`2,000` 念成 two,zero，`say_numbers` 現在把千分位當一個數（金額留下的 `1,250 pounds` 也一樣）。
-**錄音檢查**：`check.words` 先換年份、數量，再把數字接起來（Whisper 寫的 `1, 450` 接成 `1450` 後不再當數量，會照一位一位比，抓得到）。聽到的字多算一種讀法：4～7 位、開頭不是 0 的都當數量、而且先換數量再換年份（Whisper 常把 `1,450` 寫成 `1450`，`around 1450` 不能被當成年份），三種取漏字率低的。另外稿子念到的 thousand／million／billion 聽到的字一個都不能少，少了就判「大數字沒念對」：一句 25 個字只漏一個 thousand，漏字率過不了門檻。Whisper 把念錯的數量寫回 `1,450` 時仍抓不到，要靠人聽。
+**錄音檢查**：`check.words` 先換年份、數量，再把數字接起來（Whisper 寫的 `1, 450` 接成 `1450` 後不再當數量，會照一位一位比，抓得到）。聽到的字多算一種讀法：4～7 位、開頭不是 0 的都當數量、而且先換數量再換年份（Whisper 常把 `1,450` 寫成 `1450`，`around 1450` 不能被當成年份），三種取漏字率低的。年份規則先換掉的數（稿子 `around 1500 people` 念 fifteen hundred people），Whisper 常寫 `around 1,500 people`：只有 1,000～2,099、前面緊接年份提示字的千分位，聽到的字再多一種「去掉逗號照原規則換」的讀法；`It's 5218` 聽到 `5,218`（號碼念成數量）不去逗號，照樣抓得到。另外稿子念到的 thousand／million／billion 聽到的字一個都不能少，少了就判「大數字沒念對」：一句 25 個字只漏一個 thousand，漏字率過不了門檻。Whisper 把念錯的數量寫回 `1,450` 時仍抓不到，要靠人聽。
 已知會誤判成數量的（碰到就寫 `read_as`，最先套，蓋得過去）：提示字後面的號碼（`over 1205`、`up to 1205`）、號碼後面剛好接名詞（`Room 1205 students`）、沒有空格的列舉（`101,102`）。看不出是數量、又想念成數量的（`The figure was 12000.`），把稿子寫成千分位 `12,000`。
 
 ### 指紋鏈與過期

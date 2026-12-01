@@ -165,7 +165,7 @@ def say_years(text, loose=False):
 
 
 COMMA_NUMBER = r"[1-9]\d{0,2}(?:,\d{3})+"            # 千分位：1,450、12,000
-QTY_RE = re.compile(r"(?<![\d£$.,A-Za-z#])(?:(?P<comma>" + COMMA_NUMBER + r")|(?P<n>[1-9]\d{3,6}))(?![\d,.]\d|\d)")
+QTY_RE = re.compile(r"(?<![\d£$.,A-Za-z#])(?:(?P<comma>" + COMMA_NUMBER + r")|(?P<n>[1-9]\d{3,6}))(?![\d,.]\d|\d|[A-Za-z])")     # 後面黏字母的（1,450kg、1,001st、1,000s）不動
 QTY_UNIT = re.compile(r"(?:\s+|-)(?:people|persons?|visitors?|tourists?|students?|pupils?|children|adults?|residents?|members?|"
                       r"participants?|volunteers?|respondents?|patients?|workers?|employees?|staff|users?|customers?|households?|"
                       r"families|homes?|houses?|species|animals?|birds?|trees?|plants?|insects?|bees?|cells?|samples?|specimens?|"
@@ -177,6 +177,7 @@ QTY_CUE = re.compile(r"\b(?:(?<!what )(?<!how )about|around|approximately|roughl
                      r"fewer than|up to|at least|as many as|as much as|a total of|an estimated|estimated|population of|"
                      r"reached|reaching|totalled|totaled|totalling|totaling)\s+$", re.IGNORECASE)
 QTY_LINK = re.compile(r"\s*(?:to|and|or|[-–])\s*$")
+QTY_DASH = re.compile(r"\s*[-–]\s*$")
 
 
 def say_quantities(text, loose=False):
@@ -185,7 +186,8 @@ def say_quantities(text, loose=False):
     ① 有千分位逗號（1,450、12,000）；前面是 £、$ 的是金額，不動
     ② 4～7 位、開頭不是 0，後面緊接單位或可數名詞（12000 visitors、1450 degrees、a 2000-word essay）
     ③ 4～7 位、開頭不是 0，前面緊接 about、over、nearly、more than、a total of、reached… （what about 1205、how about 1205 不算）
-    ④ 範圍：後面的數已經判成數量、用 to／and／or／連字號接起來、前面比後面小（12000 to 15000 visitors）
+    ④ 範圍：後面的數已經判成數量、用 to／and／or／連字號接起來、前面比後面小（12000 to 15000 visitors）；
+       兩個都是數量、中間是 - 或 – 的念 to（3000-4000 species → three thousand to four thousand species）
     年份（say_years）先換，1000～2099 有時間提示字的照年份念，這裡碰不到。
     loose=True 只給錄音檢查聽到的字用：4～7 位、開頭不是 0 的都當數量（Whisper 常把 1,450 寫成 1450）。"""
     ms = list(QTY_RE.finditer(text))
@@ -195,11 +197,16 @@ def say_quantities(text, loose=False):
         a, b = ms[i], ms[i + 1]
         if not ok[i] and ok[i + 1] and QTY_LINK.match(text[a.end():b.start()]) and _int(a) < _int(b):
             ok[i] = True
-    out, last = [], 0
+    out, last, prev = [], 0, None
     for m, good in zip(ms, ok):
         if good:
-            out += [text[last:m.start()], number_words(_int(m))]
-            last = m.end()
+            gap = text[last:m.start()]
+            if prev is not None and prev.end() == last and QTY_DASH.match(gap):
+                gap = " to "                     # 引擎不會把字中間的連字號念成 to
+            out += [gap, number_words(_int(m))]
+            last, prev = m.end(), m
+        else:
+            prev = None
     return "".join(out) + text[last:]
 
 

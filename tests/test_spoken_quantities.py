@@ -56,7 +56,10 @@ def test_number_words_for_big_numbers(n, said):
     # ④ 範圍：後面的數有單位
     ("12000 to 15000 visitors", "twelve thousand to fifteen thousand visitors"),
     ("between 12000 and 15000 people", "between twelve thousand and fifteen thousand people"),
-    ("3000-4000 species", "three thousand-four thousand species"),
+    ("3000-4000 species", "three thousand to four thousand species"),
+    ("2,000-3,000 people", "two thousand to three thousand people"),
+    ("2,000 – 3,000 people", "two thousand to three thousand people"),
+    ("a 2000-word essay", "a two thousand-word essay"),      # 接單位的連字號不換
 ])
 def test_quantities_are_said_as_numbers(text, said):
     assert prep(text) == said
@@ -104,6 +107,10 @@ def test_quantities_are_said_as_numbers(text, said):
     ("It costs £1205.50.", "It costs 1205 pounds 50."),
     # 小數、短數字
     ("1,450.5 metres", "1,450.5 metres"),
+    # 後面黏字母的（review-20261201-01 建議）：維持原樣
+    ("It weighs 1,450kg.", "It weighs 1,450kg."),
+    ("the 1,001st visitor", "the 1,001st visitor"),
+    ("1,000s of tickets", "1,000s of tickets"),
     ("over 65 years", "over 65 years"),
     ("16 nights", "16 nights"),
 ])
@@ -141,8 +148,14 @@ KILN = "Manufacturing modern cement means running huge kilns at around 1,450 deg
     (KILN, "Manufacturing modern cement means running huge kilns at around 1,450 degrees Celsius. And keeping them that hot involves burning vast quantities of fuel."),
     (KILN, KILN.replace("1,450", "1450")),
     (KILN, KILN.replace("1,450", "one thousand four hundred and fifty")),
-    ("The total was 1,450.", "The total was 1450."),
-    ("It peaked at around 1,450.", "It peaked at around 1450."),      # around 是年份提示字：聽到的字另用「數量先換」算一次            # Whisper 沒寫逗號、也沒有單位：loose 對得上
+    ("The total was 1,450.", "The total was 1450."),            # Whisper 沒寫逗號、也沒有單位：loose 對得上
+    ("It peaked at around 1,450.", "It peaked at around 1450."),      # around 是年份提示字：聽到的字另用「數量先換」算一次
+    ("2,000-3,000 people", "2,000 to 3,000 people"),
+    ("3000-4000 species", "three thousand to four thousand species"),
+    # 年份規則先換掉的（#313：around 1500 people 念 fifteen hundred people），Whisper 寫成千分位
+    ("around 1500 people", "around 1,500 people"),
+    ("around 1500 people", "around fifteen hundred people"),
+    ("It ran at around 1450 degrees.", "It ran at around 1,450 degrees."),
     ("Last year we had 12000 visitors.", "Last year we had 12,000 visitors."),
     ("Last year we had 12000 visitors.", "Last year we had twelve thousand visitors."),
     ("A population of 3,400,000.", "A population of 3,400,000."),
@@ -171,6 +184,8 @@ def test_big_number_said_wrong_is_caught(heard):
     ("Last year we had 12000 visitors.", "Last year we had one two zero zero zero visitors."),
     ("Last year we had 12000 visitors.", "Last year we had 1-2-0-0-0 visitors."),
     ("It's 5218.", "It's five thousand two hundred and eighteen."),        # 號碼被念成數量
+    ("It's 5218.", "It's 5,218."),
+    ("Was that 1205?", "Was that 1,205?"),                                  # 沒有年份提示字，逗號不去
     ("Rooms 1205 to 1210 are upstairs.", "Rooms twelve hundred and five to twelve hundred and ten are upstairs."),
 ])
 def test_numbers_said_the_wrong_way_are_caught(want, heard):

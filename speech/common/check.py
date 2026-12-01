@@ -2,7 +2,7 @@
 import re
 from collections import Counter
 
-from spoken import prep, say_numbers, say_quantities, say_years
+from spoken import YEAR_CUE, prep, say_numbers, say_quantities, say_years
 
 RETRY_AT = 0.15            # 分數超過就換亂數種子重念
 PACE = (100, 215)          # 每分鐘字數；超出就加 PACE_PENALTY
@@ -39,7 +39,7 @@ def words(text, loose=False, quantities_first=False):
 
 def miss_rate(want, heard):
     """稿子裡的字有多少比例沒被聽到；多念出來的字也算。
-    稿子照實際念法（strict）；聽到的字照 heard_words 的三種讀法各算一次取低的（#313、#315）：念成年份的 (1914–1918)
+    稿子照實際念法（strict）；聽到的字照 heard_words 的幾種讀法各算一次取低的（#313、#315）：念成年份的 (1914–1918)
     Whisper 常寫成 1914 to 1918，要對得上；一位一位念的 Rooms 1205 to 1210 寫成 1-2-0-5 也要對得上；
     念成數量的 around 1,450 寫成 around 1450 也要對得上。"""
     w = words(want)
@@ -49,8 +49,24 @@ def miss_rate(want, heard):
 
 
 def heard_words(heard):
-    """聽到的字的三種讀法，比對時取對得最好的：strict、loose（#313）、loose 且數量先換（#315）。"""
-    return [words(heard), words(heard, loose=True), words(heard, loose=True, quantities_first=True)]
+    """聽到的字的幾種讀法，比對時取對得最好的：strict、loose（#313）、loose 且數量先換（#315）；
+    有年份提示字後面的千分位（around 1,500）時，再加一種去掉那個逗號的 strict（#315 review-20261201-01）。"""
+    out = [words(heard), words(heard, loose=True), words(heard, loose=True, quantities_first=True)]
+    plain = YEAR_COMMA.sub(_drop_year_comma, heard)
+    if plain != heard:
+        out.append(words(plain))
+    return out
+
+
+YEAR_COMMA = re.compile(r"(?<![\d£$.,])(?P<n>[12],\d{3})(?![\d,.]\d|\d|[A-Za-z])")
+
+
+def _drop_year_comma(m):
+    """稿子 around 1500 people 照 #313 念年份（fifteen hundred），Whisper 常寫 around 1,500 people。
+    只去 1,000～2,099、前面緊接年份提示字的逗號；It's 5,218 這種不動，號碼念成數量照樣抓得到。"""
+    n = int(m["n"].replace(",", ""))
+    before = m.string[:m.start()]
+    return m["n"].replace(",", "") if 1000 <= n <= 2099 and YEAR_CUE.search(before) else m["n"]
 
 
 def _miss(w, h):
@@ -71,7 +87,7 @@ BIG = ("thousand", "million", "billion")
 
 def big_numbers_ok(want, heard):
     """大數字（#315）：稿子念到的 thousand／million／billion 一個都不能少。一句裡只漏一個字，漏字率過不了門檻，
-    但 one, four hundred and fifty（漏了 thousand）是把數量念錯。聽到的字三種讀法有一種夠就算對。"""
+    但 one, four hundred and fifty（漏了 thousand）是把數量念錯。聽到的字幾種讀法有一種夠就算對。"""
     need = Counter(x for x in words(want) if x in BIG)
     if not need:
         return True
