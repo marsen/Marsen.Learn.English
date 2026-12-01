@@ -61,3 +61,17 @@
 
 - `uv run pytest -q`：736 passed（本分支新加 66 個：test_spoken_years 62、test_speech_check 2、test_read_as 2）
 - `uv run ruff check .`：All checks passed
+
+## 2026-12-01 Marsen 選 B（保守規則）後的修正
+
+review-20261127-02 退回兩條放寬規則後，Marsen 選 B：退回第一版保守規則 + review-20261127-01 必須修正那項。
+
+| 項目 | 處理 |
+|---|---|
+| 沒有提示字的「X to／and Y」範圍（9edae85） | `prep` 不用；只留給 `check.words`（`say_years(text, loose=True)`），review-20261127-01 必須修正的 `the war (1914–1918)` 對 `1914 to 1918` 漏字仍是 0 |
+| 逗號、or 接下去的列舉（2cc5981） | 移除，`YEAR_LINK` 回到 to／and／until |
+| 連字號單獨不算範圍（8b00449） | 保留（收緊，不放寬） |
+
+`Rooms 1205 to 1210`、`In 2005, 1847 members joined` 的 1847、`in 1914 or 1205` 的 1205 都照舊一位一位念；電話、證件號碼、金額不變（測試見 `tests/test_spoken_years.py`）。
+
+重跑全量比對（同一支盤點腳本，origin/main 對本分支，不呼叫 AI、不重錄）：44 套 1211 輪，`prep`／`say_numbers(prep())` 仍只差 s2-volunteer-0003 t2、s3-study-0001 t22 兩句，和複本重錄送進引擎的文字一樣，試聽頁不變；`check.words` 差 3 句（多的仍是 s4-roman-0002 t10）。
