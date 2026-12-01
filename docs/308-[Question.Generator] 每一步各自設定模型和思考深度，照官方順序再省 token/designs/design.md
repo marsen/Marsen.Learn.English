@@ -106,7 +106,7 @@ You are one step of a program that writes IELTS-style listening practice materia
 
 預期：每次呼叫少讀約 2,400 token 快取。S1 每套 8 次 → **少約 19k token（−25%）**；照價錢算 <1%。要看輸出（思考）有沒有變長。
 
-**驗證**：跑 1 套 S1（`s1-car-0003`），結果見〈驗收紀錄〉。看輸出 token、V 規則一次過、盲答全對；AI 審稿結論只記錄。
+**驗證**：跑 1 套 S1（`s1-car-0003`），看輸出 token、V 規則一次過、盲答全對；AI 審稿結論只記錄。結果（`reviews/acceptance-20261201.md`）：同樣 8 次呼叫，總 token 75.8k → 51.2k（−32%），輸出沒變長，盲答全對，V11 擋 1 次（以前就有）。另外發現換掉後快取讀變 0（剩下約 600 token 每次重寫），影響很小。
 
 ### 不做的兩項
 
@@ -185,7 +185,7 @@ effort = "low"
 ## 任務
 
 - [x] T1：1a 換系統提示。`claude_cli.py`（`SYSTEM_PROMPT`、`SYSTEM_ARGS`）、`tests/fake_claude.py`、`tests/test_auto.py`、`tests/test_usage.py`。對應 AC-2
-- [ ] T2：1a 跑 1 套 S1，結果寫進驗收紀錄。對應 AC-2、AC-6
+- [x] T2：1a 跑 1 套 S1，結果寫進驗收紀錄（`reviews/acceptance-20261201.md`：總 token −32%，品質沒看到變差）。對應 AC-2、AC-6
 - [ ] T3：每一步 model／effort 設定（`settings.py`、`claude_cli.py`、`answer_fix`／`choice_fix` 呼叫處、`qgen.toml`、`tests/test_settings.py`、`tests/test_auto.py`）。對應 AC-1
 - [ ] T4：量測腳本 `docs/308-*/reviews/measure.py`（從 `events.jsonl`、`check.json` 算 §4 的欄位）
 - [ ] T5：**Marsen 同意後**：script effort 量測、試聽。對應 AC-4、AC-6
