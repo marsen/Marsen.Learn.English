@@ -82,6 +82,7 @@ uv run python -m src preview results/sets/<id> --open      # 產生預覽頁並�
 | `stats <題組或完整考卷資料夾> [--csv]` | 出題花了多少 token（見下方〈看出題花了多少〉） |
 | `revoice <資料夾>` | 只換錄音聲音：角色的口音、性別、年齡和拼字角色不變，題目和對話不用重寫。聲音寫在 `voice.json`，接著 `run <set> --from speak --force` 重錄 |
 | `cast <資料夾> [--recast]` | 給還沒選角的舊題組補選角（依題組的種子）；`--recast` 照目前的聲音名單重抽角色。**會換掉角色，對話要重寫**：補完要 `accept <set> skeleton --note "理由"`，再用 `run <set> --from plan --force` 重新出題和錄音。只想換聲音用 `revoice` |
+| `listen <題組或完整考卷資料夾> [--text claude] [--asr-only] [--force]` | 聽錄音作答：用 Whisper 把錄音轉回文字，AI 只聽這個作答，列出念錯、聽不清楚的地方（見〈聽錄音作答〉） |
 | `doctor` | 檢查環境：Python、題庫、ffmpeg、Kokoro 模型與套件、混用模型環境、聲音名單每類的數量、`claude` 指令、AI 設定（`qgen.toml`）、notebook 套件 |
 
 ## Section 4（學術演講）
@@ -192,6 +193,28 @@ PY
 ```
 
 `s1-tour-0002` 該印出「38 段，補了 38 段，還缺 0 段」；補完再跑 `exam`，`cached segments` 應該只差題號變了的播報句（這次是 66 / 69）。這段指令只適用 Section 1 的題組（兩人對話、看題 20 秒）。舊快取在別的資料夾時（例如在另一個 git worktree 合成），把第 3 步的來源換成那個資料夾的 `slice_cache/`。這只對那次改版沒動到合成參數、參考錄音也沒換過的題組成立；參考錄音換過就該重念。要不要做成正式指令記在 #283 評估。
+
+## 聽錄音作答（確認錄音念得對、聽得清楚）
+
+盲答讀的是逐字稿，只證明得了「稿子」沒問題；考生聽的是錄音。`listen` 模擬聽錄音（#307，設計在 `docs/307-…/designs/design-listen-answer.md`）：
+
+```bash
+uv run python -m src listen results/sets/s1-car-0003 --text claude        # 一套題組（問 AI 一次，約 4k token）
+uv run python -m src listen results/exams/<考卷編號> --text claude        # 完整考卷（每段問 AI 一次，約 15k token）
+uv run python -m src listen results/sets/s1-car-0003 --asr-only           # 只轉文字、比對答案句，不問 AI（不花 token）
+```
+
+- **轉文字**：`audio/full.mp3` 照 `audio/timing.json` 一輪一輪交給 Whisper large-v3（和錄音檢查同一個模型，用 `speech/mixed/.venv`，或 `QG_MIXED_PYTHON` 指定的 Python）。一套 S1 約 40 秒，完整考卷約 2 分鐘。錄音沒變就不重轉。
+- **AI 作答**：只給題目卷和聽到的文字（保留輪次編號、說話者代號），不給逐字稿、答案。模型是 `qgen.toml` 的 `[ai.steps.listen]`。prompt 沒變就沿用上次的回覆，不再花 token；`--force` 全部重做。
+- **列出來的東西**（`listen/result.json`，預覽頁多一段「聽錄音作答」，秒數按了播放器會跳過去）：
+  - L1～L3：AI 聽錄音作答答錯、認為還有別的答案、信心低（同盲答的 B1～B3）
+  - C1：答案（或拼出來的字母）在錄音裡聽不到、聽起來不一樣
+  - C2：對話拿號碼的一段說事（Seventeen, not seventy），錄音卻一位一位念。Whisper 把數字寫回阿拉伯數字時會留著念法：`8-4-1-7` 是一位一位念、`84 17` 是照分組念、`8417` 分不出來（只列 info）
+  - C3：答案句整句漏字（只列 info）
+  - AI 覺得聽不懂的地方
+  - warn 是和答案直接有關的；info 請人聽那一秒
+- **不改出題結果**：不登記 `meta.json`、不進 `set.json`。完整考卷的結果和用量寫在考卷工作資料夾（`results/exams/<考卷編號>/listen/`、`events.jsonl`），各段題組資料夾只讀；`stats <考卷資料夾>` 有一段「完整考卷本身」。
+- **只列出來，不擋、不重錄**。Whisper 的耳朵比一般考生好，語調、重音、太快這類聽感還是要人試聽。
 
 ## 國家、Host、用詞、拼法
 

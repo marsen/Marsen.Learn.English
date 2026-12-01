@@ -15,7 +15,7 @@ from .jsonio import read_json
 from .meta import read_set, section_of_set
 
 TOKENS = ("input", "cache_write", "cache_read", "output")
-ORDER = ("plan", "script", "blind", "ai_review", "answer_fix", "choice_fix")
+ORDER = ("plan", "script", "blind", "ai_review", "answer_fix", "choice_fix", "listen")
 NO_RECORD = "沒有記錄"
 CSV_FIELDS = ["at", "set_id", "section", "kind", "attempt", "code", "reused", *TOKENS, "cost_usd", "seconds", "api_seconds", "model", "prompt_hash", "claude_version", "claude_args",
               "cache_write_5m", "cache_write_1h", "claude_env"]
@@ -161,7 +161,11 @@ def format_exam(path, sets):
             continue
         every += cs
         parts.append(f"{title}\n{format_table(tally(cs))}")
-    parts.append(f"整份考卷合計（{len(sets)} 段）\n{format_table(tally(every))}")
+    own = calls(path)              # 考卷工作資料夾自己的事件：聽錄音作答（#307）不寫進各段題組資料夾
+    if own:
+        every += own
+        parts.append(f"完整考卷本身\n{format_table(tally(own))}")
+    parts.append(f"整份考卷合計（{len(sets)} 段{'＋完整考卷本身' if own else ''}）\n{format_table(tally(every))}")
     return f"{Path(path).name}\n\n" + "\n\n".join(parts) + "\n\n" + FOOTNOTE
 
 

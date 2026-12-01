@@ -45,6 +45,36 @@ def _mentions(text):
     return out
 
 
+def grouped_mentions(turns, i):
+    """第 i 輪的每個號碼（4 位以上，年份、數量照念不算，#313、#315）→ 前後各兩輪講到的、剛好是它一段的兩位數。
+    例：t12 的 8417263，t14 講了 seventeen → {"8417263": {"17"}}。V26 和聽錄音作答（#307）共用。"""
+    window = " ".join(x.get("text") or "" for x in turns[max(0, i - 2): i + 3])
+    heard = _mentions(window)
+    text = turns[i].get("text") or ""
+    return {number: {n for n in heard if n in number} for number in dict.fromkeys(long_numbers(spoken.say_quantities(spoken.say_years(text))))}
+
+
+_DIGIT_RUN = re.compile(r"\d+(?:(?:,\s*|\s*[-–]\s*|\s+)\d+)*")
+
+
+def heard_grouping(heard, number):
+    """聽到的文字（Whisper）裡這個號碼是怎麼分組的（#307）。Whisper 把念出來的數字寫回阿拉伯數字，但分隔方式留著念法：
+    一位一位念寫成 8 4 7 0 2 6 3、8-4-1-7-2-6-3；照分組念寫成 84 17 263、84, 17, 263。
+    回傳每一次出現的分組（list of list），例如 [["84", "17", "263"]]；沒聽到這個號碼回傳 []。"""
+    out = []
+    for m in _DIGIT_RUN.finditer(heard or ""):
+        chunks = re.findall(r"\d+", m.group())
+        for a in range(len(chunks)):
+            joined = ""
+            for b in range(a, len(chunks)):
+                joined += chunks[b]
+                if joined == number:
+                    out.append(chunks[a:b + 1])
+                if len(joined) >= len(number):
+                    break
+    return out
+
+
 def read_as_problems(turns):
     """V26：回傳 [(輪次 id, 訊息)]。
     1) 格式：read_as 的號碼要以獨立號碼出現在這一輪；分組只能是 84-17-263 這種寫法，接起來要等於號碼。
@@ -64,12 +94,10 @@ def read_as_problems(turns):
                 out.append((t.get("id"), f"read_as 的 {number} 沒有以 4 位以上的獨立號碼出現在 {t.get('id')}（電話、金額不能寫念法）"))
             elif not isinstance(groups, str) or not spoken.GROUPS_RE.match(groups) or groups.replace("-", "") != number:
                 out.append((t.get("id"), f"read_as 的 {number} 分組寫成「{groups}」：要是用連字號分開的數字（每組 1～3 位），接起來等於 {number}"))
-        window = " ".join(x.get("text") or "" for x in turns[max(0, i - 2): i + 3])
-        heard = _mentions(window)
-        for number in dict.fromkeys(long_numbers(spoken.say_quantities(spoken.say_years(text)))):     # 年份、數量照念（#313、#315），不用分組
+        for number, mentioned in grouped_mentions(turns, i).items():
             groups = read_as.get(number)
             parts = groups.split("-") if isinstance(groups, str) else []
-            missing = "、".join(sorted(n for n in heard if n in number and n not in parts))
+            missing = "、".join(sorted(n for n in mentioned if n not in parts))
             if missing:
                 out.append((t.get("id"), f"{t.get('id')} 的 {number} 要寫念法：前後兩輪講到 {missing}，錄音會一位一位念，聽不出來。"
                                          f"在這一輪加 \"read_as\": {{\"{number}\": \"…\"}}，分組裡要有 {missing} 這幾組"))

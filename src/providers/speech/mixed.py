@@ -27,4 +27,16 @@ def create_mixed_provider(python=None, popen=subprocess.Popen, engine_dir=MIXED_
         out = Path(out_dir).resolve()
         return run_script("混用模型", engine_dir, python, popen, [python, "make_exam.py", str(Path(manifest).resolve()), str(out)], out)
 
-    return {"name": "mixed", "synthesize": synthesize, "compose": compose}
+    def transcribe(audio, timing, out_json):
+        """聽錄音作答（#307）：錄音照時間軸一輪一輪用 Whisper 轉回文字，寫到 out_json（見 speech/mixed/listen_asr.py）。"""
+        out = Path(out_json).resolve()
+        try:
+            run_script("Whisper 轉文字", engine_dir, python, popen,
+                       [python, "listen_asr.py", str(Path(audio).resolve()), str(Path(timing).resolve()), str(out)], out.parent)
+        except RuntimeError as e:
+            if str(e).startswith("無法執行"):
+                raise RuntimeError(f"{e}（照 speech/mixed/README.md 建好環境，或用 QG_MIXED_PYTHON 指定 Python）") from None
+            raise
+        return out
+
+    return {"name": "mixed", "synthesize": synthesize, "compose": compose, "transcribe": transcribe}
