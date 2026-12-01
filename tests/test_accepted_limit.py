@@ -214,3 +214,19 @@ def test_scan_command_is_read_only_and_prints_where(tmp_path):
     code, out, _ = qgen("over-limit", "--json", tmp_path / "results")
     assert code == 0 and json.loads(out)["hits"][0]["form"] == "the Northgate branch"
     assert qgen("over-limit", tmp_path / "nowhere")[0] == 2
+
+
+def test_exam_refuses_when_one_section_has_an_over_limit_form(tmp_path, monkeypatch, capsys):
+    """完整考卷某一段有超字數寫法：exam 結束碼 1，工作資料夾（results/exams）和輸出（results/out）都不建立，也不錄音。"""
+    from src.cli import main
+    from tests.test_exam import _fake_speech, section4_set
+    monkeypatch.setenv("QG_RESULTS", str(tmp_path / "results"))
+    calls = []
+    _fake_speech(monkeypatch, calls)
+    s1, q = over_limit_fixture(tmp_path / "sets", "s1-bad-0001")
+    s4 = section4_set(tmp_path)
+    assert main(["exam", str(s1), str(s4)]) == 1
+    err = capsys.readouterr().err
+    assert "s1-bad-0001 不能合成" in err and q in err and "the Northgate branch" in err
+    assert calls == []
+    assert not (tmp_path / "results" / "exams").exists() and not (tmp_path / "results" / "out").exists()
