@@ -1,8 +1,13 @@
 run,calls,total,input,cache_read,output,script_output,cost_usd,v_first_pass,v_blocks,b1,b1_questions,format_errors,limit_hits,review,effort,models
 results/measure-308/L/s1-car-0003-1,5,34499,23368,0,11131,7624,0.3394,False,V9,0,,0,0,沒擋或補答案後過,script=low,blind=claude-opus-5-5
+results/measure-308/L/s1-car-0003-2,4,32062,22790,0,9272,7946,0.2994,False,V11/V26/V26/V26,沒跑到,,0,0,驗證沒過停下,script=low,
 results/measure-308/L/s2-volunteer-0003-1,5,39470,25274,0,14196,7421,0.4103,False,V11,0,,0,0,沒擋或補答案後過,script=low,blind=claude-opus-5-5
+results/measure-308/L/s2-volunteer-0003-2,6,49452,34768,0,14684,8053,0.4675,False,V11/V11,0,,0,0,沒擋或補答案後過,script=low,blind=claude-opus-5-5
 results/measure-308/L/s3-study-0002-1,5,38937,26894,0,12043,5680,0.3753,False,V11,0,,0,0,沒擋或補答案後過,script=low,blind=claude-opus-5-5
+results/measure-308/L/s3-study-0002-2,4,30576,18606,0,11970,5223,0.3324,True,,0,,0,0,沒擋或補答案後過,script=low,blind=claude-opus-5-5
 results/measure-308/M/s1-car-0003-1,8,51202,36185,0,15017,9030,0.4812,False,V11,0,,0,0,停下,,answer_fix=claude-opus-5-5 blind=claude-opus-5-5
 results/measure-308/M/s1-car-0003-2,8,51123,35974,0,15149,9834,0.4828,False,V9,0,,0,0,停下,,answer_fix=claude-opus-5-5 blind=claude-opus-5-5
 results/measure-308/M/s2-volunteer-0003-1,5,42690,26083,0,16607,10481,0.4625,False,V11,0,,0,0,沒擋或補答案後過,,blind=claude-opus-5-5
+results/measure-308/M/s2-volunteer-0003-2,9,72864,47633,0,25231,15784,0.7428,True,V11,0,,0,0,重做後過,,blind=claude-opus-5-5
 results/measure-308/M/s3-study-0002-1,4,34298,18872,0,15426,8944,0.4029,True,,0,,0,0,沒擋或補答案後過,,blind=claude-opus-5-5
+results/measure-308/M/s3-study-0002-2,4,31645,18378,0,13267,7662,0.3572,True,,0,,0,0,沒擋或補答案後過,,blind=claude-opus-5-5
