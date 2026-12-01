@@ -239,10 +239,12 @@ def _snapshot(ctx):
     from .content import SNAPSHOT, snapshot_of
     from .core.artifact import make_artifact_info
     if not ctx["args"]:
-        raise StepError("用法：snapshot <set 資料夾>", 2)
+        raise StepError("用法：snapshot <set 資料夾> [--refresh-topic]", 2)
     d = Path(ctx["args"][0]).resolve()
     if not has_meta(d):
         raise StepError("沒有 meta.json", 2)
+    if ctx["flags"].get("refresh-topic") is True:
+        return _refresh_topic(d)
     if (d / SNAPSHOT).exists():
         return {"stdout": f"{d.name} 已經有 {SNAPSHOT}"}
     meta, set_, content = load_meta(d), read_set(d), ctx["content"]
@@ -253,6 +255,25 @@ def _snapshot(ctx):
         raise StepError(f"目前題庫的 {'、'.join(changed)} 已和抽題當時不同，補快照會記錄錯的內容；這套題請重抽，或用 accept skeleton 認可目前題庫", 1)
     (d / SNAPSHOT).write_text(dumps(snapshot_of(topic, content["recipes"], content["profile"])) + "\n", encoding="utf-8")
     return {"stdout": f"已補 {d / SNAPSHOT}"}
+
+
+def _refresh_topic(d):
+    """snapshot --refresh-topic（#317）：把快照的主題換成目前主題檔，配方、設定和其他檔案都不動。
+    寫完 status 會顯示骨架「輸入已改：topic」，接著 accept skeleton 認可；要重做哪幾步看 topic-usage 印的指令。"""
+    from .content import SNAPSHOT, load_content
+    from .topic_usage import all_topics
+    f = d / SNAPSHOT
+    if not f.exists():
+        raise StepError(f"{d.name} 沒有 {SNAPSHOT}（舊題組跟著題庫走，不用同步）", 2)
+    snap = read_json(f)
+    topic_id = read_json(d / "skeleton.json")["topic"]
+    current = next((t for t in all_topics(load_content()) if t["id"] == topic_id), None)   # 目前的題庫（ctx 的 content 已經換成題組自己的快照）
+    if not current:
+        raise StepError(f"主題檔沒有 {topic_id}，不能同步（主題已刪，要換主題重組）", 1)
+    if snap["topic"] == current:
+        return {"stdout": f"{d.name} 的快照已經是目前的主題檔，不用同步"}
+    f.write_text(dumps({**snap, "topic": current}) + "\n", encoding="utf-8")
+    return {"stdout": f"已把 {f} 的主題換成目前的主題檔；接著 accept <set> skeleton --note …，再照 topic-usage 印的指令重做"}
 
 
 def _report(ctx):
