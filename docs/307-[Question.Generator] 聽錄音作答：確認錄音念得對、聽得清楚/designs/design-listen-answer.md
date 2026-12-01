@@ -129,7 +129,7 @@ uv run python -m src listen results/sets/<id> --asr-only              # 只轉�
 
 | 檢查 | 怎麼比 | 等級 | 沿用／新做 |
 |---|---|---|---|
-| C1 答案聽得到 | 答案（和 `accepted`）用 `check.words` 換成口語字，在這題所有答案句「聽到的字」的任一種讀法（`heard_words`）裡都找得到；拼字用 `spell_ok` 比字母 | warn | 沿用 `words`、`heard_words`、`spell_ok`；組合是新的 |
+| C1 答案聽得到 | 先用驗證找答案的 `find_in_text`（答案的比對規則）在聽到的字裡找；找不到再把答案（和 `accepted`）用 `check.words` 換成口語字，在聽到的字的任一種讀法（`heard_words`）裡連續出現就算。稿子有拼這個答案（W-I-T-T…）時，聽到的字母（Whisper 寫成 `W-I-T-T`、`W. I. T. T`）要一樣：不一樣 warn，聽不到一個一個的字母 info | warn／info | 沿用 `find_in_text`、`find_spelled`、`words`、`heard_words`；組合是新的 |
 | C2 號碼的分組 | 用 `read_as.py` 的 `long_numbers` 和 `_mentions` 找出「前後兩輪講到它的一段」的號碼（就是 V26 的條件，例如 8417263 和 seventeen）。再看聽到的文字裡這個號碼怎麼寫：寫成一位一位（`8 4 1 7…`、`8-4-1-7…`）→ 那一組聽不出來，**warn**；有那一組（`84 17 263`）→ 過；連成一串（`8417263`）分不出怎麼念 → **info**（請人聽那一秒） | warn／info | 條件沿用 V26；「解析聽到的分組」是新的（約 20 行） |
 | C3 整句漏字 | `check.miss_rate` 超過 `RETRY_AT`（0.15），或 `big_numbers_ok` 不過 | info | 直接沿用 |
 
@@ -145,7 +145,7 @@ uv run python -m src listen results/sets/<id> --asr-only              # 只轉�
 | 檔案 | 題組 | 完整考卷 |
 |---|---|---|
 | 轉出的文字 | `results/sets/<id>/listen/heard.json` | `results/exams/<考卷編號>/listen/heard.json` |
-| AI 的回覆 | `listen/answers.json`（完整考卷是 `answers-s1.json`…每段一份） | 同左 |
+| 給 AI 的 prompt、AI 的回覆 | `listen/prompts/listen.md`、`listen/responses/listen.json` | 每段一份：`listen/s1/prompts/listen.md`、`listen/s1/responses/listen.json`… |
 | 比對結果 | `listen/result.json`：`audio_sha1`、`wrong`（A 項）、`mismatch`（C 項）、`unclear`（AI 回報的） | 同左，每一筆多 `section` |
 | token 事件 | 題組的 `events.jsonl` | 考卷工作資料夾自己的 `events.jsonl`（**不寫進各段題組資料夾**，`exam` 的「題組資料夾只讀不寫」不破） |
 
@@ -199,39 +199,39 @@ uv run python -m src listen results/sets/<id> --asr-only              # 只轉�
 
 ## 任務
 
-- [ ] T1：開分支、design
+- [x] T1：開分支、design
   - 影響：`docs/307-…/designs/design-listen-answer.md`
   - 驗證：Marsen 看過 design、〈待釐清〉有結論
   - 對應：—（前置）
-- [ ] T2：轉文字腳本 `speech/mixed/listen_asr.py`
+- [x] T2：轉文字腳本 `speech/mixed/listen_asr.py`
   - 影響：新檔 `speech/mixed/listen_asr.py`（沿用 `make_audio.whisper()`）；`src/providers/speech/mixed.py` 加 `transcribe(audio, timing, out)`（沿用 `run_script`）
   - 驗證：單元測試用假的 `hear()` 驗切段秒數、只轉 `turn`、完整考卷的 `s1-` 前綴；實機在 qg-307 的 s1-car-0003 複本跑一次，看 `heard.json` 30 輪都有字、t12～t14 寫法，記下花幾秒；同一段另試 `initial_prompt` 要求數字寫成英文字，若分組更清楚再改用（不花 token，結果記進驗收紀錄）
   - 對應：AC-1、AC-2、AC-4
-- [ ] T3：比對的純邏輯 `src/core/listen.py`
+- [x] T3：比對的純邏輯 `src/core/listen.py`
   - 影響：新檔 `src/core/listen.py`；`src/core/read_as.py` 加「解析聽到的號碼分組」（沿用 `long_numbers`、`_mentions`）
   - 驗證：`tests/test_listen.py`：s1-car-0003 原版 t12～t14 的聽到文字 → q04 出 C2 warn；#310 修好後的 `84 17 263`／`8470263` → t12、t14 過、t13 只出 info；電話、金額、年份（1914 to 1918）、數量（around 1,450）、拼字、`14th May` 對 `the 14th of May` 不出 warn；A 項答錯時列出逐字稿、聽到的、秒數
   - 對應：AC-2、AC-3
-- [ ] T4：AI 作答步驟 `src/steps/listen/`
+- [x] T4：AI 作答步驟 `src/steps/listen/`
   - 影響：新資料夾 `src/steps/listen/`（`__init__.py`、`prompt.md`）；`src/steps/blind/__init__.py` 抽出題目卷畫法（盲答 prompt 不變）
   - 驗證：測試確認 prompt 裡沒有逐字稿原文、沒有答案、沒有 evidence，有每一輪的聽到文字和輪次；盲答的 prompt 和改之前逐字相同；用 `tests/fake_claude.py` 跑一次，`events.jsonl` 有 `kind: listen` 的用量
   - 對應：AC-1、AC-6
-- [ ] T5：`listen` 指令（題組、完整考卷）
+- [x] T5：`listen` 指令（題組、完整考卷）
   - 影響：新檔 `src/listen.py`（或放 `commands.py`）；`src/cli.py` 註冊與用法說明；完整考卷用 `usage.exam_sets` 找各段
   - 驗證：`tests/test_listen.py` 用假的轉文字和假 AI 跑題組、完整考卷：結果寫在 `listen/`、題組其他檔案的雜湊不變（`meta.json`、`plan.json`、`script.json`、`audio/`）、完整考卷不寫進各段題組資料夾；錄音沒變時不重轉、不重問；`--asr-only` 不呼叫 AI
   - 對應：AC-1、AC-2、AC-3、AC-4、AC-6
-- [ ] T6：token 報表算進 `listen`
+- [x] T6：token 報表算進 `listen`
   - 影響：`src/core/usage.py`（`ORDER` 加 `listen`；完整考卷多讀工作資料夾的 `events.jsonl`，列成「完整考卷」一段）
   - 驗證：`tests/test_usage.py` 加例子：題組、完整考卷的 `stats` 都看得到 listen 那幾行
   - 對應：AC-6
-- [ ] T7：預覽頁
+- [x] T7：預覽頁
   - 影響：`src/core/preview.py`（`render_preview`、`render_exam_preview` 多一段、播放器加 id、秒數連結）；`src/commands.py` 的 `_preview`、`src/exam.py` 讀 `listen/result.json` 帶進去
   - 驗證：沒有結果時 golden 測試全過（輸出不變）；有結果時測試看得到表格、秒數連結、錄音換過的提示；人工打開 s1-car-0003 複本的預覽頁按秒數連結
   - 對應：AC-4
-- [ ] T8：README
+- [x] T8：README
   - 影響：`README.md`（命令列表格加 `listen`、一小節說明結果怎麼看、限制）
   - 驗證：照 README 指令能跑
   - 對應：AC-4
-- [ ] T9：用 s1-car-0003 驗收（花約 2 萬 token）
+- [x] T9：用 s1-car-0003 驗收（花約 2 萬 token）
   - 影響：`results/`（不進 git）；`docs/307-…/reviews/acceptance-YYYYMMDD.md`
   - 驗證：照〈AC-5 用哪一份題組〉的三條標準；`uv run python -m src stats` 看得到用量；`uv run pytest`、`uv run ruff check .` 全過
   - 對應：AC-5、AC-6
@@ -249,9 +249,27 @@ uv run python -m src listen results/sets/<id> --asr-only              # 只轉�
 
 ## 待釐清
 
-- [ ] 1. **放進流程還是獨立指令**：建議**獨立指令 `listen`**（理由見〈做法 6〉）。幾套結果看下來誤報少，再開 PBI 放進 `run` 或擋下。
-- [ ] 2. **實作驗收要花約 2 萬 token**（s1-car-0003 一套 1 次＋完整考卷 4 段 4 次）。建議：同意；想省可以只跑題組那 1 次（約 4k），完整考卷用 `--asr-only` 驗程式比對、不問 AI。
-- [ ] 3. **語音辨識用哪一個**：建議 **large-v3**（已裝好、和錄音檢查同一個，不用下載任何東西）。另一個選項是本機已有快取的 `whisper-small-mlx`：耳朵比較「差」，比較像一般考生，可能多抓到念得糊的地方，但誤報也會多。建議先用 large-v3，之後真的漏抓再試 small（也不用下載）。
-- [ ] 4. **worktree 裡沒有錄音用的 Python 環境**（`speech/mixed/.venv` 只在 Marsen 的 `Question.Generator/`）。在 worktree 建一份要重新安裝套件（會下載），所以不建。建議：實作驗收時用 `QG_MIXED_PYTHON` 借用 Marsen 那份 `.venv` 的 Python 執行（只執行、不改那個資料夾；模型讀本機快取）。不同意的話，T2、T9 的實機轉文字就要在 Marsen 的資料夾由 Marsen 自己跑。
-- [ ] 5. **給 AI 的文字要不要保留說話者代號和輪次編號**：建議保留（考生聽得出是誰在講；有輪次 AI 才能說在哪一句聽到，AC-2 的秒數才對得回去）。這兩樣不含答案內容。
-- [ ] 6. **AI 模型**：沿用 `qgen.toml` 的 `[ai] model`（現在是 opus），和盲答一樣。#308 的每步設定做好之後，可以替 `listen` 單獨設較省的模型。
+全部由 Marsen 2026-12-01 決定，見下面〈決定紀錄〉。
+
+- [x] 1. **放進流程還是獨立指令**：建議**獨立指令 `listen`**（理由見〈做法 6〉）。幾套結果看下來誤報少，再開 PBI 放進 `run` 或擋下。
+- [x] 2. **實作驗收要花約 2 萬 token**（s1-car-0003 一套 1 次＋完整考卷 4 段 4 次）。建議：同意；想省可以只跑題組那 1 次（約 4k），完整考卷用 `--asr-only` 驗程式比對、不問 AI。
+- [x] 3. **語音辨識用哪一個**：建議 **large-v3**（已裝好、和錄音檢查同一個，不用下載任何東西）。另一個選項是本機已有快取的 `whisper-small-mlx`：耳朵比較「差」，比較像一般考生，可能多抓到念得糊的地方，但誤報也會多。建議先用 large-v3，之後真的漏抓再試 small（也不用下載）。
+- [x] 4. **worktree 裡沒有錄音用的 Python 環境**（`speech/mixed/.venv` 只在 Marsen 的 `Question.Generator/`）。在 worktree 建一份要重新安裝套件（會下載），所以不建。建議：實作驗收時用 `QG_MIXED_PYTHON` 借用 Marsen 那份 `.venv` 的 Python 執行（只執行、不改那個資料夾；模型讀本機快取）。不同意的話，T2、T9 的實機轉文字就要在 Marsen 的資料夾由 Marsen 自己跑。
+- [x] 5. **給 AI 的文字要不要保留說話者代號和輪次編號**：建議保留（考生聽得出是誰在講；有輪次 AI 才能說在哪一句聽到，AC-2 的秒數才對得回去）。這兩樣不含答案內容。
+- [x] 6. **AI 模型**：沿用 `qgen.toml` 的 `[ai] model`（現在是 opus），和盲答一樣。#308 的每步設定做好之後，可以替 `listen` 單獨設較省的模型。
+
+## 決定紀錄（Marsen 2026-12-01）
+
+1. 獨立指令 `listen`，不放進 `run`、不擋下。
+2. 同意驗收花約 2 萬 token（題組＋完整考卷都跑）。
+3. 語音辨識用 large-v3，不下載任何東西。
+4. 用 `QG_MIXED_PYTHON` 借 Marsen 資料夾 `speech/mixed/.venv` 的 Python，只執行、不改那個資料夾的任何檔案。
+5. 給 AI 的文字保留說話者代號和輪次編號。
+6. `listen` 的模型用 Sonnet 5.5：#308 的每步設定（PR #32）已合併，`listen` 加進設定認得的步驟名（`settings.AI_STEP_NAMES`），`qgen.toml` 加 `[ai.steps.listen] model = "claude-sonnet-5-5"`。
+
+## 實作時和上面不一樣的地方
+
+- **C1 加了拼字比對**：原本只寫「拼字用 `spell_ok`」，但 `spell_ok` 比的是整句的字母，一句裡還有別的字就一定不過。改成找聽到的字裡「一個一個的字母」那一段來比（`heard_spellings`），`That's W` 的 s 不算。
+- **C2 只看答案句**：答案句是 evidence、講到答案或可接受寫法、陷阱錯誤值的輪次。s1-car-0003 的 plan 沒有記錯誤值（8470263），所以 t13 不在答案句裡；t14 一位一位念就足以抓到第 4 題。
+- **T2 的 `initial_prompt` 試驗沒做**：不加提示，Whisper 的寫法已經分得出一位一位念（`8-4-1-7-2-6-3`）和照分組念（`84 17 263`），驗收也抓到了，不需要。
+- **完整考卷的用量**：記在考卷工作資料夾自己的 `events.jsonl`（`log_event` 多一個 `need_meta=False`），`stats <考卷資料夾>` 多一段「完整考卷本身」。
