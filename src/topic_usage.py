@@ -424,7 +424,7 @@ def set_commands(r, topic, current_variants):
 
 
 def default_titles(exam):
-    """exam 不給 --title 時的標題：各段主題串起來再帶考卷編號（#287 之前不帶編號，兩種都算）。"""
+    """exam 不給 --title 時的舊標題：各段主題串起來再帶考卷編號（#287 之前不帶編號，兩種都算）。#322 之後是 Test NNN，另外判斷。"""
     joined = " · ".join(t or "" for t in exam["section_titles"])
     return {joined, f"{joined} ({exam['exam_id']})"}
 
@@ -492,7 +492,7 @@ def exam_commands(e, redo, compared):
     cmds.append(command(e["root"], "exam", *paths, *extra))
     if fresh:
         notes.append("重抽的段落是新題組，考卷編號會變；網站上的舊考卷要另外下架（#316）")
-    if e["title"] and e["section_titles"] and e["title"] not in default_titles(e):
+    if e["title"] and e["section_titles"] and e["title"] not in default_titles(e) and not re.fullmatch(r"Test \d{3,}", e["title"]):
         notes.append(f"原本的標題是另外給的（{e['title']}），要沿用就自己補 --title")
     notes.append("網站上的考卷覆蓋上傳後會回到待審")
     return cmds, notes

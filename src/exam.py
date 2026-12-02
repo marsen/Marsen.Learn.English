@@ -108,6 +108,21 @@ def _verdict(sections):
     return "pass" if ok else "needs_human"
 
 
+TEST_TITLE = re.compile(r"Test \d{3,}")
+
+
+def next_exam_title(exams_root, exam_id=None):
+    """整份考卷的預設標題 Test NNN：NNN ＝ 正式出題資料夾裡已有考卷數 +1（三位數補零）。
+    exam_id 的考卷已經在資料夾裡（原地重產）且標題本來就是 Test NNN，沿用，不會因為算到自己而跳號。"""
+    root = Path(exams_root)
+    if exam_id and (root / exam_id / "set.json").is_file():
+        old = read_json(root / exam_id / "set.json").get("title")
+        if isinstance(old, str) and TEST_TITLE.fullmatch(old):
+            return old
+    count = sum(1 for d in root.iterdir() if (d / "set.json").is_file()) if root.is_dir() else 0
+    return f"Test {count + 1:03d}"
+
+
 def compose_exam(exam_id, set_jsons, timing, audio, per_section, title=None):
     """set_jsons：各段的打包內容；timing：make_exam.py 算出來的整條時間軸；audio：錄音的位元組。"""
     sections = [section_entry(s, first_question_of(s.get("ielts_section", 1), per_section))
@@ -115,9 +130,8 @@ def compose_exam(exam_id, set_jsons, timing, audio, per_section, title=None):
     return {
         "schema_version": EXAM_SCHEMA_VERSION, "schema_minor": EXAM_SCHEMA_MINOR,
         "set_id": exam_id,
-        # 標題用各段主題串起來：老師在清單上一眼看得出是哪一份（不寫「IELTS Listening Test」這種每份都一樣的字）。
-        # 同一個主題的題組標題一樣（換一套 s1-tour 還是 Tour Booking Form），所以後面再帶考卷編號，每份才一定不同
-        "title": title or f'{" · ".join(s["title"] for s in sections)} ({exam_id})',
+        # 標題是流水號 Test NNN（#322），由呼叫端用 next_exam_title 算好傳進來；沒給就退回考卷編號
+        "title": title or exam_id,
         "question_count": sum(len(s["answers"]["answers"]) for s in sections),
         "sections": sections,
         "timing": {"set_id": exam_id, "total_seconds": timing.get("total_seconds"),
@@ -246,7 +260,7 @@ def _run(ctx):
         raise StepError(str(e), 1)
     audio = Path(made["audio_path"]).read_bytes()
     exam = compose_exam(exam_id, [picked[n]["set_json"] for n in order], read_json(made["timing_path"]), audio, per_section,
-                        title=flags["title"] if isinstance(flags.get("title"), str) else None)
+                        title=flags["title"] if isinstance(flags.get("title"), str) else next_exam_title(out_root, exam_id))
     # 先照 schema 檢查格式：格式不合的考卷不寫檔，也不再跑 check_exam（它假設形狀是對的）
     problems = schema_problems(exam)
     if problems:
