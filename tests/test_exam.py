@@ -376,16 +376,18 @@ def test_exam_id_is_eight_digits_computed_from_the_sections_in_order():
     assert re.fullmatch(r"^[a-z0-9-]+$", a)                                                # 網站的格式規則收得下
 
 
-def test_exam_title_is_next_test_number_of_existing_exams(tmp_path):
+def test_exam_title_is_max_test_number_plus_one(tmp_path):
     root = tmp_path / "exams"
     assert next_exam_title(root) == "Test 001"                                              # 資料夾還不存在
-    for n in ("43452687", "85085672", "76397260"):
-        (root / n).mkdir(parents=True)
-        (root / n / "set.json").write_text(json.dumps({"title": f"Test {len(list(root.iterdir())):03d}"}))
-    (root / "empty").mkdir()                                                               # 沒有 set.json 的不算
-    assert next_exam_title(root) == "Test 004"
-    assert next_exam_title(root, "76397260") == "Test 003"                                  # 原地重產沿用原標題
-    assert next_exam_title(root, "99999999") == "Test 004"
+    def make(name, title):
+        (root / name).mkdir(parents=True, exist_ok=True)
+        if title is not None:
+            (root / name / "set.json").write_text(json.dumps({"title": title}))
+    make("a", "Test 001"); make("b", "Test 003"); make("c", "Mock 9"); make("empty", None)
+    assert next_exam_title(root) == "Test 004"                                              # 刪掉 Test 002 也不重號；非 Test NNN 不算
+    assert next_exam_title(root, "b") == "Test 003"                                         # 原地重產沿用原標題
+    assert next_exam_title(root, "c") == "Test 004"                                         # 舊標題不是 Test NNN：給下一號
+    assert next_exam_title(root, "zzz") == "Test 004"
 
 
 def test_compose_exam_uses_given_title(tmp_path):

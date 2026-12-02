@@ -112,15 +112,19 @@ TEST_TITLE = re.compile(r"Test \d{3,}")
 
 
 def next_exam_title(exams_root, exam_id=None):
-    """整份考卷的預設標題 Test NNN：NNN ＝ 正式出題資料夾裡已有考卷數 +1（三位數補零）。
+    """整份考卷的預設標題 Test NNN：NNN ＝ 資料夾裡現有 Test 編號的最大值 +1（三位數補零；刪掉一套也不會重號，標題不是 Test NNN 的不算）。
     exam_id 的考卷已經在資料夾裡（原地重產）且標題本來就是 Test NNN，沿用，不會因為算到自己而跳號。"""
     root = Path(exams_root)
-    if exam_id and (root / exam_id / "set.json").is_file():
-        old = read_json(root / exam_id / "set.json").get("title")
-        if isinstance(old, str) and TEST_TITLE.fullmatch(old):
-            return old
-    count = sum(1 for d in root.iterdir() if (d / "set.json").is_file()) if root.is_dir() else 0
-    return f"Test {count + 1:03d}"
+    nums = []
+    if root.is_dir():
+        for d in root.iterdir():
+            f = d / "set.json"
+            old = read_json(f).get("title") if f.is_file() else None
+            if isinstance(old, str) and TEST_TITLE.fullmatch(old):
+                if d.name == exam_id:
+                    return old
+                nums.append(int(old[5:]))
+    return f"Test {max(nums, default=0) + 1:03d}"
 
 
 def compose_exam(exam_id, set_jsons, timing, audio, per_section, title=None):
