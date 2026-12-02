@@ -21,7 +21,7 @@ from src.core.choice import is_choice
 from src.exam import exam_id_of
 from src.steps.plan import assemble_plan
 from src.steps.validate import skeleton_topic_problems
-from src.topic_usage import all_topics, compare_set, field_changes, find_exams, find_sets, overview, resolve_roots, usage
+from src.topic_usage import all_topics, compare_set, exam_commands, field_changes, find_exams, find_sets, overview, resolve_roots, usage
 
 from .test_run import FIX, plan_response, stamp_ready, stamped_fixture
 
@@ -718,3 +718,15 @@ def test_overview_counts_inconsistent(tmp_path):
     o = overview([a, b / "results"], edited("library-card", lambda t: variant_of(t, "student").update(setting="x")))
     row = next(r for r in o["topics"] if r["topic"] == "library-card")
     assert row["inconsistent"] == 1
+
+
+def _exam_for_title(title):
+    s = {"section": 1, "set_id": "s1-a", "set_path": "/x/s1-a", "state": "stale"}
+    return {"exam_id": "11111111", "root": "/x", "title": title, "section_titles": ["Tour"], "sections": [s]}
+
+
+@pytest.mark.parametrize("title,warned", [("Test 004", False), ("Tour (11111111)", False), ("Mock 1", True)])
+def test_test_nnn_title_is_a_default_title_and_not_warned(title, warned):
+    e = _exam_for_title(title)
+    _, notes = exam_commands(e, e["sections"], lambda p: {"commands": [], "redo_from": "plan"})
+    assert any("另外給的" in n for n in notes) == warned

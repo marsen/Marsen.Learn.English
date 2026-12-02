@@ -14,7 +14,7 @@ from src.cli import main
 from src.content import content_for, load_content
 from src.core.answer import matches_answer
 from src.core.preview import render_exam_preview
-from src.exam import check_exam, compose_exam, exam_id_of, first_question_of, prefix_turns, renumber
+from src.exam import check_exam, compose_exam, exam_id_of, first_question_of, next_exam_title, prefix_turns, renumber
 from src.steps.bundle import prepare_bundle
 
 from .test_run import ROOT, stamp_ready, stamped_fixture
@@ -182,7 +182,7 @@ def test_fewer_than_four_sections_keep_their_place_in_the_full_exam(tmp_path):
     timing = {**timing, "events": [e for e in timing["events"] if e.get("section") in (1, 4)]}
     exam = compose_exam("x", [sets[0], sets[3]], timing, b"m", 10)
     assert list(V3.iter_errors(exam)) == [] and check_exam(exam) == []
-    assert exam["question_count"] == 20 and exam["title"] == f'{sets[0]["title"]} · {sets[3]["title"]} (x)'
+    assert exam["question_count"] == 20 and exam["title"] == "x"
     assert [(s["first_question"], s["last_question"]) for s in exam["sections"]] == [(1, 10), (31, 40)]   # 補上 2、3 之後題號不用變
 
 
@@ -376,12 +376,24 @@ def test_exam_id_is_eight_digits_computed_from_the_sections_in_order():
     assert re.fullmatch(r"^[a-z0-9-]+$", a)                                                # 網站的格式規則收得下
 
 
-def test_every_exam_title_is_different_even_with_the_same_topics(tmp_path):
+def test_exam_title_is_max_test_number_plus_one(tmp_path):
+    root = tmp_path / "exams"
+    assert next_exam_title(root) == "Test 001"                                              # 資料夾還不存在
+    def make(name, title):
+        (root / name).mkdir(parents=True, exist_ok=True)
+        if title is not None:
+            (root / name / "set.json").write_text(json.dumps({"title": title}))
+    make("a", "Test 001"); make("b", "Test 003"); make("c", "Mock 9"); make("empty", None)
+    assert next_exam_title(root) == "Test 004"                                              # 刪掉 Test 002 也不重號；非 Test NNN 不算
+    assert next_exam_title(root, "b") == "Test 003"                                         # 原地重產沿用原標題
+    assert next_exam_title(root, "c") == "Test 004"                                         # 舊標題不是 Test NNN：給下一號
+    assert next_exam_title(root, "zzz") == "Test 004"
+
+
+def test_compose_exam_uses_given_title(tmp_path):
     sets, timing, _ = four_sections(tmp_path)
-    a = compose_exam(exam_id_of(["a"]), sets, timing, b"m", 10)
-    b = compose_exam(exam_id_of(["b"]), sets, timing, b"m", 10)                            # 同主題、標題一樣的題組
-    assert a["title"] != b["title"] and a["title"].startswith(" · ".join(s["title"] for s in sets))
-    assert a["title"].endswith(f'({a["set_id"]})') and list(V3.iter_errors(a)) == []
+    exam = compose_exam("x", sets, timing, b"m", 10, title="Test 004")
+    assert exam["title"] == "Test 004" and list(V3.iter_errors(exam)) == []
     assert compose_exam("x", sets, timing, b"m", 10, title="Mock 1")["title"] == "Mock 1"   # --title 照給的
 
 
