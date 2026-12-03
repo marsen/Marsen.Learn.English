@@ -57,7 +57,7 @@ def format_report(topic_id, report, dry_run):
         lines.append(f"  apart {verb}刪除 {len(report['apart'])} 對：")
         lines += [f"    {a} / {b}" for a, b in report["apart"]]
     lines += ["", "提醒：已產出的題組、考卷不受影響；要下架請管理員在網站手動刪。",
-              "待補的格子要補上新主題，才能量產那一套（量產碰到 null 會報錯）。"]
+              "待補的格子要補上新主題，才能量產那一套（挑主題時跳過 null 格子）。"]
     return "\n".join(lines)
 
 
