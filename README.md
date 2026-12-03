@@ -564,7 +564,7 @@ plan 和 script 的 prompt 會列出每個人的性別、年齡和口音，對�
 
 ## 新增或替換
 
-- **新主題**：照下面〈新增主題的步驟〉。改主題、刪主題的連動（進行中的題組、分配表）另見 #316、#317，還沒寫進這裡。
+- **新主題**：照下面〈新增主題的步驟〉。刪主題照下面〈刪除主題〉。改主題的連動（進行中的題組）見 #317 的 `topic-usage`。
 - **新的文字提供者**：在 `src/providers/text/` 新增一個檔案，介面是 `generate(kind, prompt, dir)` → `{"status": "done", "data": …}` 或 `{"status": "pending", "instructions": …}`，登記在該資料夾的 `__init__.py`，用 `--text <名>` 選用。
 - **新的語音提供者**：`src/providers/speech/`，輸出 `audio/full.mp3` 與 `audio/timing.json`。時間必須取自實際合成的音檔，不能用文字長度估算。
 
@@ -581,6 +581,15 @@ plan 和 script 的 prompt 會列出每個人的性別、年齡和口音，對�
 3. **檢查不撞題材**：新主題和其他 section 題材相近的（例如 S2 博物館導覽和 S4 燈塔的歷史），把這一對加進 `allocation.json` 的 `apart`，再確認放進的那幾套沒有和 `apart` 裡的主題同一套。同主題兩個情境的焦點（配對對象、筆記段落）也要不同。
 4. **跑測試**：`uv run pytest -q`（主題檔的規則在 `tests/test_topics_s23.py`、`tests/test_topics_s4.py`、`tests/test_locale.py`，分配表在 `tests/test_allocation.py`）、`uv run ruff check .`；再每個情境抽一次看題目卷：`uv run python -m src draw --topic <id> --variant <情境> --seed 1 --out /tmp/x`。
 5. **實際出一套**：`uv run python -m src run --new --topic <id> --variant <情境> --text claude`，看驗證、盲答、AI 審稿。被擋先懷疑主題檔寫得不好（見〈被 AI 審稿擋下時怎麼辦〉）。`--new` 取號只看本機（這個 worktree）的 `results/sets/`，在不同 worktree 各出一套會撞名（例如兩邊都有 `s4-coral-0001`，見 #319）；搬到同一個地方或組卷前先確認名稱。
+
+### 刪除主題
+
+`uv run python -m src topic-remove <主題 id> [--dry-run]`：
+
+- 刪掉 `content/topics/<id>.json`；分配表 `content/allocation.json` 裡用到它的格子改成 `null`（待補），`apart` 裡有它的那幾對刪掉。
+- 印出刪了哪個檔、哪幾套的哪一段變成待補、刪了哪些 apart。`--dry-run` 只印不改；id 不存在就報錯、不改任何東西。
+- 已產出的題組、完整考卷**不受影響**（不跟著刪）；要下架由管理員在網站手動刪。
+- `tests/test_allocation.py` 允許 `null` 格子（其他檢查照舊）。待補的格子要補上新主題（照〈新增主題的步驟〉第 2 步）才能量產那一套。目前沒有程式讀分配表（量產由人照表指定 `--topic`／`--variant`），之後若有程式讀它，碰到 `null` 必須報錯，不能靜默跳過。
 
 ## 環境變數
 
