@@ -9,4 +9,4 @@ spec（story）放在 Question.Generator：
 - story 05：可折疊的出題進度樹
 - story 06：審題畫面重用老師審稿頁元件（不另做一份）、逐片段播放
 - story 09：重錄按鈕（第 3 步）
-- story 10：工作室按鈕出題（第 4 步，可選）
+- story 10：工作室按鈕出題（第 4 步，暫不做，Marsen 2026-12-03）
