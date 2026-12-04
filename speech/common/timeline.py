@@ -29,6 +29,25 @@ def split_turn(text):
     return out
 
 
+NOT_END = {"mr", "mrs", "ms", "dr", "st", "prof", "no", "mt", "jr", "sr", "vs", "etc", "e.g", "i.e", "approx", "dept", "fig", "ave", "rd"}
+
+
+def sentences(text):
+    """一句一片（#291）：照句號、問號、驚嘆號切句。後面要接大寫、數字或引號才算句尾；
+    Mr.、Dr.、St.、No. 這類縮寫和單一大寫字母（J. K. Rowling）後面不切，不然會切出只有「Mr.」的一片。"""
+    out, last = [], 0
+    text = text.strip()
+    for m in re.finditer(r"(?<=[.!?])\s+(?=[\"'‘“A-Z0-9£$])", text):
+        word = re.search(r"([A-Za-z.]+)[.!?]$", text[last:m.start()])
+        w = word.group(1).lower() if word else ""
+        if text[m.start() - 1] == "." and (w in NOT_END or re.fullmatch(r"[a-z]", w)):
+            continue
+        out.append(text[last:m.start()])
+        last = m.end()
+    out.append(text[last:])
+    return [s for s in out if s]
+
+
 def qrange(g):
     return f"{g['first']} and {g['last']}" if g["last"] - g["first"] == 1 else (str(g["first"]) if g["first"] == g["last"] else f"{g['first']} to {g['last']}")
 

@@ -1,10 +1,14 @@
-"""混用模型錄音：script.json -> full.mp3 + timing.json + speech_check.json。
+"""混用模型錄音：script.json -> full.mp3 + timing.json + speech_check.json + takes.json。
 每個聲音照 content/voices.json 的 engine 分派給 Kokoro、Breeze、Higgs。分段、停頓、時間軸在 speech/common/。
 用法：python make_audio.py <set_dir> <out_dir> [--pause 20] [--check 30] [--scenario 文字] [--no-asr]
+逐句換（#291）：python make_audio.py <set_dir> <out_dir> --retake <片段編號> | --pick <片段編號> <第幾版> | --compose  [--allow-resynth]
 
 作法分兩趟：第一趟照時間軸列出要念的每一段；接著照模型分批合成（一次只載入一個模型），
-每段念完用 Whisper 聽，不合格就換亂數種子重念；第二趟用合成好的音訊排出整份錄音。"""
-import argparse, hashlib, json, os, re, sys, time
+每段念完用 Whisper 聽，不合格就換亂數種子重念；第二趟用合成好的音訊排出整份錄音。
+一句一片（#291）：每一句是一片（拼字前、拼字、拼字後各自一片），有固定編號（t4-1、t4-2…；旁白 intro-1），
+每片的版本記在 out_dir/takes.json，手動重錄的版本存在 out_dir/takes/<片段編號>/<n>.wav（見 docs/291-…/designs/design.md）。"""
+import argparse, hashlib, json, os, re, sys, time, wave
+from datetime import datetime, timezone
 from pathlib import Path
 import numpy as np
 
@@ -12,10 +16,11 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "common"))
 from check import best_take  # noqa: E402
 from spoken import prep, say_numbers  # noqa: E402
-from timeline import SR, block_groups, build, build_monologue, one_group, plan_groups, silence, split_turn, write  # noqa: E402
+from timeline import SR, block_groups, build, build_monologue, one_group, plan_groups, sentences, silence, split_turn, write  # noqa: E402
 
 ANNOUNCER = {"id": "bm_george", "engine": "kokoro", "accent": "en-GB", "role": "announcer"}
-MAX_CHARS = 230            # 一次念太長容易漏字，照句子切開
+MAX_CHARS = 230            # 舊做法（chunk）：一次念太長容易漏字，照句子切開再併到這個長度；一句一片時只用來標出過長的句子
+RETAKE_SEEDS = 3           # Breeze、Higgs 一次錄音最多換幾個種子（和一般錄音一樣）
 CHUNK_GAP, SPELL_BEFORE, SPELL_AFTER = 0.18, 0.35, 0.45
 CACHE = HERE / "slice_cache"
 DEFAULT_SCENARIO = "You will hear a conversation."
@@ -54,6 +59,8 @@ def level(a, target=0.08):
 class Segment:
     """要念的一段：誰念（voice）、說話或拼字（kind）、念的文字（text）、檢查用的稿子（want）。
     read_as：稿子寫明的號碼念法（#310），只改送進引擎的文字，want 仍是逐字稿原文。"""
+    slice = turn = None    # 片段編號（t4-1）、屬於哪一輪；不算進 key，同一句話在不同片段共用快取
+
     def __init__(self, voice, kind, raw, read_as=None):
         self.voice, self.kind = voice, kind
         if kind == "spell":
@@ -72,22 +79,85 @@ def voices_for(cast):
     return {"announcer": ANNOUNCER, **{r: dict(cast[r], engine=cast[r].get("engine", "kokoro")) for r in ("A", "B") if cast.get(r)}}     # 一人獨白只有 A
 
 
-def lay_out(script, groups, a, voices, fetch, progress=False):
-    """排出整份錄音。fetch(Segment) 回傳那一段的音訊。"""
+def lay_out(script, groups, a, voices, fetch, progress=False, slicing="chunk", places=None):
+    """排出整份錄音。fetch(Segment) 回傳那一段的音訊；Segment.slice 是片段編號。
+    slicing："sentence" 一句一片（#291 之後錄的題組）；"chunk" 舊做法，幾句併成 230 字一段（舊題組組完整考卷時用，快取才對得上）。
+    places：給一個 list 就填入每一片在這段錄音裡的位置與內容，照播放順序。"""
+    turns = iter(script["turns"])
+    said, spoken = [], []           # 每一輪、每句旁白念了哪些片：[(segment, 在這一輪裡的起點秒數, 長度秒數)]
+
     def turn(text, speaker, read_as=None):
-        out = []
+        t = next(turns)                 # build 照逐字稿順序一輪一輪排
+        assert t["text"] == text, (t["id"], text)
+        out, pos, mine, n = [], 0, [], 0
+
+        def put(seg, gap_before=0.0, gap_after=0.0):
+            nonlocal pos, n
+            n += 1
+            seg.slice, seg.turn = f"{t['id']}-{n}", t["id"]
+            if gap_before:
+                out.append(silence(gap_before))
+                pos += len(out[-1])
+            audio = fetch(seg)
+            mine.append((seg, pos / SR, len(audio) / SR))
+            out.append(audio)
+            pos += len(audio)
+            out.append(silence(gap_after))
+            pos += len(out[-1])
         for kind, val in split_turn(text):
             if kind == "spell":
-                out += [silence(SPELL_BEFORE), fetch(Segment(voices[speaker], "spell", val)), silence(SPELL_AFTER)]
+                put(Segment(voices[speaker], "spell", val), SPELL_BEFORE, SPELL_AFTER)
             else:
-                for c in chunks(val):
-                    out += [fetch(Segment(voices[speaker], "say", c, read_as)), silence(CHUNK_GAP)]
+                for c in (sentences(val) if slicing == "sentence" else chunks(val)):
+                    put(Segment(voices[speaker], "say", c, read_as), 0, CHUNK_GAP)
+        said.append(mine)
         return np.concatenate(out[:-1] if len(out) > 1 else out)
+
     def announce(t):
-        return fetch(Segment(voices["announcer"], "say", t))
+        seg = Segment(voices["announcer"], "say", t)
+        seg.turn = None
+        audio = fetch(seg)
+        spoken.append([(seg, 0.0, len(audio) / SR)])
+        return audio
     if getattr(a, "section", 1) != 1:
-        return build_monologue(script, groups, a.section, a.scenario, a.pause, a.check, announce, turn, progress=progress)
-    return build(script, groups, a.scenario, a.pause, a.check, announce, turn, progress=progress, first_question=getattr(a, "first_question", 1))
+        audio, events = build_monologue(script, groups, a.section, a.scenario, a.pause, a.check, announce, turn, progress=progress)
+    else:
+        audio, events = build(script, groups, a.scenario, a.pause, a.check, announce, turn, progress=progress, first_question=getattr(a, "first_question", 1))
+    if places is not None:
+        places += placed(events, said, spoken)
+    return audio, events
+
+
+def placed(events, said, spoken):
+    """每一片在整段錄音的起訖秒數：一輪、一句旁白的起點（時間軸）加上片在裡面的位置。"""
+    said, spoken, out = iter(said), iter(spoken), []
+    for e in events:
+        if e["type"] not in ("turn", "announce"):
+            continue
+        for seg, at, sec in next(said if e["type"] == "turn" else spoken):
+            if seg.slice is None:
+                seg.slice = f"{e['id']}-1"          # 旁白一句一片，編號照時間軸的 id（intro-1、now1-1）
+            start = round(e["start"] + at, 2)
+            out.append({"id": seg.slice, "turn": seg.turn, "kind": "announce" if seg.turn is None else ("spell" if seg.kind == "spell" else "say"),
+                        "speaker": e.get("speaker", "announcer"), "voice": seg.voice["id"], "engine": seg.voice["engine"],
+                        "text": seg.text if seg.kind == "spell" else seg.want, "key": seg.key, "start": start, "end": round(start + sec, 2), "segment": seg})
+    return out
+
+
+def take_one(eng, name, s, hear, start=0):
+    """念一片：Breeze、Higgs 沒念對就換種子重念，最多 RETAKE_SEEDS 次；Kokoro 每次念的都一樣，念一次。
+    start：從第幾號種子開始（重錄第 n 版用新的一組）。回傳 (音訊, 檢查紀錄)。"""
+    seeds = 1 if (name == "kokoro" or hear is None) else RETAKE_SEEDS
+
+    def make(seed):
+        a = trim(eng.say(s.text, s.voice, seed))
+        return a, len(a) / SR
+    take = best_take(make, hear, s.kind, s.want, seeds, pace=name != "kokoro", start=start) if hear else \
+        {"audio": make(start)[0], "heard": "", "score": 0.0, "why": "沒檢查", "seed": start, "tries": 1, "ok": True}
+    audio = level(take["audio"])
+    info = {"key": s.key, "engine": name, "voice": s.voice["id"], "kind": s.kind, "text": s.text, "seed": take["seed"], "heard": take["heard"],
+            "score": round(take["score"], 2), "why": take["why"], "tries": take["tries"], "ok": take["ok"], "seconds": round(len(audio) / SR, 2)}
+    return audio, info
 
 
 def synthesize(segments, hear, engines, log):
@@ -100,7 +170,7 @@ def synthesize(segments, hear, engines, log):
         if f.exists():
             got[s.key] = np.load(f)
             info = json.loads(f.with_suffix(".json").read_text()) if f.with_suffix(".json").exists() else {}
-            log.append(dict(info, cached=True))
+            log.append(dict(info, key=s.key, cached=True))
         else:
             todo.setdefault(s.voice["engine"], {})[s.key] = s
     for name in [e for e in engines if e in todo]:
@@ -109,19 +179,12 @@ def synthesize(segments, hear, engines, log):
         try:
             for i, s in enumerate(todo[name].values(), 1):
                 t0 = time.time()
-                seeds = 1 if (name == "kokoro" or hear is None) else 3      # Kokoro 每次念的都一樣，重念沒有用
-                def make(seed, s=s):
-                    a = trim(eng.say(s.text, s.voice, seed))
-                    return a, len(a) / SR
-                take = best_take(make, hear or (lambda a: ""), s.kind, s.want, seeds, pace=name != "kokoro") if hear else {"audio": make(0)[0], "heard": "", "score": 0.0, "why": "沒檢查", "seed": 0, "tries": 1, "ok": True}
-                audio = level(take["audio"])
-                info = {"voice": s.voice["id"], "kind": s.kind, "text": s.text, "heard": take["heard"], "score": round(take["score"], 2),
-                        "why": take["why"], "tries": take["tries"], "ok": take["ok"], "seconds": round(len(audio) / SR, 2)}
+                audio, info = take_one(eng, name, s, hear)
                 np.save(CACHE / f"{s.key}.npy", audio)
                 (CACHE / f"{s.key}.json").write_text(json.dumps(info, ensure_ascii=False))
                 got[s.key] = audio
                 log.append(info)
-                print(f"  {name} {i}/{len(todo[name])} {'OK' if take['ok'] else '沒過'} 念了 {take['tries']} 次 {time.time() - t0:.0f}s | {s.text[:50]}", flush=True)
+                print(f"  {name} {i}/{len(todo[name])} {'OK' if info['ok'] else '沒過'} 念了 {info['tries']} 次 {time.time() - t0:.0f}s | {s.text[:50]}", flush=True)
         finally:
             eng.close()
     return got
@@ -161,37 +224,253 @@ def load_set(set_dir, section, first_question):
     return script, voices, groups
 
 
-def main():
-    from engines import ENGINES, ORDER
-    ENGINE_CLASSES.update(ENGINES)
+def now():
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def save_wav(path, audio):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with wave.open(str(path), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(SR)
+        w.writeframes((np.clip(audio, -1, 1) * 32767).astype("<i2").tobytes())
+
+
+def load_wav(path):
+    with wave.open(str(path), "rb") as w:
+        return np.frombuffer(w.readframes(w.getnframes()), dtype="<i2").astype(np.float32) / 32767
+
+
+class Stop(Exception):
+    """指令用錯或做不到（片段不存在、旁白不能重錄、缺快取…）：說明原因，什麼都不改。"""
+
+
+class Takes:
+    """一套題組的片段紀錄 out_dir/takes.json：每片有哪些版本、選哪一版、每版的種子與錄音檢查結果。
+    第 1 版就是一般錄音念的那次，音訊在 slice_cache/<key>.npy；手動重錄的版本存在 out_dir/takes/<片段編號>/<n>.wav，
+    第一次重錄時把第 1 版也複製一份 1.wav（之後快取被清掉也還聽得到）。"""
+    def __init__(self, folder):
+        self.dir = Path(folder)
+        f = self.dir / "takes.json"
+        self.data = json.loads(f.read_text()) if f.exists() else None
+        self.warned = set()
+
+    @property
+    def slices(self):
+        return {x["id"]: x for x in (self.data or {}).get("slices", [])}
+
+    @staticmethod
+    def chosen(sl):
+        return next((t for t in sl["takes"] if t["n"] == sl["selected"]), None)
+
+    def audio_of(self, take):
+        """這一版的音訊；檔案不見了回傳 None。第 1 版優先用快取（和一般錄音一模一樣）。"""
+        cache = CACHE / f"{take['key']}.npy"
+        if take["n"] == 1 and cache.exists():
+            return np.load(cache)
+        if take.get("file") and (self.dir / take["file"]).exists():
+            return load_wav(self.dir / take["file"])
+        return None
+
+    def override(self, seg):
+        """選定的是手動重錄的版本、而且文字和聲音沒變（Segment.key 一樣）→ 回傳那一版的音訊；其他情況回傳 None，照快取或重念。"""
+        sl = self.slices.get(seg.slice)
+        take = sl and self.chosen(sl)
+        if not take or take["n"] == 1:
+            return None
+        if take["key"] != seg.key:
+            if seg.slice not in self.warned:
+                self.warned.add(seg.slice)
+                print(f"警告：{seg.slice} 的文字或聲音變了，不用選定的第 {take['n']} 版（那是「{sl['text'][:40]}」錄的）", flush=True)
+            return None
+        audio = self.audio_of(take)
+        if audio is None and seg.slice not in self.warned:
+            self.warned.add(seg.slice)
+            print(f"警告：{seg.slice} 選定的第 {take['n']} 版錄音檔不見了（{take.get('file')}），改用快取裡的第 1 版", flush=True)
+        return audio
+
+    def fetch(self, fetch):
+        """包住 fetch：選了手動重錄版本的片段用那一版，其他照原本的 fetch。"""
+        return lambda seg: (a if (a := self.override(seg)) is not None else fetch(seg))
+
+    def update(self, places, infos, layout, set_id):
+        """組合完：照這次的片段重寫紀錄。版本一律保留；文字或聲音變了的片段多一版（快取裡那次），並選它。
+        這次沒出現的舊片段（句數變了）留著、標 gone，不刪。"""
+        old, out, seen = self.slices, [], set()
+        for p in places:
+            if p["id"] in seen:
+                continue
+            seen.add(p["id"])
+            sl = dict(old.get(p["id"]) or {"takes": []})
+            sl.pop("gone", None)
+            sl.update({k: v for k, v in p.items() if k != "segment"}, long=len(p["text"]) > MAX_CHARS if p["kind"] != "spell" else False)
+            take = self.chosen(sl) if sl.get("selected") else None
+            if not take or take["key"] != p["key"]:
+                info = infos.get(p["key"], {})
+                take = {"n": len(sl["takes"]) + 1, "key": p["key"], "file": None, "at": info.get("at") or now(),
+                        **{k: info.get(k) for k in ("engine", "seed", "heard", "score", "why", "tries", "ok", "seconds")}}
+                take["engine"] = take["engine"] or p["engine"]
+                sl["takes"] = sl["takes"] + [take]
+                sl["selected"] = take["n"]
+            out.append(sl)
+        out += [dict(x, gone=True) for i, x in old.items() if i not in seen]
+        self.data = {"version": 1, "set_id": set_id, "slicing": "sentence", "layout": layout, "slices": out}
+        (self.dir / "takes.json").write_text(json.dumps(self.data, ensure_ascii=False, indent=1))
+
+
+def layout_of(a):
+    return {k: getattr(a, k) for k in ("pause", "check", "scenario", "section", "first_question")}
+
+
+def compose(set_dir, out_dir, a, book, hear, engines, allow_resynth=True, keep=()):
+    """照片段紀錄組出整段錄音：選了重錄版本的片段用那一版，其他用快取；快取沒有的要念（allow_resynth），否則停下說明。
+    keep：已經準備好、不算缺的片段編號（重錄的那一片）。寫出 full.mp3、timing.json、speech_check.json、takes.json。"""
+    script, voices, groups = load_set(set_dir, a.section, a.first_question)
+    segs, need = {}, []
+
+    def collect(s):
+        segs.setdefault(s.key, s)
+        if s.slice not in keep and not (CACHE / f"{s.key}.npy").exists():
+            need.append(s.slice or s.text[:30])
+        return silence(0.01)
+    lay_out(script, groups, a, voices, book.fetch(collect), slicing="sentence")
+    if need and not allow_resynth:
+        raise Stop(f"這些片段沒有快取、也沒有選定的版本，要重念才組得起來：{'、'.join(need[:12])}{' …' if len(need) > 12 else ''}\n"
+                   "（多半是在別的工作目錄錄的；確定要重念加 --allow-resynth）")
+    log = []
+    got = synthesize(list(segs.values()), hear, engines, log)
+    infos = {x["key"]: x for x in log}
+    places = []
+    os.makedirs(out_dir, exist_ok=True)
+    audio, events = lay_out(script, groups, a, voices, book.fetch(lambda s: got[s.key]), progress=True, slicing="sentence", places=places)
+    write(out_dir, script["set_id"], audio, events)
+    book.update(places, infos, layout_of(a), script["set_id"])
+    for p in places:
+        if p["kind"] != "spell" and len(p["text"]) > MAX_CHARS:
+            print(f"警告：{p['id']} 一句超過 {MAX_CHARS} 字，照樣整句念（漏字的機會比較高）：{p['text'][:60]}…")
+    picked = [dict(Takes.chosen(sl), slice=sl["id"], text=sl["text"]) for sl in book.data["slices"] if not sl.get("gone")]
+    bad = [x for x in picked if x.get("ok") is False]
+    json.dump({"set_id": script["set_id"], "segments": len(log), "not_ok": len(bad), "retried": sum(1 for x in log if (x.get("tries") or 1) > 1),
+               "log": log, "selected": picked}, open(f"{out_dir}/speech_check.json", "w"), indent=1, ensure_ascii=False)
+    for x in bad:
+        print(f"  沒過：{x['slice']} 第 {x['n']} 版 {x.get('why')} | {x['text'][:60]} -> {(x.get('heard') or '')[:60]}")
+    print(f"ASR flagged segments: {len(bad)} / {len(picked)}")
+    return book
+
+
+def book_for(out_dir, a):
+    """逐句換要先有片段紀錄；排法（停頓秒數、播報）沿用錄音當時記下的，組出來的時間軸才一樣。"""
+    book = Takes(out_dir)
+    if book.data is None:
+        raise Stop("這套題組沒有片段紀錄（audio/takes.json）：是一句一片之前錄的舊題組，第一版不支援逐句換；要改就整套重出")
+    for k, v in book.data["layout"].items():
+        setattr(a, k, v)
+    return book
+
+
+def current(set_dir, a, book, slice_id):
+    """這一片現在的樣子（照目前的逐字稿與聲音排一次，不念）。"""
+    script, voices, groups = load_set(set_dir, a.section, a.first_question)
+    places = []
+    lay_out(script, groups, a, voices, lambda s: silence(0.01), slicing="sentence", places=places)
+    p = next((x for x in places if x["id"] == slice_id), None)
+    if not p:
+        raise Stop(f"沒有這一片：{slice_id}（用 slices 指令看片段編號）")
+    return p
+
+
+def retake(set_dir, out_dir, a, slice_id, hear, engines, allow_resynth=False):
+    """重錄一片：多一個新版本（換一組種子）並選它，其他片不重念，再組回整段。"""
+    book = book_for(out_dir, a)
+    p = current(set_dir, a, book, slice_id)
+    if p["kind"] == "announce":
+        raise Stop(f"{slice_id} 是旁白（Kokoro 播報），第一版不支援重錄")
+    if p["engine"] == "kokoro":
+        raise Stop(f"{slice_id} 是 Kokoro 的聲音（{p['voice']}），Kokoro 每次念的都一樣，重錄不會不同，第一版不支援")
+    sl = book.slices.get(slice_id)
+    if not sl or sl.get("gone"):
+        raise Stop(f"片段紀錄裡還沒有 {slice_id}（逐字稿改過、還沒重錄）：先跑 run <題組> --from speak --force（只會念改到的句子）")
+    n = len(sl["takes"]) + 1
+    seg = p["segment"]
+    # 先確認其他片組得起來，再花時間念
+    keep = {slice_id}
+    script, voices, groups = load_set(set_dir, a.section, a.first_question)
+    missing = []
+
+    def probe(s):
+        if s.slice not in keep and not (CACHE / f"{s.key}.npy").exists():
+            missing.append(s.slice)
+        return silence(0.01)
+    lay_out(script, groups, a, voices, book.fetch(probe), slicing="sentence")
+    if missing and not allow_resynth:
+        raise Stop(f"這些片段沒有快取、也沒有選定的版本，要重念才組得起來：{'、'.join(missing[:12])}\n（確定要重念加 --allow-resynth）")
+    print(f"重錄 {slice_id} 第 {n} 版（{p['engine']} {p['voice']}）：{p['text'][:60]}", flush=True)
+    eng = ENGINE_CLASSES[p["engine"]]()
+    try:
+        audio, info = take_one(eng, p["engine"], seg, hear, start=(n - 1) * RETAKE_SEEDS)
+    finally:
+        eng.close()
+    folder = Path(out_dir) / "takes" / slice_id
+    takes = []
+    for t in sl["takes"]:
+        if not t.get("file") and (old := book.audio_of(t)) is not None:          # 第一次重錄：舊版也存一份到題組資料夾
+            save_wav(folder / f"{t['n']}.wav", old)
+            t = dict(t, file=f"takes/{slice_id}/{t['n']}.wav")
+        takes.append(t)
+    save_wav(folder / f"{n}.wav", audio)
+    takes.append({"n": n, "file": f"takes/{slice_id}/{n}.wav", "at": now(), **{k: info[k] for k in ("key", "engine", "seed", "heard", "score", "why", "tries", "ok", "seconds")}})
+    book.data["slices"] = [dict(x, takes=takes, selected=n) if x["id"] == slice_id else x for x in book.data["slices"]]
+    print(f"{slice_id} 第 {n} 版：{'通過' if info['ok'] else '檢查沒過（用分數最好的一次）'}，種子 {info['seed']}，念了 {info['tries']} 次" + (f"，{info['why']}" if info["why"] else ""))
+    return compose(set_dir, out_dir, a, book, hear, engines, allow_resynth, keep=keep)
+
+
+def pick(set_dir, out_dir, a, slice_id, n, hear, engines, allow_resynth=False):
+    """選定某一版（其他版不刪），再組回整段。"""
+    book = book_for(out_dir, a)
+    p = current(set_dir, a, book, slice_id)
+    sl = book.slices.get(slice_id)
+    take = next((t for t in (sl or {}).get("takes", []) if t["n"] == n), None)
+    if not take:
+        raise Stop(f"{slice_id} 沒有第 {n} 版（有 {'、'.join(str(t['n']) for t in (sl or {}).get('takes', [])) or '0'} 版）")
+    if take["key"] != p["key"]:
+        raise Stop(f"{slice_id} 第 {n} 版是文字或聲音改之前錄的，不能選")
+    if book.audio_of(take) is None:
+        raise Stop(f"{slice_id} 第 {n} 版的錄音檔不見了（{take.get('file') or 'slice_cache/' + take['key'] + '.npy'}）")
+    book.data["slices"] = [dict(x, selected=n) if x["id"] == slice_id else x for x in book.data["slices"]]
+    return compose(set_dir, out_dir, a, book, hear, engines, allow_resynth, keep={slice_id})
+
+
+def main(argv=None):
+    sys.path.insert(0, str(HERE))
+    import engines as E
+    for k, v in E.ENGINES.items():
+        ENGINE_CLASSES.setdefault(k, v)          # 測試會先放假的模型
     ap = argparse.ArgumentParser(); ap.add_argument("set_dir"); ap.add_argument("out_dir")
     ap.add_argument("--pause", type=float, default=20); ap.add_argument("--check", type=float, default=30)
     ap.add_argument("--scenario", default=DEFAULT_SCENARIO)
     ap.add_argument("--no-asr", action="store_true", help="不檢查、不重念（只用來快速試跑）")
     ap.add_argument("--section", type=int, default=1, help="雅思聽力的 section；不是 1 時整場不中斷（一人獨白）")
     ap.add_argument("--first-question", type=int, default=1, help="播報的題號從幾號開始（只有 section 不是 1 時用）")
-    a = ap.parse_args()
-    script, voices, groups = load_set(a.set_dir, a.section, a.first_question)
-    segs = {}
-
-    def collect(s):
-        segs.setdefault(s.key, s)
-        return silence(0.01)
-    lay_out(script, groups, a, voices, collect)
-    log = []
-    got = synthesize(list(segs.values()), None if a.no_asr else whisper(), ORDER, log)
-
-    def lookup(s):
-        return got[s.key]
-    os.makedirs(a.out_dir, exist_ok=True)
-    audio, events = lay_out(script, groups, a, voices, lookup, progress=True)
-    write(a.out_dir, script["set_id"], audio, events)
-    bad = [x for x in log if not x.get("ok", True)]
-    json.dump({"set_id": script["set_id"], "segments": len(log), "not_ok": len(bad), "retried": sum(1 for x in log if x.get("tries", 1) > 1), "log": log},
-              open(f"{a.out_dir}/speech_check.json", "w"), indent=1, ensure_ascii=False)
-    for x in bad:
-        print(f"  沒過：{x['voice']} {x['why']} | {x['text'][:60]} -> {x['heard'][:60]}")
-    print(f"ASR flagged segments: {len(bad)} / {len(log)}")
+    ap.add_argument("--retake", metavar="片段編號", help="重錄一片，多一個新版本並選它，再組回整段")
+    ap.add_argument("--pick", nargs=2, metavar=("片段編號", "第幾版"), help="選定某一版，再組回整段")
+    ap.add_argument("--compose", action="store_true", help="照片段紀錄重新組合，不念新的")
+    ap.add_argument("--allow-resynth", action="store_true", help="逐句換時，缺快取的片段照樣重念（預設停下說明）")
+    a = ap.parse_args(argv)
+    needs_ear = not a.no_asr and not ((a.pick or a.compose) and not a.allow_resynth)       # 選版、重組不念新的，不用載入 Whisper
+    hear = whisper() if needs_ear else None
+    try:
+        if a.retake:
+            retake(a.set_dir, a.out_dir, a, a.retake, hear, E.ORDER, a.allow_resynth)
+        elif a.pick:
+            pick(a.set_dir, a.out_dir, a, a.pick[0], int(a.pick[1]), hear, E.ORDER, a.allow_resynth)
+        elif a.compose:
+            compose(a.set_dir, a.out_dir, a, book_for(a.out_dir, a), hear, E.ORDER, a.allow_resynth)
+        else:
+            compose(a.set_dir, a.out_dir, a, Takes(a.out_dir), hear, E.ORDER)       # 一般錄音：一句一片，缺的就念
+    except Stop as e:
+        print(e, flush=True)
+        sys.exit(2)
 
 
 if __name__ == "__main__":

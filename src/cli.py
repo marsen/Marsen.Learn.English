@@ -9,6 +9,7 @@ from .listen import listen_cmd
 from .orchestrator import run
 from .over_limit import over_limit
 from .runner import run_step
+from .takes import pick, retake, slices
 from .topic_usage import topic_usage
 from .steps import step_by_name
 
@@ -26,6 +27,7 @@ COMMANDS = {
     "prompt": prompt, "assemble": assemble, "generate": generate, "preview": preview, "status": status, "accept": accept, "cast": cast, "revoice": revoice, "stamp": stamp_cmd, "stats": stats, "doctor": doctor, "snapshot": snapshot, "report": report,
     "topic-usage": topic_usage,
     "over-limit": over_limit,
+    "slices": slices, "retake": retake, "pick": pick,
 }
 
 USAGE = """用法：
@@ -39,6 +41,9 @@ USAGE = """用法：
   python -m src generate plan|script|blind|ai_review <set 資料夾> [--text manual]   透過文字提供者跑一步
   python -m src speak <set 資料夾> [--speech mixed|kokoro] [--pause 20]   產生 audio/full.mp3 與 timing.json
   python -m src bundle <set 資料夾> [--out <資料夾>]   輸出 set.json + audio.mp3
+  python -m src slices <set 資料夾> [<片段編號>] [--play 第幾版]   列出錄音的每一片（一句一片）；給片段編號列它的所有版本（只讀）
+  python -m src retake <set 資料夾> <片段編號> [--allow-resynth]   只重錄那一片（換種子、多一版並選它），再組回整段
+  python -m src pick <set 資料夾> <片段編號> <第幾版> [--allow-resynth]   選定某一版（其他版不刪），再組回整段
   python -m src exam <題組資料夾> [<題組資料夾>…] [--id 考卷編號] [--open]   把幾個 section 的題組合成一份完整考卷（格式 3.0）；--open 打開預覽頁
   python -m src listen <題組或完整考卷資料夾> [--text claude|manual] [--asr-only] [--force]   聽錄音作答：Whisper 把錄音轉回文字，AI 只聽這個作答，列出念錯、聽不清楚的地方
   python -m src blind <set 資料夾>   盲答與標準答案比對
