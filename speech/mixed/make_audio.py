@@ -274,18 +274,21 @@ class Takes:
         return None
 
     def override(self, seg):
-        """選定的是手動重錄的版本、而且文字和聲音沒變（Segment.key 一樣）→ 回傳那一版的音訊；其他情況回傳 None，照快取或重念。"""
+        """選定的版本文字和聲音沒變（Segment.key 一樣）→ 回傳那一版的音訊；交給快取就回傳 None。
+        第 1 版有快取就用快取（和一般錄音一模一樣），快取被清掉了用題組資料夾裡的 1.wav；都沒有回傳 None，照缺快取的規則處理。"""
         sl = self.slices.get(seg.slice)
         take = sl and self.chosen(sl)
-        if not take or take["n"] == 1:
+        if not take:
             return None
         if take["key"] != seg.key:
-            if seg.slice not in self.warned:
+            if take["n"] != 1 and seg.slice not in self.warned:
                 self.warned.add(seg.slice)
                 print(f"警告：{seg.slice} 的文字或聲音變了，不用選定的第 {take['n']} 版（那是「{sl['text'][:40]}」錄的）", flush=True)
             return None
+        if take["n"] == 1 and (CACHE / f"{seg.key}.npy").exists():
+            return None
         audio = self.audio_of(take)
-        if audio is None and seg.slice not in self.warned:
+        if audio is None and take["n"] != 1 and seg.slice not in self.warned:
             self.warned.add(seg.slice)
             print(f"警告：{seg.slice} 選定的第 {take['n']} 版錄音檔不見了（{take.get('file')}），改用快取裡的第 1 版", flush=True)
         return audio
@@ -438,7 +441,7 @@ def pick(set_dir, out_dir, a, slice_id, n, hear, engines, allow_resynth=False):
     if book.audio_of(take) is None:
         raise Stop(f"{slice_id} 第 {n} 版的錄音檔不見了（{take.get('file') or 'slice_cache/' + take['key'] + '.npy'}）")
     book.data["slices"] = [dict(x, selected=n) if x["id"] == slice_id else x for x in book.data["slices"]]
-    return compose(set_dir, out_dir, a, book, hear, engines, allow_resynth, keep={slice_id})
+    return compose(set_dir, out_dir, a, book, hear, engines, allow_resynth)       # 選的那一版上面確認過拿得到，其他片照缺快取的規則
 
 
 def main(argv=None):

@@ -4,6 +4,7 @@
   pick <題組> <片段編號> <第幾版> [--allow-resynth]   選定某一版（其他版不刪），再組回整段
 片段紀錄在 audio/takes.json，重錄的版本在 audio/takes/<片段編號>/<n>.wav；實際的重錄、組合在 speech/mixed/make_audio.py（混用模型的環境）。
 retake、pick 組完會重新登記 speak（錄音指紋），聽錄音作答（listen）與打包成品就看得出是舊錄音。設計見 docs/291-…/designs/design.md。"""
+import shutil
 import subprocess
 import tempfile
 from pathlib import Path
@@ -73,19 +74,22 @@ def _play(d, take):
     f = _path(d, take)
     if not f.exists():
         raise StepError(f"檔案不見了：{f}", 1)
-    if f.suffix == ".npy":
-        import wave
+    if f.suffix != ".npy":
+        subprocess.run(["afplay", str(f)], check=False)
+        return
+    import wave
 
-        import numpy as np
-        a = np.load(f)
-        tmp = Path(tempfile.mkdtemp()) / f"take{take['n']}.wav"
-        with wave.open(str(tmp), "wb") as w:
+    import numpy as np
+    tmp = Path(tempfile.mkdtemp())
+    try:
+        with wave.open(str(tmp / "take.wav"), "wb") as w:
             w.setnchannels(1)
             w.setsampwidth(2)
             w.setframerate(24000)
-            w.writeframes((np.clip(a, -1, 1) * 32767).astype("<i2").tobytes())
-        f = tmp
-    subprocess.run(["afplay", str(f)], check=False)
+            w.writeframes((np.clip(np.load(f), -1, 1) * 32767).astype("<i2").tobytes())
+        subprocess.run(["afplay", str(tmp / "take.wav")], check=False)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)          # 暫存的 wav 播完就刪
 
 
 def _slices(ctx):

@@ -279,3 +279,47 @@ def test_command_line(tmp_path, env, monkeypatch):
     assert e.value.code == 2 and files(d) == before
     mk.main([str(d), str(d / "audio"), "--no-asr", "--retake", "t2-3"])                # 排法沿用紀錄裡的（pause 1），不是預設的 20
     assert json.loads((d / "audio" / "timing.json").read_text())["events"][2]["seconds"] == 1.0
+
+
+@pytest.mark.parametrize("text, want", [
+    ("See St. Mary's. Good.", ["See St. Mary's.", "Good."]),
+    ("Take bus A. Then walk.", ["Take bus A.", "Then walk."]),
+    ("I met J. K. Rowling. She waved.", ["I met J. K. Rowling.", "She waved."]),
+    ("It's No. 5 on the list. Thanks.", ["It's No. 5 on the list.", "Thanks."]),
+    ("Mr. Smith will call. Dr. Lee too.", ["Mr. Smith will call.", "Dr. Lee too."]),
+    ("Was it me or I. Then we left.", ["Was it me or I.", "Then we left."]),
+    # Marsen 現有逐字稿（review 20261205）：以前漏切成一片的
+    ("Ha, no. I grew up in Ohio, but I married a Leeds guy and never left. So, um, what I'm after is something temporary, and part-time, at least for now. "
+     "I'm kind of easing into a whole new direction.", 4),
+    ("Yes, we're on vacation, my husband and I. We're from Ohio, and we've been having a wonderful time, apart from the rain. "
+     "But, well, I've lost something, and I'm kind of upset about it. I have a picture of it on my phone, if that helps.", 4),
+    ("It's August 28th. Oh, no, sorry, what am I saying? That's my sister's. Mine's August 23rd.",
+     ["It's August 28th.", "Oh, no, sorry, what am I saying?", "That's my sister's.", "Mine's August 23rd."]),
+    ("Yes, let's. We ended up with 212 responses, which is far more than I'd hoped for.", 2),
+    ("Well, the shopkeepers were anxious about the short season, but that was exactly what I'd predicted, so it was no surprise at all. "
+     "The real shock was the under-25s. They were the group keenest on putting a cap on how many people come in each summer.", 3),
+    ("Now, in last year's exam a surprising number of students wrote that bees carry seeds around. They don't. Seeds are what the plant produces.", 3),
+    ("Children who share a house with dogs from infancy turn out to have fewer allergies than those who don't. That's probably because they carry bacteria.", 2),
+])
+def test_sentences_split_at_real_sentence_ends_only(text, want):
+    got = mk.sentences(text)
+    assert (len(got) if isinstance(want, int) else got) == want
+    assert " ".join(got) == text
+
+
+def test_pick_take_one_after_the_cache_is_gone_uses_the_saved_wav_and_never_says_it_again(tmp_path, env):
+    """story 08 AC-4a（review 20261205）：第 1 版快取被清掉，用題組資料夾的 1.wav；連 wav 都沒有就停下，不自己重念。"""
+    d = make_set(tmp_path)
+    record(d)
+    mk.retake(d, d / "audio", args(), "t2-3", None, ORDER)
+    (mk.CACHE / f"{by_id(d)['t2-3']['key']}.npy").unlink()
+    env.clear()
+    mk.pick(d, d / "audio", args(), "t2-3", 1, None, ORDER)
+    assert env == [] and by_id(d)["t2-3"]["selected"] == 1
+    (d / "audio" / "takes" / "t2-3" / "1.wav").unlink()
+    before = files(d)
+    with pytest.raises(mk.Stop, match="第 1 版的錄音檔不見了"):
+        mk.pick(d, d / "audio", args(), "t2-3", 1, None, ORDER)
+    with pytest.raises(mk.Stop, match="t2-3"):                          # 其他片的重錄、重組也不會偷偷重念它
+        mk.pick(d, d / "audio", args(), "t2-2", 1, None, ORDER)
+    assert env == [] and files(d) == before

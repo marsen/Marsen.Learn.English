@@ -1,5 +1,6 @@
 """逐句換（#291）的指令：slices 只讀列片段與版本；retake、pick 交給混用模型重組，組完重新登記錄音指紋（聽錄音作答、打包看得出過期）。"""
 import json
+from pathlib import Path
 
 from src import takes as takes_mod
 from src.cli import main
@@ -85,3 +86,17 @@ def test_recording_with_kokoro_drops_the_slice_record(tmp_path, monkeypatch):
     monkeypatch.setattr(speak_mod, "get_speech_provider", lambda name: {"name": "kokoro", "synthesize": lambda **kw: {"audio_path": "a", "timing_path": "t"}})
     assert main(["speak", str(d), "--speech", "kokoro"]) == 0
     assert not (d / "audio" / "takes.json").exists()
+
+
+def test_play_take_one_removes_the_temporary_wav(tmp_path, monkeypatch):
+    """--play 第 1 版（快取的 npy）轉成暫存 wav 播，播完刪掉。"""
+    import numpy as np
+    d = with_book(tmp_path)
+    cache = tmp_path / "mixed"
+    (cache / "slice_cache").mkdir(parents=True)
+    np.save(cache / "slice_cache" / "k0.npy", np.zeros(2400, dtype=np.float32))
+    monkeypatch.setattr(takes_mod, "MIXED_DIR", cache)
+    played = []
+    monkeypatch.setattr(takes_mod.subprocess, "run", lambda cmd, check: played.append((Path(cmd[1]), Path(cmd[1]).exists())))
+    assert main(["slices", str(d), "intro-1", "--play", "1"]) == 0
+    assert played[0][1] is True and not played[0][0].exists()
