@@ -6,7 +6,7 @@ import type { StudioCommand } from "@/application/studio/ports";
 import type { CommandResult } from "@/application/studio/studio";
 import type { StudioSetView as View } from "@/application/studio/studioView";
 import { issuesOf } from "@/domain/studio/issues";
-import { sliceAt } from "@/domain/studio/slice";
+import { retakeBlock, sliceAt } from "@/domain/studio/slice";
 import { ReviewForm, type MainPlayer } from "@/presentation/components/admin/ReviewForm";
 import { NarratorVoices } from "@/presentation/components/admin/review/NarratorVoices";
 import { Alert } from "@/presentation/components/ui/Alert";
@@ -31,7 +31,7 @@ type Last = { command: StudioCommand; result: CommandResult } | null;
  * 工作室的一套題組（或完整考卷）：
  * - 上面：打包、聽錄音作答的狀態與按鈕，打包會被擋的原因，對不到片段的問題
  * - 審題畫面：和老師審稿頁同一份（ReviewForm 的 studio 模式，只看不審）
- * - 逐字稿一句一片：每片後面一個 ⟳，點了才打開那一片的版本（試聽、選定、重錄）；平常和老師審稿頁一樣
+ * - 逐字稿一句一片：能重錄的片後面一個 ⟳（Kokoro、旁白沒有），點了才打開那一片的版本（試聽、選定、重錄）；平常和老師審稿頁一樣
  */
 export function StudioSetView({
   view,
@@ -82,7 +82,10 @@ export function StudioSetView({
     () => issuesOf(slices ?? [], view.listen),
     [slices, view.listen],
   );
-  const flagged = (slices ?? []).filter((s) => !s.gone && issues.bySlice.has(s.id));
+  // 只列能處理的（能重錄的片段）；Kokoro 念的被標了也沒辦法換
+  const flagged = (slices ?? []).filter(
+    (s) => !s.gone && retakeBlock(s) === null && issues.bySlice.has(s.id),
+  );
   const jump = (id: string) => {
     const turn = slices?.find((s) => s.id === id)?.turn;
     if (turn)
@@ -259,18 +262,21 @@ export function StudioSetView({
                       >
                         {s.text}
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => setOpen(open === s.id ? null : s.id)}
-                        aria-label={t("slices.edit", { id: s.id })}
-                        title={t("slices.edit", { id: s.id })}
-                        className="mx-1 text-xs text-primary-hover"
-                      >
-                        ⟳
-                        {issues.bySlice.has(s.id) && (
-                          <span className="text-destructive">⚠</span>
-                        )}
-                      </button>{" "}
+                      {/* 不能重錄的（Kokoro 每次念的都一樣、旁白）只有一版，沒什麼好操作：不放按鈕 */}
+                      {retakeBlock(s) === null && (
+                        <button
+                          type="button"
+                          onClick={() => setOpen(open === s.id ? null : s.id)}
+                          aria-label={t("slices.edit", { id: s.id })}
+                          title={t("slices.edit", { id: s.id })}
+                          className="mx-1 text-xs text-primary-hover"
+                        >
+                          ⟳
+                          {issues.bySlice.has(s.id) && (
+                            <span className="text-destructive">⚠</span>
+                          )}
+                        </button>
+                      )}{" "}
                     </span>
                   ));
                 }
