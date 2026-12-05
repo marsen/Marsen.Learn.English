@@ -6,12 +6,12 @@ import type { StudioCommand } from "@/application/studio/ports";
 import type { CommandResult } from "@/application/studio/studio";
 import type { StudioSetView as View } from "@/application/studio/studioView";
 import { issuesOf } from "@/domain/studio/issues";
-import { paceOf } from "@/domain/studio/pace";
+import { sliceAt } from "@/domain/studio/slice";
 import { ReviewForm, type MainPlayer } from "@/presentation/components/admin/ReviewForm";
 import { NarratorVoices } from "@/presentation/components/admin/review/NarratorVoices";
 import { Alert } from "@/presentation/components/ui/Alert";
 import { Button } from "@/presentation/components/ui/Button";
-import { IssueText, SlicePanel, sliceAnchor, type PlayingTake } from "./SlicePanel";
+import { IssueText, SliceEditor, type PlayingTake } from "./SliceEditor";
 
 type Props = {
   view: View;
@@ -31,7 +31,7 @@ type Last = { command: StudioCommand; result: CommandResult } | null;
  * 工作室的一套題組（或完整考卷）：
  * - 上面：打包、聽錄音作答的狀態與按鈕，打包會被擋的原因，對不到片段的問題
  * - 審題畫面：和老師審稿頁同一份（ReviewForm 的 studio 模式，只看不審）
- * - 片段清單：逐片播放、看版本、重錄、選版（選版、重錄後出題工具自動重新組合）
+ * - 逐字稿一句一片：每片後面一個 ⟳，點了才打開那一片的版本（試聽、選定、重錄）；平常和老師審稿頁一樣
  */
 export function StudioSetView({
   view,
@@ -44,7 +44,8 @@ export function StudioSetView({
   const t = useTranslations("studio");
   const [pending, start] = useTransition();
   const [last, setLast] = useState<Last>(null);
-  const [focus, setFocus] = useState<string | null>(null);
+  /** 打開編輯框的那一片 */
+  const [open, setOpen] = useState<string | null>(null);
 
   const exec = (command: StudioCommand) =>
     start(async () => {
@@ -77,25 +78,19 @@ export function StudioSetView({
   useEffect(() => takeRef.current?.pause(), [view.audioVersion]);
 
   const slices = view.slices;
-  const pace = useMemo(() => paceOf(slices ?? [], view.pace), [slices, view.pace]);
   const issues = useMemo(
     () => issuesOf(slices ?? [], view.listen),
     [slices, view.listen],
   );
-  const flagged = (slices ?? []).filter(
-    (s) => !s.gone && (issues.bySlice.has(s.id) || pace.get(s.id)?.flag),
-  );
+  const flagged = (slices ?? []).filter((s) => !s.gone && issues.bySlice.has(s.id));
   const jump = (id: string) => {
-    document
-      .getElementById(sliceAnchor(id))
-      ?.scrollIntoView({ behavior: "smooth", block: "center" });
-    setFocus(id);
+    const turn = slices?.find((s) => s.id === id)?.turn;
+    if (turn)
+      document
+        .querySelector(`[data-turn="${CSS.escape(turn)}"]`)
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    setOpen(id);
   };
-  useEffect(() => {
-    if (focus === null) return;
-    const id = window.setTimeout(() => setFocus(null), 1600);
-    return () => window.clearTimeout(id);
-  }, [focus]);
 
   const canBundle =
     view.kind === "set" && view.bundle.state !== "exam_only" && view.review !== null;
@@ -200,9 +195,6 @@ export function StudioSetView({
                       <IssueText issue={i} />
                     </span>
                   ))}
-                  {pace.get(s.id)?.flag && (
-                    <span>{t(`issues.pace.${pace.get(s.id)?.flag}`)}</span>
-                  )}
                 </li>
               ))}
               {issues.unplaced.map((i, k) => (
@@ -245,43 +237,67 @@ export function StudioSetView({
           accountId={accountId}
           studio={{
             onMainPlay: stopTake,
-            panel: (player) =>
-              slices ? (
-                <SlicePanel
-                  slices={slices}
-                  pace={pace}
-                  issues={issues}
-                  now={player.now}
-                  playing={playing}
-                  onPlay={(s, n) => playTake(player, s, n)}
-                  onStop={stopTake}
-                  busy={pending}
-                  onRetake={(s) => exec({ kind: "retake", id: view.id, slice: s })}
-                  onPick={(s, n) =>
-                    exec({ kind: "pick", id: view.id, slice: s, take: n })
-                  }
-                  focus={focus}
-                />
-              ) : (
+            panel: () =>
+              slices ? null : (
                 <Alert>
                   {view.kind === "exam" ? t("slices.noneExam") : t("slices.noneOld")}
                 </Alert>
               ),
-            turnExtra: slices
-              ? (turnId, player) =>
-                  slices
-                    .filter((s) => !s.gone && s.turn === turnId)
-                    .map((s) => (
-                      <button
-                        key={s.id}
-                        type="button"
-                        onClick={() => playTake(player, s.id, s.selected)}
-                        className="ml-2 text-xs text-primary-hover underline"
-                        aria-label={t("slices.play", { id: s.id })}
+            turnText: slices
+              ? (turnId, _text, player) => {
+                  const mine = slices.filter((s) => !s.gone && s.turn === turnId);
+                  if (mine.length === 0) return null;
+                  const current = sliceAt(slices, player.now);
+                  return mine.map((s) => (
+                    <span key={s.id}>
+                      <span
+                        className={
+                          current === s.id || open === s.id
+                            ? "rounded bg-primary-soft"
+                            : ""
+                        }
                       >
-                        ▶ {s.id}
-                      </button>
-                    ))
+                        {s.text}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setOpen(open === s.id ? null : s.id)}
+                        aria-label={t("slices.edit", { id: s.id })}
+                        title={t("slices.edit", { id: s.id })}
+                        className="mx-1 text-xs text-primary-hover"
+                      >
+                        ⟳
+                        {issues.bySlice.has(s.id) && (
+                          <span className="text-destructive">⚠</span>
+                        )}
+                      </button>{" "}
+                    </span>
+                  ));
+                }
+              : undefined,
+            turnExtra: slices
+              ? (turnId, player) => {
+                  const s = slices.find((x) => x.id === open && x.turn === turnId);
+                  return (
+                    s && (
+                      <SliceEditor
+                        s={s}
+                        issues={issues.bySlice.get(s.id) ?? []}
+                        playing={playing}
+                        busy={pending}
+                        onPlay={(id, n) => playTake(player, id, n)}
+                        onStop={stopTake}
+                        onRetake={(id) =>
+                          exec({ kind: "retake", id: view.id, slice: id })
+                        }
+                        onPick={(id, n) =>
+                          exec({ kind: "pick", id: view.id, slice: id, take: n })
+                        }
+                        onClose={() => setOpen(null)}
+                      />
+                    )
+                  );
+                }
               : undefined,
           }}
         />

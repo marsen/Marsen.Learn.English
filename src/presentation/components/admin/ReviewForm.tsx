@@ -76,6 +76,8 @@ export type MainPlayer = {
 export type StudioSlot = {
   panel: (player: MainPlayer) => React.ReactNode;
   turnExtra?: (turnId: string, player: MainPlayer) => React.ReactNode;
+  /** 逐字稿每一句的文字換成工作室的樣子（一片一片，可以點開重錄） */
+  turnText?: (turnId: string, text: string, player: MainPlayer) => React.ReactNode;
   /** 主錄音開始播：停掉其他播放器 */
   onMainPlay?: () => void;
 };
@@ -1006,6 +1008,9 @@ export function ReviewForm({ view, audioUrl, accountId, action, studio }: Props)
       {view.turns && !(paged && tab === "summary") && (
         <Transcript
           extra={studio?.turnExtra && ((id) => studio.turnExtra?.(id, player))}
+          renderText={
+            studio?.turnText && ((id, text) => studio.turnText?.(id, text, player))
+          }
           turns={
             sectionTab === null
               ? view.turns

@@ -762,10 +762,6 @@
     "issues": {
       "title": "要聽一下的片段",
       "wholeSet": "整套：",
-      "pace": {
-        "slow": "比同一位說話者的其他句慢",
-        "fast": "比同一位說話者的其他句快"
-      },
       "check": "錄音檢查沒過{why}",
       "heard": "（聽成：{text}）",
       "listenQuestion": "聽錄音作答（第 {n} 題 {check}）：",
@@ -776,32 +772,13 @@
       "files": "還沒有審題畫面：缺少 {files}"
     },
     "slices": {
-      "title": "片段",
-      "count": "{count} 片，照播放順序",
-      "hint": "按 ▶ 只播這一片；展開版本可以並排試聽、選定或重錄。選版、重錄後會自動重新組合整段錄音（完整考卷會整份重組）。主錄音播到哪一句，那一行會亮起來。",
       "stop": "停止",
-      "play": "播放片段 {id}",
       "noneOld": "這套是一句一片之前錄的舊題組，沒有片段紀錄，不能逐句換；要改就整套重錄（speak --force）。",
       "noneExam": "這份考卷的題組都是一句一片之前錄的，沒有片段紀錄，不能逐句換；要改就整套重錄。",
-      "gone": "逐字稿改過後不見了的舊片段（版本留著）：{ids}",
-      "kind": {
-        "say": "對話",
-        "spell": "拼字",
-        "announce": "旁白"
-      },
       "seconds": "{s} 秒",
-      "pace": "每分鐘 {wpm} 字",
-      "paceSkipped": "語速不計（太短）",
-      "paceFlag": {
-        "slow": "偏慢（這位說話者通常 {median}）",
-        "fast": "偏快（這位說話者通常 {median}）"
-      },
-      "long": "超過 230 字，整句念",
-      "takes": "{count} 版，選第 {selected} 版",
       "takeN": "第 {n} 版",
       "selected": "（選定）",
       "pick": "選這版",
-      "seed": "種子 {seed}",
       "noCheck": "沒有檢查紀錄",
       "checkOk": "檢查通過",
       "checkFailed": "檢查沒過",
@@ -817,7 +794,9 @@
         "noTake": "沒有這一版",
         "outdated": "文字或聲音改之前錄的，不能選",
         "noAudio": "錄音檔不見了（快取被清掉），不能選"
-      }
+      },
+      "edit": "重錄、換版本：{id}",
+      "close": "關閉"
     },
     "command": {
       "done": {

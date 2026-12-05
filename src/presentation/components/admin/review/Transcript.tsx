@@ -32,6 +32,7 @@ export function Transcript({
   focus,
   onSeek,
   extra,
+  renderText,
 }: {
   turns: ReviewTurn[];
   current: string | null;
@@ -39,6 +40,8 @@ export function Transcript({
   onSeek: Seek;
   /** 每一句後面多放的東西（工作室：這一句的片段播放鈕） */
   extra?: (turnId: string) => React.ReactNode;
+  /** 換掉這一句的文字怎麼顯示（工作室：一句一片，每片後面有重錄的按鈕）；回傳 null 就照原樣 */
+  renderText?: (turnId: string, text: string) => React.ReactNode;
 }) {
   const t = useTranslations("review");
   const listRef = useRef<HTMLDivElement>(null);
@@ -82,7 +85,7 @@ export function Transcript({
                     {x.id} {x.speaker}
                   </span>
                   <span className="col-span-2 min-w-0 sm:col-span-1">
-                    {x.text}
+                    {renderText?.(x.id, x.text) ?? x.text}
                     {extra?.(x.id)}
                   </span>
                 </li>
