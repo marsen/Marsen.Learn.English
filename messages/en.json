@@ -803,8 +803,8 @@
     },
     "command": {
       "done": {
-        "retake": "Re-recorded. The new take is selected and the recording recombined. Run the listening check and bundle again.",
-        "pick": "Now using this take; the recording was recombined. Run the listening check and bundle again.",
+        "retake": "Re-recorded and switched to the new take. Upload again to update the site.",
+        "pick": "Switched to this take. Upload again to update the site.",
         "bundle": "Bundled.",
         "listen": "Listening check finished."
       },

@@ -333,7 +333,8 @@ function CommandMessage({ last }: { last: NonNullable<Last> }) {
     : r.reason === "failed"
       ? t("command.failed")
       : t(`command.${r.reason}`);
-  const output = r.ok || r.reason === "failed" ? r.output : null;
+  // 成功只說結果；出題工具印的過程（每一句、合併音檔…）只在失敗時給，看得出卡在哪
+  const output = !r.ok && r.reason === "failed" ? r.output : null;
   return (
     <div className="grid gap-2" data-command-result={r.ok ? "ok" : r.reason}>
       <Alert tone={r.ok ? "info" : "error"}>{text}</Alert>
