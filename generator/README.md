@@ -30,11 +30,12 @@ uv run ruff check .                           # 靜態檢查
 
 第一次用要先 `uv sync`。程式改過之後，要重啟 kernel（Restart Kernel）才會用到新的。
 
-notebook 的執行輸出裡會有本機路徑，所以 commit 前要去掉。每台機器跑一次下面兩行，之後 commit 會自動去掉（設定檔是 `.gitattributes`）：
+notebook 的執行輸出裡會有本機路徑，所以 commit 前要去掉。每台機器在 repo 根目錄跑一次下面三行，之後 commit 會自動去掉（設定檔是 `.gitattributes`）：
 
 ```bash
-git config filter.nbstripout.clean "uv run nbstripout"
+git config filter.nbstripout.clean "uv run --directory generator nbstripout"
 git config filter.nbstripout.smudge cat
+git config filter.nbstripout.required true
 ```
 
 ### 用 notebook 出題

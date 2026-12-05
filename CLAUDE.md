@@ -3,7 +3,7 @@
 # Marsen.Learn.English — 專案脈絡
 
 雅思聽力練習網站：管理員上傳題組 → 老師審稿 → 學生（或路人）考試 → 自動批改 → 考試紀錄。
-題組由姊妹專案 `Question.Generator` 產生（set.json + audio.mp3）。
+題組由 `generator/` 產生（set.json + audio.mp3）。
 
 ## 架構（照 Becca.Surf.App）
 
@@ -70,6 +70,16 @@ Marsen 自己的目錄（`~/Repo/Marsen/Marsen.Learn.English`）跑的 3100 和�
 本機連開發用的資料庫（Neon 的 dev branch），不要連正式資料庫；第一次用 `pnpm db:migrate`、`pnpm db:seed` 建好資料表和 admin@marsen.me。
 錄音沒設定 R2 時要設 `AUDIO_LOCAL_DIR`。沒設 `RESEND_API_KEY` 時登入碼直接顯示在登入頁。
 記憶體版 repository（`infrastructure/persistence/inMemory*`）只給測試用。
+
+## generator/（出題工具，Python/uv）
+
+原本的 Question.Generator repo，用 `git subtree` 併進來，歷史保留。說明在 `generator/README.md`。
+
+- 指令一律 `cd generator && uv run …`
+- 驗收：`cd generator && uv run ruff check . && uv run pytest -q`；husky 只跑 vitest，pytest 靠 GitHub Actions（`.github/workflows/python.yml`）
+- 併入 generator 的 PR 和之後含 generator 歷史的 PR **只能用 merge commit 合併，不可 squash／rebase**
+- `pnpm format` 不碰 generator
+- 本機大檔（results、slice_cache、kokoro models、mixed 的 .venv）不進 git，用 `QG_RESULTS`、`QG_MIXED_PYTHON` 或 symlink 指回原本的 Question.Generator 資料夾
 
 ## 舊版
 
