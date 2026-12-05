@@ -82,9 +82,9 @@ export function SliceEditor({
         >
           {t("retake")}
         </Button>
-        <span className="text-muted-foreground">
-          {block ? t(`retakeBlock.${block}`) : t("retakeHint")}
-        </span>
+        {block && (
+          <span className="text-muted-foreground">{t(`retakeBlock.${block}`)}</span>
+        )}
       </div>
     </div>
   );

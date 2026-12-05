@@ -784,7 +784,6 @@
       "checkFailed": "檢查沒過",
       "heard": "聽到：{text}",
       "retake": "重錄這一片",
-      "retakeHint": "換一組種子再念一次，舊版本都留著，新版本會被選定。",
       "retakeBlock": {
         "announce": "旁白第一版不支援重錄",
         "kokoro": "Kokoro 的聲音每次念的都一樣，不支援重錄",

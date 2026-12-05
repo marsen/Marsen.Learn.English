@@ -784,7 +784,6 @@
       "checkFailed": "check failed",
       "heard": "Heard: {text}",
       "retake": "Re-record this slice",
-      "retakeHint": "Reads it again with new seeds. Old takes are kept and the new one is selected.",
       "retakeBlock": {
         "announce": "Narration can't be re-recorded in the first version",
         "kokoro": "Kokoro voices read the same every time, so they can't be re-recorded",
