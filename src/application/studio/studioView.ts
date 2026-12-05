@@ -32,6 +32,7 @@ const listSchema = z.object({
         kind: z.enum(["set", "exam"]),
         id: str,
         title: nullable(str).optional(),
+        question_count: nullable(z.number()).optional(),
         status: nullable(str),
         updated_at: nullable(str),
         slices: z.boolean(),
@@ -47,6 +48,8 @@ export type StudioItem = {
   id: string;
   /** 顯示用的名稱（完整考卷的 title，沒有就是編號） */
   title: string;
+  /** 題數（完整考卷打包過才知道） */
+  questionCount: number | null;
   /** 出題進度（meta.json 的 status，例如 voiced）；完整考卷是 null */
   status: string | null;
   updatedAt: string | null;
@@ -77,6 +80,7 @@ export function parseStudioList(
       kind: i.kind,
       id: i.id,
       title: i.title ?? i.id,
+      questionCount: i.question_count ?? null,
       status: i.status,
       updatedAt: i.updated_at,
       slices: i.slices,

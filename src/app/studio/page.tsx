@@ -23,7 +23,7 @@ export default async function StudioPage() {
       <DocumentTitle id="studio.title" />
       <PageHeader title={<Msg id="studio.title" />} />
       <StudioList
-        items={result.items}
+        exams={result.exams}
         problems={"problems" in result ? result.problems : []}
       />
     </Page>

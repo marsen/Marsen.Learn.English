@@ -1,21 +1,26 @@
 "use client";
 
 import Link from "next/link";
-import { useTranslations } from "next-intl";
-import type { StudioFormatProblem, StudioItem } from "@/application/studio/studioView";
+import { useLocale, useTranslations } from "next-intl";
+import type { StudioExamRow } from "@/application/studio/studio";
+import type { StudioFormatProblem } from "@/application/studio/studioView";
 import { Alert } from "@/presentation/components/ui/Alert";
 import { EmptyState } from "@/presentation/components/ui/EmptyState";
+import { Table, Td, Th, Tr } from "@/presentation/components/ui/Table";
+import { formatDateTime } from "@/presentation/lib/format";
 
-/** 工作室首頁：只列完整考卷的名稱，點進去再做事（Marsen 2026-12-06） */
+/** 工作室首頁：完整考卷，用編號對上網站（Sets 頁）的名稱和狀態（Marsen 2026-12-06） */
 export function StudioList({
-  items,
+  exams,
   problems,
 }: {
-  items: StudioItem[] | null;
+  exams: StudioExamRow[] | null;
   problems: StudioFormatProblem[];
 }) {
   const t = useTranslations("studio.list");
-  if (items === null)
+  const ts = useTranslations("sets");
+  const locale = useLocale();
+  if (exams === null)
     return (
       <Alert
         tone="error"
@@ -25,20 +30,39 @@ export function StudioList({
         ]}
       />
     );
-  const exams = items.filter((i) => i.kind === "exam");
   if (exams.length === 0) return <EmptyState>{t("empty")}</EmptyState>;
   return (
-    <ul className="flex flex-col gap-2">
-      {exams.map((i) => (
-        <li key={i.id}>
-          <Link
-            href={`/studio/${i.id}`}
-            className="font-semibold text-primary-hover underline"
-          >
-            {i.title}
-          </Link>
-        </li>
+    <Table
+      head={
+        <>
+          <Th>{t("id")}</Th>
+          <Th>{ts("colTitle")}</Th>
+          <Th>{ts("colCount")}</Th>
+          <Th>{t("site")}</Th>
+          <Th>{ts("colUploaded")}</Th>
+        </>
+      }
+    >
+      {exams.map((e) => (
+        <Tr key={e.id}>
+          <Td className="whitespace-nowrap">{e.id}</Td>
+          <Td>
+            <Link
+              href={`/studio/${e.id}`}
+              className="font-semibold text-primary-hover underline"
+            >
+              {e.title}
+            </Link>
+          </Td>
+          <Td>{e.questionCount ?? "—"}</Td>
+          <Td className="whitespace-nowrap">
+            {e.site ? ts(`filter.status.${e.site.status}`) : t("notUploaded")}
+          </Td>
+          <Td className="whitespace-nowrap">
+            {e.site ? formatDateTime(e.site.uploadedAt, locale) : "—"}
+          </Td>
+        </Tr>
       ))}
-    </ul>
+    </Table>
   );
 }

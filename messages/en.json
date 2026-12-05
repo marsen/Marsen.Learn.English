@@ -832,7 +832,10 @@
     },
     "list": {
       "invalid": "The generator returned the list in an unexpected format:",
-      "empty": "No full tests in the generator folder yet."
+      "empty": "No full tests in the generator folder yet.",
+      "id": "ID",
+      "site": "On the site",
+      "notUploaded": "Not uploaded"
     }
   }
 }
