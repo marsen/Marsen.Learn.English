@@ -93,8 +93,8 @@ export const env = {
   studio:
     !isProduction && _env.STUDIO_QG_RESULTS
       ? {
-          resultsDir: path.resolve(_env.STUDIO_QG_RESULTS),
-          generatorDir: path.resolve("generator"),
+          resultsDir: path.resolve(/*turbopackIgnore: true*/ _env.STUDIO_QG_RESULTS),
+          generatorDir: path.resolve(/*turbopackIgnore: true*/ "generator"),
         }
       : undefined,
 } as const;

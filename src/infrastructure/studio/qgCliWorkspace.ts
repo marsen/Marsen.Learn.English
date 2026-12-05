@@ -33,7 +33,10 @@ const takesSchema = z.object({
 
 /** 檔案在 root 底下（不是 root 本身、沒有跑出去） */
 export function isInside(root: string, file: string): boolean {
-  const rel = path.relative(path.resolve(root), path.resolve(file));
+  const rel = path.relative(
+    path.resolve(/*turbopackIgnore: true*/ root),
+    path.resolve(/*turbopackIgnore: true*/ file),
+  );
   return rel !== "" && !rel.startsWith("..") && !path.isAbsolute(rel);
 }
 
@@ -55,7 +58,7 @@ export class QgCliWorkspace implements QgWorkspace {
   ) {}
 
   async isReady(): Promise<boolean> {
-    return stat(path.join(this.location, "sets")).then(
+    return stat(path.join(/*turbopackIgnore: true*/ this.location, "sets")).then(
       (s) => s.isDirectory(),
       () => false,
     );
@@ -95,7 +98,7 @@ export class QgCliWorkspace implements QgWorkspace {
   /** 題組或完整考卷的工作資料夾 */
   private async dirOf(id: string): Promise<string | null> {
     for (const sub of ["sets", "exams"]) {
-      const d = path.join(this.location, sub, id);
+      const d = path.join(/*turbopackIgnore: true*/ this.location, sub, id);
       if (isInside(this.location, d) && (await exists(d))) return d;
     }
     return null;
@@ -119,15 +122,15 @@ export class QgCliWorkspace implements QgWorkspace {
   async setAudio(id: string): Promise<Uint8Array | null> {
     const d = await this.dirOf(id);
     if (!d) return null;
-    const f = path.join(d, "audio", "full.mp3");
+    const f = path.join(/*turbopackIgnore: true*/ d, "audio", "full.mp3");
     return (await exists(f)) ? new Uint8Array(await readFile(f)) : null;
   }
 
   async takeAudio(id: string, slice: string, n: number): Promise<TakeAudio | null> {
     const d = await this.dirOf(id);
     if (!d) return null;
-    const audioDir = path.join(d, "audio");
-    const book = path.join(audioDir, "takes.json");
+    const audioDir = path.join(/*turbopackIgnore: true*/ d, "audio");
+    const book = path.join(/*turbopackIgnore: true*/ audioDir, "takes.json");
     if (!(await exists(book))) return null;
     const parsed = takesSchema.safeParse(JSON.parse(await readFile(book, "utf8")));
     const take = parsed.success
@@ -136,13 +139,22 @@ export class QgCliWorkspace implements QgWorkspace {
     if (!take) return null;
     // 重錄過的版本在題組資料夾 audio/takes/ 底下（wav）；第 1 版在錄音快取（npy）。兩處以外一律不讀
     if (take.file) {
-      const f = path.join(audioDir, take.file);
-      if (!isInside(path.join(audioDir, "takes"), f) || !(await exists(f))) return null;
+      const f = path.join(/*turbopackIgnore: true*/ audioDir, take.file);
+      if (
+        !isInside(path.join(/*turbopackIgnore: true*/ audioDir, "takes"), f) ||
+        !(await exists(f))
+      )
+        return null;
       return { bytes: new Uint8Array(await readFile(f)), contentType: "audio/wav" };
     }
     if (!CACHE_KEY.test(take.key)) return null;
-    const cache = path.join(this.generatorDir, "speech", "mixed", "slice_cache");
-    const f = path.join(cache, `${take.key}.npy`);
+    const cache = path.join(
+      /*turbopackIgnore: true*/ this.generatorDir,
+      "speech",
+      "mixed",
+      "slice_cache",
+    );
+    const f = path.join(/*turbopackIgnore: true*/ cache, `${take.key}.npy`);
     if (!(await exists(f))) return null;
     const samples = readNpyFloat32(new Uint8Array(await readFile(f)));
     return { bytes: wavFromFloat32(samples), contentType: "audio/wav" };

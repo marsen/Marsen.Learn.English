@@ -200,7 +200,9 @@ export function StudioSetView({
                       <IssueText issue={i} />
                     </span>
                   ))}
-                  {pace.get(s.id)?.flag && t(`issues.pace.${pace.get(s.id)?.flag}`)}
+                  {pace.get(s.id)?.flag && (
+                    <span>{t(`issues.pace.${pace.get(s.id)?.flag}`)}</span>
+                  )}
                 </li>
               ))}
               {issues.unplaced.map((i, k) => (
