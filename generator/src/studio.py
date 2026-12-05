@@ -146,7 +146,9 @@ def _summary_set(d):
 
 def _summary_exam(d):
     exam = read_json(d / "exam.json")
-    return {"kind": "exam", "id": d.name, "status": None, "updated_at": _mtime_iso(d / "exam.json"),
+    bundled = out_dir() / "exams" / d.name / "set.json"
+    title = (read_json(bundled).get("title") if bundled.exists() else None) or d.name
+    return {"kind": "exam", "id": d.name, "title": title, "status": None, "updated_at": _mtime_iso(d / "exam.json"),
             "sections": [s.get("set_dir") and Path(s["set_dir"]).name for s in exam.get("sections", [])],
             "slices": False, "bundle": "fresh" if (out_dir() / "exams" / d.name / "set.json").exists() else "none"}
 

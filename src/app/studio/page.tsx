@@ -13,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title"), robots: { index: false } };
 }
 
-/** 工作室首頁（#291）：出題資料夾裡的題組和完整考卷 */
+/** 工作室首頁（#291）：只列完整考卷 */
 export default async function StudioPage() {
   const result = await listStudioItems().execute({ actor: await getCurrentAccount() });
   leaveIfDenied(result, "/studio");
@@ -21,10 +21,7 @@ export default async function StudioPage() {
   return (
     <Page width="lg">
       <DocumentTitle id="studio.title" />
-      <PageHeader
-        title={<Msg id="studio.title" />}
-        description={<Msg id="studio.description" />}
-      />
+      <PageHeader title={<Msg id="studio.title" />} />
       <StudioList
         items={result.items}
         problems={"problems" in result ? result.problems : []}
