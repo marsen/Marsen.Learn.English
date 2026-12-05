@@ -5,7 +5,7 @@ from collections import Counter
 from spoken import YEAR_CUE, YEAR_LINK, prep, say_numbers, say_quantities, say_years
 
 RETRY_AT = 0.15            # 分數超過就換亂數種子重念
-PACE = (100, 215)          # 每分鐘字數；超出就加 PACE_PENALTY
+PACE = (100, 260)          # 每分鐘字數；超出就加 PACE_PENALTY（上限 Marsen 2026-12-06 從 215 放寬：短句很容易算出 220～250）
 PACE_PENALTY = 0.2
 PACE_MIN_WORDS = 6         # 太短的句子語速不準，不檢查
 
