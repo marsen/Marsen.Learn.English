@@ -1,0 +1,393 @@
+{
+  "id": "flat-rental",
+  "title": "租屋仲介",
+  "section": 1,
+  "country": "GB",
+  "host": "A",
+  "speakers": [
+    {
+      "id": "A",
+      "role": "租屋仲介公司職員"
+    },
+    {
+      "id": "B",
+      "role": "想租房子的人"
+    }
+  ],
+  "form": {
+    "title": "Rental Enquiry Form",
+    "instruction": "Write NO MORE THAN TWO WORDS AND/OR A NUMBER for each answer.",
+    "rows": [
+      {
+        "label": "Enquiry type",
+        "printed": "Long-term rental"
+      },
+      {
+        "label": "Family name",
+        "field_id": "family_name",
+        "section": "Personal details"
+      },
+      {
+        "label": "First name",
+        "field_id": "first_name",
+        "section": "Personal details"
+      },
+      {
+        "label": "Current town",
+        "field_id": "current_town",
+        "section": "Personal details"
+      },
+      {
+        "label": "Phone",
+        "field_id": "phone",
+        "section": "Personal details"
+      },
+      {
+        "label": "Preferred area",
+        "field_id": "area",
+        "section": "Requirements",
+        "template": "Wants to live in the {} area, near a bus route.",
+        "says": [
+          "bus"
+        ]
+      },
+      {
+        "label": "Bedrooms",
+        "field_id": "bedrooms",
+        "section": "Requirements",
+        "template": "Needs {} bedrooms."
+      },
+      {
+        "label": "Budget",
+        "field_id": "budget",
+        "section": "Requirements",
+        "template": "Budget: up to £{} a month, bills not included.",
+        "says": [
+          "bills"
+        ]
+      },
+      {
+        "label": "Move-in date",
+        "field_id": "move_date",
+        "section": "Requirements",
+        "template": "Wants to move in on {}."
+      },
+      {
+        "label": "Furniture",
+        "field_id": "furniture",
+        "section": "Requirements",
+        "template": "Would prefer a flat that is {}."
+      },
+      {
+        "label": "Must have",
+        "field_id": "must_have",
+        "section": "Requirements",
+        "template": "The flat must have a {}."
+      },
+      {
+        "label": "University",
+        "field_id": "university",
+        "section": "Lifestyle",
+        "template": "Will study at {} University."
+      },
+      {
+        "label": "Flatmates",
+        "field_id": "flatmates",
+        "section": "Lifestyle",
+        "template": "Happy to share with {} other people."
+      },
+      {
+        "label": "Children",
+        "field_id": "children",
+        "section": "Lifestyle",
+        "template": "Moving with {} children."
+      },
+      {
+        "label": "School",
+        "field_id": "school",
+        "section": "Lifestyle",
+        "template": "The children will go to {} School."
+      },
+      {
+        "label": "Pet",
+        "field_id": "pet",
+        "section": "Lifestyle",
+        "template": "Has a {}, so needs a landlord who allows pets.",
+        "says": [
+          "landlord"
+        ]
+      },
+      {
+        "label": "Occupation",
+        "field_id": "occupation",
+        "section": "Lifestyle",
+        "template": "Works as a {}."
+      },
+      {
+        "label": "Transport to work",
+        "field_id": "transport",
+        "section": "Lifestyle",
+        "template": "Gets to work by {}."
+      },
+      {
+        "label": "Viewing day",
+        "field_id": "viewing_day",
+        "section": "Viewing",
+        "template": "Can view flats on {}, after work.",
+        "says": [
+          "after work"
+        ]
+      },
+      {
+        "label": "Best time to call",
+        "field_id": "contact_time",
+        "section": "Viewing",
+        "template": "Best time to call: {}."
+      },
+      {
+        "label": "Deposit",
+        "field_id": "deposit_weeks",
+        "section": "Viewing",
+        "template": "Can pay a deposit of {} weeks' rent."
+      }
+    ],
+    "section_styles": {
+      "Personal details": "list",
+      "Requirements": "paragraph",
+      "Lifestyle": "paragraph",
+      "Viewing": "paragraph"
+    }
+  },
+  "variants": [
+    {
+      "id": "student",
+      "setting": "租房的人是來念研究所的學生"
+    },
+    {
+      "id": "family",
+      "setting": "租房的人是帶著小孩搬來的家長"
+    }
+  ],
+  "fields_pool": [
+    {
+      "field_id": "family_name",
+      "type": "name_spelled",
+      "allowed_traps": [
+        "spelling",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "first_name",
+      "type": "name_spelled",
+      "allowed_traps": [
+        "spelling",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "current_town",
+      "type": "place",
+      "allowed_traps": [
+        "spelling",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "phone",
+      "type": "phone",
+      "allowed_traps": [
+        "none"
+      ],
+      "answer_policy": "digits_only",
+      "max_words": 1
+    },
+    {
+      "field_id": "area",
+      "type": "place",
+      "allowed_traps": [
+        "spelling",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "bedrooms",
+      "type": "number",
+      "allowed_traps": [
+        "similar_numbers",
+        "self_correction",
+        "none"
+      ],
+      "answer_policy": "number_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "budget",
+      "type": "number",
+      "allowed_traps": [
+        "similar_numbers",
+        "self_correction",
+        "none"
+      ],
+      "answer_policy": "digits_only",
+      "max_words": 1
+    },
+    {
+      "field_id": "move_date",
+      "type": "date",
+      "allowed_traps": [
+        "self_correction",
+        "none"
+      ],
+      "answer_policy": "date_equivalence",
+      "max_words": 2
+    },
+    {
+      "field_id": "furniture",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2
+    },
+    {
+      "field_id": "must_have",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2
+    },
+    {
+      "field_id": "university",
+      "type": "name_spelled",
+      "allowed_traps": [
+        "spelling",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "student"
+      ]
+    },
+    {
+      "field_id": "flatmates",
+      "type": "number",
+      "allowed_traps": [
+        "similar_numbers",
+        "self_correction",
+        "none"
+      ],
+      "answer_policy": "number_word",
+      "max_words": 1,
+      "only_variants": [
+        "student"
+      ]
+    },
+    {
+      "field_id": "children",
+      "type": "number",
+      "allowed_traps": [
+        "similar_numbers",
+        "none"
+      ],
+      "answer_policy": "number_word",
+      "max_words": 1,
+      "only_variants": [
+        "family"
+      ]
+    },
+    {
+      "field_id": "school",
+      "type": "name_spelled",
+      "allowed_traps": [
+        "spelling",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "family"
+      ]
+    },
+    {
+      "field_id": "pet",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2
+    },
+    {
+      "field_id": "occupation",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2
+    },
+    {
+      "field_id": "transport",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "viewing_day",
+      "type": "word",
+      "allowed_traps": [
+        "self_correction",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "contact_time",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2
+    },
+    {
+      "field_id": "deposit_weeks",
+      "type": "number",
+      "allowed_traps": [
+        "similar_numbers",
+        "none"
+      ],
+      "answer_policy": "number_word",
+      "max_words": 1
+    }
+  ]
+}

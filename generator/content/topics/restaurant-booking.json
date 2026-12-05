@@ -1,0 +1,388 @@
+{
+  "id": "restaurant-booking",
+  "title": "餐廳包場訂位",
+  "section": 1,
+  "country": "GB",
+  "host": "A",
+  "speakers": [
+    {
+      "id": "A",
+      "role": "餐廳活動經理"
+    },
+    {
+      "id": "B",
+      "role": "打電話來訂包廂的客人"
+    }
+  ],
+  "form": {
+    "title": "Private Dining Booking",
+    "instruction": "Write NO MORE THAN TWO WORDS AND/OR A NUMBER for each answer.",
+    "rows": [
+      {
+        "label": "Booking type",
+        "printed": "Private function room"
+      },
+      {
+        "label": "Family name",
+        "field_id": "family_name",
+        "section": "Contact details"
+      },
+      {
+        "label": "First name",
+        "field_id": "first_name",
+        "section": "Contact details"
+      },
+      {
+        "label": "Town",
+        "field_id": "town",
+        "section": "Contact details"
+      },
+      {
+        "label": "Phone",
+        "field_id": "phone",
+        "section": "Contact details"
+      },
+      {
+        "label": "Date",
+        "field_id": "event_date",
+        "section": "The event",
+        "template": "The event is on {}."
+      },
+      {
+        "label": "Guests",
+        "field_id": "guests",
+        "section": "The event",
+        "template": "Expecting {} guests."
+      },
+      {
+        "label": "Arrival time",
+        "field_id": "start_time",
+        "section": "The event",
+        "template": "Guests will arrive at {} o'clock."
+      },
+      {
+        "label": "Room",
+        "field_id": "room",
+        "section": "The event",
+        "template": "Would like the {} room upstairs.",
+        "says": [
+          "upstairs"
+        ]
+      },
+      {
+        "label": "Party for",
+        "field_id": "birthday_person",
+        "section": "The event",
+        "template": "The party is for {}."
+      },
+      {
+        "label": "Age",
+        "field_id": "age",
+        "section": "The event",
+        "template": "Who will be turning {}."
+      },
+      {
+        "label": "Company",
+        "field_id": "company",
+        "section": "The event",
+        "template": "Booking for {} Ltd."
+      },
+      {
+        "label": "Invoice code",
+        "field_id": "invoice_code",
+        "section": "The event",
+        "template": "Invoice code: {}."
+      },
+      {
+        "label": "Menu",
+        "field_id": "menu",
+        "section": "Food and drink",
+        "template": "Chose the {} menu."
+      },
+      {
+        "label": "Vegetarian meals",
+        "field_id": "vegetarians",
+        "section": "Food and drink",
+        "template": "Vegetarian meals needed: {}."
+      },
+      {
+        "label": "Dessert",
+        "field_id": "dessert",
+        "section": "Food and drink",
+        "template": "Dessert: {}."
+      },
+      {
+        "label": "Drinks",
+        "field_id": "drink",
+        "section": "Food and drink",
+        "template": "Drinks on arrival: {}."
+      },
+      {
+        "label": "Allergy",
+        "field_id": "allergy",
+        "section": "Food and drink",
+        "template": "One guest is allergic to {}."
+      },
+      {
+        "label": "Price",
+        "field_id": "price_per_head",
+        "section": "Costs",
+        "template": "The price is £{} per person."
+      },
+      {
+        "label": "Deposit",
+        "field_id": "deposit",
+        "section": "Costs",
+        "template": "A deposit of £{} is needed to confirm the booking.",
+        "says": [
+          "confirm"
+        ]
+      },
+      {
+        "label": "Extra",
+        "field_id": "extra",
+        "section": "Costs",
+        "template": "Has also booked a {} for the evening."
+      }
+    ],
+    "section_styles": {
+      "Contact details": "list",
+      "The event": "paragraph",
+      "Food and drink": "paragraph",
+      "Costs": "paragraph"
+    }
+  },
+  "variants": [
+    {
+      "id": "birthday",
+      "setting": "訂位的人要辦家人的生日派對"
+    },
+    {
+      "id": "work",
+      "setting": "訂位的人要辦公司聚餐"
+    }
+  ],
+  "fields_pool": [
+    {
+      "field_id": "family_name",
+      "type": "name_spelled",
+      "allowed_traps": [
+        "spelling",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "first_name",
+      "type": "name_spelled",
+      "allowed_traps": [
+        "spelling",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "town",
+      "type": "place",
+      "allowed_traps": [
+        "spelling",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "phone",
+      "type": "phone",
+      "allowed_traps": [
+        "none"
+      ],
+      "answer_policy": "digits_only",
+      "max_words": 1
+    },
+    {
+      "field_id": "event_date",
+      "type": "date",
+      "allowed_traps": [
+        "self_correction",
+        "none"
+      ],
+      "answer_policy": "date_equivalence",
+      "max_words": 2
+    },
+    {
+      "field_id": "guests",
+      "type": "number",
+      "allowed_traps": [
+        "similar_numbers",
+        "self_correction",
+        "none"
+      ],
+      "answer_policy": "digits_only",
+      "max_words": 1
+    },
+    {
+      "field_id": "start_time",
+      "type": "number",
+      "allowed_traps": [
+        "self_correction",
+        "none"
+      ],
+      "answer_policy": "number_word",
+      "max_words": 1,
+      "max_value": 12
+    },
+    {
+      "field_id": "room",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2
+    },
+    {
+      "field_id": "birthday_person",
+      "type": "name_spelled",
+      "allowed_traps": [
+        "spelling",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "birthday"
+      ]
+    },
+    {
+      "field_id": "age",
+      "type": "number",
+      "allowed_traps": [
+        "similar_numbers",
+        "self_correction",
+        "none"
+      ],
+      "answer_policy": "digits_only",
+      "max_words": 1,
+      "only_variants": [
+        "birthday"
+      ]
+    },
+    {
+      "field_id": "company",
+      "type": "name_spelled",
+      "allowed_traps": [
+        "spelling",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "work"
+      ]
+    },
+    {
+      "field_id": "invoice_code",
+      "type": "number",
+      "allowed_traps": [
+        "similar_numbers",
+        "none"
+      ],
+      "answer_policy": "digits_only",
+      "max_words": 1,
+      "only_variants": [
+        "work"
+      ]
+    },
+    {
+      "field_id": "menu",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2
+    },
+    {
+      "field_id": "vegetarians",
+      "type": "number",
+      "allowed_traps": [
+        "similar_numbers",
+        "none"
+      ],
+      "answer_policy": "number_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "dessert",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2
+    },
+    {
+      "field_id": "drink",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2
+    },
+    {
+      "field_id": "allergy",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2
+    },
+    {
+      "field_id": "price_per_head",
+      "type": "number",
+      "allowed_traps": [
+        "similar_numbers",
+        "self_correction",
+        "none"
+      ],
+      "answer_policy": "digits_only",
+      "max_words": 1
+    },
+    {
+      "field_id": "deposit",
+      "type": "number",
+      "allowed_traps": [
+        "similar_numbers",
+        "none"
+      ],
+      "answer_policy": "digits_only",
+      "max_words": 1
+    },
+    {
+      "field_id": "extra",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2
+    }
+  ]
+}

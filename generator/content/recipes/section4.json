@@ -1,0 +1,6 @@
+[
+  {"id": "L1", "traps": {"self_correction": 0, "spelling": 0, "similar_numbers": 0, "paraphrase": 2, "distractor": 1, "none": 7}},
+  {"id": "L2", "traps": {"self_correction": 0, "spelling": 0, "similar_numbers": 0, "paraphrase": 3, "distractor": 1, "none": 6}},
+  {"id": "L3", "traps": {"self_correction": 0, "spelling": 0, "similar_numbers": 0, "paraphrase": 2, "distractor": 2, "none": 6}},
+  {"id": "L4", "traps": {"self_correction": 0, "spelling": 0, "similar_numbers": 0, "paraphrase": 3, "distractor": 2, "none": 5}}
+]

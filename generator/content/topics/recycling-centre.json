@@ -1,0 +1,28 @@
+{
+  "id": "recycling-centre",
+  "title": "回收新制與回收中心",
+  "section": 2,
+  "country": "GB",
+  "host": "A",
+  "about": "recycling in the local area",
+  "announce": "You will hear a council officer talking to local residents about changes to recycling collections.",
+  "paper_title": "Recycling in Ashford",
+  "speakers": [
+    {
+      "id": "A",
+      "role": "市議會回收中心的主任，獨自向聽眾說明（聽眾是誰看情境）"
+    }
+  ],
+  "variants": [
+    {
+      "id": "residents-talk",
+      "setting": "社區說明會，介紹回收新制：前半講收集日、垃圾桶和改變的原因；後半依序介紹五種物品，各自要怎麼處理",
+      "announce": "You will hear a council officer talking to local residents about changes to recycling collections."
+    },
+    {
+      "id": "centre-tour",
+      "setting": "參觀團導覽回收中心：前半講中心的規定和整個流程；後半依序介紹五個作業區，各自做什麼",
+      "announce": "You will hear a manager talking to a group of visitors at the start of a tour of a recycling centre."
+    }
+  ]
+}

@@ -1,0 +1,524 @@
+{
+  "id": "gut-bacteria",
+  "title": "腸道細菌與健康",
+  "section": 4,
+  "country": "GB",
+  "host": "A",
+  "about": "gut bacteria and health",
+  "speakers": [
+    {
+      "id": "A",
+      "role": "營養學講師，獨自講課"
+    }
+  ],
+  "form": {
+    "title": "Gut Bacteria and Health",
+    "instruction": "Write ONE WORD ONLY for each answer.",
+    "rows": [
+      {
+        "label": "Numbers",
+        "field_id": "compared_count",
+        "section": "What lives in the gut",
+        "template": "The gut contains more bacteria than there are {} in the body."
+      },
+      {
+        "label": "Location",
+        "field_id": "bacteria_location",
+        "section": "What lives in the gut",
+        "template": "Most of these bacteria live in the large {}."
+      },
+      {
+        "label": "Digestion",
+        "field_id": "digested_item",
+        "section": "What lives in the gut",
+        "template": "Many of them help us digest {}."
+      },
+      {
+        "label": "Variety",
+        "field_id": "variety_source",
+        "section": "Effects of diet",
+        "template": "Eating many different {} supports a wider range of bacteria."
+      },
+      {
+        "label": "Harmful food",
+        "field_id": "harmful_food",
+        "section": "Effects of diet",
+        "template": "A diet high in {} reduces the variety of bacteria."
+      },
+      {
+        "label": "Speed of change",
+        "field_id": "change_time",
+        "section": "Effects of diet",
+        "template": "Gut bacteria can change within a few {} of a new diet."
+      },
+      {
+        "label": "Why twins",
+        "field_id": "shared_factor",
+        "section": "A twin study",
+        "template": "Twins were chosen because they share the same {}."
+      },
+      {
+        "label": "Finding",
+        "field_id": "twin_result",
+        "section": "A twin study",
+        "template": "The twin with fewer kinds of bacteria was more likely to put on {}."
+      },
+      {
+        "label": "Samples",
+        "field_id": "sample_method",
+        "section": "A twin study",
+        "template": "Participants sent their samples to the laboratory by {}."
+      },
+      {
+        "label": "Antibiotics",
+        "field_id": "advice_person",
+        "section": "Practical advice",
+        "template": "Antibiotics should only be taken when a {} says they are needed."
+      },
+      {
+        "label": "Lifestyle",
+        "field_id": "lifestyle_benefit",
+        "section": "Practical advice",
+        "template": "Regular {} also seems to benefit gut bacteria."
+      },
+      {
+        "label": "Supplements",
+        "field_id": "supplement_value",
+        "section": "Practical advice",
+        "template": "Most expensive supplements have little {}."
+      },
+      {
+        "label": "First contact",
+        "field_id": "first_contact",
+        "section": "How babies gain bacteria",
+        "template": "Babies first pick up bacteria during {}."
+      },
+      {
+        "label": "Milk",
+        "field_id": "milk_feeds",
+        "section": "How babies gain bacteria",
+        "template": "Babies fed with {} have a different mix of bacteria."
+      },
+      {
+        "label": "Family",
+        "field_id": "contact_source",
+        "section": "How babies gain bacteria",
+        "template": "Close contact with {} also passes on bacteria."
+      },
+      {
+        "label": "Later risk",
+        "field_id": "later_risk",
+        "section": "Antibiotics",
+        "template": "Antibiotics in the first year may raise the risk of {} later on."
+      },
+      {
+        "label": "Doctors now",
+        "field_id": "prescribing_change",
+        "section": "Antibiotics",
+        "template": "Doctors now give antibiotics to babies only for serious {}."
+      },
+      {
+        "label": "Farming",
+        "field_id": "farm_use",
+        "section": "Antibiotics",
+        "template": "Antibiotics given to farm animals can reach us through {}."
+      },
+      {
+        "label": "Pets",
+        "field_id": "pet_type",
+        "section": "Pets and the countryside",
+        "template": "Children who grow up with {} have fewer allergies."
+      },
+      {
+        "label": "Farm children",
+        "field_id": "farm_finding",
+        "section": "Pets and the countryside",
+        "template": "Children raised on farms had more varied bacteria in their {}."
+      },
+      {
+        "label": "Too clean",
+        "field_id": "too_much",
+        "section": "Pets and the countryside",
+        "template": "Too much {} in the home may do more harm than good."
+      },
+      {
+        "label": "Form",
+        "field_id": "treatment_form",
+        "section": "Future treatments",
+        "template": "Scientists hope to give helpful bacteria in the form of {}."
+      },
+      {
+        "label": "First trials",
+        "field_id": "trial_group",
+        "section": "Future treatments",
+        "template": "The first trials have been with babies born with a very low {}."
+      },
+      {
+        "label": "Main problem",
+        "field_id": "main_problem",
+        "section": "Future treatments",
+        "template": "The main problem at present is the high {} of the treatments."
+      }
+    ],
+    "section_styles": {
+      "What lives in the gut": "list",
+      "Effects of diet": "list",
+      "A twin study": "list",
+      "Practical advice": "list",
+      "How babies gain bacteria": "list",
+      "Antibiotics": "list",
+      "Pets and the countryside": "list",
+      "Future treatments": "list"
+    }
+  },
+  "variants": [
+    {
+      "id": "diet",
+      "setting": "大學一年級「營養學導論」課的一堂，這堂講腸道裡住了什麼、飲食的影響、一項雙胞胎研究、實用建議；聽眾是修課學生",
+      "announce": "You will hear a lecture about how diet affects the bacteria in our gut."
+    },
+    {
+      "id": "early-life",
+      "setting": "大學二年級「公共衛生」課的一堂，這堂講嬰兒怎麼得到腸道細菌、抗生素、寵物和鄉村環境、未來的治療；聽眾是修課學生",
+      "announce": "You will hear a lecture about gut bacteria in early childhood."
+    }
+  ],
+  "fields_pool": [
+    {
+      "field_id": "compared_count",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "diet"
+      ]
+    },
+    {
+      "field_id": "bacteria_location",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "diet"
+      ]
+    },
+    {
+      "field_id": "digested_item",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "diet"
+      ]
+    },
+    {
+      "field_id": "variety_source",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "diet"
+      ]
+    },
+    {
+      "field_id": "harmful_food",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "diet"
+      ]
+    },
+    {
+      "field_id": "change_time",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "diet"
+      ]
+    },
+    {
+      "field_id": "shared_factor",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "diet"
+      ]
+    },
+    {
+      "field_id": "twin_result",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "diet"
+      ]
+    },
+    {
+      "field_id": "sample_method",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "diet"
+      ]
+    },
+    {
+      "field_id": "advice_person",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "diet"
+      ]
+    },
+    {
+      "field_id": "lifestyle_benefit",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "diet"
+      ]
+    },
+    {
+      "field_id": "supplement_value",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "diet"
+      ]
+    },
+    {
+      "field_id": "first_contact",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "early-life"
+      ]
+    },
+    {
+      "field_id": "milk_feeds",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "early-life"
+      ]
+    },
+    {
+      "field_id": "contact_source",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "early-life"
+      ]
+    },
+    {
+      "field_id": "later_risk",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "early-life"
+      ]
+    },
+    {
+      "field_id": "prescribing_change",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "early-life"
+      ]
+    },
+    {
+      "field_id": "farm_use",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "early-life"
+      ]
+    },
+    {
+      "field_id": "pet_type",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "early-life"
+      ]
+    },
+    {
+      "field_id": "farm_finding",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "early-life"
+      ]
+    },
+    {
+      "field_id": "too_much",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "early-life"
+      ]
+    },
+    {
+      "field_id": "treatment_form",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "early-life"
+      ]
+    },
+    {
+      "field_id": "trial_group",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "early-life"
+      ]
+    },
+    {
+      "field_id": "main_problem",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "early-life"
+      ]
+    }
+  ]
+}

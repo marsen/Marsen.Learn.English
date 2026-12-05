@@ -1,0 +1,28 @@
+{
+  "id": "sports-centre",
+  "title": "新運動中心",
+  "section": 2,
+  "country": "GB",
+  "host": "A",
+  "about": "a new sports centre",
+  "announce": "You will hear a manager talking to new members about a new sports centre.",
+  "paper_title": "Riverside Sports Centre",
+  "speakers": [
+    {
+      "id": "A",
+      "role": "運動中心的經理，獨自向聽眾說明（聽眾是誰看情境）"
+    }
+  ],
+  "variants": [
+    {
+      "id": "members-induction",
+      "setting": "新會員說明會：前半講預約方式、會員規定和收費；後半依序介紹中心的五項設施，各自要注意的事",
+      "announce": "You will hear a manager talking to new members about a new sports centre."
+    },
+    {
+      "id": "open-day",
+      "setting": "開幕日對附近居民說明：前半講開放時間、交通和停車；後半依序介紹五種團體課程，各自的特點",
+      "announce": "You will hear a manager talking to local residents at an open day about a new sports centre."
+    }
+  ]
+}

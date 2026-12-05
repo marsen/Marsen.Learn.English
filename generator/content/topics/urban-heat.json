@@ -1,0 +1,524 @@
+{
+  "id": "urban-heat",
+  "title": "都市熱島",
+  "section": 4,
+  "country": "GB",
+  "host": "A",
+  "about": "heat in cities",
+  "speakers": [
+    {
+      "id": "A",
+      "role": "都市地理學講師，獨自講課"
+    }
+  ],
+  "form": {
+    "title": "Urban Heat",
+    "instruction": "Write ONE WORD ONLY for each answer.",
+    "rows": [
+      {
+        "label": "Comparison",
+        "field_id": "compared_area",
+        "section": "What a heat island is",
+        "template": "City centres can be several degrees warmer than the surrounding {}."
+      },
+      {
+        "label": "Greatest difference",
+        "field_id": "peak_time",
+        "section": "What a heat island is",
+        "template": "The difference is usually greatest at {}."
+      },
+      {
+        "label": "Conditions",
+        "field_id": "calm_conditions",
+        "section": "What a heat island is",
+        "template": "The effect is strongest during long periods of calm {}."
+      },
+      {
+        "label": "Dark surfaces",
+        "field_id": "dark_surfaces",
+        "section": "Causes",
+        "template": "Dark {} absorb heat during the day and release it slowly."
+      },
+      {
+        "label": "Tall buildings",
+        "field_id": "reduced_flow",
+        "section": "Causes",
+        "template": "Tall buildings trap heat and reduce the flow of {}."
+      },
+      {
+        "label": "Other sources",
+        "field_id": "heat_source",
+        "section": "Causes",
+        "template": "Heat is also given off by {} and air conditioners."
+      },
+      {
+        "label": "Moving sensors",
+        "field_id": "sensor_carrier",
+        "section": "Measuring the effect",
+        "template": "In one project, sensors were fixed to {} travelling around the city."
+      },
+      {
+        "label": "From space",
+        "field_id": "satellite_target",
+        "section": "Measuring the effect",
+        "template": "Satellites measure the temperature of the {}."
+      },
+      {
+        "label": "Volunteers",
+        "field_id": "volunteer_place",
+        "section": "Measuring the effect",
+        "template": "Volunteers recorded readings in their own {}."
+      },
+      {
+        "label": "Most at risk",
+        "field_id": "risk_group",
+        "section": "Effects on health",
+        "template": "The greatest risk is to people who live {}."
+      },
+      {
+        "label": "Hot nights",
+        "field_id": "night_effect",
+        "section": "Effects on health",
+        "template": "High temperatures at night disturb people's {}."
+      },
+      {
+        "label": "Hospitals",
+        "field_id": "hospital_problem",
+        "section": "Effects on health",
+        "template": "Hospitals saw more patients with problems affecting the {}."
+      },
+      {
+        "label": "Plants",
+        "field_id": "leaf_loss",
+        "section": "Green roofs",
+        "template": "The plants chosen for green roofs are usually low-growing {}."
+      },
+      {
+        "label": "Heavy rain",
+        "field_id": "rain_risk",
+        "section": "Green roofs",
+        "template": "Green roofs also slow down the flow of water into the {}."
+      },
+      {
+        "label": "Drawback",
+        "field_id": "roof_cost",
+        "section": "Green roofs",
+        "template": "The main drawback is the cost of {}."
+      },
+      {
+        "label": "Best shade",
+        "field_id": "shade_feature",
+        "section": "Street trees",
+        "template": "Trees with wide {} give the most shade."
+      },
+      {
+        "label": "Planting too close",
+        "field_id": "tree_damage",
+        "section": "Street trees",
+        "template": "Trees planted too close to houses can damage the {}."
+      },
+      {
+        "label": "Complaints",
+        "field_id": "resident_worry",
+        "section": "Street trees",
+        "template": "Residents were mainly concerned about falling {}."
+      },
+      {
+        "label": "Roofs",
+        "field_id": "roof_colour",
+        "section": "Reflective surfaces",
+        "template": "Painting roofs a pale colour lowered temperatures in top-floor {}."
+      },
+      {
+        "label": "Pavements",
+        "field_id": "pavement_problem",
+        "section": "Reflective surfaces",
+        "template": "Pale pavements can cause {} for people walking by."
+      },
+      {
+        "label": "Trial sites",
+        "field_id": "coating_place",
+        "section": "Reflective surfaces",
+        "template": "Reflective coatings were also tested in school {}."
+      },
+      {
+        "label": "Starting point",
+        "field_id": "first_areas",
+        "section": "Evaluating a city project",
+        "template": "The city started in areas with the lowest {}."
+      },
+      {
+        "label": "Data",
+        "field_id": "weather_network",
+        "section": "Evaluating a city project",
+        "template": "Temperatures were recorded by sensors attached to street {}."
+      },
+      {
+        "label": "Main success",
+        "field_id": "summer_saving",
+        "section": "Evaluating a city project",
+        "template": "The biggest success was fewer calls to emergency {} during heatwaves."
+      }
+    ],
+    "section_styles": {
+      "What a heat island is": "list",
+      "Causes": "list",
+      "Measuring the effect": "list",
+      "Effects on health": "list",
+      "Green roofs": "list",
+      "Street trees": "list",
+      "Reflective surfaces": "list",
+      "Evaluating a city project": "list"
+    }
+  },
+  "variants": [
+    {
+      "id": "causes",
+      "setting": "大學一年級「都市地理導論」課的一堂，這堂講熱島是什麼、成因、怎麼測量、對健康的影響；聽眾是修課學生",
+      "announce": "You will hear a lecture about why cities are warmer than the areas around them."
+    },
+    {
+      "id": "cooling-cities",
+      "setting": "大學二年級「都市規劃與氣候」課的一堂，這堂講城市怎麼降溫：屋頂綠化、行道樹、反光表面、評估一個城市的計畫；聽眾是修課學生",
+      "announce": "You will hear a lecture about ways of keeping cities cool."
+    }
+  ],
+  "fields_pool": [
+    {
+      "field_id": "compared_area",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "causes"
+      ]
+    },
+    {
+      "field_id": "peak_time",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "causes"
+      ]
+    },
+    {
+      "field_id": "calm_conditions",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "causes"
+      ]
+    },
+    {
+      "field_id": "dark_surfaces",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "causes"
+      ]
+    },
+    {
+      "field_id": "reduced_flow",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "causes"
+      ]
+    },
+    {
+      "field_id": "heat_source",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "causes"
+      ]
+    },
+    {
+      "field_id": "sensor_carrier",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "causes"
+      ]
+    },
+    {
+      "field_id": "satellite_target",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "causes"
+      ]
+    },
+    {
+      "field_id": "volunteer_place",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "causes"
+      ]
+    },
+    {
+      "field_id": "risk_group",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "causes"
+      ]
+    },
+    {
+      "field_id": "night_effect",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "causes"
+      ]
+    },
+    {
+      "field_id": "hospital_problem",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "causes"
+      ]
+    },
+    {
+      "field_id": "leaf_loss",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "cooling-cities"
+      ]
+    },
+    {
+      "field_id": "rain_risk",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "cooling-cities"
+      ]
+    },
+    {
+      "field_id": "roof_cost",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "cooling-cities"
+      ]
+    },
+    {
+      "field_id": "shade_feature",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "cooling-cities"
+      ]
+    },
+    {
+      "field_id": "tree_damage",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "cooling-cities"
+      ]
+    },
+    {
+      "field_id": "resident_worry",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "cooling-cities"
+      ]
+    },
+    {
+      "field_id": "roof_colour",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "cooling-cities"
+      ]
+    },
+    {
+      "field_id": "pavement_problem",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "cooling-cities"
+      ]
+    },
+    {
+      "field_id": "coating_place",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "cooling-cities"
+      ]
+    },
+    {
+      "field_id": "first_areas",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "cooling-cities"
+      ]
+    },
+    {
+      "field_id": "weather_network",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "cooling-cities"
+      ]
+    },
+    {
+      "field_id": "summer_saving",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "cooling-cities"
+      ]
+    }
+  ]
+}

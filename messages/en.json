@@ -39,7 +39,8 @@
       "sets": "Sets & reviews",
       "upload": "Upload sets",
       "reviews": "Review log",
-      "accounts": "Permissions"
+      "accounts": "Permissions",
+      "studio": "Studio"
     },
     "logout": "Log out",
     "openMenu": "Open menu",
@@ -245,7 +246,9 @@
     "selectAll": "Select all",
     "select": "Select {setId}",
     "deleteSelected": "Delete {count} selected",
-    "deleteSelectedConfirm": "Delete {count} sets? {taken} of them have been taken (scores are kept). This can't be undone."
+    "deleteSelectedConfirm": "Delete {count} sets? {taken} of them have been taken (scores are kept). This can't be undone.",
+    "colEdit": "Edit",
+    "edit": "Edit"
   },
   "review": {
     "metaTitle": "Review",
@@ -392,7 +395,8 @@
     "viewAnswerKey": "See the answers",
     "keepRecords": "Test history",
     "manageRoles": "Manage permissions",
-    "viewReviewLog": "See the review log"
+    "viewReviewLog": "See the review log",
+    "useStudio": "Studio (local review, re-recording, bundling)"
   },
   "accountSummary": {
     "email": "Logged in as",
@@ -720,5 +724,95 @@
     "footer": {
       "disclaimer": "ListenMore is not affiliated with IELTS. Scores here are for practice only."
     }
+  },
+  "studio": {
+    "setTitle": "Edit",
+    "back": "Sets",
+    "missingFolder": "Generator folder not found: {location}",
+    "running": "The generator is running… (re-recording loads the speech models and the listening check waits for AI; this can take a few minutes. Keep this page open.)",
+    "invalid": "The generator returned data in an unexpected format:",
+    "bundle": {
+      "title": "Bundle",
+      "run": "Bundle",
+      "state": {
+        "none": "Not bundled yet",
+        "fresh": "Bundled and up to date",
+        "stale": "Some lines changed; bundle again",
+        "exam_only": "Choice and matching sets are not bundled alone; compose a full exam"
+      }
+    },
+    "listen": {
+      "title": "Listening check",
+      "none": "Not run yet",
+      "stale": "Out of date: the recording changed, run it again",
+      "fresh": "Up to date, {count, plural, one {# issue} other {# issues}}",
+      "run": "Run listening check",
+      "rerun": "Run listening check again"
+    },
+    "stages": {
+      "title": "{count, plural, one {# generator step is} other {# generator steps are}} not up to date",
+      "state": {
+        "stale": "out of date",
+        "missing": "not yet",
+        "failed": "failed",
+        "warned": "has warnings",
+        "ok": "up to date"
+      }
+    },
+    "issues": {
+      "title": "Slices worth a listen",
+      "wholeSet": "Whole set:",
+      "check": "Speech check failed {why}",
+      "heard": "(heard: {text})",
+      "listenQuestion": "Listening check (Q{n} {check}):",
+      "listen": "Listening check:"
+    },
+    "missing": {
+      "examOnly": "Choice and matching sets can be reviewed once composed into a full exam.",
+      "files": "No review screen yet: missing {files}"
+    },
+    "slices": {
+      "stop": "Stop",
+      "noneOld": "This set was recorded before one-sentence slices, so it has no slice record and can't be changed sentence by sentence. Re-record the whole set (speak --force) to change it.",
+      "noneExam": "All sets in this test were recorded before one-slice-per-sentence, so there are no slices; re-record the whole set to change anything.",
+      "seconds": "{s}s",
+      "takeN": "Take {n}",
+      "selected": "(selected)",
+      "pick": "Use this take",
+      "noCheck": "no check record",
+      "checkOk": "check passed",
+      "checkFailed": "check failed",
+      "heard": "Heard: {text}",
+      "retake": "Re-record this slice",
+      "retakeBlock": {
+        "announce": "Narration can't be re-recorded in the first version",
+        "kokoro": "Kokoro voices read the same every time, so they can't be re-recorded",
+        "gone": "This slice is no longer in the transcript"
+      },
+      "pickBlock": {
+        "noTake": "No such take",
+        "outdated": "Recorded before the text or voice changed; can't be used",
+        "noAudio": "The audio file is gone (cache cleared); can't be used"
+      },
+      "edit": "Re-record or change take: {id}",
+      "close": "Close",
+      "running": {
+        "retake": "Re-recording; the whole recording is rebuilt afterwards (about 1–2 minutes)…",
+        "pick": "Switching take; the whole recording is rebuilt afterwards…"
+      }
+    },
+    "command": {
+      "done": {
+        "retake": "Re-recorded and switched to the new take. When you're done, press Bundle, then upload.",
+        "pick": "Switched to this take. When you're done, press Bundle, then upload.",
+        "bundle": "Bundled; ready to upload.",
+        "listen": "Listening check finished."
+      },
+      "failed": "The generator didn't finish:",
+      "denied": "Not allowed, or the studio is off.",
+      "badRequest": "Invalid request.",
+      "busy": "A command is already running for this set. Wait until it finishes."
+    },
+    "noSuchSet": "{id} is not in the generator folder: it was made on another machine or has been moved."
   }
 }

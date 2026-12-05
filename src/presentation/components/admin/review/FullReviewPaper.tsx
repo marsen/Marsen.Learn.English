@@ -10,7 +10,8 @@ type Props = {
   paper: FullPaperView;
   questions: ReadonlyMap<string, ReviewQuestion>;
   active: string | null;
-  verdicts: ReadonlyMap<string, boolean>;
+  /** null＝只看不審（工作室），不畫判定記號 */
+  verdicts: ReadonlyMap<string, boolean> | null;
   listening: string | null;
   /** 判 OK 但還沒判完的題 */
   unfinished?: ReadonlyMap<string, Unfinished>;
@@ -56,7 +57,7 @@ export function FullReviewPaper(props: Props) {
     const q = questions.get(questionId);
     const on = active === questionId;
     const hearing = listening === questionId;
-    const verdict = verdicts.get(questionId);
+    const verdict = verdicts?.get(questionId);
     return (
       <div className="my-3">
         <div className="flex items-start gap-1">
@@ -86,11 +87,13 @@ export function FullReviewPaper(props: Props) {
               {t("review.full.answer", { answer: q?.answer ?? "?" })}
             </span>
           </button>
-          <PaperMark
-            verdict={verdict}
-            unfinished={unfinished?.get(questionId)}
-            onConfirm={onConfirm && (() => onConfirm(questionId))}
-          />
+          {verdicts && (
+            <PaperMark
+              verdict={verdict}
+              unfinished={unfinished?.get(questionId)}
+              onConfirm={onConfirm && (() => onConfirm(questionId))}
+            />
+          )}
         </div>
         {options && (
           <ul className="ml-14">

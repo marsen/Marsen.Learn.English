@@ -19,6 +19,8 @@ type Props = {
   onPlayStart: () => void;
   turnStarts: ReadonlyMap<string, number>;
   onSeek: Seek;
+  /** 只看不審（工作室）：不算審到哪，AI 意見不能標已處理 */
+  readOnly?: boolean;
 };
 
 /**
@@ -37,11 +39,12 @@ export function SectionSummary(p: Props) {
       <summary className="cursor-pointer font-semibold">
         {t("flow.summaryTitle", { n })}
         <span className="ml-2 font-normal text-muted-foreground">
-          {[
-            t("summaryOk", { count: p.progress.ok }),
-            t("summaryBad", { count: p.progress.bad }),
-            t("pending", { count: p.progress.pending }),
-          ].join(t("summaryJoin"))}
+          {!p.readOnly &&
+            [
+              t("summaryOk", { count: p.progress.ok }),
+              t("summaryBad", { count: p.progress.bad }),
+              t("pending", { count: p.progress.pending }),
+            ].join(t("summaryJoin"))}
           {p.aiNotes.length > 0 &&
             ` · ${t("flow.sectionAiCount", { count: p.aiNotes.length })}`}
         </span>
@@ -76,36 +79,40 @@ export function SectionSummary(p: Props) {
                       {t("suggestion", { text: note.suggestion })}
                     </p>
                   )}
-                  <div className="flex items-center gap-2 text-xs">
-                    {a ? (
-                      <>
-                        <span className="rounded bg-surface px-1.5">
-                          {t("handledTag")}
-                        </span>
+                  {!p.readOnly && (
+                    <div className="flex items-center gap-2 text-xs">
+                      {a ? (
+                        <>
+                          <span className="rounded bg-surface px-1.5">
+                            {t("handledTag")}
+                          </span>
+                          <Button
+                            size="xs"
+                            variant="secondary"
+                            onClick={() => p.onRestore(note.ref)}
+                          >
+                            {t("restore")}
+                          </Button>
+                        </>
+                      ) : (
                         <Button
                           size="xs"
                           variant="secondary"
-                          onClick={() => p.onRestore(note.ref)}
+                          onClick={() => p.onHandle(note.ref)}
                         >
-                          {t("restore")}
+                          {t("markHandled")}
                         </Button>
-                      </>
-                    ) : (
-                      <Button
-                        size="xs"
-                        variant="secondary"
-                        onClick={() => p.onHandle(note.ref)}
-                      >
-                        {t("markHandled")}
-                      </Button>
-                    )}
-                  </div>
+                      )}
+                    </div>
+                  )}
                 </li>
               );
             })}
           </ul>
         )}
-        <p className="text-xs text-muted-foreground">{t("flow.sectionAiHint")}</p>
+        {!p.readOnly && (
+          <p className="text-xs text-muted-foreground">{t("flow.sectionAiHint")}</p>
+        )}
       </div>
     </details>
   );

@@ -32,6 +32,17 @@ pnpm build
 3. Resend 驗證 `marsen.me` 網域，填 `RESEND_API_KEY` 與 `MAIL_FROM`
 4. 正式環境部署到 Cloud Run（main 的 CI 通過後自動部署），設定見 `docs/deploy-cloud-run.md`
 
+## 出題工具（generator/）
+
+Python，需要 [uv](https://docs.astral.sh/uv/)（`brew install uv`）。完整說明見 `generator/README.md`。
+
+```bash
+cd generator
+uv sync                         # 第一次：建立 .venv
+uv run python -m src doctor     # 檢查這台機器能做什麼
+uv run ruff check . && uv run pytest -q
+```
+
 ## 舊版
 
 改寫前的頁面已刪除，在 git 歷史的 commit `dad7a51`（`legacy/` 資料夾）。

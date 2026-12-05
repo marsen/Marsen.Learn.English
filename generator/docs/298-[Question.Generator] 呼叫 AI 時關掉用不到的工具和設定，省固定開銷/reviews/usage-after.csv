@@ -1,0 +1,14 @@
+at,set_id,section,kind,attempt,code,reused,input,cache_write,cache_read,output,cost_usd,seconds,api_seconds,model,prompt_hash,claude_version,claude_args
+2026-11-25T22:41:38.804Z,s1-car-0003,1,plan,1,0,,,,,,,23.6,,,,,
+2026-11-25T22:42:58.875Z,s1-car-0003,1,script,1,0,,,,,,,80.1,,,,,
+2026-11-25T22:43:23.267Z,s1-car-0003,1,script,2,0,,,,,,,24.4,,,,,
+2026-11-25T22:43:30.250Z,s1-car-0003,1,blind,1,0,,,,,,,7.0,,,,,
+2026-11-25T22:44:05.161Z,s1-car-0003,1,ai_review,1,0,,,,,,,34.9,,,,,
+2026-11-26T09:28:07.503Z,s1-car-0003,1,plan,2,0,,2,4982,649,1953,0.07905380000000001,21.8,21.0,claude-opus-5-5,b3369eeef4ce1b5e,2.1.332 (Claude Code),-p --output-format json --tools '' --strict-mcp-config --disable-slash-commands --setting-sources ''
+2026-11-26T09:29:25.680Z,s1-car-0003,1,script,3,0,,2,5872,649,8181,0.21073380000000003,78.2,77.3,claude-opus-5-5,3d812eac072c1e0b,2.1.332 (Claude Code),-p --output-format json --tools '' --strict-mcp-config --disable-slash-commands --setting-sources ''
+2026-11-26T09:29:58.633Z,s1-car-0003,1,script,4,0,,2,9119,649,3885,0.1507898,32.9,32.2,claude-opus-5-5,3d812eac072c1e0b,2.1.332 (Claude Code),-p --output-format json --tools '' --strict-mcp-config --disable-slash-commands --setting-sources ''
+2026-11-26T09:30:02.957Z,s1-car-0003,1,blind,2,0,,2,4470,649,381,0.0435178,4.3,3.1,claude-opus-5-5,b2e164365699e6da,2.1.332 (Claude Code),-p --output-format json --tools '' --strict-mcp-config --disable-slash-commands --setting-sources ''
+2026-11-26T09:30:42.792Z,s1-car-0003,1,ai_review,2,0,,2,7120,649,4035,0.1377978,39.8,39.1,claude-opus-5-5,237cc354e2679cf0,2.1.332 (Claude Code),-p --output-format json --tools '' --strict-mcp-config --disable-slash-commands --setting-sources ''
+2026-11-26T09:30:46.415Z,s1-car-0003,1,answer_fix,1,0,,2,5286,649,242,0.0472658,3.6,2.4,claude-opus-5-5,244ffc86a84accb1,2.1.332 (Claude Code),-p --output-format json --tools '' --strict-mcp-config --disable-slash-commands --setting-sources ''
+2026-11-26T09:31:18.196Z,s1-car-0003,1,ai_review,3,0,,2,7134,649,3433,0.12586979999999998,31.8,31.0,claude-opus-5-5,237cc354e2679cf0,2.1.332 (Claude Code),-p --output-format json --tools '' --strict-mcp-config --disable-slash-commands --setting-sources ''
+2026-11-26T09:31:22.989Z,s1-car-0003,1,answer_fix,2,0,,2,5335,649,318,0.0491778,4.8,3.6,claude-opus-5-5,244ffc86a84accb1,2.1.332 (Claude Code),-p --output-format json --tools '' --strict-mcp-config --disable-slash-commands --setting-sources ''

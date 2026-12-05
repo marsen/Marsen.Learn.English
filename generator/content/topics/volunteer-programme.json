@@ -1,0 +1,28 @@
+{
+  "id": "volunteer-programme",
+  "title": "社區中心志工活動說明",
+  "section": 2,
+  "country": "GB",
+  "host": "A",
+  "about": "the volunteer programme at a community centre",
+  "announce": "You will hear a coordinator talking to a group of new volunteers about the volunteer programme at a community centre.",
+  "paper_title": "Community Centre Volunteer Programme",
+  "speakers": [
+    {
+      "id": "A",
+      "role": "社區中心的志工協調員，獨自向聽眾說明志工活動（聽眾是誰看情境）"
+    }
+  ],
+  "variants": [
+    {
+      "id": "welcome-evening",
+      "setting": "新志工的歡迎說明會：前半講中心介紹、志工的規定和訓練；後半依序介紹五種志工工作，各自的特點",
+      "announce": "You will hear a coordinator talking to a group of new volunteers about the volunteer programme at a community centre."
+    },
+    {
+      "id": "open-day",
+      "setting": "社區中心開放日，協調員對有興趣當志工的居民說明：前半講中心的近況和怎麼加入當志工；後半依序介紹中心的五個空間，各自最近的改變（不逐一介紹志工工作）",
+      "announce": "You will hear a coordinator talking to local residents at an open day about the volunteer programme at a community centre."
+    }
+  ]
+}

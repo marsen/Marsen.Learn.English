@@ -2,13 +2,18 @@
  * 回傳音檔並支援 HTTP Range（播放器拖曳進度條需要）。
  * 只處理單一範圍 bytes=start-end；其他情況回整個檔案。
  */
-export function audioResponse(request: Request, bytes: Uint8Array): Response {
+export function audioResponse(
+  request: Request,
+  bytes: Uint8Array,
+  /** 工作室（#291）：錄音隨時會重錄，不快取；片段的版本是 wav */
+  options: { contentType?: string; noStore?: boolean } = {},
+): Response {
   const total = bytes.byteLength;
   const headers = {
-    "Content-Type": "audio/mpeg",
+    "Content-Type": options.contentType ?? "audio/mpeg",
     "Accept-Ranges": "bytes",
     // 同一套題的錄音不會變（題組編號不能重複上傳）：讓瀏覽器快取 30 天，重聽、拖進度條、重考都不用重新下載
-    "Cache-Control": "private, max-age=2592000",
+    "Cache-Control": options.noStore ? "private, no-store" : "private, max-age=2592000",
   };
   const match = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get("range") ?? "");
   if (!match || (match[1] === "" && match[2] === "")) {

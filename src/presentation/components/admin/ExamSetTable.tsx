@@ -5,7 +5,7 @@ import type { ExamSetSummary } from "@/domain/examSet/examSetFilter";
 import { statusTagsOf } from "@/domain/examSet/statusTags";
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Button } from "@/presentation/components/ui/Button";
+import { Button, ButtonLink } from "@/presentation/components/ui/Button";
 import { ACCESS_ORDER } from "@/presentation/lib/examSetLabels";
 import { StatusTags } from "./StatusTags";
 import { FullExamBadge } from "./FullExamBadge";
@@ -26,6 +26,8 @@ type Props = {
   deleteAction?: (formData: FormData) => Promise<void>;
   /** 每套被寫過幾次（刪除確認用） */
   attemptCounts?: Record<string, number>;
+  /** 本機工作室開著、而且是管理員才是 true：每行多一個「修改」（#291） */
+  editable?: boolean;
 };
 
 const DELETE_FORM = "delete-sets";
@@ -44,6 +46,7 @@ export function ExamSetTable({
   publicSetId,
   deleteAction,
   attemptCounts = {},
+  editable = false,
 }: Props) {
   const t = useTranslations();
   const locale = useLocale();
@@ -111,6 +114,7 @@ export function ExamSetTable({
             <Th>{t("sets.colStatus")}</Th>
             <Th>{t("sets.colAccess")}</Th>
             <Th>{t("sets.colUploaded")}</Th>
+            {editable && <Th>{t("sets.colEdit")}</Th>}
           </>
         }
       >
@@ -204,6 +208,17 @@ export function ExamSetTable({
             <Td className="whitespace-nowrap text-muted-foreground">
               {formatDateTime(s.uploadedAt, locale)}
             </Td>
+            {editable && (
+              <Td>
+                <ButtonLink
+                  href={`/admin/sets/${s.setId}/edit`}
+                  size="xs"
+                  variant="secondary"
+                >
+                  {t("sets.edit")}
+                </ButtonLink>
+              </Td>
+            )}
           </Tr>
         ))}
       </Table>

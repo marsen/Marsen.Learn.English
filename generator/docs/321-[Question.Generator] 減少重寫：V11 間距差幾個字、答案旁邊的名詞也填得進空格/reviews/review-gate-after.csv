@@ -1,0 +1,2 @@
+run,review,question_id,category,severity,message
+s3-study-0002-1,ai_review.20261201-223547.bak.json,,consistency,warn,"The timeline of the questionnaire is inconsistent. In t7 the tutor says 'the questionnaire stayed open all term', but in t8 Martin says 'I sent it out during the exam period'. Exam periods normally fall at the end of a term, so a questionnaire first sent out then could not have been open all term. q02 and q03 do not depend on this exact timing, so neither is broken, but an attentive candidate may notice the clash."

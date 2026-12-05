@@ -1,0 +1,28 @@
+{
+  "id": "bus-network",
+  "title": "地方交通與新公車路網",
+  "section": 2,
+  "country": "GB",
+  "host": "A",
+  "about": "changes to local transport",
+  "announce": "You will hear a transport officer talking on local radio about changes to the bus network.",
+  "paper_title": "Local Transport Changes",
+  "speakers": [
+    {
+      "id": "A",
+      "role": "地方交通局的人員，獨自向聽眾說明（聽眾是誰看情境）"
+    }
+  ],
+  "variants": [
+    {
+      "id": "radio-announcement",
+      "setting": "地方電台節目，說明新的公車路網：前半講票價、車票和時刻表的改變；後半依序介紹五條路線，各自的改變",
+      "announce": "You will hear a transport officer talking on local radio about changes to the bus network."
+    },
+    {
+      "id": "new-residents",
+      "setting": "對新搬來的居民說明當地交通：前半講車票、通勤和停車；後半依序介紹五種交通方式，各自的優缺點",
+      "announce": "You will hear a transport officer talking to new residents about getting around the town."
+    }
+  ]
+}

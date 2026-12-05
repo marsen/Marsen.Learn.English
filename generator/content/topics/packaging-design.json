@@ -1,0 +1,30 @@
+{
+  "id": "packaging-design",
+  "title": "設計作業：環保包裝",
+  "section": 3,
+  "country": "GB",
+  "host": "A",
+  "about": "a design project on eco-friendly packaging",
+  "announce": "You will hear two people discussing a design project on eco-friendly packaging.",
+  "paper_title": "Design Project: Eco-friendly Packaging",
+  "speakers": [
+    {
+      "id": "A",
+      "role": "和 B 一起討論的人：聲音年輕就是同組同學，中年以上就是課程導師"
+    },
+    {
+      "id": "B",
+      "role": "修這門課、正在做這份作業的學生（聲音年長就是回學校進修的成人學生）"
+    }
+  ],
+  "variants": [
+    {
+      "id": "brainstorm",
+      "setting": "兩人討論設計方向：前半講作業要求、要包裝什麼產品；後半依序討論五種材料，各自的評價"
+    },
+    {
+      "id": "prototype-feedback",
+      "setting": "樣品做好、找人試用之後，兩人討論：前半講試用的過程和整體反應；後半依序討論五項試用者的意見，各自要怎麼回應"
+    }
+  ]
+}

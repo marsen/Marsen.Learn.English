@@ -13,13 +13,14 @@ export const PERMISSIONS = [
   "keepRecords", // 考試紀錄
   "manageRoles", // 管理權限
   "viewReviewLog", // 看審稿紀錄（每位老師審了幾套，算老師費用用）
+  "useStudio", // 工作室（#291）：本機審題、重錄錄音片段、打包；正式環境另外整個關掉
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
 
-/** 角色 → 功能 對照表（2026-10-19 與 Marsen 確認；2026-10-20 加上設定考卷開放對象） */
+/** 角色 → 功能 對照表（2026-10-19 與 Marsen 確認；2026-10-20 加上設定考卷開放對象；2026-12-06 加上工作室，只有管理員） */
 export const ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission[]>> = {
-  admin: ["uploadSets", "setExamAccess", "manageRoles", "viewReviewLog"],
+  admin: ["uploadSets", "setExamAccess", "manageRoles", "viewReviewLog", "useStudio"],
   teacher: ["reviewSets", "takeExam", "viewResult", "viewAnswerKey", "keepRecords"],
   student: ["takeExam", "viewResult", "viewAnswerKey", "keepRecords"],
 };
