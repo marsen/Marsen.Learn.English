@@ -1,0 +1,11 @@
+at,set_id,section,kind,attempt,code,reused,input,cache_write,cache_read,output,cost_usd,seconds,api_seconds,model,prompt_hash,claude_version,claude_args,cache_write_5m,cache_write_1h,claude_env
+2026-11-25T22:41:38.804Z,s1-car-0003,1,plan,1,0,,,,,,,23.6,,,,,,,,
+2026-11-25T22:42:58.875Z,s1-car-0003,1,script,1,0,,,,,,,80.1,,,,,,,,
+2026-11-25T22:43:23.267Z,s1-car-0003,1,script,2,0,,,,,,,24.4,,,,,,,,
+2026-11-25T22:43:30.250Z,s1-car-0003,1,blind,1,0,,,,,,,7.0,,,,,,,,
+2026-11-25T22:44:05.161Z,s1-car-0003,1,ai_review,1,0,,,,,,,34.9,,,,,,,,
+2026-11-26T12:35:16.164Z,s1-car-0003,1,plan,2,0,,2,4980,649,1482,0.0546778,17.0,16.2,claude-opus-5-5,b3369eeef4ce1b5e,2.1.332 (Claude Code),-p --output-format json --tools '' --strict-mcp-config --disable-slash-commands --setting-sources '' --model opus,4980,0,CLAUDE_CODE_PROMPT_CACHE_TTL=5m
+2026-11-26T12:36:56.428Z,s1-car-0003,1,script,3,0,,2,5875,649,10528,0.24007279999999998,100.3,99.3,claude-opus-5-5,3d812eac072c1e0b,2.1.332 (Claude Code),-p --output-format json --tools '' --strict-mcp-config --disable-slash-commands --setting-sources '' --model opus,5875,0,CLAUDE_CODE_PROMPT_CACHE_TTL=5m
+2026-11-26T12:37:22.474Z,s1-car-0003,1,script,4,0,,2,9206,649,3506,0.1162878,26.0,25.2,claude-opus-5-5,3d812eac072c1e0b,2.1.332 (Claude Code),-p --output-format json --tools '' --strict-mcp-config --disable-slash-commands --setting-sources '' --model opus,9206,0,CLAUDE_CODE_PROMPT_CACHE_TTL=5m
+2026-11-26T12:37:26.669Z,s1-car-0003,1,blind,2,0,,2,4461,649,380,0.0300428,4.2,3.0,claude-opus-5-5,b2e164365699e6da,2.1.332 (Claude Code),-p --output-format json --tools '' --strict-mcp-config --disable-slash-commands --setting-sources '' --model opus,4461,0,CLAUDE_CODE_PROMPT_CACHE_TTL=5m
+2026-11-26T12:37:28.224Z,s1-car-0003,1,ai_review,2,1,,0,0,0,0,0,1.5,0.0,,237cc354e2679cf0,2.1.332 (Claude Code),-p --output-format json --tools '' --strict-mcp-config --disable-slash-commands --setting-sources '' --model opus,0,0,CLAUDE_CODE_PROMPT_CACHE_TTL=5m

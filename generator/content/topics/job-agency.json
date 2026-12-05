@@ -1,0 +1,401 @@
+{
+  "id": "job-agency",
+  "title": "人力仲介登記",
+  "section": 1,
+  "country": "GB",
+  "host": "A",
+  "speakers": [
+    {
+      "id": "A",
+      "role": "人力仲介公司顧問"
+    },
+    {
+      "id": "B",
+      "role": "來登記找工作的人"
+    }
+  ],
+  "form": {
+    "title": "Job Seeker Registration",
+    "instruction": "Write NO MORE THAN TWO WORDS AND/OR A NUMBER for each answer.",
+    "rows": [
+      {
+        "label": "Registration",
+        "printed": "Temporary and part-time work"
+      },
+      {
+        "label": "Family name",
+        "field_id": "family_name",
+        "section": "Personal details"
+      },
+      {
+        "label": "First name",
+        "field_id": "first_name",
+        "section": "Personal details"
+      },
+      {
+        "label": "Date of birth",
+        "field_id": "date_of_birth",
+        "section": "Personal details"
+      },
+      {
+        "label": "Town",
+        "field_id": "town",
+        "section": "Personal details"
+      },
+      {
+        "label": "Phone",
+        "field_id": "phone",
+        "section": "Personal details"
+      },
+      {
+        "label": "Type of work",
+        "field_id": "job_type",
+        "section": "Work wanted",
+        "template": "Looking for work in {}."
+      },
+      {
+        "label": "Hours",
+        "field_id": "hours",
+        "section": "Work wanted",
+        "template": "Wants to work {} hours a week."
+      },
+      {
+        "label": "Start day",
+        "field_id": "start_day",
+        "section": "Work wanted",
+        "template": "Can start on {}."
+      },
+      {
+        "label": "Shifts",
+        "field_id": "shift",
+        "section": "Work wanted",
+        "template": "Prefers {} shifts."
+      },
+      {
+        "label": "Pay",
+        "field_id": "min_pay",
+        "section": "Work wanted",
+        "template": "Expects at least £{} an hour."
+      },
+      {
+        "label": "Subject",
+        "field_id": "subject",
+        "section": "Work wanted",
+        "template": "Studies {} at the university."
+      },
+      {
+        "label": "Term ends",
+        "field_id": "term_end",
+        "section": "Work wanted",
+        "template": "Term finishes on {}."
+      },
+      {
+        "label": "Current employer",
+        "field_id": "current_employer",
+        "section": "Work wanted",
+        "template": "Currently works for {}."
+      },
+      {
+        "label": "Notice",
+        "field_id": "notice_weeks",
+        "section": "Work wanted",
+        "template": "Needs to give {} weeks' notice."
+      },
+      {
+        "label": "Last job",
+        "field_id": "previous_job",
+        "section": "Experience",
+        "template": "Last job: {}."
+      },
+      {
+        "label": "Experience",
+        "field_id": "years_experience",
+        "section": "Experience",
+        "template": "Has {} years of experience."
+      },
+      {
+        "label": "Main skill",
+        "field_id": "skill",
+        "section": "Experience",
+        "template": "Main skill: {}."
+      },
+      {
+        "label": "Other language",
+        "field_id": "language",
+        "section": "Experience",
+        "template": "Also speaks {}."
+      },
+      {
+        "label": "Referee",
+        "field_id": "referee",
+        "section": "Other information",
+        "template": "Referee: Mr {}, a former manager.",
+        "says": [
+          "manager"
+        ]
+      },
+      {
+        "label": "Transport",
+        "field_id": "transport",
+        "section": "Other information",
+        "template": "Travels to work by {}."
+      },
+      {
+        "label": "ID number",
+        "field_id": "id_number",
+        "section": "Other information",
+        "template": "ID number: {}."
+      }
+    ],
+    "section_styles": {
+      "Personal details": "list",
+      "Work wanted": "paragraph",
+      "Experience": "paragraph",
+      "Other information": "paragraph"
+    }
+  },
+  "variants": [
+    {
+      "id": "student",
+      "setting": "找工作的人是想打工的大學生"
+    },
+    {
+      "id": "career",
+      "setting": "找工作的人是想轉職的上班族"
+    }
+  ],
+  "fields_pool": [
+    {
+      "field_id": "family_name",
+      "type": "name_spelled",
+      "allowed_traps": [
+        "spelling",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "first_name",
+      "type": "name_spelled",
+      "allowed_traps": [
+        "spelling",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "date_of_birth",
+      "type": "date",
+      "allowed_traps": [
+        "self_correction",
+        "none"
+      ],
+      "answer_policy": "date_equivalence",
+      "max_words": 2
+    },
+    {
+      "field_id": "town",
+      "type": "place",
+      "allowed_traps": [
+        "spelling",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "phone",
+      "type": "phone",
+      "allowed_traps": [
+        "none"
+      ],
+      "answer_policy": "digits_only",
+      "max_words": 1
+    },
+    {
+      "field_id": "job_type",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2
+    },
+    {
+      "field_id": "hours",
+      "type": "number",
+      "allowed_traps": [
+        "similar_numbers",
+        "self_correction",
+        "none"
+      ],
+      "answer_policy": "number_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "start_day",
+      "type": "word",
+      "allowed_traps": [
+        "self_correction",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "shift",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "min_pay",
+      "type": "number",
+      "allowed_traps": [
+        "similar_numbers",
+        "self_correction",
+        "none"
+      ],
+      "answer_policy": "digits_only",
+      "max_words": 1
+    },
+    {
+      "field_id": "subject",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2,
+      "only_variants": [
+        "student"
+      ]
+    },
+    {
+      "field_id": "term_end",
+      "type": "date",
+      "allowed_traps": [
+        "self_correction",
+        "none"
+      ],
+      "answer_policy": "date_equivalence",
+      "max_words": 2,
+      "only_variants": [
+        "student"
+      ]
+    },
+    {
+      "field_id": "current_employer",
+      "type": "name_spelled",
+      "allowed_traps": [
+        "spelling",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2,
+      "only_variants": [
+        "career"
+      ]
+    },
+    {
+      "field_id": "notice_weeks",
+      "type": "number",
+      "allowed_traps": [
+        "similar_numbers",
+        "self_correction",
+        "none"
+      ],
+      "answer_policy": "number_word",
+      "max_words": 1,
+      "only_variants": [
+        "career"
+      ]
+    },
+    {
+      "field_id": "previous_job",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2
+    },
+    {
+      "field_id": "years_experience",
+      "type": "number",
+      "allowed_traps": [
+        "similar_numbers",
+        "none"
+      ],
+      "answer_policy": "number_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "skill",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2
+    },
+    {
+      "field_id": "language",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "referee",
+      "type": "name_spelled",
+      "allowed_traps": [
+        "spelling",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "transport",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "id_number",
+      "type": "number",
+      "allowed_traps": [
+        "similar_numbers",
+        "none"
+      ],
+      "answer_policy": "digits_only",
+      "max_words": 1
+    }
+  ]
+}

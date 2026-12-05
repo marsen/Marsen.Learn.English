@@ -1,0 +1,30 @@
+{
+  "id": "marketing-case-study",
+  "title": "學生報告：小型食品公司的行銷個案",
+  "section": 3,
+  "country": "GB",
+  "host": "A",
+  "about": "a case study of marketing at a small food company",
+  "announce": "You will hear two people discussing a case study of marketing at a small food company.",
+  "paper_title": "Case Study: Marketing at a Small Food Company",
+  "speakers": [
+    {
+      "id": "A",
+      "role": "和 B 一起討論的人：聲音年輕就是同組同學，中年以上就是課程導師"
+    },
+    {
+      "id": "B",
+      "role": "修這門課、正在做這份作業的學生（聲音年長就是回學校進修的成人學生）"
+    }
+  ],
+  "variants": [
+    {
+      "id": "choosing-angle",
+      "setting": "兩人討論個案研究：前半講為什麼選這家公司、從什麼角度分析；後半依序討論這家公司的五種行銷策略，各自的評價"
+    },
+    {
+      "id": "presentation-prep",
+      "setting": "兩人準備個案的課堂簡報：前半講簡報的要求和時間；後半依序討論簡報的五個部分，各自怎麼呈現"
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "id": "app-usability",
+  "title": "學生報告：手機 app 的使用者測試",
+  "section": 3,
+  "country": "GB",
+  "host": "A",
+  "about": "a project testing how easy a mobile app is to use",
+  "announce": "You will hear two people discussing a project testing how easy a mobile app is to use.",
+  "paper_title": "Project: Testing a Mobile App",
+  "speakers": [
+    {
+      "id": "A",
+      "role": "和 B 一起討論的人：聲音年輕就是同組同學，中年以上就是課程導師"
+    },
+    {
+      "id": "B",
+      "role": "修這門課、正在做這份作業的學生（聲音年長就是回學校進修的成人學生）"
+    }
+  ],
+  "variants": [
+    {
+      "id": "test-plan",
+      "setting": "兩人規劃使用者測試：前半講找誰來測、測試流程；後半依序討論 app 的五項功能，各自要測什麼"
+    },
+    {
+      "id": "results",
+      "setting": "測試做完之後，兩人討論：前半講整體結果和測試本身的問題；後半依序討論五類受測者（例如年長者、第一次用的人），各自遇到的問題"
+    }
+  ]
+}

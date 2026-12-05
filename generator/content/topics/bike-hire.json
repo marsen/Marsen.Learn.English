@@ -1,0 +1,388 @@
+{
+  "id": "bike-hire",
+  "title": "租自行車",
+  "section": 1,
+  "country": "GB",
+  "host": "A",
+  "speakers": [
+    {
+      "id": "A",
+      "role": "自行車出租店店員"
+    },
+    {
+      "id": "B",
+      "role": "來租車的客人"
+    }
+  ],
+  "form": {
+    "title": "Bike Hire Agreement",
+    "instruction": "Write NO MORE THAN TWO WORDS AND/OR A NUMBER for each answer.",
+    "rows": [
+      {
+        "label": "Hire type",
+        "printed": "Standard bike"
+      },
+      {
+        "label": "Family name",
+        "field_id": "family_name",
+        "section": "Customer details"
+      },
+      {
+        "label": "First name",
+        "field_id": "first_name",
+        "section": "Customer details"
+      },
+      {
+        "label": "Town",
+        "field_id": "town",
+        "section": "Customer details"
+      },
+      {
+        "label": "Phone",
+        "field_id": "phone",
+        "section": "Customer details"
+      },
+      {
+        "label": "Number of bikes",
+        "field_id": "bikes",
+        "section": "Hire details",
+        "template": "Hiring {} bikes."
+      },
+      {
+        "label": "Hire period",
+        "field_id": "hire_days",
+        "section": "Hire details",
+        "template": "Hire for {} days."
+      },
+      {
+        "label": "Start day",
+        "field_id": "start_day",
+        "section": "Hire details",
+        "template": "Starting on {}."
+      },
+      {
+        "label": "Bike type",
+        "field_id": "bike_type",
+        "section": "Hire details",
+        "template": "Would like a {} bike."
+      },
+      {
+        "label": "Frame size",
+        "field_id": "frame_size",
+        "section": "Hire details",
+        "template": "Frame size: {}."
+      },
+      {
+        "label": "Hotel",
+        "field_id": "hotel",
+        "section": "Hire details",
+        "template": "Staying at the {} Hotel."
+      },
+      {
+        "label": "Wants to visit",
+        "field_id": "sight",
+        "section": "Hire details",
+        "template": "Wants to ride out to the {}."
+      },
+      {
+        "label": "Club number",
+        "field_id": "membership_number",
+        "section": "Hire details",
+        "template": "Cycling club membership number: {}."
+      },
+      {
+        "label": "Rides to",
+        "field_id": "workplace",
+        "section": "Hire details",
+        "template": "Will ride to work at the {}."
+      },
+      {
+        "label": "Extras",
+        "field_id": "extras",
+        "section": "Extras and route",
+        "template": "Extras: {}."
+      },
+      {
+        "label": "Route",
+        "field_id": "route",
+        "section": "Extras and route",
+        "template": "Plans to ride along the {}."
+      },
+      {
+        "label": "Return to",
+        "field_id": "return_place",
+        "section": "Extras and route",
+        "template": "Will return the bikes to the {} shop."
+      },
+      {
+        "label": "Daily rate",
+        "field_id": "daily_rate",
+        "section": "Costs",
+        "template": "Costs £{} per bike per day."
+      },
+      {
+        "label": "Deposit",
+        "field_id": "deposit",
+        "section": "Costs",
+        "template": "Deposit: £{}, returned with the bikes.",
+        "says": [
+          "returned"
+        ]
+      },
+      {
+        "label": "ID left",
+        "field_id": "id_document",
+        "section": "Costs",
+        "template": "Left a {} as ID."
+      },
+      {
+        "label": "Payment",
+        "field_id": "payment_method",
+        "section": "Costs",
+        "template": "Pays by {}."
+      }
+    ],
+    "section_styles": {
+      "Customer details": "list",
+      "Hire details": "paragraph",
+      "Extras and route": "paragraph",
+      "Costs": "paragraph"
+    }
+  },
+  "variants": [
+    {
+      "id": "tourist",
+      "setting": "租車的人是來觀光的遊客"
+    },
+    {
+      "id": "local",
+      "setting": "租車的人是要長期租車通勤的本地人"
+    }
+  ],
+  "fields_pool": [
+    {
+      "field_id": "family_name",
+      "type": "name_spelled",
+      "allowed_traps": [
+        "spelling",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "first_name",
+      "type": "name_spelled",
+      "allowed_traps": [
+        "spelling",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "town",
+      "type": "place",
+      "allowed_traps": [
+        "spelling",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "phone",
+      "type": "phone",
+      "allowed_traps": [
+        "none"
+      ],
+      "answer_policy": "digits_only",
+      "max_words": 1
+    },
+    {
+      "field_id": "bikes",
+      "type": "number",
+      "allowed_traps": [
+        "similar_numbers",
+        "self_correction",
+        "none"
+      ],
+      "answer_policy": "number_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "hire_days",
+      "type": "number",
+      "allowed_traps": [
+        "similar_numbers",
+        "self_correction",
+        "none"
+      ],
+      "answer_policy": "number_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "start_day",
+      "type": "word",
+      "allowed_traps": [
+        "self_correction",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "bike_type",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2
+    },
+    {
+      "field_id": "frame_size",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "hotel",
+      "type": "name_spelled",
+      "allowed_traps": [
+        "spelling",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "tourist"
+      ]
+    },
+    {
+      "field_id": "sight",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2,
+      "only_variants": [
+        "tourist"
+      ]
+    },
+    {
+      "field_id": "membership_number",
+      "type": "number",
+      "allowed_traps": [
+        "similar_numbers",
+        "none"
+      ],
+      "answer_policy": "digits_only",
+      "max_words": 1,
+      "only_variants": [
+        "local"
+      ]
+    },
+    {
+      "field_id": "workplace",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2,
+      "only_variants": [
+        "local"
+      ]
+    },
+    {
+      "field_id": "extras",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2
+    },
+    {
+      "field_id": "route",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2
+    },
+    {
+      "field_id": "return_place",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2
+    },
+    {
+      "field_id": "daily_rate",
+      "type": "number",
+      "allowed_traps": [
+        "similar_numbers",
+        "self_correction",
+        "none"
+      ],
+      "answer_policy": "digits_only",
+      "max_words": 1
+    },
+    {
+      "field_id": "deposit",
+      "type": "number",
+      "allowed_traps": [
+        "similar_numbers",
+        "none"
+      ],
+      "answer_policy": "digits_only",
+      "max_words": 1
+    },
+    {
+      "field_id": "id_document",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2
+    },
+    {
+      "field_id": "payment_method",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2
+    }
+  ]
+}

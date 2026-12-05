@@ -1,0 +1,28 @@
+{
+  "id": "staff-induction",
+  "title": "新進員工第一天說明",
+  "section": 2,
+  "country": "GB",
+  "host": "A",
+  "about": "the first day for new staff",
+  "announce": "You will hear a manager talking to new staff on their first day at a hotel.",
+  "paper_title": "Staff Induction",
+  "speakers": [
+    {
+      "id": "A",
+      "role": "負責新人訓練的人資主管，獨自向新員工說明（工作地點看情境）"
+    }
+  ],
+  "variants": [
+    {
+      "id": "hotel-staff",
+      "setting": "飯店新員工第一天：前半講排班、制服和基本規定；後半依序介紹五個部門，各自負責什麼",
+      "announce": "You will hear a manager talking to new staff on their first day at a hotel."
+    },
+    {
+      "id": "supermarket-staff",
+      "setting": "超市新員工第一天：前半講安全、休息時間和打卡；後半依序介紹店裡五個工作區，各自的規定",
+      "announce": "You will hear a manager talking to new staff on their first day at a supermarket."
+    }
+  ]
+}

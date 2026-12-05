@@ -1,0 +1,30 @@
+{
+  "id": "field-trip",
+  "title": "學生報告：地理野外考察",
+  "section": 3,
+  "country": "GB",
+  "host": "A",
+  "about": "a geography field trip",
+  "announce": "You will hear two people discussing a geography field trip.",
+  "paper_title": "Geography Field Trip",
+  "speakers": [
+    {
+      "id": "A",
+      "role": "和 B 一起討論的人：聲音年輕就是同組同學，中年以上就是課程導師"
+    },
+    {
+      "id": "B",
+      "role": "修這門課、正在做這份作業的學生（聲音年長就是回學校進修的成人學生）"
+    }
+  ],
+  "variants": [
+    {
+      "id": "planning",
+      "setting": "考察前兩人討論：前半講交通、安全和分工；後半依序討論五個地點，各自要做的測量"
+    },
+    {
+      "id": "debrief",
+      "setting": "考察回來後兩人回顧：前半講整體順不順利、學到什麼；後半依序討論收集到的五項資料，各自有什麼問題"
+    }
+  ]
+}

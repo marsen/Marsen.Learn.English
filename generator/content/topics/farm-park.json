@@ -1,0 +1,28 @@
+{
+  "id": "farm-park",
+  "title": "體驗農場",
+  "section": 2,
+  "country": "GB",
+  "host": "A",
+  "about": "a farm park",
+  "announce": "You will hear a farmer talking to a group of visitors at a farm park.",
+  "paper_title": "Oakfield Farm Park",
+  "speakers": [
+    {
+      "id": "A",
+      "role": "農場的主人，獨自向聽眾說明（聽眾是誰看情境）"
+    }
+  ],
+  "variants": [
+    {
+      "id": "family-visitors",
+      "setting": "對剛到的家庭遊客開場：前半講參觀規定、衛生和設施；後半依序介紹農場五個區域，各自可以做什麼",
+      "announce": "You will hear a farmer talking to a group of visitors at a farm park."
+    },
+    {
+      "id": "school-teachers",
+      "setting": "對打算帶學生來校外教學的老師說明：前半講預約、分組和費用；後半依序介紹五項活動，各自的安排",
+      "announce": "You will hear a farmer talking to a group of teachers about school visits to a farm park."
+    }
+  ]
+}

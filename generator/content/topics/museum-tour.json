@@ -1,0 +1,28 @@
+{
+  "id": "museum-tour",
+  "title": "地方博物館參觀與改裝重開",
+  "section": 2,
+  "country": "GB",
+  "host": "A",
+  "about": "a local museum",
+  "announce": "You will hear a guide talking to a group of visitors at the start of a tour of a local museum.",
+  "paper_title": "Hartwell Town Museum",
+  "speakers": [
+    {
+      "id": "A",
+      "role": "博物館的人員（導覽員或公關，看情境），獨自向聽眾說明（聽眾是誰看情境）"
+    }
+  ],
+  "variants": [
+    {
+      "id": "guided-tour",
+      "setting": "參觀團出發前，導覽員在大廳開場：前半說明門票、參觀規定和路線；後半依序介紹五個展廳，每個展廳的特色",
+      "announce": "You will hear a guide talking to a group of visitors at the start of a tour of a local museum."
+    },
+    {
+      "id": "reopening-radio",
+      "setting": "地方電台節目，博物館的公關人員介紹改裝後重新開放：前半講改了什麼、開放時間和票價；後半依序介紹五項新的活動或服務，各適合什麼人",
+      "announce": "You will hear a museum spokesperson talking on local radio about the reopening of a local museum."
+    }
+  ]
+}

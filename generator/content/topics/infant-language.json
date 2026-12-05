@@ -1,0 +1,524 @@
+{
+  "id": "infant-language",
+  "title": "嬰兒怎麼學語言",
+  "section": 4,
+  "country": "GB",
+  "host": "A",
+  "about": "how babies learn language",
+  "speakers": [
+    {
+      "id": "A",
+      "role": "語言學講師，獨自講課"
+    }
+  ],
+  "form": {
+    "title": "How Babies Learn Language",
+    "instruction": "Write ONE WORD ONLY for each answer.",
+    "rows": [
+      {
+        "label": "Hearing",
+        "field_id": "heard_before_birth",
+        "section": "Before birth",
+        "template": "In the last months before birth, a baby can already hear its mother's {}."
+      },
+      {
+        "label": "Newborns",
+        "field_id": "newborn_preference",
+        "section": "Before birth",
+        "template": "Newborns prefer the {} of their mother's language."
+      },
+      {
+        "label": "Measuring interest",
+        "field_id": "interest_measure",
+        "section": "Before birth",
+        "template": "Interest was measured by how fast babies sucked on a {}."
+      },
+      {
+        "label": "Start",
+        "field_id": "babble_start",
+        "section": "Babbling",
+        "template": "Babbling usually begins at around six {}."
+      },
+      {
+        "label": "Deaf babies",
+        "field_id": "deaf_babble",
+        "section": "Babbling",
+        "template": "Deaf babies babble with their {}."
+      },
+      {
+        "label": "Change",
+        "field_id": "babble_change",
+        "section": "Babbling",
+        "template": "Babbling gradually takes on the {} of the language around them."
+      },
+      {
+        "label": "Common words",
+        "field_id": "first_word_type",
+        "section": "First words",
+        "template": "Most early words are names of people and {}."
+      },
+      {
+        "label": "Overuse",
+        "field_id": "overused_word",
+        "section": "First words",
+        "template": "Some children use the word 'dog' for all {}."
+      },
+      {
+        "label": "Later words",
+        "field_id": "later_words",
+        "section": "First words",
+        "template": "Words for {} are learned later than names for things."
+      },
+      {
+        "label": "Voice",
+        "field_id": "adult_voice",
+        "section": "How adults speak to babies",
+        "template": "Adults speak to babies with a higher {}."
+      },
+      {
+        "label": "Live speech",
+        "field_id": "less_effective",
+        "section": "How adults speak to babies",
+        "template": "Babies learn more from a live person than from a {}."
+      },
+      {
+        "label": "Reading aloud",
+        "field_id": "reading_tip",
+        "section": "How adults speak to babies",
+        "template": "Reading aloud helps most when parents ask {}."
+      },
+      {
+        "label": "One parent, one language",
+        "field_id": "parent_place",
+        "section": "Growing up with two languages",
+        "template": "In many families, each parent speaks a different language during {}."
+      },
+      {
+        "label": "Mixing",
+        "field_id": "mixed_unit",
+        "section": "Growing up with two languages",
+        "template": "Young children may mix words from both languages in one {}."
+      },
+      {
+        "label": "Second language",
+        "field_id": "second_language_place",
+        "section": "Growing up with two languages",
+        "template": "Many children pick up the second language mainly from {}."
+      },
+      {
+        "label": "Old fear",
+        "field_id": "old_fear",
+        "section": "Earlier beliefs",
+        "template": "It was once thought that two languages caused {} in young children."
+      },
+      {
+        "label": "Old advice",
+        "field_id": "advised_language",
+        "section": "Earlier beliefs",
+        "template": "Parents were advised to use only the language of the {}."
+      },
+      {
+        "label": "Weak studies",
+        "field_id": "ignored_factor",
+        "section": "Earlier beliefs",
+        "template": "Early studies were unreliable because they ignored family {}."
+      },
+      {
+        "label": "Switching",
+        "field_id": "switching_skill",
+        "section": "Research findings",
+        "template": "Bilingual children are better at switching between {}."
+      },
+      {
+        "label": "Understanding others",
+        "field_id": "vocab_stage",
+        "section": "Research findings",
+        "template": "Bilingual children are often better at understanding other people's {}."
+      },
+      {
+        "label": "Weak points",
+        "field_id": "later_benefit",
+        "section": "Research findings",
+        "template": "Some studies of older bilingual adults used very small {}."
+      },
+      {
+        "label": "Which language",
+        "field_id": "best_language",
+        "section": "Advice for families",
+        "template": "Parents should use the language in which they usually tell {}."
+      },
+      {
+        "label": "Contact",
+        "field_id": "contact_people",
+        "section": "Advice for families",
+        "template": "Regular contact with {} helps keep the home language alive."
+      },
+      {
+        "label": "Amount",
+        "field_id": "exposure_amount",
+        "section": "Advice for families",
+        "template": "Children need to hear each language from more than one {}."
+      }
+    ],
+    "section_styles": {
+      "Before birth": "list",
+      "Babbling": "list",
+      "First words": "list",
+      "How adults speak to babies": "list",
+      "Growing up with two languages": "list",
+      "Earlier beliefs": "list",
+      "Research findings": "list",
+      "Advice for families": "list"
+    }
+  },
+  "variants": [
+    {
+      "id": "first-words",
+      "setting": "大學一年級「語言學導論」課的一堂，這堂講出生前、牙牙學語、第一個字、大人怎麼對嬰兒說話；聽眾是修課學生",
+      "announce": "You will hear a lecture about how babies learn their first words."
+    },
+    {
+      "id": "bilingual-children",
+      "setting": "大學二年級「兒童語言發展」課的一堂，這堂講在雙語家庭長大、以前的看法、研究發現、給家庭的建議；聽眾是修課學生",
+      "announce": "You will hear a lecture about children who grow up with two languages."
+    }
+  ],
+  "fields_pool": [
+    {
+      "field_id": "heard_before_birth",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "first-words"
+      ]
+    },
+    {
+      "field_id": "newborn_preference",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "first-words"
+      ]
+    },
+    {
+      "field_id": "interest_measure",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "first-words"
+      ]
+    },
+    {
+      "field_id": "babble_start",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "first-words"
+      ]
+    },
+    {
+      "field_id": "deaf_babble",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "first-words"
+      ]
+    },
+    {
+      "field_id": "babble_change",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "first-words"
+      ]
+    },
+    {
+      "field_id": "first_word_type",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "first-words"
+      ]
+    },
+    {
+      "field_id": "overused_word",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "first-words"
+      ]
+    },
+    {
+      "field_id": "later_words",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "first-words"
+      ]
+    },
+    {
+      "field_id": "adult_voice",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "first-words"
+      ]
+    },
+    {
+      "field_id": "less_effective",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "first-words"
+      ]
+    },
+    {
+      "field_id": "reading_tip",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "first-words"
+      ]
+    },
+    {
+      "field_id": "parent_place",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "bilingual-children"
+      ]
+    },
+    {
+      "field_id": "mixed_unit",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "bilingual-children"
+      ]
+    },
+    {
+      "field_id": "second_language_place",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "bilingual-children"
+      ]
+    },
+    {
+      "field_id": "old_fear",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "bilingual-children"
+      ]
+    },
+    {
+      "field_id": "advised_language",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "bilingual-children"
+      ]
+    },
+    {
+      "field_id": "ignored_factor",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "bilingual-children"
+      ]
+    },
+    {
+      "field_id": "switching_skill",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "bilingual-children"
+      ]
+    },
+    {
+      "field_id": "vocab_stage",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "bilingual-children"
+      ]
+    },
+    {
+      "field_id": "later_benefit",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "bilingual-children"
+      ]
+    },
+    {
+      "field_id": "best_language",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "bilingual-children"
+      ]
+    },
+    {
+      "field_id": "contact_people",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "bilingual-children"
+      ]
+    },
+    {
+      "field_id": "exposure_amount",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "bilingual-children"
+      ]
+    }
+  ]
+}

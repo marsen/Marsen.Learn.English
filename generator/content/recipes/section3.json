@@ -1,0 +1,23 @@
+[
+  {
+    "id": "C1",
+    "traps": {
+      "paraphrase": 5,
+      "distractor": 5
+    }
+  },
+  {
+    "id": "C2",
+    "traps": {
+      "paraphrase": 4,
+      "distractor": 6
+    }
+  },
+  {
+    "id": "C3",
+    "traps": {
+      "paraphrase": 6,
+      "distractor": 4
+    }
+  }
+]
