@@ -10,6 +10,7 @@ from .orchestrator import run
 from .over_limit import over_limit
 from .runner import run_step
 from .takes import pick, retake, slices
+from .topic_remove import topic_remove
 from .topic_usage import topic_usage
 from .steps import step_by_name
 
@@ -26,6 +27,7 @@ COMMANDS = {
     "listen": listen_cmd,
     "prompt": prompt, "assemble": assemble, "generate": generate, "preview": preview, "status": status, "accept": accept, "cast": cast, "revoice": revoice, "stamp": stamp_cmd, "stats": stats, "doctor": doctor, "snapshot": snapshot, "report": report,
     "topic-usage": topic_usage,
+    "topic-remove": topic_remove,
     "over-limit": over_limit,
     "slices": slices, "retake": retake, "pick": pick,
 }
@@ -55,6 +57,7 @@ USAGE = """用法：
   python -m src report <set 資料夾>     產出審稿報告 review-report.md（程式示警＋AI 審稿結果）
   python -m src snapshot <set 資料夾> [--refresh-topic]   給舊題組補內容快照（之後改題庫不影響它）；--refresh-topic 把快照的主題換成目前主題檔（配方、設定不動），接著要 accept skeleton
   python -m src topic-usage [<主題 id>] [<results 資料夾>…] [--json]   反查主題被哪些題組、完整考卷用到，主題檔改過後標出不一致、印重產指令（只讀）；不給 id 是每個主題一行的總表
+  python -m src topic-remove <主題 id> [--dry-run]   刪主題：刪主題檔、分配表用到它的格子改 null（待補）、apart 裡有它的刪掉；已產出的題組、考卷不受影響；--dry-run 只印不改
   python -m src over-limit [<資料夾>…] [--json]   列出已做好的題組、完整考卷裡超過字數上限的可接受答案（成品 set.json 與工作資料夾都掃，只讀）
   python -m src doctor   檢查這台機器的環境（ffmpeg、Kokoro、claude 指令…）
   python -m src stats [sets 資料夾]   統計：重寫率、盲答警示率、各步耗時
