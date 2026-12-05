@@ -184,8 +184,8 @@ describe("issuesOf", () => {
     ]);
   });
 
-  it("應該把聽錄音作答的問題標在那一輪的第一片，完整考卷的 s1- 前綴也對得到", () => {
-    const m = issuesOf(xs, {
+  it("應該把聽錄音作答的問題列在整套，不標在片段上；結果是舊的就不列", () => {
+    const listen = {
       stale: false,
       wrong: [
         {
@@ -197,22 +197,19 @@ describe("issuesOf", () => {
         },
       ],
       unclear: [{ turn: "t99", what: "聽不清楚" }],
-    });
-    expect(m.bySlice.get("t12-1")?.[0]).toMatchObject({
-      kind: "listen",
-      questionNumber: 3,
-    });
-    expect(m.bySlice.has("t12-2")).toBe(false);
-    const exam = issuesOf([slice("s1-t12-1", { turn: "s1-t12", section: 1 })], {
-      stale: false,
-      wrong: [
-        { questionNumber: 3, check: "L2", level: "warn", why: "x", turns: ["s1-t12"] },
-      ],
-      unclear: [],
-    });
-    expect(exam.bySlice.has("s1-t12-1")).toBe(true);
+    };
+    const m = issuesOf(xs, listen);
+    expect(m.bySlice.has("t12-1")).toBe(false);
     expect(m.unplaced).toEqual([
+      {
+        kind: "listen",
+        check: "L2",
+        level: "warn",
+        why: "還有可能：Larkin",
+        questionNumber: 3,
+      },
       { kind: "listen", check: null, level: null, why: "聽不清楚", questionNumber: null },
     ]);
+    expect(issuesOf(xs, { ...listen, stale: true }).unplaced).toEqual([]);
   });
 });

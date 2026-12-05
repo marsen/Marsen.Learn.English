@@ -1,8 +1,9 @@
 import { selectedTake, type Slice } from "./slice";
 
 /**
- * 聽錄音作答（#307）和錄音檢查發現的問題，標在對應的片段上（審題畫面點了跳到那一片）。
- * 聽錄音作答只知道是哪一輪（turn），不知道是哪一句：標在那一輪的第一片；對不到任何一片就標在整套。
+ * 錄音檢查和聽錄音作答（#307）發現的問題。
+ * 錄音檢查是一片一片做的：標在那一片。聽錄音作答只知道是哪一輪、說的常是題目或拼字，不一定是哪一句念錯：
+ * 不標在片段上（Marsen 2026-12-06：標在第一片看不懂），列在整套；錄音換過（結果是舊的）就不列。
  */
 
 /** 聽錄音作答的結果（出題工具的 listen/result.json），只取要用的欄位 */
@@ -32,7 +33,7 @@ export type SliceIssue =
 export type IssueMap = {
   /** 片段編號 → 問題 */
   bySlice: Map<string, SliceIssue[]>;
-  /** 對不到任何一片的（例如舊題組沒有片段、完整考卷） */
+  /** 整套的問題（聽錄音作答） */
   unplaced: SliceIssue[];
 };
 
@@ -49,38 +50,23 @@ export function issuesOf(
     if (t?.ok === false) add(s.id, { kind: "check", why: t.why, heard: t.heard });
   }
   const unplaced: SliceIssue[] = [];
-  // 聽錄音作答的輪編號可能是 s1-t12：完整考卷的片段輪也是 s1-t12（直接對），單一題組是 t12（拿掉前綴再對）
-  const firstOfTurn = (turn: string | null) =>
-    turn === null
-      ? undefined
-      : slices.find(
-          (s) =>
-            !s.gone &&
-            s.turn !== null &&
-            (s.turn === turn || s.turn === turn.replace(/^s\d+-/, "")),
-        );
-  const place = (turns: (string | null)[], issue: SliceIssue) => {
-    const hits = [
-      ...new Set(turns.map((x) => firstOfTurn(x)?.id).filter((x) => x !== undefined)),
-    ];
-    if (hits.length === 0) unplaced.push(issue);
-    for (const id of hits) add(id, issue);
-  };
-  for (const w of listen?.wrong ?? [])
-    place(w.turns, {
-      kind: "listen",
-      check: w.check,
-      level: w.level,
-      why: w.why,
-      questionNumber: w.questionNumber,
-    });
-  for (const u of listen?.unclear ?? [])
-    place([u.turn], {
-      kind: "listen",
-      check: null,
-      level: null,
-      why: u.what,
-      questionNumber: null,
-    });
+  if (listen && !listen.stale) {
+    for (const w of listen.wrong)
+      unplaced.push({
+        kind: "listen",
+        check: w.check,
+        level: w.level,
+        why: w.why,
+        questionNumber: w.questionNumber,
+      });
+    for (const u of listen.unclear)
+      unplaced.push({
+        kind: "listen",
+        check: null,
+        level: null,
+        why: u.what,
+        questionNumber: null,
+      });
+  }
   return { bySlice, unplaced };
 }
