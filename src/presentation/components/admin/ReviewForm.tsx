@@ -61,13 +61,37 @@ import { ReviewSummaryTab, type OpenAiNote } from "./review/ReviewSummaryTab";
 import { FullReviewPaper } from "./review/FullReviewPaper";
 import { Transcript, type TranscriptFocus } from "./review/Transcript";
 
+/** 主錄音的控制：工作室的片段播放器用（同一時間只有一個在出聲） */
+export type MainPlayer = {
+  /** 主錄音播到第幾秒 */
+  now: number;
+  pauseMain: () => void;
+  seek: (seconds: number, play?: boolean) => void;
+};
+
+/**
+ * 工作室（#291）：同一份審稿畫面，只看不審——沒有判定、意見、送出，也不暫存。
+ * 多一塊放片段清單，逐字稿每一句後面可以放片段的播放鈕。
+ */
+export type StudioSlot = {
+  panel: (player: MainPlayer) => React.ReactNode;
+  turnExtra?: (turnId: string, player: MainPlayer) => React.ReactNode;
+  /** 主錄音開始播：停掉其他播放器 */
+  onMainPlay?: () => void;
+};
+
 type Props = {
   view: ReviewView;
   audioUrl: string;
   /** 暫存的鍵帶老師的帳號：同一台電腦換人登入不會拿到別人的暫存 */
   accountId: string;
-  action: (prev: ReviewFormState, formData: FormData) => Promise<ReviewFormState>;
+  /** 送出審稿；工作室（studio）沒有 */
+  action?: (prev: ReviewFormState, formData: FormData) => Promise<ReviewFormState>;
+  studio?: StudioSlot;
 };
+
+/** 工作室不送出：給 useActionState 一個什麼都不做的 action */
+const noAction = async (prev: ReviewFormState) => prev;
 
 /** 整套／錄音的批註卡代號（考卷上拉線到標題） */
 const SET = "set";
@@ -134,7 +158,8 @@ function baseContentOf(view: ReviewView): ReviewContent {
  * 全部 OK 才合格，全部判完才能送出。
  * 審到一半的內容暫存在老師的瀏覽器（reviewDraft），有暫存時要離開會先問。
  */
-export function ReviewForm({ view, audioUrl, accountId, action }: Props) {
+export function ReviewForm({ view, audioUrl, accountId, action, studio }: Props) {
+  const readOnly = studio !== undefined;
   const t = useTranslations();
   const r = (key: string, values?: Record<string, string | number>) =>
     t(`review.${key}`, values);
@@ -142,7 +167,7 @@ export function ReviewForm({ view, audioUrl, accountId, action }: Props) {
   const submit = useMemo(
     () =>
       withSubmitFallback(
-        action,
+        action ?? noAction,
         { problems: [{ code: "submitFailed" as const }] },
         unstable_rethrow,
       ),
@@ -265,11 +290,12 @@ export function ReviewForm({ view, audioUrl, accountId, action }: Props) {
     result: state,
     submittedKey,
   });
-  const dirty = step === "save";
+  const dirty = !readOnly && step === "save";
 
   // 讀瀏覽器暫存只能在掛載後做（伺服器沒有 localStorage），所以在 effect 裡 setState
   /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
+    if (readOnly) return;
     const storage = browserStorage();
     const draft = loadReviewDraft(storage, accountId, setId);
     if (draft) {
@@ -300,7 +326,7 @@ export function ReviewForm({ view, audioUrl, accountId, action }: Props) {
 
   // 內容一改就存；和網站上的一樣就刪
   useEffect(() => {
-    if (step === "wait") return;
+    if (readOnly || step === "wait") return;
     const storage = browserStorage();
     if (step === "clear") clearReviewDraft(storage, accountId, setId);
     else
@@ -313,7 +339,7 @@ export function ReviewForm({ view, audioUrl, accountId, action }: Props) {
       });
     // key 代表 content 的內容
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step, key, accountId, setId, baseReviewedAt, uploadedAt]);
+  }, [step, key, accountId, setId, baseReviewedAt, uploadedAt, readOnly]);
 
   // 第一次有暫存才裝離開提醒，裝了就不拆（到送出成功或離開這頁）；只在有暫存時才問
   const dirtyRef = useRef(false);
@@ -372,6 +398,11 @@ export function ReviewForm({ view, audioUrl, accountId, action }: Props) {
     if (play) el.play().catch(() => {});
   };
   const currentTime = () => audioRef.current?.currentTime ?? 0;
+  const player: MainPlayer = {
+    now,
+    pauseMain: () => audioRef.current?.pause(),
+    seek,
+  };
   // 從意見點句子編號：錄音跳過去，逐字稿那句捲進畫面、框起來
   const [focusTurn, setFocusTurn] = useState<TranscriptFocus | null>(null);
   const seekFromNote = (seconds: number, turn?: string) => {
@@ -424,14 +455,15 @@ export function ReviewForm({ view, audioUrl, accountId, action }: Props) {
         ? []
         : questionsIn(view.questions, tab)
       : view.questions.map((q) => q.questionId)
-    ).filter(
-      (id) =>
-        (counts.get(id) ?? 0) > 0 ||
-        aiOf(id).length > 0 ||
-        verdicts.get(id) !== true ||
-        (paged && !isJudged(view.aiNotes, sState, id)) ||
-        active === id ||
-        (editing?.kind === "new" && editing.target === id),
+    ).filter((id) =>
+      readOnly
+        ? aiOf(id).length > 0 || active === id
+        : (counts.get(id) ?? 0) > 0 ||
+          aiOf(id).length > 0 ||
+          verdicts.get(id) !== true ||
+          (paged && !isJudged(view.aiNotes, sState, id)) ||
+          active === id ||
+          (editing?.kind === "new" && editing.target === id),
     ),
   ];
 
@@ -483,7 +515,10 @@ export function ReviewForm({ view, audioUrl, accountId, action }: Props) {
     }
     setActive(target);
     setEditing(
-      target !== SET && notesOf(target).length === 0 && aiOf(target).length === 0
+      !readOnly &&
+        target !== SET &&
+        notesOf(target).length === 0 &&
+        aiOf(target).length === 0
         ? { kind: "new", target }
         : null,
     );
@@ -739,7 +774,10 @@ export function ReviewForm({ view, audioUrl, accountId, action }: Props) {
           src={audioUrl}
           onTimeUpdate={(e) => setNow(e.currentTarget.currentTime)}
           onSeeked={(e) => setNow(e.currentTarget.currentTime)}
-          onPlay={() => setAudioOn(true)}
+          onPlay={() => {
+            setAudioOn(true);
+            studio?.onMainPlay?.();
+          }}
           onPause={() => setAudioOn(false)}
           onError={() => setAudioMissing(true)}
           onLoadedMetadata={() => setAudioMissing(false)}
@@ -760,49 +798,56 @@ export function ReviewForm({ view, audioUrl, accountId, action }: Props) {
             playing={playing}
             setJudged={verdicts.has(SET)}
             onTab={goTab}
+            readOnly={readOnly}
           />
         )}
-        {/* 進度、下一個待處理、送出：捲到哪都看得到 */}
-        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
-          <span data-review-progress>
-            {[
-              r("summaryOk", { count: okCount }),
-              r("summaryBad", { count: badCount }),
-              r("pending", { count: pending.length }),
-            ].join(r("summaryJoin"))}
-          </span>
-          {nextTarget !== null ? (
-            <button
-              type="button"
-              onClick={nextPending}
-              className="font-semibold text-primary-hover underline"
-            >
-              {r("nextPending", { target: targetName(nextTarget) })}
-            </button>
-          ) : (
-            <span className="text-muted-foreground">
-              {r("noPending")}
-              <b className={`ml-2 ${badCount > 0 ? "text-destructive" : "text-accent"}`}>
-                {badCount > 0 ? r("resultFail") : r("resultPass")}
-              </b>
-            </span>
-          )}
-          {!paged && (
-            <Button
-              type="submit"
-              size="sm"
-              className="ml-auto"
-              disabled={isPending || !canSubmit}
-            >
-              {isPending ? t("common.saving") : prev ? r("update") : r("submit")}
-            </Button>
-          )}
-        </div>
-        <p className="mt-1 text-xs text-muted-foreground" data-review-draft-hint>
-          {r("draftHint")}
-          {draftStale && <b className="ml-2 text-destructive">{r("draftStale")}</b>}
-        </p>
-        {!paged && submitAlerts}
+        {/* 進度、下一個待處理、送出：捲到哪都看得到（工作室只看不審，沒有這一列） */}
+        {!readOnly && (
+          <>
+            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+              <span data-review-progress>
+                {[
+                  r("summaryOk", { count: okCount }),
+                  r("summaryBad", { count: badCount }),
+                  r("pending", { count: pending.length }),
+                ].join(r("summaryJoin"))}
+              </span>
+              {nextTarget !== null ? (
+                <button
+                  type="button"
+                  onClick={nextPending}
+                  className="font-semibold text-primary-hover underline"
+                >
+                  {r("nextPending", { target: targetName(nextTarget) })}
+                </button>
+              ) : (
+                <span className="text-muted-foreground">
+                  {r("noPending")}
+                  <b
+                    className={`ml-2 ${badCount > 0 ? "text-destructive" : "text-accent"}`}
+                  >
+                    {badCount > 0 ? r("resultFail") : r("resultPass")}
+                  </b>
+                </span>
+              )}
+              {!paged && (
+                <Button
+                  type="submit"
+                  size="sm"
+                  className="ml-auto"
+                  disabled={isPending || !canSubmit}
+                >
+                  {isPending ? t("common.saving") : prev ? r("update") : r("submit")}
+                </Button>
+              )}
+            </div>
+            <p className="mt-1 text-xs text-muted-foreground" data-review-draft-hint>
+              {r("draftHint")}
+              {draftStale && <b className="ml-2 text-destructive">{r("draftStale")}</b>}
+            </p>
+            {!paged && submitAlerts}
+          </>
+        )}
       </div>
 
       <div
@@ -838,13 +883,14 @@ export function ReviewForm({ view, audioUrl, accountId, action }: Props) {
               }}
               turnStarts={turnStarts}
               onSeek={seekFromNote}
+              readOnly={readOnly}
             />
             <FullReviewPaper
               section={sectionTab}
               paper={view.fullPaper}
               questions={questions}
               active={active}
-              verdicts={verdicts}
+              verdicts={readOnly ? null : verdicts}
               listening={listening}
               unfinished={unfinished}
               onConfirm={(id) => judge(id, true)}
@@ -860,7 +906,7 @@ export function ReviewForm({ view, audioUrl, accountId, action }: Props) {
             paper={view.paper}
             questions={questions}
             active={active}
-            verdicts={verdicts}
+            verdicts={readOnly ? null : verdicts}
             listening={listening}
             onSelect={selectFromPaper}
             onPlay={(id) => {
@@ -905,8 +951,9 @@ export function ReviewForm({ view, audioUrl, accountId, action }: Props) {
                 currentTime={currentTime}
                 turnStarts={turnStarts}
                 onSeek={seekFromNote}
+                readOnly={readOnly}
                 flow={
-                  paged && target !== SET
+                  !readOnly && paged && target !== SET
                     ? {
                         openAi: openAiCount(view.aiNotes, sState, target),
                         needsConfirm: verdicts.get(target) === true && !seen.has(target),
@@ -924,7 +971,8 @@ export function ReviewForm({ view, audioUrl, accountId, action }: Props) {
         />
       </div>
 
-      {sectionTab !== null &&
+      {!readOnly &&
+        sectionTab !== null &&
         (() => {
           const check = canComplete(view.questions, view.aiNotes, sState, sectionTab);
           return (
@@ -951,8 +999,13 @@ export function ReviewForm({ view, audioUrl, accountId, action }: Props) {
           );
         })()}
 
+      {/* player 的函式只在按鈕的事件裡才讀 audioRef，畫面產生時不讀 */}
+      {/* eslint-disable-next-line react-hooks/refs */}
+      {studio?.panel(player)}
+
       {view.turns && !(paged && tab === "summary") && (
         <Transcript
+          extra={studio?.turnExtra && ((id) => studio.turnExtra?.(id, player))}
           turns={
             sectionTab === null
               ? view.turns
@@ -964,7 +1017,7 @@ export function ReviewForm({ view, audioUrl, accountId, action }: Props) {
         />
       )}
 
-      {(!paged || tab === "summary") && (
+      {!readOnly && (!paged || tab === "summary") && (
         <section className="grid gap-3 rounded-xl border border-border bg-surface p-4">
           <h2 className="text-lg font-semibold">{r("decision")}</h2>
           <label className="text-sm">

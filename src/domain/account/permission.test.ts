@@ -14,6 +14,7 @@ describe("permissionsOf", () => {
       "setExamAccess",
       "takeExam",
       "uploadSets",
+      "useStudio",
       "viewAnswerKey",
       "viewResult",
       "viewReviewLog",
@@ -22,6 +23,13 @@ describe("permissionsOf", () => {
 });
 
 describe("can", () => {
+  it("應該只讓管理員用工作室", () => {
+    expect(can(["admin"], "useStudio")).toBe(true);
+    expect(can(["teacher"], "useStudio")).toBe(false);
+    expect(can(["student"], "useStudio")).toBe(false);
+    expect(can([], "useStudio")).toBe(false);
+  });
+
   it("應該只讓管理員上傳題目、管理權限", () => {
     expect(can(["admin"], "uploadSets")).toBe(true);
     expect(can(["admin"], "manageRoles")).toBe(true);

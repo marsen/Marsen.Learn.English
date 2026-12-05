@@ -39,7 +39,8 @@
       "sets": "Sets & reviews",
       "upload": "Upload sets",
       "reviews": "Review log",
-      "accounts": "Permissions"
+      "accounts": "Permissions",
+      "studio": "Studio"
     },
     "logout": "Log out",
     "openMenu": "Open menu",
@@ -392,7 +393,8 @@
     "viewAnswerKey": "See the answers",
     "keepRecords": "Test history",
     "manageRoles": "Manage permissions",
-    "viewReviewLog": "See the review log"
+    "viewReviewLog": "See the review log",
+    "useStudio": "Studio (local review, re-recording, bundling)"
   },
   "accountSummary": {
     "email": "Logged in as",
@@ -719,6 +721,131 @@
     },
     "footer": {
       "disclaimer": "ListenMore is not affiliated with IELTS. Scores here are for practice only."
+    }
+  },
+  "studio": {
+    "title": "Studio",
+    "setTitle": "Studio · Review",
+    "description": "Sets and full exams in the local generator folder: review, listen slice by slice, re-record one slice, pick a take, bundle. Only available on your own machine.",
+    "back": "Studio",
+    "missingFolder": "Generator folder not found: {location}",
+    "running": "The generator is running… (re-recording loads the speech models and the listening check waits for AI; this can take a few minutes. Keep this page open.)",
+    "invalid": "The generator returned data in an unexpected format:",
+    "bundle": {
+      "title": "Bundle",
+      "run": "Bundle",
+      "state": {
+        "none": "Not bundled yet",
+        "fresh": "Bundled and up to date",
+        "stale": "The bundle is older than the set (e.g. re-recorded); bundle again",
+        "exam_only": "Choice and matching sets are not bundled alone; compose a full exam"
+      }
+    },
+    "listen": {
+      "title": "Listening check",
+      "none": "Not run yet",
+      "stale": "Out of date: the recording changed, run it again",
+      "fresh": "Up to date, {count, plural, one {# issue} other {# issues}}",
+      "run": "Run listening check",
+      "rerun": "Run listening check again"
+    },
+    "stages": {
+      "title": "{count, plural, one {# generator step is} other {# generator steps are}} not up to date",
+      "state": {
+        "stale": "out of date",
+        "missing": "not yet",
+        "failed": "failed",
+        "warned": "has warnings",
+        "ok": "up to date"
+      }
+    },
+    "issues": {
+      "title": "Slices worth a listen",
+      "wholeSet": "Whole set:",
+      "pace": {
+        "slow": "slower than this speaker's other lines",
+        "fast": "faster than this speaker's other lines"
+      },
+      "check": "Speech check failed {why}",
+      "heard": "(heard: {text})",
+      "listenQuestion": "Listening check (Q{n} {check}):",
+      "listen": "Listening check:"
+    },
+    "missing": {
+      "examOnly": "Choice and matching sets can be reviewed once composed into a full exam.",
+      "files": "No review screen yet: missing {files}"
+    },
+    "slices": {
+      "title": "Slices",
+      "count": "{count, plural, one {# slice} other {# slices}}, in playing order",
+      "hint": "▶ plays just that slice. Open the takes to compare them side by side, pick one or re-record. Picking or re-recording recombines the whole recording automatically.",
+      "stop": "Stop",
+      "play": "Play slice {id}",
+      "noneOld": "This set was recorded before one-sentence slices, so it has no slice record and can't be changed sentence by sentence. Re-record the whole set (speak --force) to change it.",
+      "noneExam": "Full exams have no slices in the first version; re-record in each section's set.",
+      "gone": "Old slices no longer in the transcript (takes kept): {ids}",
+      "kind": {
+        "say": "Dialogue",
+        "spell": "Spelling",
+        "announce": "Narration"
+      },
+      "seconds": "{s}s",
+      "pace": "{wpm} wpm",
+      "paceSkipped": "Pace not counted (too short)",
+      "paceFlag": {
+        "slow": "slow (this speaker is usually {median})",
+        "fast": "fast (this speaker is usually {median})"
+      },
+      "long": "Over 230 characters, read as one sentence",
+      "takes": "{count, plural, one {# take} other {# takes}}, take {selected} selected",
+      "takeN": "Take {n}",
+      "selected": "(selected)",
+      "pick": "Use this take",
+      "seed": "seed {seed}",
+      "noCheck": "no check record",
+      "checkOk": "check passed",
+      "checkFailed": "check failed",
+      "heard": "Heard: {text}",
+      "retake": "Re-record this slice",
+      "retakeHint": "Reads it again with new seeds. Old takes are kept and the new one is selected.",
+      "retakeBlock": {
+        "announce": "Narration can't be re-recorded in the first version",
+        "kokoro": "Kokoro voices read the same every time, so they can't be re-recorded",
+        "gone": "This slice is no longer in the transcript"
+      },
+      "pickBlock": {
+        "noTake": "No such take",
+        "outdated": "Recorded before the text or voice changed; can't be used",
+        "noAudio": "The audio file is gone (cache cleared); can't be used"
+      }
+    },
+    "command": {
+      "done": {
+        "retake": "Re-recorded. The new take is selected and the recording recombined. Run the listening check and bundle again.",
+        "pick": "Now using this take; the recording was recombined. Run the listening check and bundle again.",
+        "bundle": "Bundled.",
+        "listen": "Listening check finished."
+      },
+      "failed": "The generator didn't finish:",
+      "denied": "Not allowed, or the studio is off.",
+      "badRequest": "Invalid request.",
+      "busy": "A command is already running for this set. Wait until it finishes."
+    },
+    "list": {
+      "invalid": "The generator returned the list in an unexpected format:",
+      "empty": "No sets in the generator folder yet.",
+      "id": "ID",
+      "kind": "Type",
+      "status": "Progress",
+      "slices": "Slices",
+      "bundle": "Bundle",
+      "updatedAt": "Last updated (UTC)",
+      "kindName": {
+        "set": "Set",
+        "exam": "Full exam"
+      },
+      "slicesYes": "One sentence per slice",
+      "slicesOld": "Old recording (no slices)"
     }
   }
 }

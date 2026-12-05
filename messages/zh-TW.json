@@ -39,7 +39,8 @@
       "sets": "題組與審稿",
       "upload": "上傳題組",
       "reviews": "審稿紀錄",
-      "accounts": "管理權限"
+      "accounts": "管理權限",
+      "studio": "工作室"
     },
     "logout": "登出",
     "openMenu": "開啟選單",
@@ -392,7 +393,8 @@
     "viewAnswerKey": "看正解",
     "keepRecords": "考試紀錄",
     "manageRoles": "管理權限",
-    "viewReviewLog": "看審稿紀錄"
+    "viewReviewLog": "看審稿紀錄",
+    "useStudio": "工作室（本機審題、重錄、打包）"
   },
   "accountSummary": {
     "email": "登入帳號",
@@ -719,6 +721,131 @@
     },
     "footer": {
       "disclaimer": "本網站與 IELTS 官方無關，模擬成績不代表正式分數。"
+    }
+  },
+  "studio": {
+    "title": "工作室",
+    "setTitle": "工作室・審題",
+    "description": "本機出題資料夾裡的題組和完整考卷：審題、逐片聽錄音、重錄一片、選版本、打包。只在本機開得了。",
+    "back": "工作室",
+    "missingFolder": "找不到出題資料夾：{location}",
+    "running": "出題工具執行中…（重錄要載入語音模型，聽錄音作答要等 AI，可能要幾分鐘；不要關掉這頁）",
+    "invalid": "出題工具給的資料格式不對：",
+    "bundle": {
+      "title": "打包",
+      "run": "打包",
+      "state": {
+        "none": "還沒打包",
+        "fresh": "已打包，是最新的",
+        "stale": "打包成品比題組舊（例如重錄過），要重新打包",
+        "exam_only": "單選、配對的題組不單獨打包，要組成完整考卷"
+      }
+    },
+    "listen": {
+      "title": "聽錄音作答",
+      "none": "還沒有",
+      "stale": "已過期：錄音換過了，要重跑",
+      "fresh": "最新，有 {count} 則問題",
+      "run": "跑聽錄音作答",
+      "rerun": "重跑聽錄音作答"
+    },
+    "stages": {
+      "title": "出題步驟有 {count} 步不是最新",
+      "state": {
+        "stale": "過期",
+        "missing": "還沒有",
+        "failed": "沒過",
+        "warned": "有警示",
+        "ok": "最新"
+      }
+    },
+    "issues": {
+      "title": "要聽一下的片段",
+      "wholeSet": "整套：",
+      "pace": {
+        "slow": "比同一位說話者的其他句慢",
+        "fast": "比同一位說話者的其他句快"
+      },
+      "check": "錄音檢查沒過{why}",
+      "heard": "（聽成：{text}）",
+      "listenQuestion": "聽錄音作答（第 {n} 題 {check}）：",
+      "listen": "聽錄音作答："
+    },
+    "missing": {
+      "examOnly": "單選、配對的題組要組成完整考卷才看得到審題畫面。",
+      "files": "還沒有審題畫面：缺少 {files}"
+    },
+    "slices": {
+      "title": "片段",
+      "count": "{count} 片，照播放順序",
+      "hint": "按 ▶ 只播這一片；展開版本可以並排試聽、選定或重錄。選版、重錄後會自動重新組合整段錄音。",
+      "stop": "停止",
+      "play": "播放片段 {id}",
+      "noneOld": "這套是一句一片之前錄的舊題組，沒有片段紀錄，不能逐句換；要改就整套重錄（speak --force）。",
+      "noneExam": "完整考卷第一版沒有片段；要重錄請到各段的題組。",
+      "gone": "逐字稿改過後不見了的舊片段（版本留著）：{ids}",
+      "kind": {
+        "say": "對話",
+        "spell": "拼字",
+        "announce": "旁白"
+      },
+      "seconds": "{s} 秒",
+      "pace": "每分鐘 {wpm} 字",
+      "paceSkipped": "語速不計（太短）",
+      "paceFlag": {
+        "slow": "偏慢（這位說話者通常 {median}）",
+        "fast": "偏快（這位說話者通常 {median}）"
+      },
+      "long": "超過 230 字，整句念",
+      "takes": "{count} 版，選第 {selected} 版",
+      "takeN": "第 {n} 版",
+      "selected": "（選定）",
+      "pick": "選這版",
+      "seed": "種子 {seed}",
+      "noCheck": "沒有檢查紀錄",
+      "checkOk": "檢查通過",
+      "checkFailed": "檢查沒過",
+      "heard": "聽到：{text}",
+      "retake": "重錄這一片",
+      "retakeHint": "換一組種子再念一次，舊版本都留著，新版本會被選定。",
+      "retakeBlock": {
+        "announce": "旁白第一版不支援重錄",
+        "kokoro": "Kokoro 的聲音每次念的都一樣，不支援重錄",
+        "gone": "這一片已經不在逐字稿裡"
+      },
+      "pickBlock": {
+        "noTake": "沒有這一版",
+        "outdated": "文字或聲音改之前錄的，不能選",
+        "noAudio": "錄音檔不見了（快取被清掉），不能選"
+      }
+    },
+    "command": {
+      "done": {
+        "retake": "重錄好了，已選新版本並重新組合整段錄音。聽錄音作答、打包要重跑。",
+        "pick": "已改用這一版並重新組合整段錄音。聽錄音作答、打包要重跑。",
+        "bundle": "打包好了。",
+        "listen": "聽錄音作答跑完了。"
+      },
+      "failed": "出題工具沒做完，原因：",
+      "denied": "沒有權限，或工作室沒開。",
+      "badRequest": "參數不對。",
+      "busy": "這一套已經有指令在跑，等它跑完再按。"
+    },
+    "list": {
+      "invalid": "出題工具給的清單格式不對：",
+      "empty": "出題資料夾裡還沒有題組。",
+      "id": "編號",
+      "kind": "種類",
+      "status": "進度",
+      "slices": "片段",
+      "bundle": "打包",
+      "updatedAt": "最後更新（UTC）",
+      "kindName": {
+        "set": "題組",
+        "exam": "完整考卷"
+      },
+      "slicesYes": "一句一片",
+      "slicesOld": "舊做法（不能逐句換）"
     }
   }
 }

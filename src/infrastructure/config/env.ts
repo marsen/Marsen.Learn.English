@@ -4,6 +4,7 @@
  * - 不在程式裡寫預設值；預設值放 .env.local / .env.example。
  * - 其他模組一律 import `env`，不直接讀 process.env。
  */
+import path from "node:path";
 import { z } from "zod";
 
 const schema = z.object({
@@ -26,6 +27,9 @@ const schema = z.object({
   // 錄音經 Cloudflare 各地節點送出（workers/audio-gate）；要先設定 R2，兩個要一起設定
   AUDIO_CDN_BASE: z.string().url().optional(),
   AUDIO_PASS_SECRET: z.string().min(16).optional(),
+  // 工作室（#291，/studio）：出題工具的 results 資料夾（絕對路徑，或相對專案根目錄）。
+  // 只在本機用：正式環境（NODE_ENV=production）就算設了也不開；沒設＝沒有工作室
+  STUDIO_QG_RESULTS: z.string().min(1).optional(),
   NODE_ENV: z.enum(["development", "production", "test"]).optional(),
 });
 
@@ -58,6 +62,8 @@ if (_env.AUDIO_CDN_BASE && !r2Values.every(Boolean)) {
   throw new Error("[env] 用 AUDIO_CDN_BASE 之前要先設定 R2（錄音存在 R2）");
 }
 
+const isProduction = _env.NODE_ENV === "production";
+
 export const env = {
   siteUrl: _env.SITE_URL,
   databaseUrl: _env.DATABASE_URL,
@@ -82,5 +88,18 @@ export const env = {
     _env.AUDIO_CDN_BASE && _env.AUDIO_PASS_SECRET
       ? { base: _env.AUDIO_CDN_BASE, secret: _env.AUDIO_PASS_SECRET }
       : undefined,
-  isProduction: _env.NODE_ENV === "production",
+  isProduction,
+  /** 工作室：不是正式環境、而且設了出題資料夾才有（兩個條件都在這裡判斷，正式環境不可能打開） */
+  studio:
+    !isProduction && _env.STUDIO_QG_RESULTS
+      ? {
+          resultsDir: path.resolve(_env.STUDIO_QG_RESULTS),
+          generatorDir: path.resolve("generator"),
+        }
+      : undefined,
 } as const;
+
+/** 給子程序（出題工具）用的環境變數：沿用網站自己的（PATH 等），再加上指定的 */
+export function childProcessEnv(extra: Record<string, string>): NodeJS.ProcessEnv {
+  return { ...process.env, ...extra };
+}

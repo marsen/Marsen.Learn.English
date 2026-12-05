@@ -14,13 +14,15 @@ type Props = {
   /** 整套判了沒（總結那一步：四段都完成、整套也判了才寫「可以送出」） */
   setJudged: boolean;
   onTab: (tab: ReviewTab) => void;
+  /** 只看不審（工作室）：不標審到哪，也沒有總結那一步 */
+  readOnly?: boolean;
 };
 
 /**
  * 步驟條：S1→S2→S3→S4→總結，每一步標狀態（✓、剩幾項、還沒開始）和正在播哪段。
  * 電腦一排；手機收成一行（例如「② Section 2・剩 3 項 ▾」），點開看全部。
  */
-export function StepBar({ progress, tab, playing, setJudged, onTab }: Props) {
+export function StepBar({ progress, tab, playing, setJudged, onTab, readOnly }: Props) {
   const t = useTranslations("review.flow");
   const circled = (i: number) => String.fromCodePoint(0x2460 + i);
   const statusText = (p: SectionProgress) =>
@@ -35,10 +37,12 @@ export function StepBar({ progress, tab, playing, setJudged, onTab }: Props) {
     ...progress.map((p) => ({
       tab: p.section,
       name: t("sectionN", { n: p.section }),
-      status: statusText(p),
-      done: p.status === "done",
+      status: readOnly ? "" : statusText(p),
+      done: !readOnly && p.status === "done",
     })),
-    {
+  ];
+  if (!readOnly)
+    steps.push({
       tab: "summary" as const,
       name: t("summary"),
       status: progress.every((p) => p.status === "done")
@@ -47,8 +51,7 @@ export function StepBar({ progress, tab, playing, setJudged, onTab }: Props) {
           : t("judgeSet")
         : "",
       done: false,
-    },
-  ];
+    });
   const current = steps.findIndex((s) => s.tab === tab);
   const Step = ({
     s,

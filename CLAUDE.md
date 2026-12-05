@@ -81,6 +81,14 @@ Marsen 自己的目錄（`~/Repo/Marsen/Marsen.Learn.English`）跑的 3100 和�
 - `pnpm format` 不碰 generator
 - 本機大檔（results、slice_cache、kokoro models、mixed 的 .venv）不進 git，用 `QG_RESULTS`、`QG_MIXED_PYTHON` 或 symlink 指回原本的 Question.Generator 資料夾
 
+## 工作室（/studio，#291）
+
+本機審題、逐片聽錄音、重錄、選版、打包，背後呼叫 `generator/` 的指令（設計：`generator/docs/291-…/designs/studio.md`）。
+
+- `.env.local` 設 `STUDIO_QG_RESULTS=<results 資料夾>` 才有；正式環境（`NODE_ENV=production`）設了也不開
+- 要能執行 `uv`；重錄要 `generator/speech/mixed/.venv`、`slice_cache`（symlink 回原本的 Question.Generator）
+- 只有管理員（`useStudio`）；工作室的按鈕會改出題資料夾：在團隊的 worktree 測試時，指到複製出來的資料夾，不要指到 Marsen 的正式資料夾
+
 ## 舊版
 
 改寫前的純 JS 版本（候補頁 /listening、/fluency、舊 /exam、review/、api/、意見回饋表單）已刪除，要參考時從 git 歷史拿：最後還在的 commit 是 `dad7a51`（`git show dad7a51:legacy/<路徑>`）。

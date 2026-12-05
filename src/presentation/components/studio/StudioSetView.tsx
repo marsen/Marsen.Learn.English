@@ -1,0 +1,310 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useTranslations } from "next-intl";
+import type { StudioCommand } from "@/application/studio/ports";
+import type { CommandResult } from "@/application/studio/studio";
+import type { StudioSetView as View } from "@/application/studio/studioView";
+import { issuesOf } from "@/domain/studio/issues";
+import { paceOf } from "@/domain/studio/pace";
+import { ReviewForm, type MainPlayer } from "@/presentation/components/admin/ReviewForm";
+import { NarratorVoices } from "@/presentation/components/admin/review/NarratorVoices";
+import { Alert } from "@/presentation/components/ui/Alert";
+import { Button } from "@/presentation/components/ui/Button";
+import { IssueText, SlicePanel, sliceAnchor, type PlayingTake } from "./SlicePanel";
+
+type Props = {
+  view: View;
+  /** 整段錄音的網址（帶錄音指紋，換了錄音網址就變） */
+  audioUrl: string;
+  /** 片段錄音網址的開頭：<takeUrlBase>/<片段>/<第幾版> */
+  takeUrlBase: string;
+  /** 錄音的指紋：重錄、選版之後變了，片段網址跟著換（不會播到舊的） */
+  version: string;
+  accountId: string;
+  run: (command: StudioCommand) => Promise<CommandResult>;
+};
+
+type Last = { command: StudioCommand; result: CommandResult } | null;
+
+/**
+ * 工作室的一套題組（或完整考卷）：
+ * - 上面：打包、聽錄音作答的狀態與按鈕，打包會被擋的原因，對不到片段的問題
+ * - 審題畫面：和老師審稿頁同一份（ReviewForm 的 studio 模式，只看不審）
+ * - 片段清單：逐片播放、看版本、重錄、選版（選版、重錄後出題工具自動重新組合）
+ */
+export function StudioSetView({
+  view,
+  audioUrl,
+  takeUrlBase,
+  version,
+  accountId,
+  run,
+}: Props) {
+  const t = useTranslations("studio");
+  const [pending, start] = useTransition();
+  const [last, setLast] = useState<Last>(null);
+  const [focus, setFocus] = useState<string | null>(null);
+
+  const exec = (command: StudioCommand) =>
+    start(async () => {
+      setLast(null);
+      const result = await run(command);
+      setLast({ command, result });
+    });
+
+  // ---------- 片段播放器（同一時間只有一個在出聲） ----------
+  const takeRef = useRef<HTMLAudioElement>(null);
+  const [playing, setPlaying] = useState<PlayingTake>(null);
+  const stopTake = () => {
+    takeRef.current?.pause();
+    setPlaying(null);
+  };
+  const playTake = (player: MainPlayer, slice: string, take: number) => {
+    const el = takeRef.current;
+    if (!el) return;
+    player.pauseMain();
+    el.src = `${takeUrlBase}/${slice}/${take}?v=${version}`;
+    el.play().catch(() => setPlaying(null));
+    setPlaying({ slice, take });
+  };
+  // 重錄、選版之後錄音換了：停掉正在播的舊版本
+  const [shownVersion, setShownVersion] = useState(view.audioVersion);
+  if (shownVersion !== view.audioVersion) {
+    setShownVersion(view.audioVersion);
+    setPlaying(null);
+  }
+  useEffect(() => takeRef.current?.pause(), [view.audioVersion]);
+
+  const slices = view.slices;
+  const pace = useMemo(() => paceOf(slices ?? [], view.pace), [slices, view.pace]);
+  const issues = useMemo(
+    () => issuesOf(slices ?? [], view.listen),
+    [slices, view.listen],
+  );
+  const flagged = (slices ?? []).filter(
+    (s) => !s.gone && (issues.bySlice.has(s.id) || pace.get(s.id)?.flag),
+  );
+  const jump = (id: string) => {
+    document
+      .getElementById(sliceAnchor(id))
+      ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    setFocus(id);
+  };
+  useEffect(() => {
+    if (focus === null) return;
+    const id = window.setTimeout(() => setFocus(null), 1600);
+    return () => window.clearTimeout(id);
+  }, [focus]);
+
+  const canBundle =
+    view.kind === "set" && view.bundle.state !== "exam_only" && view.review !== null;
+  const canListen = view.review !== null;
+
+  return (
+    <div className="grid gap-6">
+      <audio
+        ref={takeRef}
+        preload="none"
+        onEnded={() => setPlaying(null)}
+        onError={() => setPlaying(null)}
+        className="hidden"
+      />
+
+      <section className="grid gap-3 rounded-2xl border border-border bg-surface p-4 text-sm">
+        <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid gap-1">
+            <b>{t("bundle.title")}</b>
+            <span data-bundle-state={view.bundle.state}>
+              {t(`bundle.state.${view.bundle.state}`)}
+            </span>
+            {view.bundle.problems.length > 0 && (
+              <ul className="list-inside list-disc text-destructive">
+                {view.bundle.problems.map((x) => (
+                  <li key={x}>{x}</li>
+                ))}
+              </ul>
+            )}
+            {canBundle && (
+              <div>
+                <Button
+                  size="sm"
+                  disabled={pending}
+                  onClick={() => exec({ kind: "bundle", id: view.id })}
+                >
+                  {t("bundle.run")}
+                </Button>
+              </div>
+            )}
+          </div>
+          <div className="grid gap-1">
+            <b>{t("listen.title")}</b>
+            <span>
+              {view.listen === null
+                ? t("listen.none")
+                : view.listen.stale
+                  ? t("listen.stale")
+                  : t("listen.fresh", {
+                      count: view.listen.wrong.length + view.listen.unclear.length,
+                    })}
+            </span>
+            {canListen && (
+              <div>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={pending}
+                  onClick={() => exec({ kind: "listen", id: view.id })}
+                >
+                  {view.listen === null ? t("listen.run") : t("listen.rerun")}
+                </Button>
+              </div>
+            )}
+          </div>
+        </div>
+        {pending && <Alert>{t("running")}</Alert>}
+        {last && <CommandMessage last={last} />}
+        {view.stages.some((s) => s.state !== "ok") && (
+          <details>
+            <summary className="cursor-pointer text-muted-foreground">
+              {t("stages.title", {
+                count: view.stages.filter((s) => s.state !== "ok").length,
+              })}
+            </summary>
+            <ul className="mt-1 grid gap-0.5">
+              {view.stages
+                .filter((s) => s.state !== "ok")
+                .map((s) => (
+                  <li key={s.stage}>
+                    {s.stage}：{t(`stages.state.${s.state}`)} {s.reason}
+                  </li>
+                ))}
+            </ul>
+          </details>
+        )}
+        {(flagged.length > 0 || issues.unplaced.length > 0) && (
+          <div className="grid gap-1">
+            <b>{t("issues.title")}</b>
+            <ul className="grid gap-0.5">
+              {flagged.map((s) => (
+                <li key={s.id}>
+                  <button
+                    type="button"
+                    onClick={() => jump(s.id)}
+                    className="font-semibold text-primary-hover underline"
+                  >
+                    {s.id}
+                  </button>{" "}
+                  {(issues.bySlice.get(s.id) ?? []).map((i, k) => (
+                    <span key={k} className="mr-2">
+                      <IssueText issue={i} />
+                    </span>
+                  ))}
+                  {pace.get(s.id)?.flag && t(`issues.pace.${pace.get(s.id)?.flag}`)}
+                </li>
+              ))}
+              {issues.unplaced.map((i, k) => (
+                <li key={`u${k}`}>
+                  {t("issues.wholeSet")} <IssueText issue={i} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {view.voices.length > 0 && (
+          <NarratorVoices
+            voices={view.voices}
+            fullExam={view.review?.fullPaper != null}
+          />
+        )}
+      </section>
+
+      {view.invalid.length > 0 && (
+        <Alert
+          tone="error"
+          items={[
+            t("invalid"),
+            ...view.invalid.map((x) => `${x.path || "(root)"}: ${x.message}`),
+          ]}
+        />
+      )}
+      {view.review === null && view.invalid.length === 0 && (
+        <Alert>
+          {view.missing?.code === "exam_only"
+            ? t("missing.examOnly")
+            : t("missing.files", { files: view.missing?.files.join(", ") ?? "" })}
+        </Alert>
+      )}
+
+      {view.review && (
+        <ReviewForm
+          view={view.review}
+          audioUrl={audioUrl}
+          accountId={accountId}
+          studio={{
+            onMainPlay: stopTake,
+            panel: (player) =>
+              slices ? (
+                <SlicePanel
+                  slices={slices}
+                  pace={pace}
+                  issues={issues}
+                  now={player.now}
+                  playing={playing}
+                  onPlay={(s, n) => playTake(player, s, n)}
+                  onStop={stopTake}
+                  busy={pending}
+                  onRetake={(s) => exec({ kind: "retake", id: view.id, slice: s })}
+                  onPick={(s, n) =>
+                    exec({ kind: "pick", id: view.id, slice: s, take: n })
+                  }
+                  focus={focus}
+                />
+              ) : (
+                <Alert>
+                  {view.kind === "exam" ? t("slices.noneExam") : t("slices.noneOld")}
+                </Alert>
+              ),
+            turnExtra: slices
+              ? (turnId, player) =>
+                  slices
+                    .filter((s) => !s.gone && s.turn === turnId)
+                    .map((s) => (
+                      <button
+                        key={s.id}
+                        type="button"
+                        onClick={() => playTake(player, s.id, s.selected)}
+                        className="ml-2 text-xs text-primary-hover underline"
+                        aria-label={t("slices.play", { id: s.id })}
+                      >
+                        ▶ {s.id}
+                      </button>
+                    ))
+              : undefined,
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function CommandMessage({ last }: { last: NonNullable<Last> }) {
+  const t = useTranslations("studio");
+  const r = last.result;
+  const text = r.ok
+    ? t(`command.done.${last.command.kind}`)
+    : r.reason === "failed"
+      ? t("command.failed")
+      : t(`command.${r.reason}`);
+  const output = r.ok || r.reason === "failed" ? r.output : null;
+  return (
+    <div className="grid gap-2" data-command-result={r.ok ? "ok" : r.reason}>
+      <Alert tone={r.ok ? "info" : "error"}>{text}</Alert>
+      {output && (
+        <pre className="max-h-60 overflow-auto rounded-lg bg-muted px-3 py-2 text-xs whitespace-pre-wrap">
+          {output}
+        </pre>
+      )}
+    </div>
+  );
+}

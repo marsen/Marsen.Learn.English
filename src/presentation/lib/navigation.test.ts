@@ -28,6 +28,12 @@ describe("navItemsFor", () => {
     ]);
   });
 
+  it("應該只在工作室開著（本機、設了出題資料夾）時，讓管理員看到工作室", () => {
+    expect(navItemsFor(["admin"], true).map((i) => i.href)).toContain("/studio");
+    expect(navItemsFor(["teacher"], true).map((i) => i.href)).not.toContain("/studio");
+    expect(hrefs(["admin"])).not.toContain("/studio");
+  });
+
   it("應該讓管理員兼老師看到全部", () => {
     expect(hrefs(["admin", "teacher"])).toHaveLength(7);
   });

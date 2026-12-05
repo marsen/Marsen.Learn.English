@@ -56,6 +56,8 @@ type Props = {
   onSeek: Seek;
   /** 一段一段審（完整考卷）：判 OK 時，沒處理的 AI 意見要標「還沒處理」並提醒；預設 OK 要再按一次確認 */
   flow?: { openAi: number; needsConfirm: boolean };
+  /** 只看不審（工作室，#291）：沒有判定、意見的按鈕，也不顯示判定記號 */
+  readOnly?: boolean;
 };
 
 /** 嚴重程度的顏色：提醒灰、注意橘、嚴重紅（小標籤的圓點、意見左邊的色條） */
@@ -184,7 +186,7 @@ export function NoteCard(p: Props) {
           title={firstText ? firstText.slice(0, 80) : name}
           className="inline-flex items-center gap-1 rounded-full border border-border bg-surface px-2 py-0.5 text-xs whitespace-nowrap text-muted-foreground hover:border-primary"
         >
-          <VerdictMark verdict={p.verdict} unfinished={p.unfinished} />
+          {!p.readOnly && <VerdictMark verdict={p.verdict} unfinished={p.unfinished} />}
           {r("questionShort", { n: q.number })}
         </button>
       );
@@ -195,7 +197,7 @@ export function NoteCard(p: Props) {
         title={firstText ? firstText.slice(0, 80) : undefined}
         className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-0.5 text-[0.8125rem] whitespace-nowrap text-muted-foreground hover:border-primary"
       >
-        <VerdictMark verdict={p.verdict} unfinished={p.unfinished} />
+        {!p.readOnly && <VerdictMark verdict={p.verdict} unfinished={p.unfinished} />}
         <b className="text-heading">{name}</b>
         {sum.worst && (
           <span className={`h-2 w-2 shrink-0 rounded-full ${DOT[sum.worst]}`} />
@@ -224,41 +226,43 @@ export function NoteCard(p: Props) {
           ✕
         </button>
       </div>
-      <div
-        role="group"
-        aria-label={r("verdictGroup")}
-        className="flex flex-wrap items-center gap-1.5"
-      >
-        <Button
-          size="xs"
-          variant={p.verdict === true ? "success" : "secondary"}
-          aria-pressed={p.verdict === true}
-          onClick={() => p.onVerdict(true)}
+      {!p.readOnly && (
+        <div
+          role="group"
+          aria-label={r("verdictGroup")}
+          className="flex flex-wrap items-center gap-1.5"
         >
-          ✓ {r("ok")}
-        </Button>
-        <Button
-          size="xs"
-          variant={p.verdict === false ? "danger" : "secondary"}
-          aria-pressed={p.verdict === false}
-          onClick={() => p.onVerdict(false)}
-        >
-          ✗ {r("needsFixing")}
-        </Button>
-        {p.verdict === undefined && (
-          <span className="text-xs text-muted-foreground">{r("notChecked")}</span>
-        )}
-        {p.flow?.needsConfirm && p.verdict === true && (
-          <span className="text-xs font-semibold text-primary-hover" data-needs-confirm>
-            {r("flow.confirmDefault")}
-          </span>
-        )}
-        {p.flow && p.verdict === true && p.flow.openAi > 0 && (
-          <span className="text-xs font-semibold text-destructive" data-open-ai>
-            {r("flow.openAiHint", { count: p.flow.openAi })}
-          </span>
-        )}
-      </div>
+          <Button
+            size="xs"
+            variant={p.verdict === true ? "success" : "secondary"}
+            aria-pressed={p.verdict === true}
+            onClick={() => p.onVerdict(true)}
+          >
+            ✓ {r("ok")}
+          </Button>
+          <Button
+            size="xs"
+            variant={p.verdict === false ? "danger" : "secondary"}
+            aria-pressed={p.verdict === false}
+            onClick={() => p.onVerdict(false)}
+          >
+            ✗ {r("needsFixing")}
+          </Button>
+          {p.verdict === undefined && (
+            <span className="text-xs text-muted-foreground">{r("notChecked")}</span>
+          )}
+          {p.flow?.needsConfirm && p.verdict === true && (
+            <span className="text-xs font-semibold text-primary-hover" data-needs-confirm>
+              {r("flow.confirmDefault")}
+            </span>
+          )}
+          {p.flow && p.verdict === true && p.flow.openAi > 0 && (
+            <span className="text-xs font-semibold text-destructive" data-open-ai>
+              {r("flow.openAiHint", { count: p.flow.openAi })}
+            </span>
+          )}
+        </div>
+      )}
       {q && (
         <>
           <details className="text-xs">
@@ -397,7 +401,8 @@ export function NoteCard(p: Props) {
                 {r("handledReason", { text: a.text })}
               </p>
             )}
-            {p.editing?.kind === "aiDelete" && p.editing.ref === n.ref ? (
+            {p.readOnly ? null : p.editing?.kind === "aiDelete" &&
+              p.editing.ref === n.ref ? (
               <Editor
                 warn={p.warnUnsaved}
                 initial=""
@@ -470,22 +475,24 @@ export function NoteCard(p: Props) {
           >
             <span className="text-xs font-bold text-accent">{r("byTeacher")}</span>
             <p className="whitespace-pre-wrap">{time(n.text)}</p>
-            <div className="flex flex-wrap gap-1.5">
-              <Button
-                variant="secondary"
-                size="xs"
-                onClick={() => p.setEditing({ kind: "note", key: n.key })}
-              >
-                {r("edit")}
-              </Button>
-              <Button
-                variant="dangerSecondary"
-                size="xs"
-                onClick={() => p.onRemoveNote(n.key)}
-              >
-                {r("delete")}
-              </Button>
-            </div>
+            {!p.readOnly && (
+              <div className="flex flex-wrap gap-1.5">
+                <Button
+                  variant="secondary"
+                  size="xs"
+                  onClick={() => p.setEditing({ kind: "note", key: n.key })}
+                >
+                  {r("edit")}
+                </Button>
+                <Button
+                  variant="dangerSecondary"
+                  size="xs"
+                  onClick={() => p.onRemoveNote(n.key)}
+                >
+                  {r("delete")}
+                </Button>
+              </div>
+            )}
           </div>
         ),
       )}
@@ -494,7 +501,7 @@ export function NoteCard(p: Props) {
         <p className="text-xs text-muted-foreground">{r("noComments")}</p>
       )}
 
-      {isNew ? (
+      {p.readOnly ? null : isNew ? (
         <Editor
           warn={p.warnUnsaved}
           initial=""

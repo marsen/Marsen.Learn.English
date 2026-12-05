@@ -11,8 +11,8 @@ type Props = {
   questions: ReadonlyMap<string, ReviewQuestion>;
   /** 老師正在看的題目（或 "set"＝整套） */
   active: string | null;
-  /** 每題的判定：true＝OK，false＝有問題，沒有＝還沒判 */
-  verdicts: ReadonlyMap<string, boolean>;
+  /** 每題的判定：true＝OK，false＝有問題，沒有＝還沒判；null＝只看不審（工作室），不畫判定記號 */
+  verdicts: ReadonlyMap<string, boolean> | null;
   /** 錄音正在講答案的題目 */
   listening: string | null;
   /** 判 OK 但還沒判完的題（一段一段審才有） */
@@ -90,7 +90,7 @@ export function ReviewPaper({
                       const q = questions.get(part.questionId);
                       const on = active === part.questionId;
                       const hearing = listening === part.questionId;
-                      const verdict = verdicts.get(part.questionId);
+                      const verdict = verdicts?.get(part.questionId);
                       // 還沒判：底線用虛線；有問題：紅色粗底線
                       const line =
                         verdict === undefined
@@ -130,15 +130,17 @@ export function ReviewPaper({
                                 {q?.answer ?? "?"}
                               </span>
                             </button>
-                            <span className="ml-0.5">
-                              <PaperMark
-                                verdict={verdict}
-                                unfinished={unfinished?.get(part.questionId)}
-                                onConfirm={
-                                  onConfirm && (() => onConfirm(part.questionId))
-                                }
-                              />
-                            </span>
+                            {verdicts && (
+                              <span className="ml-0.5">
+                                <PaperMark
+                                  verdict={verdict}
+                                  unfinished={unfinished?.get(part.questionId)}
+                                  onConfirm={
+                                    onConfirm && (() => onConfirm(part.questionId))
+                                  }
+                                />
+                              </span>
+                            )}
                           </span>
                           {/* 空格放在不換行的範圍外面，太窄時才能換行；下一段是標點就不空 */}
                           {nextIsPunctuation(row.parts[pi + 1]) ? "" : " "}

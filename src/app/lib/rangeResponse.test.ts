@@ -33,4 +33,10 @@ describe("audioResponse", () => {
   it("應該對超出範圍回 416", () => {
     expect(audioResponse(req("bytes=200-"), bytes).status).toBe(416);
   });
+
+  it("應該讓工作室的錄音不快取、可以是 wav", () => {
+    const r = audioResponse(req(), bytes, { contentType: "audio/wav", noStore: true });
+    expect(r.headers.get("content-type")).toBe("audio/wav");
+    expect(r.headers.get("cache-control")).toBe("private, no-store");
+  });
 });

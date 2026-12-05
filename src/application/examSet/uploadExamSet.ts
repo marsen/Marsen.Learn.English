@@ -7,18 +7,11 @@ import {
   toPublicTiming,
   transcriptProblems,
 } from "@/domain/examSet/bundle";
-import type { ExamSet, ExamSetPrivate, Transcript } from "@/domain/examSet/examSet";
+import type { ExamSet, ExamSetPrivate } from "@/domain/examSet/examSet";
 import type { ExamSetRepository } from "@/domain/examSet/examSetRepository";
 import type { Sha256 } from "@/application/shared/ports";
 import type { AudioStorage } from "./ports";
-import { setJsonSchema, type SetJson } from "./setJsonSchema";
-import { parseFullExam } from "./fullExamJson";
-import { FULL_EXAM_SCHEMA_VERSION } from "@/domain/examSet/bundle";
-
-const isFullExamJson = (raw: unknown) =>
-  typeof raw === "object" &&
-  raw !== null &&
-  (raw as { schema_version?: unknown }).schema_version === FULL_EXAM_SCHEMA_VERSION;
+import { parseSetJson, transcriptOf } from "./parseSetJson";
 import { parseAnswerKey } from "./answerKey";
 import type { UploadExamSetResult, UploadProblem } from "./examSetResult";
 
@@ -57,25 +50,9 @@ export class UploadExamSet {
       return { ok: false, problems: [{ code: "invalidJson" }] };
     }
     // 完整考卷（3.0）先轉成和 2.x 一樣的形狀，之後的檢查、存法都一樣
-    let b: SetJson;
-    if (isFullExamJson(raw)) {
-      const full = parseFullExam(raw);
-      if (!full.ok) return { ok: false, problems: full.problems };
-      b = full.bundle;
-    } else {
-      const parsed = setJsonSchema.safeParse(raw);
-      if (!parsed.success) {
-        return {
-          ok: false,
-          problems: parsed.error.issues.map((i) => ({
-            code: "schemaField" as const,
-            path: i.path.join("."),
-            message: i.message,
-          })),
-        };
-      }
-      b = parsed.data;
-    }
+    const parsed = parseSetJson(raw);
+    if (!parsed.ok) return { ok: false, problems: parsed.problems };
+    const b = parsed.bundle;
 
     const sha = this.sha256.hex(input.audio);
     const aiVerdict = b.provenance.ai_review?.verdict;
@@ -90,20 +67,7 @@ export class UploadExamSet {
     const key = parseAnswerKey(b.answers);
     if (!key.ok) problems.push(...key.problems);
     // 逐字稿（2.1 起）：可有可無；有的話要跟時間軸、答案卡對得上
-    const transcript: Transcript | null = b.transcript
-      ? {
-          turns: b.transcript.turns.map((t) => ({
-            id: t.id,
-            speaker: t.speaker,
-            text: t.text,
-          })),
-          evidence: b.transcript.evidence.map((e) => ({
-            questionId: e.question_id,
-            turn: e.turn,
-            quote: e.quote,
-          })),
-        }
-      : null;
+    const transcript = transcriptOf(b);
     if (transcript && key.ok) {
       const timingTurnIds = b.timing.events
         .filter((e) => e.type === "turn" && typeof e.id === "string")
