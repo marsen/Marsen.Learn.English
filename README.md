@@ -82,6 +82,7 @@ uv run python -m src preview results/sets/<id> --open      # 產生預覽頁並�
 | `stats <題組或完整考卷資料夾> [--csv]` | 出題花了多少 token（見下方〈看出題花了多少〉） |
 | `revoice <資料夾>` | 只換錄音聲音：角色的口音、性別、年齡和拼字角色不變，題目和對話不用重寫。聲音寫在 `voice.json`，接著 `run <set> --from speak --force` 重錄 |
 | `cast <資料夾> [--recast]` | 給還沒選角的舊題組補選角（依題組的種子）；`--recast` 照目前的聲音名單重抽角色。**會換掉角色，對話要重寫**：補完要 `accept <set> skeleton --note "理由"`，再用 `run <set> --from plan --force` 重新出題和錄音。只想換聲音用 `revoice` |
+| `slices <資料夾> [<片段編號>] [--play N]`、`retake <資料夾> <片段編號>`、`pick <資料夾> <片段編號> <N>` | 逐句換：列出錄音的每一片、只重錄一片、選版本，重錄和選版後自動重新組合（見〈錄音〉的〈逐句換〉） |
 | `listen <題組或完整考卷資料夾> [--text claude] [--asr-only] [--force]` | 聽錄音作答：用 Whisper 把錄音轉回文字，AI 只聽這個作答，列出念錯、聽不清楚的地方（見〈聽錄音作答〉） |
 | `over-limit [<資料夾>…] [--json]` | 只讀：列出已做好的題組、完整考卷裡超過說明字數上限的可接受答案（V25 同一套判斷）。成品 `set.json`（任何一層）直接掃，工作資料夾照打包的方式組出完整答案清單再看；不給資料夾就掃 `results/`。打包本身也會再擋一次（#312） |
 | `doctor` | 檢查環境：Python、題庫、ffmpeg、Kokoro 模型與套件、混用模型環境、聲音名單每類的數量、`claude` 指令、AI 設定（`qgen.toml`）、notebook 套件 |
@@ -373,7 +374,7 @@ notebooks/          pipeline.py／.ipynb
 tests/              測試（fixtures 測試資料、golden 回歸基準；golden/content 是產生基準時的題庫凍結版，改 content/ 不影響回歸測試）
 ```
 
-每套題一個資料夾 `results/sets/<id>/`：`skeleton.json`、`plan.json`、`paper.json`、`script.json`、`check.json`（盲答比對結果）、`ai_review.json`（AI 審稿）、`review-report.md`（審稿報告）、`content.json`（抽題當時的主題、配方、設定快照，較舊的題組沒有）、`voice.json`（`revoice` 換過的錄音聲音，沒換過就沒有）、`meta.json`、`events.jsonl`（每次執行的記錄）、`preview.html`、`prompts/`、`responses/`、`audio/`。
+每套題一個資料夾 `results/sets/<id>/`：`skeleton.json`、`plan.json`、`paper.json`、`script.json`、`check.json`（盲答比對結果）、`ai_review.json`（AI 審稿）、`review-report.md`（審稿報告）、`content.json`（抽題當時的主題、配方、設定快照，較舊的題組沒有）、`voice.json`（`revoice` 換過的錄音聲音，沒換過就沒有）、`meta.json`、`events.jsonl`（每次執行的記錄）、`preview.html`、`prompts/`、`responses/`、`audio/`（`full.mp3`、`timing.json`、`speech_check.json`，一句一片之後錄的另有片段紀錄 `takes.json` 與重錄的版本 `takes/`）。
 
 ### 進度
 
@@ -547,6 +548,24 @@ Breeze、Higgs 的模型在 Hugging Face 的快取（家目錄），各 worktree
 - `speech/kokoro/models/` 放 `kokoro-v1.0.onnx` 與 `voices-v1.0.bin`（不進版控）。
 - 需要 `ffmpeg`；`faster-whisper` 只有加 `--asr` 時才需要。
 - 呼叫 Kokoro 的 Python 預設是目前這個環境的 Python，可用環境變數 `QG_PYTHON` 指定。
+
+### 逐句換（只重錄一句）
+
+新錄的題組一句一片（#291，設計在 `docs/291-…/designs/design.md`）：對話或演講的每一句、拼字（拼字前、拼字、拼字後各一片）、旁白都是一片，編號是輪的 id 加序號（`t4-1`、`t10-2`；旁白 `intro-1`、`now1-1`），作答停頓不屬於任何一片。錄音時寫出片段紀錄 `audio/takes.json`。
+
+```bash
+uv run python -m src slices results/sets/s1-car-0004                 # 全部片段：編號、誰念、起訖秒數、選第幾版、檢查沒過的標 ⚠
+uv run python -m src retake results/sets/s1-car-0004 t3-1            # 只重錄這一句：換一組種子、多一版並選它，自動重新組合
+uv run python -m src slices results/sets/s1-car-0004 t3-1 --play 1   # 列出這一片的每一版（路徑、種子、檢查結果），播第 1 版來比
+uv run python -m src pick results/sets/s1-car-0004 t3-1 1            # 改回第 1 版（第 2 版不刪），自動重新組合
+```
+
+- 重錄照一般錄音的檢查（Whisper，Breeze／Higgs 最多 3 次）；都沒過用分數最好的那次、標「檢查沒過」。第 n 版用新的一組種子，念法才會不一樣。
+- **不能重錄**：旁白（Kokoro 播報，第一版不支援）、Kokoro 的對話聲音（每次念的都一樣）、沒有 `takes.json` 的舊題組（要改就整套重出）。
+- 其他片要有快取（`speech/mixed/slice_cache/`）或選定的版本才組得起來；缺了會停下列出是哪幾片，不自動重念，確定要念加 `--allow-resynth`。在別的 worktree 錄的題組多半會碰到。
+- 組完會重新登記錄音的指紋：聽錄音作答（`listen`）要重跑、打包要重跑；在完整考卷裡的再用 `exam` 重組，會用題組選定的版本。
+- 逐字稿改過或 `revoice` 換過聲音：那一片選定的重錄版本不再使用（印警告），照一般錄音重念；舊版本留著。重跑 `run --from speak --force` 會保留沒變的片選定的版本。
+- 一句超過 230 字照樣整句念，錄音時印警告。
 
 ### 選角
 

@@ -3,7 +3,8 @@
 exam.json（由 python -m src exam 寫出）：
   {"set_id", "gap_seconds", "closing", "sections": [{"section", "set_dir", "first_question", "pause", "check", "scenario"}]}
 排法、聲音、錄音快取全部沿用 make_audio.py：講話的片段之前單獨錄音時念過，這裡直接命中快取，只有題號變了的播報句要重念。
-時間軸的事件 id 加段落前綴（s1-intro、s4-t5），多一個 section 欄位；題號是整份考卷的題號。題組資料夾只讀不寫。"""
+時間軸的事件 id 加段落前綴（s1-intro、s4-t5），多一個 section 欄位；題號是整份考卷的題號。題組資料夾只讀不寫。
+逐句換（#291）：題組有片段紀錄（audio/takes.json）就一句一片、用它選定的版本；沒有的舊題組照舊做法（230 字一段），快取才對得上。"""
 import argparse, json, os, sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -23,7 +24,9 @@ def load(manifest):
         script, voices, groups = mk.load_set(s["set_dir"], s["section"], s["first_question"])
         args = SimpleNamespace(section=s["section"], first_question=s["first_question"], pause=s["pause"], check=s["check"],
                                scenario=s.get("scenario") or mk.DEFAULT_SCENARIO)
-        plans.append({"section": s["section"], "script": script, "voices": voices, "groups": groups, "args": args})
+        book = mk.Takes(Path(s["set_dir"]) / "audio")
+        plans.append({"section": s["section"], "script": script, "voices": voices, "groups": groups, "args": args,
+                      "book": book, "slicing": "sentence" if book.data else "chunk"})
     return plans
 
 
@@ -34,7 +37,9 @@ def compose(plans, fetch, gap_seconds=2, closing=None, progress=False):
         if i:
             parts.append(silence(gap_seconds))
             pos += len(parts[-1])
-        audio, evs = mk.lay_out(p["script"], p["groups"], p["args"], p["voices"], fetch, progress=progress)
+        book = p.get("book")
+        audio, evs = mk.lay_out(p["script"], p["groups"], p["args"], p["voices"], book.fetch(fetch) if book else fetch, progress=progress,
+                                slicing=p.get("slicing", "chunk"))
         at = pos / SR
         events += [dict(e, id=f"s{p['section']}-{e['id']}", section=p["section"], start=round(e["start"] + at, 2), end=round(e["end"] + at, 2)) for e in evs]
         parts.append(audio)
