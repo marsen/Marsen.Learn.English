@@ -795,7 +795,11 @@
         "noAudio": "The audio file is gone (cache cleared); can't be used"
       },
       "edit": "Re-record or change take: {id}",
-      "close": "Close"
+      "close": "Close",
+      "running": {
+        "retake": "Re-recording; the whole recording is rebuilt afterwards (about 1–2 minutes)…",
+        "pick": "Switching take; the whole recording is rebuilt afterwards…"
+      }
     },
     "command": {
       "done": {

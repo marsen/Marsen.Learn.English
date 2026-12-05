@@ -22,6 +22,7 @@ export function SliceEditor({
   onRetake,
   onPick,
   onClose,
+  status,
 }: {
   s: Slice;
   issues: SliceIssue[];
@@ -33,6 +34,8 @@ export function SliceEditor({
   onRetake: (slice: string) => void;
   onPick: (slice: string, take: number) => void;
   onClose: () => void;
+  /** 這一片的指令正在跑／跑完的結果 */
+  status?: React.ReactNode;
 }) {
   const t = useTranslations("studio.slices");
   const block = retakeBlock(s);
@@ -86,6 +89,7 @@ export function SliceEditor({
           <span className="text-muted-foreground">{t(`retakeBlock.${block}`)}</span>
         )}
       </div>
+      {status}
     </div>
   );
 }

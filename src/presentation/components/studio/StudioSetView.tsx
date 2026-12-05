@@ -47,12 +47,18 @@ export function StudioSetView({
   /** 打開編輯框的那一片 */
   const [open, setOpen] = useState<string | null>(null);
 
+  /** 正在跑的指令（重錄、選版的進度和結果顯示在那一片旁邊，不是頁面最上面） */
+  const [running, setRunning] = useState<StudioCommand | null>(null);
   const exec = (command: StudioCommand) =>
     start(async () => {
       setLast(null);
+      setRunning(command);
       const result = await run(command);
+      setRunning(null);
       setLast({ command, result });
     });
+  const sliceOf = (c: StudioCommand | null | undefined) =>
+    c && (c.kind === "retake" || c.kind === "pick") ? c.slice : null;
 
   // ---------- 片段播放器（同一時間只有一個在出聲） ----------
   const takeRef = useRef<HTMLAudioElement>(null);
@@ -160,8 +166,8 @@ export function StudioSetView({
             )}
           </div>
         </div>
-        {pending && <Alert>{t("running")}</Alert>}
-        {last && <CommandMessage last={last} />}
+        {pending && sliceOf(running) === null && <Alert>{t("running")}</Alert>}
+        {last && sliceOf(last.command) === null && <CommandMessage last={last} />}
         {view.stages.some((s) => s.state !== "ok") && (
           <details>
             <summary className="cursor-pointer text-muted-foreground">
@@ -300,6 +306,13 @@ export function StudioSetView({
                           exec({ kind: "pick", id: view.id, slice: id, take: n })
                         }
                         onClose={() => setOpen(null)}
+                        status={
+                          pending && sliceOf(running) === s.id ? (
+                            <Alert>{t(`slices.running.${running?.kind}`)}</Alert>
+                          ) : last && sliceOf(last.command) === s.id ? (
+                            <CommandMessage last={last} />
+                          ) : null
+                        }
                       />
                     )
                   );
