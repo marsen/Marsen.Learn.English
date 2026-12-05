@@ -89,6 +89,41 @@ def build_transcript(script, timing, question_ids):
     return {"turns": turns, "evidence": evidence}, problems
 
 
+def build_set_json(meta, set_, st, paper, plan, script, timing, key, transcript, report, audio):
+    """組成品 set.json 的內容（不檢查能不能打包）：打包和工作室的草稿（#291，src/studio.py）用同一份。"""
+    stages = meta.get("stages") or {}
+    return {
+        "schema_version": BUNDLE_SCHEMA_VERSION,
+        "schema_minor": BUNDLE_SCHEMA_MINOR,
+        "set_id": meta["set_id"],
+        "ielts_section": section_of_set(set_),
+        "title": paper["title"],
+        "topic": plan["topic"],
+        "question_count": len(plan["answers"]),
+        "paper": paper,
+        "answers": answers_with_notes(key, script),
+        "timing": sanitize_timing(timing),
+        # 逐字稿只給老師審稿用（網站存在考生拿不到的地方）；timing 照舊不含文字
+        "transcript": transcript,
+        "audio": {"file": "audio.mp3", "bytes": len(audio), "sha256": hashlib.sha256(audio).hexdigest(), "seconds": timing.get("total_seconds")},
+        "provenance": {
+            "generator_version": GENERATOR_VERSION,
+            "plan": _pick(stages.get("plan"), ["model", "mode", "at"]),
+            "script": _pick(stages.get("script"), ["model", "mode", "at"]),
+            "blind": _pick(stages.get("blind"), ["model", "mode", "warnings", "at"]),
+            "validate": _pick(stages.get("validate"), ["ok", "block", "warn", "at"]),
+            "ai_review": (
+                {**_pick(stages.get("ai_review"), ["model", "mode", "at"]), "verdict": report["verdict"], "findings": _findings(report)}
+                if st["ai_review"]["state"] == "ok"
+                else None
+            ),
+            # 示警給網站上的老師看，用英文
+            "warnings": [{**_pick(w, ["id", "source", "rule", "question_id"]), "message": w["message_en"], "ai_ruling": _ruling(report, w["id"])}
+                         for w in report["warnings"]],
+        },
+    }
+
+
 def prepare_bundle(d, content):
     d = Path(d)
     problems, warnings = [], []
@@ -135,42 +170,12 @@ def prepare_bundle(d, content):
         return {"ok": False, "warnings": warnings, "problems": [
             *[f"{q} 可接受答案「{x}」超過說明的字數上限（{limit} 字，冠詞也算）" for q, x in over],
             "從 plan.json（或 answer_fix.json）拿掉這些寫法，再重新打包"]}
-    stages = meta.get("stages") or {}
     report = build_report(d, content)
     if report["gate"]:
         return {"ok": False, "warnings": warnings, "problems": [
             *[f"AI 審稿擋下：{gate_line(f)}" for f in report["gate"]],
             f"確認沒問題的話：python -m src accept {d} ai_review --note \"理由\""]}
-    set_json = {
-        "schema_version": BUNDLE_SCHEMA_VERSION,
-        "schema_minor": BUNDLE_SCHEMA_MINOR,
-        "set_id": meta["set_id"],
-        "ielts_section": section_of_set(set_),
-        "title": paper["title"],
-        "topic": plan["topic"],
-        "question_count": len(plan["answers"]),
-        "paper": paper,
-        "answers": answers_with_notes(key, script),
-        "timing": sanitize_timing(timing),
-        # 逐字稿只給老師審稿用（網站存在考生拿不到的地方）；timing 照舊不含文字
-        "transcript": transcript,
-        "audio": {"file": "audio.mp3", "bytes": len(audio), "sha256": hashlib.sha256(audio).hexdigest(), "seconds": timing.get("total_seconds")},
-        "provenance": {
-            "generator_version": GENERATOR_VERSION,
-            "plan": _pick(stages.get("plan"), ["model", "mode", "at"]),
-            "script": _pick(stages.get("script"), ["model", "mode", "at"]),
-            "blind": _pick(stages.get("blind"), ["model", "mode", "warnings", "at"]),
-            "validate": _pick(stages.get("validate"), ["ok", "block", "warn", "at"]),
-            "ai_review": (
-                {**_pick(stages.get("ai_review"), ["model", "mode", "at"]), "verdict": report["verdict"], "findings": _findings(report)}
-                if st["ai_review"]["state"] == "ok"
-                else None
-            ),
-            # 示警給網站上的老師看，用英文
-            "warnings": [{**_pick(w, ["id", "source", "rule", "question_id"]), "message": w["message_en"], "ai_ruling": _ruling(report, w["id"])}
-                         for w in report["warnings"]],
-        },
-    }
+    set_json = build_set_json(meta, set_, st, paper, plan, script, timing, key, transcript, report, audio)
     return {"ok": True, "problems": problems, "warnings": warnings, "set_json": set_json, "audio": audio}
 
 

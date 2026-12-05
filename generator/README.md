@@ -84,6 +84,7 @@ uv run python -m src preview results/sets/<id> --open      # 產生預覽頁並�
 | `revoice <資料夾>` | 只換錄音聲音：角色的口音、性別、年齡和拼字角色不變，題目和對話不用重寫。聲音寫在 `voice.json`，接著 `run <set> --from speak --force` 重錄 |
 | `cast <資料夾> [--recast]` | 給還沒選角的舊題組補選角（依題組的種子）；`--recast` 照目前的聲音名單重抽角色。**會換掉角色，對話要重寫**：補完要 `accept <set> skeleton --note "理由"`，再用 `run <set> --from plan --force` 重新出題和錄音。只想換聲音用 `revoice` |
 | `slices <資料夾> [<片段編號>] [--play N]`、`retake <資料夾> <片段編號>`、`pick <資料夾> <片段編號> <N>` | 逐句換：列出錄音的每一片、只重錄一片、選版本，重錄和選版後自動重新組合（見〈錄音〉的〈逐句換〉） |
+| `studio [<題組或考卷編號>]` | 只讀：給網站工作室（`/studio`，#291）讀的 JSON——清單，或一套的草稿（和打包的 set.json 同格式，還沒打包也有）、片段、錄音檢查、聽錄音作答、打包狀態。語速門檻在 `qgen.toml` 的 `[studio]` |
 | `listen <題組或完整考卷資料夾> [--text claude] [--asr-only] [--force]` | 聽錄音作答：用 Whisper 把錄音轉回文字，AI 只聽這個作答，列出念錯、聽不清楚的地方（見〈聽錄音作答〉） |
 | `over-limit [<資料夾>…] [--json]` | 只讀：列出已做好的題組、完整考卷裡超過說明字數上限的可接受答案（V25 同一套判斷）。成品 `set.json`（任何一層）直接掃，工作資料夾照打包的方式組出完整答案清單再看；不給資料夾就掃 `results/`。打包本身也會再擋一次（#312） |
 | `doctor` | 檢查環境：Python、題庫、ffmpeg、Kokoro 模型與套件、混用模型環境、聲音名單每類的數量、`claude` 指令、AI 設定（`qgen.toml`）、notebook 套件 |
@@ -567,6 +568,7 @@ uv run python -m src pick results/sets/s1-car-0004 t3-1 1            # 改回第
 - 組完會重新登記錄音的指紋：聽錄音作答（`listen`）要重跑、打包要重跑；在完整考卷裡的再用 `exam` 重組，會用題組選定的版本。
 - 逐字稿改過或 `revoice` 換過聲音：那一片選定的重錄版本不再使用（印警告），照一般錄音重念；舊版本留著。重跑 `run --from speak --force` 會保留沒變的片選定的版本。
 - 一句超過 230 字照樣整句念，錄音時印警告。
+- 也可以在網站的工作室（`/studio`，只在本機）用按鈕做：逐片試聽、並排比較版本、重錄、選版、打包、重跑聽錄音作答。設定見根目錄 `CLAUDE.md`〈工作室〉。
 
 ### 選角
 

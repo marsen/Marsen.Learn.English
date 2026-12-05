@@ -15,3 +15,9 @@ model = "claude-sonnet-5-5"   # 盲答：11 套全對（和 Opus 一樣），牌
 
 [ai.steps.listen]
 model = "claude-sonnet-5-5"   # 聽錄音作答（#307）：和盲答同一類工作，用同一個模型（Marsen 2026-12-01）
+
+# 工作室（#291，網站 /studio）的語速提示：同一位說話者的片段，比他自己的中位數快或慢超過 pace_tolerance（0.2＝兩成）就標出來；
+# 少於 pace_min_words 個字的片段太短，語速不準，標「不計」
+[studio]
+pace_min_words = 5
+pace_tolerance = 0.2
