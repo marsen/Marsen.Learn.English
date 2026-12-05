@@ -246,7 +246,9 @@
     "selectAll": "Select all",
     "select": "Select {setId}",
     "deleteSelected": "Delete {count} selected",
-    "deleteSelectedConfirm": "Delete {count} sets? {taken} of them have been taken (scores are kept). This can't be undone."
+    "deleteSelectedConfirm": "Delete {count} sets? {taken} of them have been taken (scores are kept). This can't be undone.",
+    "colEdit": "Edit",
+    "edit": "Edit"
   },
   "review": {
     "metaTitle": "Review",
@@ -724,9 +726,8 @@
     }
   },
   "studio": {
-    "title": "Studio",
-    "setTitle": "Studio · Review",
-    "back": "Studio",
+    "setTitle": "Edit",
+    "back": "Sets",
     "missingFolder": "Generator folder not found: {location}",
     "running": "The generator is running… (re-recording loads the speech models and the listening check waits for AI; this can take a few minutes. Keep this page open.)",
     "invalid": "The generator returned data in an unexpected format:",
@@ -830,12 +831,6 @@
       "badRequest": "Invalid request.",
       "busy": "A command is already running for this set. Wait until it finishes."
     },
-    "list": {
-      "invalid": "The generator returned the list in an unexpected format:",
-      "empty": "No full tests in the generator folder yet.",
-      "id": "ID",
-      "site": "On the site",
-      "notUploaded": "Not uploaded"
-    }
+    "noSuchSet": "{id} is not in the generator folder: it was made on another machine or has been moved."
   }
 }

@@ -24,42 +24,6 @@ const nullable = <T extends z.ZodType>(t: T) => t.nullish().transform((v) => v ?
 const bundleState = z.enum(["none", "fresh", "stale", "exam_only"]);
 export type BundleState = z.infer<typeof bundleState>;
 
-const listSchema = z.object({
-  format: z.literal(STUDIO_FORMAT),
-  items: z.array(
-    z
-      .object({
-        kind: z.enum(["set", "exam"]),
-        id: str,
-        title: nullable(str).optional(),
-        question_count: nullable(z.number()).optional(),
-        status: nullable(str),
-        updated_at: nullable(str),
-        slices: z.boolean(),
-        bundle: bundleState,
-        sections: nullable(z.array(nullable(str))),
-      })
-      .loose(),
-  ),
-});
-
-export type StudioItem = {
-  kind: "set" | "exam";
-  id: string;
-  /** 顯示用的名稱（完整考卷的 title，沒有就是編號） */
-  title: string;
-  /** 題數（完整考卷打包過才知道） */
-  questionCount: number | null;
-  /** 出題進度（meta.json 的 status，例如 voiced）；完整考卷是 null */
-  status: string | null;
-  updatedAt: string | null;
-  /** 有片段紀錄（一句一片之後錄的） */
-  slices: boolean;
-  bundle: BundleState;
-  /** 完整考卷用到的題組 */
-  sections: (string | null)[];
-};
-
 export type StudioFormatProblem = { code: "studioFormat"; path: string; message: string };
 
 const formatProblems = (e: z.ZodError): StudioFormatProblem[] =>
@@ -68,27 +32,6 @@ const formatProblems = (e: z.ZodError): StudioFormatProblem[] =>
     path: i.path.join("."),
     message: i.message,
   }));
-
-export function parseStudioList(
-  raw: unknown,
-): { ok: true; items: StudioItem[] } | { ok: false; problems: StudioFormatProblem[] } {
-  const parsed = listSchema.safeParse(raw);
-  if (!parsed.success) return { ok: false, problems: formatProblems(parsed.error) };
-  return {
-    ok: true,
-    items: parsed.data.items.map((i) => ({
-      kind: i.kind,
-      id: i.id,
-      title: i.title ?? i.id,
-      questionCount: i.question_count ?? null,
-      status: i.status,
-      updatedAt: i.updated_at,
-      slices: i.slices,
-      bundle: i.bundle,
-      sections: i.sections ?? [],
-    })),
-  };
-}
 
 const takeSchema = z
   .object({

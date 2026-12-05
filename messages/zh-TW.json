@@ -246,7 +246,9 @@
     "selectAll": "全選",
     "select": "選取 {setId}",
     "deleteSelected": "刪除選取的 {count} 套",
-    "deleteSelectedConfirm": "刪除 {count} 套題組，其中 {taken} 套有人寫過（成績會保留）。刪了就救不回來，確定嗎？"
+    "deleteSelectedConfirm": "刪除 {count} 套題組，其中 {taken} 套有人寫過（成績會保留）。刪了就救不回來，確定嗎？",
+    "colEdit": "修改",
+    "edit": "修改"
   },
   "review": {
     "metaTitle": "審稿",
@@ -724,9 +726,8 @@
     }
   },
   "studio": {
-    "title": "工作室",
-    "setTitle": "工作室・審題",
-    "back": "工作室",
+    "setTitle": "修改題組",
+    "back": "題組",
     "missingFolder": "找不到出題資料夾：{location}",
     "running": "出題工具執行中…（重錄要載入語音模型，聽錄音作答要等 AI，可能要幾分鐘；不要關掉這頁）",
     "invalid": "出題工具給的資料格式不對：",
@@ -830,12 +831,6 @@
       "badRequest": "參數不對。",
       "busy": "這一套已經有指令在跑，等它跑完再按。"
     },
-    "list": {
-      "invalid": "出題工具給的清單格式不對：",
-      "empty": "出題資料夾裡還沒有完整考卷。",
-      "id": "編號",
-      "site": "網站狀態",
-      "notUploaded": "未上傳"
-    }
+    "noSuchSet": "出題資料夾裡找不到 {id}：這份不是在這台電腦出的，或已經搬走。"
   }
 }

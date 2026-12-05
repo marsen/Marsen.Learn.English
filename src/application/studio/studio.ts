@@ -1,65 +1,14 @@
 import type { Account } from "@/domain/account/account";
-import type { ExamSetStatus } from "@/domain/examSet/examSet";
-import type { ExamSetRepository } from "@/domain/examSet/examSetRepository";
 import { isStudioId } from "@/domain/studio/slice";
 import type { CommandOutcome, QgWorkspace, StudioCommand, TakeAudio } from "./ports";
 import { checkStudio, type StudioGate } from "./studioGate";
 import {
-  parseStudioList,
   parseStudioView,
   type StudioFormatProblem,
   type StudioSetView,
 } from "./studioView";
 
 type Denied = Exclude<StudioGate, { ok: true }>;
-
-/** 工作室首頁的一列：出題資料夾裡的完整考卷，用編號對上網站已上傳的（Sets 頁） */
-export type StudioExamRow = {
-  id: string;
-  /** 已上傳用網站上的標題（和 Sets 頁一樣），沒上傳用出題工具取的名字 */
-  title: string;
-  questionCount: number | null;
-  /** 網站上的狀態；沒上傳是 null */
-  site: { status: ExamSetStatus; uploadedAt: Date } | null;
-};
-
-/** 工作室首頁：只列完整考卷（Marsen 2026-12-06） */
-export class ListStudioItems {
-  constructor(
-    private readonly workspace: QgWorkspace | null,
-    private readonly sets: Pick<ExamSetRepository, "listSummaries">,
-  ) {}
-
-  async execute(input: {
-    actor: Account | null;
-  }): Promise<
-    | Denied
-    | { ok: true; exams: StudioExamRow[] }
-    | { ok: true; exams: null; problems: StudioFormatProblem[] }
-  > {
-    const gate = await checkStudio(this.workspace, input.actor);
-    if (!gate.ok) return gate;
-    const parsed = parseStudioList(await gate.workspace.list());
-    if (!parsed.ok) return { ok: true, exams: null, problems: parsed.problems };
-    const uploaded = new Map(
-      (await this.sets.listSummaries({})).map((s) => [s.setId, s]),
-    );
-    return {
-      ok: true,
-      exams: parsed.items
-        .filter((i) => i.kind === "exam")
-        .map((i) => {
-          const u = uploaded.get(i.id);
-          return {
-            id: i.id,
-            title: u?.title ?? i.title,
-            questionCount: u?.questionCount ?? i.questionCount,
-            site: u ? { status: u.status, uploadedAt: u.uploadedAt } : null,
-          };
-        }),
-    };
-  }
-}
 
 /** 一套題組（或完整考卷）的審題畫面資料 */
 export class GetStudioSet {

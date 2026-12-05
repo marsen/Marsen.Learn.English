@@ -13,10 +13,9 @@ export type NavItem = {
 };
 
 export type NavIcon =
-  "home" | "exam" | "history" | "sets" | "upload" | "reviews" | "accounts" | "studio";
+  "home" | "exam" | "history" | "sets" | "upload" | "reviews" | "accounts";
 
-/** studio：工作室（#291）只在本機、設了出題資料夾時才有，另外由 navItemsFor 的 studio 參數決定 */
-const ITEMS: (NavItem & { needs: Permission[] | "any"; studio?: true })[] = [
+const ITEMS: (NavItem & { needs: Permission[] | "any" })[] = [
   { href: "/admin", icon: "home", group: "learn", needs: "any" },
   { href: "/exam", icon: "exam", group: "learn", needs: ["takeExam"] },
   {
@@ -49,25 +48,13 @@ const ITEMS: (NavItem & { needs: Permission[] | "any"; studio?: true })[] = [
     group: "manage",
     needs: ["manageRoles"],
   },
-  {
-    href: "/studio",
-    icon: "studio",
-    group: "manage",
-    needs: ["useStudio"],
-    studio: true,
-  },
 ];
 
-/**
- * 這個帳號在側邊欄看得到的項目（needs 是陣列時，有其中一個權限就看得到）。
- * studioEnabled：工作室的環境關卡有沒有過（正式環境一定是 false，選單上就沒有工作室）
- */
-export function navItemsFor(roles: readonly Role[], studioEnabled = false): NavItem[] {
-  return ITEMS.filter(
-    (i) =>
-      (!i.studio || studioEnabled) &&
-      (i.needs === "any" || i.needs.some((p) => can(roles, p))),
-  ).map((i) => ({ href: i.href, icon: i.icon, group: i.group }));
+/** 這個帳號在側邊欄看得到的項目（needs 是陣列時，有其中一個權限就看得到） */
+export function navItemsFor(roles: readonly Role[]): NavItem[] {
+  return ITEMS.filter((i) => i.needs === "any" || i.needs.some((p) => can(roles, p))).map(
+    (i) => ({ href: i.href, icon: i.icon, group: i.group }),
+  );
 }
 
 /** 目前網址對應哪一項：取最長的相符路徑（/admin/sets/upload 不會同時亮 /admin/sets） */

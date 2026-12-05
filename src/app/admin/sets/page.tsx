@@ -16,6 +16,7 @@ import {
   getTrialExam,
   listExamSets,
 } from "@/infrastructure/di/examSetContainer";
+import { studioEnabled } from "@/infrastructure/di/studioContainer";
 import { deleteExamSetsAction, setExamAccessAction } from "@/app/actions/examSet";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -92,6 +93,7 @@ export default async function ExamSetsPage({
         publicSetId={trial?.setId}
         deleteAction={attemptCounts ? deleteExamSetsAction : undefined}
         attemptCounts={attemptCounts ?? undefined}
+        editable={studioEnabled && can(account.roles, "useStudio")}
       />
     </Page>
   );

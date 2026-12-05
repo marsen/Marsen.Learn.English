@@ -40,11 +40,6 @@ def _iso(t):
     return t.strftime("%Y-%m-%dT%H:%M:%SZ") if t else None
 
 
-def _mtime_iso(f):
-    from datetime import datetime, timezone
-    return _iso(datetime.fromtimestamp(Path(f).stat().st_mtime, tz=timezone.utc)) if Path(f).exists() else None
-
-
 def _is_choice(d):
     f = Path(d) / "paper.json"
     return f.exists() and "blocks" in read_json(f)
@@ -137,28 +132,6 @@ def exam_view(d):
     }
 
 
-def _summary_set(d):
-    meta = read_json(d / "meta.json") if (d / "meta.json").exists() else None
-    last = last_step_at(meta)
-    return {"kind": "set", "id": d.name, "status": (meta or {}).get("status"), "updated_at": _iso(last) or _mtime_iso(d),
-            "slices": (d / "audio" / "takes.json").exists(), "bundle": bundle_state(d, meta)["state"] if meta else "none"}
-
-
-def _summary_exam(d):
-    exam = read_json(d / "exam.json")
-    bundled = read_json(out_dir() / "exams" / d.name / "set.json") if (out_dir() / "exams" / d.name / "set.json").exists() else {}
-    return {"kind": "exam", "id": d.name, "title": bundled.get("title") or d.name,
-            "question_count": bundled.get("question_count"), "status": None, "updated_at": _mtime_iso(d / "exam.json"),
-            "sections": [s.get("set_dir") and Path(s["set_dir"]).name for s in exam.get("sections", [])],
-            "slices": False, "bundle": "fresh" if (out_dir() / "exams" / d.name / "set.json").exists() else "none"}
-
-
-def list_all():
-    sets = sorted(p for p in sets_dir().iterdir() if (p / "skeleton.json").exists()) if sets_dir().exists() else []
-    exams = sorted(p for p in exams_dir().iterdir() if (p / "exam.json").exists()) if exams_dir().exists() else []
-    return {"format": STUDIO_FORMAT, "items": [*map(_summary_set, sets), *map(_summary_exam, exams)]}
-
-
 def find(name):
     """題組或完整考卷的資料夾：只收 results 裡的編號（不收路徑），名字只能是小寫英數和 -。"""
     if not name or not all(c.isalnum() and (c.islower() or c.isdigit()) or c == "-" for c in name):
@@ -172,7 +145,7 @@ def find(name):
 def _run(ctx):
     args = ctx["args"]
     if not args:
-        return {"stdout": json.dumps(list_all(), ensure_ascii=False)}
+        raise StepError("用法：studio <題組或考卷編號>", 2)
     d = find(args[0])
     view = exam_view(d) if d.parent == exams_dir() else set_view(d, content_for(d, ctx["content"]))
     return {"stdout": json.dumps(view, ensure_ascii=False)}

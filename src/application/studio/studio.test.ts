@@ -2,14 +2,8 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import type { Account } from "@/domain/account/account";
 import type { Role } from "@/domain/account/role";
-import type { ExamSetSummary } from "@/domain/examSet/examSetFilter";
 import type { CommandOutcome, QgWorkspace, StudioCommand } from "./ports";
-import {
-  GetStudioAudio,
-  GetStudioSet,
-  ListStudioItems,
-  RunStudioCommand,
-} from "./studio";
+import { GetStudioAudio, GetStudioSet, RunStudioCommand } from "./studio";
 
 const sample = JSON.parse(
   readFileSync(
@@ -103,8 +97,6 @@ const viewJson = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-const noSets = { listSummaries: async (): Promise<ExamSetSummary[]> => [] };
-
 class FakeWorkspace implements QgWorkspace {
   readonly location = "/somewhere/results";
   ready = true;
@@ -114,22 +106,6 @@ class FakeWorkspace implements QgWorkspace {
   release: (() => void) | null = null;
   async isReady() {
     return this.ready;
-  }
-  listing: unknown = {
-    format: 1,
-    items: [
-      {
-        kind: "set",
-        id: "s1-sample-0001",
-        status: "voiced",
-        updated_at: null,
-        slices: true,
-        bundle: "none",
-      },
-    ],
-  };
-  async list() {
-    return this.listing;
   }
   async view(id: string) {
     return this.views[id] ?? null;
@@ -150,19 +126,27 @@ class FakeWorkspace implements QgWorkspace {
 
 describe("工作室的兩道關卡", () => {
   it("應該在環境關卡沒過（正式環境或沒設出題資料夾）時當作不存在，連管理員也一樣", async () => {
-    const r = await new ListStudioItems(null, noSets).execute({ actor: admin });
+    const r = await new GetStudioSet(null).execute({
+      actor: admin,
+      id: "s1-sample-0001",
+    });
     expect(r).toEqual({ ok: false, reason: "notFound" });
   });
 
   it("應該先要登入，再要有工作室功能（老師、學生沒有）", async () => {
     const ws = new FakeWorkspace();
-    expect(await new ListStudioItems(ws, noSets).execute({ actor: null })).toEqual({
+    expect(
+      await new GetStudioSet(ws).execute({ actor: null, id: "s1-sample-0001" }),
+    ).toEqual({
       ok: false,
       reason: "login",
     });
     for (const role of ["teacher", "student"] as const)
       expect(
-        await new ListStudioItems(ws, noSets).execute({ actor: account([role]) }),
+        await new GetStudioSet(ws).execute({
+          actor: account([role]),
+          id: "s1-sample-0001",
+        }),
       ).toEqual({
         ok: false,
         reason: "forbidden",
@@ -201,73 +185,6 @@ describe("工作室的兩道關卡", () => {
       }),
     ).toEqual({ ok: false, reason: "denied" });
     expect(ws.ran).toEqual([]);
-  });
-});
-
-describe("ListStudioItems", () => {
-  it("應該只列完整考卷，用編號對上網站已上傳的，名稱、題數用網站的", async () => {
-    const ws = new FakeWorkspace();
-    ws.listing = {
-      format: 1,
-      items: [
-        {
-          kind: "set",
-          id: "s1-sample-0001",
-          status: "voiced",
-          updated_at: null,
-          slices: true,
-          bundle: "none",
-          sections: null,
-        },
-        {
-          kind: "exam",
-          id: "43452687",
-          title: "Test 001",
-          question_count: 40,
-          status: null,
-          updated_at: null,
-          slices: false,
-          bundle: "fresh",
-          sections: [],
-        },
-        {
-          kind: "exam",
-          id: "10987537",
-          title: "Test 008",
-          question_count: 40,
-          status: null,
-          updated_at: null,
-          slices: false,
-          bundle: "fresh",
-          sections: [],
-        },
-      ],
-    };
-    const uploadedAt = new Date("2026-12-02T05:01:57Z");
-    const sets = {
-      listSummaries: async () => [
-        {
-          setId: "43452687",
-          title: "Tour Booking Form · …",
-          questionCount: 40,
-          status: "pending_review" as const,
-          uploadedAt,
-        } as ExamSetSummary,
-      ],
-    };
-    const r = await new ListStudioItems(ws, sets).execute({ actor: admin });
-    expect(r).toEqual({
-      ok: true,
-      exams: [
-        {
-          id: "43452687",
-          title: "Tour Booking Form · …",
-          questionCount: 40,
-          site: { status: "pending_review", uploadedAt },
-        },
-        { id: "10987537", title: "Test 008", questionCount: 40, site: null },
-      ],
-    });
   });
 });
 

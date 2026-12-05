@@ -21,8 +21,6 @@ export interface QgWorkspace {
   readonly location: string;
   /** 位置存在而且是出題資料夾（有 sets/） */
   isReady(): Promise<boolean>;
-  /** `studio`：題組和完整考卷清單（原樣的 JSON，由 application 檢查格式） */
-  list(): Promise<unknown>;
   /** `studio <編號>`：一套的草稿、片段、檢查結果；沒有這一套是 null */
   view(id: string): Promise<unknown | null>;
   run(command: StudioCommand): Promise<CommandOutcome>;

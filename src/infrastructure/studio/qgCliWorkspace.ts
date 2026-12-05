@@ -87,10 +87,6 @@ export class QgCliWorkspace implements QgWorkspace {
     return JSON.parse(r.stdout);
   }
 
-  list(): Promise<unknown> {
-    return this.json(["studio"]);
-  }
-
   async view(id: string): Promise<unknown | null> {
     return (await this.dirOf(id)) ? this.json(["studio", id]) : null;
   }

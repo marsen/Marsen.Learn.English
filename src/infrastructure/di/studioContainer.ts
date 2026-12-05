@@ -1,14 +1,12 @@
 import {
   GetStudioAudio,
   GetStudioSet,
-  ListStudioItems,
   RunStudioCommand,
 } from "@/application/studio/studio";
 import type { QgWorkspace } from "@/application/studio/ports";
 import { checkStudio } from "@/application/studio/studioGate";
 import type { Account } from "@/domain/account/account";
 import { env } from "@/infrastructure/config/env";
-import { DrizzleExamSetRepository } from "@/infrastructure/persistence/drizzleExamSetRepository";
 import { QgCliWorkspace } from "@/infrastructure/studio/qgCliWorkspace";
 
 /**
@@ -22,11 +20,9 @@ const workspace: QgWorkspace | null = env.studio
 /** 同一個物件才擋得住「同一套題組同時跑兩個指令」 */
 const runner = new RunStudioCommand(workspace);
 
-/** 工作室有沒有開（環境關卡）：側邊欄要不要放入口 */
+/** 工作室有沒有開（環境關卡）：Sets 頁要不要放「修改」 */
 export const studioEnabled = workspace !== null;
 
-export const listStudioItems = () =>
-  new ListStudioItems(workspace, new DrizzleExamSetRepository());
 export const getStudioSet = () => new GetStudioSet(workspace);
 export const runStudioCommand = () => runner;
 export const getStudioAudio = () => new GetStudioAudio(workspace);

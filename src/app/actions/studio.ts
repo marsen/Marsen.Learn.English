@@ -30,8 +30,7 @@ export async function studioCommandAction(input: unknown): Promise<CommandResult
     command: parsed.data,
   });
   if (result.ok || result.reason === "failed") {
-    revalidatePath(`/studio/${parsed.data.id}`);
-    revalidatePath("/studio");
+    revalidatePath(`/admin/sets/${parsed.data.id}/edit`);
   }
   return result;
 }

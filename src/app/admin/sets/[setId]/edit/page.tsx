@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Page, PageHeader } from "@/presentation/components/ui/Page";
 import { Alert } from "@/presentation/components/ui/Alert";
@@ -10,7 +9,7 @@ import { StudioSetView } from "@/presentation/components/studio/StudioSetView";
 import { getCurrentAccount } from "@/infrastructure/auth/currentAccount";
 import { getStudioSet } from "@/infrastructure/di/studioContainer";
 import { studioCommandAction } from "@/app/actions/studio";
-import { leaveIfDenied } from "../gate";
+import { leaveIfDenied } from "./gate";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("studio");
@@ -18,20 +17,30 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** 工作室的一套題組（或完整考卷）：審題、逐片播放、重錄、選版、打包、聽錄音作答 */
+/** /admin/sets/<編號>/edit：只有本機（設了出題資料夾）的管理員打得開，其他一律 404（#291 story 04） */
 export default async function StudioSetPage({
   params,
 }: {
-  params: Promise<{ id: string }>;
+  params: Promise<{ setId: string }>;
 }) {
-  const { id } = await params;
+  const { setId: id } = await params;
   const account = await getCurrentAccount();
   const result = await getStudioSet().execute({ actor: account, id });
-  leaveIfDenied(result, `/studio/${id}`);
-  if (!result.ok) {
-    if (result.reason === "noSuchSet") notFound();
-    return null; // 找不到資料夾：外框（layout）已經顯示位置
-  }
-  const back = { href: "/studio", label: <Msg id="studio.back" /> };
+  leaveIfDenied(result, `/admin/sets/${id}/edit`);
+  const back = { href: "/admin/sets", label: <Msg id="studio.back" /> };
+  if (!result.ok)
+    return (
+      <Page width="lg">
+        <PageHeader back={back} title={id} />
+        <Alert tone="error">
+          {result.reason === "missingFolder" ? (
+            <Msg id="studio.missingFolder" values={{ location: result.location }} />
+          ) : (
+            <Msg id="studio.noSuchSet" values={{ id }} />
+          )}
+        </Alert>
+      </Page>
+    );
   if (!result.view)
     return (
       <Page width="lg">
@@ -63,8 +72,8 @@ export default async function StudioSetPage({
       />
       <StudioSetView
         view={view}
-        audioUrl={`/studio/${id}/audio?v=${version}`}
-        takeUrlBase={`/studio/${id}/takes`}
+        audioUrl={`/admin/sets/${id}/edit/audio?v=${version}`}
+        takeUrlBase={`/admin/sets/${id}/edit/takes`}
         version={version}
         accountId={account?.id ?? ""}
         run={studioCommandAction}

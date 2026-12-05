@@ -1,4 +1,6 @@
-# Design: 工作室 `/studio`（審題、逐片聽、重錄、選版、打包）
+# Design: 工作室（審題、逐片聽、重錄、選版、打包）
+
+> **入口（Marsen 2026-12-06）**：沒有獨立的工作室列表。入口只有 Sets 頁（`/admin/sets`），本機才多一欄「修改」→ `/admin/sets/<編號>/edit`。題目要先上傳才有入口；修改用編號到出題資料夾找工作資料（每一句的錄音、版本），改完重新打包、上傳覆蓋。雲端的 Sets 頁不變（沒有「修改」、`/edit` 一律 404）。
 
 **來源**：marsen/Marsen.Backlog#291；#326 合併 repo 後做。Marsen 2026-12-06：「定案全做，含打包、修改、審題，進度樹除外」。
 **範圍**：story 03（給程式讀的輸出，精簡版）、04（兩道關卡）、06（審題＋逐片播放）、09（重錄、選版按鈕，去掉鎖定）＋打包、重跑聽錄音作答的按鈕。
@@ -7,7 +9,7 @@
 ## 架構
 
 ```
-瀏覽器 ── /studio 頁面、Server Action、錄音 route
+瀏覽器 ── /admin/sets/<編號>/edit 頁面、Server Action、錄音 route
             │  application/studio（關卡 checkStudio、用例、JSON 格式檢查）
             │  infrastructure/studio/QgCliWorkspace
             ▼
@@ -23,12 +25,12 @@
 
 | 關卡 | 怎麼判斷 | 沒過 |
 |---|---|---|
-| 環境 | `NODE_ENV` 不是 production **而且**設了 `STUDIO_QG_RESULTS`（`env.ts` 一處判斷） | 404；側邊欄沒有入口 |
+| 環境 | `NODE_ENV` 不是 production **而且**設了 `STUDIO_QG_RESULTS`（`env.ts` 一處判斷） | 404；Sets 頁沒有「修改」 |
 | 權限 | 新功能 `useStudio`，只有 admin | 沒登入 → 登入頁；沒權限 → `/admin?denied=1` |
 | 資料夾 | 兩道都過才檢查：位置有 `sets/` | 顯示「找不到出題資料夾：{位置}」，不給半套資料 |
 
 - 「不是正式環境」用 `NODE_ENV`：Cloud Run 一定是 production；映像檔也不含 `generator/`（.dockerignore），正式環境就算設了變數也打不開。
-- 每個用例（清單、一套、指令、錄音）自己都先跑 `checkStudio`，不靠頁面擋；`/studio` 的 layout 也再擋一次，之後加的子頁自動受保護。
+- 每個用例（一套、指令、錄音）自己都先跑 `checkStudio`，不靠頁面擋。出題資料夾裡找不到這一套（別台電腦出的）→ 頁面明講，不是 404。
 - 編號（題組、片段）只收 `^[a-z0-9][a-z0-9-]*$`；錄音檔只讀 `audio/takes/` 底下和錄音快取裡的（`isInside` 檢查），快取檔名只收十六進位。QG 的 `studio` 也只收編號、不收路徑。
 
 ## 審題畫面（story 06）

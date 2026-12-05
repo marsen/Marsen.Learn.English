@@ -19,17 +19,9 @@ def _snapshot(d):
     return {p: p.read_bytes() for p in d.rglob("*") if p.is_file()}
 
 
-def test_list_shows_sets_and_exams(tmp_path, monkeypatch, capsys):
-    root = _results(tmp_path, monkeypatch)
-    stamped_fixture(root / "sets")
-    (root / "exams" / "12345678").mkdir(parents=True)
-    (root / "exams" / "12345678" / "exam.json").write_text(json.dumps({"sections": [{"set_dir": "/x/s1-fix-0001"}]}))
-    assert main(["studio"]) == 0
-    out = json.loads(capsys.readouterr().out)
-    assert out["format"] == 1
-    assert [(i["kind"], i["id"]) for i in out["items"]] == [("set", "s1-fix-0001"), ("exam", "12345678")]
-    assert out["items"][0]["bundle"] == "none" and out["items"][0]["slices"] is False
-    assert out["items"][1]["sections"] == ["s1-fix-0001"]
+def test_needs_an_id(tmp_path, monkeypatch, capsys):
+    _results(tmp_path, monkeypatch)
+    assert main(["studio"]) == 2
 
 
 def test_view_is_a_draft_in_bundle_format_and_writes_nothing(tmp_path, monkeypatch, capsys):
