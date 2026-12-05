@@ -37,6 +37,8 @@ def _run(ctx):
     other = section_options(d, ctx["content"], flags) if ctx.get("content") else None
     if other and provider["name"] != "mixed":
         raise StepError(f"Section {other['section']} 的錄音只支援混用模型（--speech mixed），不支援 {provider['name']}", 2)
+    if provider["name"] != "mixed":
+        (d / "audio" / "takes.json").unlink(missing_ok=True)      # 片段紀錄（#291）只有混用模型有；改用別的做法錄，舊紀錄就對不上了
     if other:
         out = provider["synthesize"](set_dir=d, out_dir=d / "audio", asr=flags.get("asr") is True, **other)
         return {"dir": d, "stamps": [{"stage": "speak"}], "stdout": f"已寫入 {out['audio_path']}、{out['timing_path']}"}

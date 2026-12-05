@@ -127,10 +127,11 @@ def score(kind, want, heard, seconds, pace=True):
     return s, "、".join(why)
 
 
-def best_take(make, hear, kind, want, seeds=3, pace=True):
-    """make(seed) -> (音訊, 秒數)；hear(音訊) -> 聽到的文字。換種子重念到過門檻為止，留分數最低的一次。"""
+def best_take(make, hear, kind, want, seeds=3, pace=True, start=0):
+    """make(seed) -> (音訊, 秒數)；hear(音訊) -> 聽到的文字。換種子重念到過門檻為止，留分數最低的一次（都沒過也是留最好的，不是最後一次）。
+    start：從第幾號種子開始。逐句換（#291）第 n 次重錄從 (n-1)×seeds 開始，才不會念出和前一版一模一樣的聲音。"""
     best, tries = None, 0
-    for seed in range(seeds):
+    for seed in range(start, start + seeds):
         tries += 1
         audio, sec = make(seed)
         heard = hear(audio)
