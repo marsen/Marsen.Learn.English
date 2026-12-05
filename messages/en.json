@@ -778,11 +778,11 @@
     "slices": {
       "title": "Slices",
       "count": "{count, plural, one {# slice} other {# slices}}, in playing order",
-      "hint": "▶ plays just that slice. Open the takes to compare them side by side, pick one or re-record. Picking or re-recording recombines the whole recording automatically.",
+      "hint": "▶ plays just this slice; expand to compare takes, pick one or re-record. Picking or re-recording rebuilds the whole recording (a full test is recomposed). The line being played in the main recording is highlighted.",
       "stop": "Stop",
       "play": "Play slice {id}",
       "noneOld": "This set was recorded before one-sentence slices, so it has no slice record and can't be changed sentence by sentence. Re-record the whole set (speak --force) to change it.",
-      "noneExam": "Full exams have no slices in the first version; re-record in each section's set.",
+      "noneExam": "All sets in this test were recorded before one-slice-per-sentence, so there are no slices; re-record the whole set to change anything.",
       "gone": "Old slices no longer in the transcript (takes kept): {ids}",
       "kind": {
         "say": "Dialogue",

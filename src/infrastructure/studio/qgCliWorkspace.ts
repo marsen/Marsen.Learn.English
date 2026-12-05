@@ -8,6 +8,7 @@ import type {
   StudioCommand,
   TakeAudio,
 } from "@/application/studio/ports";
+import { examSliceOf } from "@/domain/studio/slice";
 import { childProcessEnv } from "@/infrastructure/config/env";
 import { readNpyFloat32, wavFromFloat32 } from "./npyWav";
 
@@ -29,6 +30,10 @@ const takesSchema = z.object({
       })
       .loose(),
   ),
+});
+
+const examSchema = z.object({
+  sections: z.array(z.object({ section: z.number().int(), set_dir: z.string() }).loose()),
 });
 
 /** 檔案在 root 底下（不是 root 本身、沒有跑出去） */
@@ -103,6 +108,25 @@ export class QgCliWorkspace implements QgWorkspace {
   async run(c: StudioCommand): Promise<CommandOutcome> {
     const d = await this.dirOf(c.id);
     if (!d) return { ok: false, output: `找不到 ${c.id}` };
+    if ((c.kind === "retake" || c.kind === "pick") && this.isExam(d)) {
+      // 完整考卷的片段是某一段題組的片段：在題組上重錄／選版，再用 exam 照原本的編號重組整份考卷
+      const sections = await this.examSections(d);
+      const hit = examSliceOf(c.slice);
+      const set = hit && sections.find((x) => x.section === hit.section);
+      if (!hit || !set) return { ok: false, output: `找不到片段 ${c.slice}` };
+      const first = await this.exec(
+        c.kind === "retake"
+          ? ["retake", set.dir, hit.slice]
+          : ["pick", set.dir, hit.slice, String(c.take)],
+      );
+      const out1 = [first.stdout, first.stderr].join("\n").trim();
+      if (first.code !== 0) return { ok: false, output: out1 };
+      const exam = await this.exec(["exam", ...sections.map((x) => x.dir), "--id", c.id]);
+      return {
+        ok: exam.code === 0,
+        output: [out1, exam.stdout, exam.stderr].join("\n").trim(),
+      };
+    }
     const args =
       c.kind === "retake"
         ? ["retake", d, c.slice]
@@ -115,6 +139,28 @@ export class QgCliWorkspace implements QgWorkspace {
     return { ok: r.code === 0, output: [r.stdout, r.stderr].join("\n").trim() };
   }
 
+  private isExam(d: string): boolean {
+    return path.basename(path.dirname(d)) === "exams";
+  }
+
+  /** 完整考卷用到的題組：只認出題資料夾 sets/ 底下同名的（exam.json 記的是絕對路徑，可能是別台電腦的），照段序 */
+  private async examSections(d: string): Promise<{ section: number; dir: string }[]> {
+    const parsed = examSchema.safeParse(
+      JSON.parse(
+        await readFile(path.join(/*turbopackIgnore: true*/ d, "exam.json"), "utf8"),
+      ),
+    );
+    if (!parsed.success) return [];
+    const sets = path.join(/*turbopackIgnore: true*/ this.location, "sets");
+    return parsed.data.sections
+      .map((x) => ({
+        section: x.section,
+        dir: path.join(/*turbopackIgnore: true*/ sets, path.basename(x.set_dir)),
+      }))
+      .filter((x) => isInside(sets, x.dir))
+      .sort((a, b) => a.section - b.section);
+  }
+
   async setAudio(id: string): Promise<Uint8Array | null> {
     const d = await this.dirOf(id);
     if (!d) return null;
@@ -123,8 +169,16 @@ export class QgCliWorkspace implements QgWorkspace {
   }
 
   async takeAudio(id: string, slice: string, n: number): Promise<TakeAudio | null> {
-    const d = await this.dirOf(id);
+    let d = await this.dirOf(id);
     if (!d) return null;
+    if (this.isExam(d)) {
+      const hit = examSliceOf(slice);
+      const set =
+        hit && (await this.examSections(d)).find((x) => x.section === hit.section);
+      if (!hit || !set || !(await exists(set.dir))) return null;
+      d = set.dir;
+      slice = hit.slice;
+    }
     const audioDir = path.join(/*turbopackIgnore: true*/ d, "audio");
     const book = path.join(/*turbopackIgnore: true*/ audioDir, "takes.json");
     if (!(await exists(book))) return null;

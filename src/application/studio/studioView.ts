@@ -64,6 +64,7 @@ const sliceSchema = z
     gone: nullable(z.boolean()),
     selected: z.number().int(),
     takes: z.array(takeSchema),
+    section: nullable(z.number().int()),
   })
   .loose();
 
@@ -128,7 +129,7 @@ export type StudioSetView = {
   voices: SectionVoices[];
   stages: StageState[];
   bundle: { state: BundleState; at: string | null; problems: string[] };
-  /** 片段；舊題組（一句一片之前錄的）、完整考卷是 null */
+  /** 片段（完整考卷是四段的片段，編號有 s{段}- 前綴、時間是整份考卷的）；一句一片之前錄的是 null */
   slices: Slice[] | null;
   listen: ListenResult | null;
   pace: PaceSettings;
@@ -150,6 +151,7 @@ function toSlice(s: z.infer<typeof sliceSchema>): Slice {
     long: s.long ?? false,
     gone: s.gone ?? false,
     selected: s.selected,
+    section: s.section,
     takes: s.takes.map((t) => ({
       n: t.n,
       seed: t.seed,

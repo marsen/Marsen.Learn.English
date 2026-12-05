@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  examSliceOf,
   isStudioId,
   pickBlock,
   retakeBlock,
@@ -38,6 +39,7 @@ const slice = (id: string, over: Partial<Slice> = {}): Slice => ({
   gone: false,
   selected: 1,
   takes: [take(1)],
+  section: null,
   ...over,
 });
 
@@ -76,6 +78,14 @@ describe("isStudioId", () => {
     expect(isStudioId("a/b")).toBe(false);
     expect(isStudioId("")).toBe(false);
     expect(isStudioId("-x")).toBe(false);
+  });
+});
+
+describe("examSliceOf", () => {
+  it("應該把完整考卷的片段編號拆成段和題組裡的編號", () => {
+    expect(examSliceOf("s2-t3-1")).toEqual({ section: 2, slice: "t3-1" });
+    expect(examSliceOf("s4-intro-1")).toEqual({ section: 4, slice: "intro-1" });
+    expect(examSliceOf("t3-1")).toBeNull();
   });
 });
 
@@ -126,6 +136,25 @@ describe("paceOf", () => {
     expect(pace.get("t2-1")).toMatchObject({ wpm: 300, speakerMedian: null, flag: null });
   });
 
+  it("應該把完整考卷不同段的同名說話者分開比", () => {
+    const pace = paceOf(
+      [
+        at("s1-t1-1", 2.4, { section: 1 }),
+        at("s1-t3-1", 2.4, { section: 1 }),
+        at("s1-t5-1", 2.4, { section: 1 }),
+        at("s2-t1-1", 1.2, { section: 2 }),
+        at("s2-t3-1", 1.2, { section: 2 }),
+        at("s2-t5-1", 1.2, { section: 2 }),
+      ],
+      settings,
+    );
+    expect(pace.get("s2-t1-1")).toMatchObject({
+      wpm: 300,
+      speakerMedian: 300,
+      flag: null,
+    });
+  });
+
   it("應該不算拼字和旁白", () => {
     const pace = paceOf(
       [at("t1-2", 2, { kind: "spell" }), at("intro-1", 2, { kind: "announce" })],
@@ -174,6 +203,14 @@ describe("issuesOf", () => {
       questionNumber: 3,
     });
     expect(m.bySlice.has("t12-2")).toBe(false);
+    const exam = issuesOf([slice("s1-t12-1", { turn: "s1-t12", section: 1 })], {
+      stale: false,
+      wrong: [
+        { questionNumber: 3, check: "L2", level: "warn", why: "x", turns: ["s1-t12"] },
+      ],
+      unclear: [],
+    });
+    expect(exam.bySlice.has("s1-t12-1")).toBe(true);
     expect(m.unplaced).toEqual([
       { kind: "listen", check: null, level: null, why: "聽不清楚", questionNumber: null },
     ]);

@@ -39,6 +39,17 @@ describe("QgCliWorkspace 讀錄音", () => {
       ],
     }),
   );
+  const exam = path.join(results, "exams", "12345678");
+  mkdirSync(exam, { recursive: true });
+  writeFileSync(
+    path.join(exam, "exam.json"),
+    JSON.stringify({
+      sections: [
+        { section: 1, set_dir: "/another/machine/s1-x-0001" },
+        { section: 2, set_dir: "/x/../../../etc" },
+      ],
+    }),
+  );
   const ws = new QgCliWorkspace(results, gen);
 
   it("應該讀得到出題資料夾、整段錄音、重錄過的版本", async () => {
@@ -56,6 +67,13 @@ describe("QgCliWorkspace 讀錄音", () => {
     expect(await ws.takeAudio("s1-x-0001", "t1-1", 1)).toBeNull();
     expect(await ws.takeAudio("s1-x-0001", "t9-1", 1)).toBeNull();
     expect(await ws.setAudio("s1-none-0001")).toBeNull();
+  });
+
+  it("應該讓完整考卷的片段（s1-t1-1）讀到那一段題組的版本，只認出題資料夾裡同名的題組", async () => {
+    const t = await ws.takeAudio("12345678", "s1-t1-1", 2);
+    expect(t && new TextDecoder().decode(t.bytes)).toBe("wav2");
+    expect(await ws.takeAudio("12345678", "s2-t1-1", 2)).toBeNull();
+    expect(await ws.takeAudio("12345678", "t1-1", 2)).toBeNull();
   });
 
   it("應該在資料夾不是出題資料夾時說還沒準備好", async () => {

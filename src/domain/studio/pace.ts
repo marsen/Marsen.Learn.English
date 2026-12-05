@@ -48,7 +48,8 @@ export function paceOf(
       words >= settings.minWords && seconds > 0
         ? Math.round((words / seconds) * 60)
         : null;
-    base.set(s.id, { words, wpm, speaker: s.speaker });
+    // 完整考卷四段的 A、B 是不同的人：分段比
+    base.set(s.id, { words, wpm, speaker: `${s.section ?? 0}|${s.speaker}` });
   }
   const bySpeaker = new Map<string, number[]>();
   for (const b of base.values())

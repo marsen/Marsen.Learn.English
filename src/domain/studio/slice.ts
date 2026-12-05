@@ -41,6 +41,8 @@ export type Slice = {
   gone: boolean;
   selected: number;
   takes: Take[];
+  /** 完整考卷裡是第幾段（編號、輪有 s{段}- 前綴）；單一題組是 null */
+  section: number | null;
 };
 
 /** 不能重錄的原因；可以就是 null（第一版：旁白、Kokoro 的聲音都不支援，Marsen 2026-12-05） */
@@ -68,6 +70,12 @@ export function pickBlock(s: Slice, n: number): PickBlock | null {
 /** 現在選定的那一版 */
 export function selectedTake(s: Slice): Take | null {
   return s.takes.find((t) => t.n === s.selected) ?? null;
+}
+
+/** 完整考卷的片段編號（s2-t3-1）拆成段和題組裡的編號（t3-1）；不是這種寫法是 null */
+export function examSliceOf(id: string): { section: number; slice: string } | null {
+  const m = /^s([1-4])-(.+)$/.exec(id);
+  return m ? { section: Number(m[1]), slice: m[2] } : null;
 }
 
 /** 片段編號、題組編號的寫法：小寫英數和 -（也擋掉 ../ 這類路徑） */

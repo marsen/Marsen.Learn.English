@@ -49,12 +49,15 @@ export function issuesOf(
     if (t?.ok === false) add(s.id, { kind: "check", why: t.why, heard: t.heard });
   }
   const unplaced: SliceIssue[] = [];
-  // 完整考卷的輪編號是 s1-t12，題組的片段是 t12-1：比對時拿掉 s{n}- 前綴
+  // 聽錄音作答的輪編號可能是 s1-t12：完整考卷的片段輪也是 s1-t12（直接對），單一題組是 t12（拿掉前綴再對）
   const firstOfTurn = (turn: string | null) =>
     turn === null
       ? undefined
       : slices.find(
-          (s) => !s.gone && s.turn !== null && s.turn === turn.replace(/^s\d+-/, ""),
+          (s) =>
+            !s.gone &&
+            s.turn !== null &&
+            (s.turn === turn || s.turn === turn.replace(/^s\d+-/, "")),
         );
   const place = (turns: (string | null)[], issue: SliceIssue) => {
     const hits = [

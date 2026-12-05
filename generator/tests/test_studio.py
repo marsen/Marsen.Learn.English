@@ -1,4 +1,4 @@
-"""工作室（#291，網站 /studio）讀的 JSON：只讀、草稿和打包的 set.json 同格式、還沒有的寫「還沒有」不報錯。"""
+"""工作室（#291，網站 /admin/sets/<編號>/edit）讀的 JSON：只讀、草稿和打包的 set.json 同格式、還沒有的寫「還沒有」不報錯。"""
 import json
 
 from src.cli import main
@@ -82,3 +82,30 @@ def test_pace_settings_come_from_qgen_toml(tmp_path):
         raise AssertionError("沒設定要報錯")
     except Exception as e:
         assert "pace_min_words" in str(e)
+
+
+def test_exam_slices_are_the_sections_slices_on_the_exam_timeline(tmp_path, monkeypatch, capsys):
+    root = _results(tmp_path, monkeypatch)
+    sd = root / "sets" / "s2-fix-0001"
+    (sd / "audio").mkdir(parents=True)
+    (sd / "audio" / "takes.json").write_text(json.dumps({**BOOK, "set_id": sd.name}, ensure_ascii=False))
+    (sd / "audio" / "timing.json").write_text(json.dumps({"events": [{"id": "intro", "start": 0.0, "end": 1.0}, {"id": "t1", "start": 3.0, "end": 4.0}]}))
+    ex = root / "exams" / "12345678"
+    (ex / "audio").mkdir(parents=True)
+    # exam.json 記的是別台電腦的絕對路徑：只認 results/sets 底下同名的
+    (ex / "exam.json").write_text(json.dumps({"sections": [{"section": 2, "set_dir": "/elsewhere/s2-fix-0001"}]}))
+    (ex / "audio" / "timing.json").write_text(json.dumps({"events": [{"id": "s2-intro", "start": 400.0, "end": 401.0}, {"id": "s2-t1", "start": 405.0, "end": 406.0}]}))
+    assert main(["studio", "12345678"]) == 0
+    v = json.loads(capsys.readouterr().out)
+    got = [(s["id"], s["turn"], s["section"], s["start"], s["end"]) for s in v["slices"]]
+    assert got == [("s2-intro-1", None, 2, 400.0, 401.0), ("s2-t1-1", "s2-t1", 2, 405.0, 406.0)]
+
+
+def test_exam_without_any_sliced_section_has_no_slices(tmp_path, monkeypatch, capsys):
+    root = _results(tmp_path, monkeypatch)
+    ex = root / "exams" / "12345678"
+    (ex / "audio").mkdir(parents=True)
+    (ex / "exam.json").write_text(json.dumps({"sections": [{"section": 1, "set_dir": "/x/s1-old-0001"}]}))
+    (ex / "audio" / "timing.json").write_text(json.dumps({"events": []}))
+    assert main(["studio", "12345678"]) == 0
+    assert json.loads(capsys.readouterr().out)["slices"] is None

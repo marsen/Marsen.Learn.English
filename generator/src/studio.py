@@ -1,5 +1,4 @@
-"""工作室（#291，網站 /studio）要讀的資料：給程式讀的 JSON，只讀，不寫任何檔案、事件紀錄。
-  studio                列出 results 裡的題組和完整考卷
+"""工作室（#291，網站 /admin/sets/<編號>/edit）要讀的資料：給程式讀的 JSON，只讀，不寫任何檔案、事件紀錄。
   studio <題組或考卷編號>  一套的草稿（和打包的 set.json 同格式，還沒打包也有）、片段、錄音檢查、聽錄音作答、打包狀態
 格式有版本號 STUDIO_FORMAT（大版號）：不相容的改動才升，網站只收認得的大版號；加欄位不升。
 設計見 docs/291-…/designs/studio.md。"""
@@ -114,8 +113,41 @@ def set_view(d, content):
     }
 
 
+def exam_sections(d):
+    """完整考卷用到的題組：[(段, 題組資料夾)]。只認 results/sets 底下同名的資料夾（exam.json 記的是絕對路徑，可能是別台電腦的）。"""
+    exam = read_json(Path(d) / "exam.json")
+    return [(sec["section"], sets_dir() / Path(sec["set_dir"]).name) for sec in exam.get("sections", []) if sec.get("set_dir")]
+
+
+def exam_slices(d):
+    """完整考卷的片段：各段題組的片段，編號、輪加上段的前綴（s2-t3-1、s2-t3），時間換成整份考卷的時間軸。
+    整份考卷的 timing.json 和題組的事件編號一樣（只多 s{段}- 前綴），片段落在哪個事件就照那個事件平移。
+    沒有任何一段有片段紀錄（一句一片之前錄的）就是 None。"""
+    t = Path(d) / "audio" / "timing.json"
+    if not t.exists():
+        return None
+    events = {e["id"]: e for e in read_json(t)["events"]}
+    out, any_book = [], False
+    for n, sd in exam_sections(d):
+        sl = _slices(sd)
+        if sl is None or not (sd / "audio" / "timing.json").exists():
+            continue
+        any_book = True
+        own = {e["id"]: e for e in read_json(sd / "audio" / "timing.json")["events"]}
+        for x in sl:
+            base = x["id"].rsplit("-", 1)[0]
+            src, dst = own.get(base), events.get(f"s{n}-{base}")
+            off = dst["start"] - src["start"] if src and dst else None
+            out.append({**x, "id": f"s{n}-{x['id']}", "turn": x["turn"] and f"s{n}-{x['turn']}", "section": n,
+                        "start": round(x["start"] + off, 3) if off is not None else 0.0,
+                        "end": round(x["end"] + off, 3) if off is not None else 0.0,
+                        "gone": x.get("gone", False) or off is None})
+    return out if any_book else None
+
+
 def exam_view(d):
-    """完整考卷：exam 指令組好就同時打包（out/exams/<編號>/set.json，格式 3.0），草稿就是那一份。片段第一版不支援。"""
+    """完整考卷：exam 指令組好就同時打包（out/exams/<編號>/set.json，格式 3.0），草稿就是那一份。
+    片段是四段題組的片段（見 exam_slices）；重錄、選版在題組上做，再用 exam 重組。"""
     d = Path(d)
     product = out_dir() / "exams" / d.name / "set.json"
     return {
@@ -125,7 +157,7 @@ def exam_view(d):
         "draft": read_json(product) if product.exists() else None,
         "draft_missing": None if product.exists() else {"code": "missing", "files": [str(product)]},
         "bundle": {"state": "fresh" if product.exists() else "none", "problems": []},
-        "slices": None,
+        "slices": exam_slices(d),
         "speech_check": None,
         "listen": listen_result(d),
         "pace": pace_settings(),
