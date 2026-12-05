@@ -269,7 +269,7 @@ export function StudioSetView({
                           onClick={() => setOpen(open === s.id ? null : s.id)}
                           aria-label={t("slices.edit", { id: s.id })}
                           title={t("slices.edit", { id: s.id })}
-                          className="mx-1 text-xs text-primary-hover"
+                          className="mx-1 rounded px-1 align-middle text-lg leading-none text-primary-hover hover:bg-primary-soft"
                         >
                           ⟳
                           {issues.bySlice.has(s.id) && (
