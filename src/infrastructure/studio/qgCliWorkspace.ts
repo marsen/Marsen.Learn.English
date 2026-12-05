@@ -108,24 +108,24 @@ export class QgCliWorkspace implements QgWorkspace {
   async run(c: StudioCommand): Promise<CommandOutcome> {
     const d = await this.dirOf(c.id);
     if (!d) return { ok: false, output: `找不到 ${c.id}` };
-    if ((c.kind === "retake" || c.kind === "pick") && this.isExam(d)) {
-      // 完整考卷的片段是某一段題組的片段：在題組上重錄／選版，再用 exam 照原本的編號重組整份考卷
+    if (this.isExam(d)) {
+      // 完整考卷：重錄、換版本只改那一段題組（不重組，Marsen 2026-12-06：換好再一次打包）；打包＝用 exam 照原編號重組
       const sections = await this.examSections(d);
-      const hit = examSliceOf(c.slice);
-      const set = hit && sections.find((x) => x.section === hit.section);
-      if (!hit || !set) return { ok: false, output: `找不到片段 ${c.slice}` };
-      const first = await this.exec(
-        c.kind === "retake"
-          ? ["retake", set.dir, hit.slice]
-          : ["pick", set.dir, hit.slice, String(c.take)],
-      );
-      const out1 = [first.stdout, first.stderr].join("\n").trim();
-      if (first.code !== 0) return { ok: false, output: out1 };
-      const exam = await this.exec(["exam", ...sections.map((x) => x.dir), "--id", c.id]);
-      return {
-        ok: exam.code === 0,
-        output: [out1, exam.stdout, exam.stderr].join("\n").trim(),
-      };
+      if (c.kind === "bundle") {
+        const r = await this.exec(["exam", ...sections.map((x) => x.dir), "--id", c.id]);
+        return { ok: r.code === 0, output: [r.stdout, r.stderr].join("\n").trim() };
+      }
+      if (c.kind === "retake" || c.kind === "pick") {
+        const hit = examSliceOf(c.slice);
+        const set = hit && sections.find((x) => x.section === hit.section);
+        if (!hit || !set) return { ok: false, output: `找不到片段 ${c.slice}` };
+        const r = await this.exec(
+          c.kind === "retake"
+            ? ["retake", set.dir, hit.slice]
+            : ["pick", set.dir, hit.slice, String(c.take)],
+        );
+        return { ok: r.code === 0, output: [r.stdout, r.stderr].join("\n").trim() };
+      }
     }
     const args =
       c.kind === "retake"

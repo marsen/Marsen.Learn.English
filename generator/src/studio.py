@@ -145,6 +145,16 @@ def exam_slices(d):
     return out if any_book else None
 
 
+def exam_bundle_state(d, product):
+    """完整考卷的成品：none 還沒組、stale 有一段題組的錄音比成品新（重錄、換版本之後還沒重組）、fresh 最新。"""
+    if not product.exists():
+        return "none"
+    at = product.stat().st_mtime
+    newer = any((sd / "audio" / f).exists() and (sd / "audio" / f).stat().st_mtime > at
+                for _, sd in exam_sections(d) for f in ("full.mp3", "takes.json"))
+    return "stale" if newer else "fresh"
+
+
 def exam_view(d):
     """完整考卷：exam 指令組好就同時打包（out/exams/<編號>/set.json，格式 3.0），草稿就是那一份。
     片段是四段題組的片段（見 exam_slices）；重錄、選版在題組上做，再用 exam 重組。"""
@@ -156,7 +166,7 @@ def exam_view(d):
         "id": d.name,
         "draft": read_json(product) if product.exists() else None,
         "draft_missing": None if product.exists() else {"code": "missing", "files": [str(product)]},
-        "bundle": {"state": "fresh" if product.exists() else "none", "problems": []},
+        "bundle": {"state": exam_bundle_state(d, product), "problems": []},
         "slices": exam_slices(d),
         "speech_check": None,
         "listen": listen_result(d),

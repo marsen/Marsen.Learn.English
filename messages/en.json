@@ -737,7 +737,7 @@
       "state": {
         "none": "Not bundled yet",
         "fresh": "Bundled and up to date",
-        "stale": "The bundle is older than the set (e.g. re-recorded); bundle again",
+        "stale": "Some lines changed; bundle again",
         "exam_only": "Choice and matching sets are not bundled alone; compose a full exam"
       }
     },
@@ -803,9 +803,9 @@
     },
     "command": {
       "done": {
-        "retake": "Re-recorded and switched to the new take. Upload again to update the site.",
-        "pick": "Switched to this take. Upload again to update the site.",
-        "bundle": "Bundled.",
+        "retake": "Re-recorded and switched to the new take. When you're done, press Bundle, then upload.",
+        "pick": "Switched to this take. When you're done, press Bundle, then upload.",
+        "bundle": "Bundled; ready to upload.",
         "listen": "Listening check finished."
       },
       "failed": "The generator didn't finish:",

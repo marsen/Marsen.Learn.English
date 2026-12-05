@@ -101,8 +101,7 @@ export function StudioSetView({
     setOpen(id);
   };
 
-  const canBundle =
-    view.kind === "set" && view.bundle.state !== "exam_only" && view.review !== null;
+  const canBundle = view.bundle.state !== "exam_only" && view.review !== null;
   const canListen = view.review !== null;
 
   return (

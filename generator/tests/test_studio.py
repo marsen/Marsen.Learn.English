@@ -109,3 +109,24 @@ def test_exam_without_any_sliced_section_has_no_slices(tmp_path, monkeypatch, ca
     (ex / "audio" / "timing.json").write_text(json.dumps({"events": []}))
     assert main(["studio", "12345678"]) == 0
     assert json.loads(capsys.readouterr().out)["slices"] is None
+
+
+def test_exam_bundle_is_stale_after_a_section_changes(tmp_path, monkeypatch, capsys):
+    import os
+    root = _results(tmp_path, monkeypatch)
+    sd = root / "sets" / "s1-fix-0001"
+    (sd / "audio").mkdir(parents=True)
+    (sd / "audio" / "full.mp3").write_bytes(b"x")
+    ex = root / "exams" / "12345678"
+    ex.mkdir(parents=True)
+    (ex / "exam.json").write_text(json.dumps({"sections": [{"section": 1, "set_dir": "/x/s1-fix-0001"}]}))
+    product = root / "out" / "exams" / "12345678" / "set.json"
+    product.parent.mkdir(parents=True)
+    product.write_text("{}")
+    os.utime(sd / "audio" / "full.mp3", (1, 1))
+    assert main(["studio", "12345678"]) == 0
+    assert json.loads(capsys.readouterr().out)["bundle"]["state"] == "fresh"
+    os.utime(product, (1, 1))                                          # 題組的錄音比成品新：重錄、換版本後還沒重組
+    os.utime(sd / "audio" / "full.mp3", (2, 2))
+    assert main(["studio", "12345678"]) == 0
+    assert json.loads(capsys.readouterr().out)["bundle"]["state"] == "stale"
