@@ -9,3 +9,10 @@ workers
 legacy-backup
 *.log
 .DS_Store
+
+# 出題工具（Python）和它的本機大檔，不進映像檔
+generator
+results
+*.onnx
+**/slice_cache
+**/.venv

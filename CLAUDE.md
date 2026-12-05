@@ -62,6 +62,7 @@ app（路由／Server Action，薄）→ presentation → application → domain
 開發伺服器固定用 **3100** port（`pnpm dev`），避免跟其他專案（Arsenal、Becca 用 3000）撞在一起；`SITE_URL` 也設成 3100。
 
 Marsen 自己的目錄（`~/Repo/Marsen/Marsen.Learn.English`）跑的 3100 和團隊共用登入。團隊要遵守兩件事：
+
 - 不要登出，不要按「送出審核」「確定交卷」，不要刪題組。要驗證就開別的 port，或只做唯讀操作
 - 不要在他的目錄 build（會打壞 dev server），他要求時才 pull；團隊的工作在 worktree 做
 

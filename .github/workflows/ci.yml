@@ -12,6 +12,8 @@ on:
     paths-ignore:
       - "docs/**"
       - "**/*.md"
+      # 出題工具（Python）由 python.yml 檢查
+      - "generator/**"
   workflow_dispatch:
 
 jobs:
