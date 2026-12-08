@@ -1,0 +1,524 @@
+{
+  "id": "consumer-choice",
+  "title": "消費者怎麼做選擇",
+  "section": 4,
+  "country": "GB",
+  "host": "A",
+  "about": "how consumers make choices",
+  "speakers": [
+    {
+      "id": "A",
+      "role": "經濟學講師，獨自講課"
+    }
+  ],
+  "form": {
+    "title": "Consumer Choice",
+    "instruction": "Write ONE WORD ONLY for each answer.",
+    "rows": [
+      {
+        "label": "Old assumption",
+        "field_id": "compared_thing",
+        "section": "Traditional theory",
+        "template": "Economists assumed that shoppers always compare {} carefully."
+      },
+      {
+        "label": "In reality",
+        "field_id": "real_driver",
+        "section": "Traditional theory",
+        "template": "In reality, most choices are made out of {}."
+      },
+      {
+        "label": "Time taken",
+        "field_id": "choice_time",
+        "section": "Traditional theory",
+        "template": "Shoppers spend only a few {} choosing most products."
+      },
+      {
+        "label": "Entrance",
+        "field_id": "entrance_product",
+        "section": "Shop layout",
+        "template": "Fresh {} is usually placed near the entrance."
+      },
+      {
+        "label": "Basic items",
+        "field_id": "basic_location",
+        "section": "Shop layout",
+        "template": "Basic items such as milk are kept at the {} of the shop."
+      },
+      {
+        "label": "Shelves",
+        "field_id": "best_level",
+        "section": "Shop layout",
+        "template": "Products at {} level sell best."
+      },
+      {
+        "label": "Prices ending in 99",
+        "field_id": "price_effect",
+        "section": "Special offers",
+        "template": "Prices ending in 99 make products seem much {}."
+      },
+      {
+        "label": "Limits",
+        "field_id": "limit_effect",
+        "section": "Special offers",
+        "template": "Offers limiting how many items one person can buy increase {}."
+      },
+      {
+        "label": "Hidden change",
+        "field_id": "unnoticed_change",
+        "section": "Special offers",
+        "template": "Shoppers often fail to notice when the {} of a packet is reduced."
+      },
+      {
+        "label": "Background sound",
+        "field_id": "played_sound",
+        "section": "A supermarket experiment",
+        "template": "Researchers played different kinds of {} in the shop."
+      },
+      {
+        "label": "Result",
+        "field_id": "rising_sales",
+        "section": "A supermarket experiment",
+        "template": "Sales of {} from a country rose on days when that country's music played."
+      },
+      {
+        "label": "Shoppers' view",
+        "field_id": "claimed_effect",
+        "section": "A supermarket experiment",
+        "template": "Most shoppers later said the music had no {} on them."
+      },
+      {
+        "label": "Reading",
+        "field_id": "read_items",
+        "section": "Reviews and ratings",
+        "template": "Most shoppers read only the first few {} before buying."
+      },
+      {
+        "label": "Negative comments",
+        "field_id": "negative_effect",
+        "section": "Reviews and ratings",
+        "template": "A few negative comments can actually increase {}."
+      },
+      {
+        "label": "Reliability",
+        "field_id": "few_buyers",
+        "section": "Reviews and ratings",
+        "template": "Ratings are less reliable when a product has very few {}."
+      },
+      {
+        "label": "Added items",
+        "field_id": "added_item",
+        "section": "Default options",
+        "template": "Some websites add {} to the basket automatically."
+      },
+      {
+        "label": "Free trials",
+        "field_id": "trial_becomes",
+        "section": "Default options",
+        "template": "Free trials often turn into a paid {}."
+      },
+      {
+        "label": "Cancelling",
+        "field_id": "hidden_item",
+        "section": "Default options",
+        "template": "Cancelling is often made harder by hiding the {}."
+      },
+      {
+        "label": "Extra items",
+        "field_id": "avoided_cost",
+        "section": "Delivery charges",
+        "template": "Shoppers add extra items to avoid paying for {}."
+      },
+      {
+        "label": "What happens next",
+        "field_id": "extra_fate",
+        "section": "Delivery charges",
+        "template": "Many of these extra items end up in the {}."
+      },
+      {
+        "label": "Charging for returns",
+        "field_id": "fewer_returns",
+        "section": "Delivery charges",
+        "template": "Charging for returns reduced the number of {} sent back."
+      },
+      {
+        "label": "New rules",
+        "field_id": "shown_from_start",
+        "section": "Protecting shoppers",
+        "template": "Under new rules, fake {} can lead to large fines."
+      },
+      {
+        "label": "Fines",
+        "field_id": "banned_feature",
+        "section": "Protecting shoppers",
+        "template": "Some shops have been fined for showing false {} next to their prices."
+      },
+      {
+        "label": "Advice",
+        "field_id": "shopper_advice",
+        "section": "Protecting shoppers",
+        "template": "Consumer groups advise people to wait a {} before buying expensive items."
+      }
+    ],
+    "section_styles": {
+      "Traditional theory": "list",
+      "Shop layout": "list",
+      "Special offers": "list",
+      "A supermarket experiment": "list",
+      "Reviews and ratings": "list",
+      "Default options": "list",
+      "Delivery charges": "list",
+      "Protecting shoppers": "list"
+    }
+  },
+  "variants": [
+    {
+      "id": "in-store",
+      "setting": "大學一年級「行為經濟學」課的一堂，這堂講傳統理論、賣場的陳列、價格和促銷、一個超市實驗；聽眾是修課學生",
+      "announce": "You will hear a lecture about how shoppers make decisions in shops."
+    },
+    {
+      "id": "online-shopping",
+      "setting": "大學二年級「消費者行為」課的一堂，這堂講網購：評論和評分、預設選項、運費、保護消費者；聽眾是修課學生",
+      "announce": "You will hear a lecture about how people make choices when shopping online."
+    }
+  ],
+  "fields_pool": [
+    {
+      "field_id": "compared_thing",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "in-store"
+      ]
+    },
+    {
+      "field_id": "real_driver",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "in-store"
+      ]
+    },
+    {
+      "field_id": "choice_time",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "in-store"
+      ]
+    },
+    {
+      "field_id": "entrance_product",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "in-store"
+      ]
+    },
+    {
+      "field_id": "basic_location",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "in-store"
+      ]
+    },
+    {
+      "field_id": "best_level",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "in-store"
+      ]
+    },
+    {
+      "field_id": "price_effect",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "in-store"
+      ]
+    },
+    {
+      "field_id": "limit_effect",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "in-store"
+      ]
+    },
+    {
+      "field_id": "unnoticed_change",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "in-store"
+      ]
+    },
+    {
+      "field_id": "played_sound",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "in-store"
+      ]
+    },
+    {
+      "field_id": "rising_sales",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "in-store"
+      ]
+    },
+    {
+      "field_id": "claimed_effect",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "in-store"
+      ]
+    },
+    {
+      "field_id": "read_items",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "online-shopping"
+      ]
+    },
+    {
+      "field_id": "negative_effect",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "online-shopping"
+      ]
+    },
+    {
+      "field_id": "few_buyers",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "online-shopping"
+      ]
+    },
+    {
+      "field_id": "added_item",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "online-shopping"
+      ]
+    },
+    {
+      "field_id": "trial_becomes",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "online-shopping"
+      ]
+    },
+    {
+      "field_id": "hidden_item",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "online-shopping"
+      ]
+    },
+    {
+      "field_id": "avoided_cost",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "online-shopping"
+      ]
+    },
+    {
+      "field_id": "extra_fate",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "online-shopping"
+      ]
+    },
+    {
+      "field_id": "fewer_returns",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "online-shopping"
+      ]
+    },
+    {
+      "field_id": "shown_from_start",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "online-shopping"
+      ]
+    },
+    {
+      "field_id": "banned_feature",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "online-shopping"
+      ]
+    },
+    {
+      "field_id": "shopper_advice",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "online-shopping"
+      ]
+    }
+  ]
+}

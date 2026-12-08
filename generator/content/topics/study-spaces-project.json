@@ -1,0 +1,30 @@
+{
+  "id": "study-spaces-project",
+  "title": "學生討論課堂報告：大學生怎麼使用自習空間",
+  "section": 3,
+  "country": "GB",
+  "host": "A",
+  "about": "a research project on how students use study spaces on campus",
+  "announce": "You will hear two people discussing a course project about how students use study spaces on campus.",
+  "paper_title": "Research Project: Study Spaces on Campus",
+  "speakers": [
+    {
+      "id": "A",
+      "role": "和 B 一起討論報告的人：聲音年輕就是同組同學，中年以上就是課程導師"
+    },
+    {
+      "id": "B",
+      "role": "修這門課、正在做這份報告的學生（聲音年長就是回學校進修的成人學生）"
+    }
+  ],
+  "variants": [
+    {
+      "id": "planning",
+      "setting": "兩人討論報告的研究設計：研究問題、怎麼收集資料，以及各種研究方法要不要用"
+    },
+    {
+      "id": "feedback",
+      "setting": "資料收集完之後，兩人討論初步發現，以及報告每個部分還要怎麼改"
+    }
+  ]
+}

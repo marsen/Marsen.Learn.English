@@ -1,0 +1,28 @@
+{
+  "id": "outdoor-centre",
+  "title": "戶外活動中心",
+  "section": 2,
+  "country": "GB",
+  "host": "A",
+  "about": "an outdoor activity centre",
+  "announce": "You will hear an instructor talking to a group of adults at the start of a weekend course at an outdoor activity centre.",
+  "paper_title": "Glenmore Outdoor Centre",
+  "speakers": [
+    {
+      "id": "A",
+      "role": "戶外活動中心的教練，獨自向聽眾說明（聽眾是誰看情境）"
+    }
+  ],
+  "variants": [
+    {
+      "id": "adult-weekend",
+      "setting": "週末課程開場，對成人參加者說明：前半講安全、裝備和作息；後半依序介紹五項活動，各自的要求",
+      "announce": "You will hear an instructor talking to a group of adults at the start of a weekend course at an outdoor activity centre."
+    },
+    {
+      "id": "parents-evening",
+      "setting": "對學生家長的說明會，介紹學校營隊：前半講住宿、聯絡和費用；後半依序介紹五項安排的細節",
+      "announce": "You will hear an instructor talking to parents about a school trip to an outdoor activity centre."
+    }
+  ]
+}

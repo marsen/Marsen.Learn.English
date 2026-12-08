@@ -1,0 +1,3 @@
+run,calls,total,input,cache_read,output,script_output,cost_usd,v_first_pass,v_blocks,b1,b1_questions,format_errors,limit_hits,review,effort,models
+fix/s1-car-0003-1,7,52570,32728,0,19842,14678,0.5498,False,V9,0,,0,0,沒擋或補答案後過,,answer_fix=claude-opus-5-5 blind=claude-sonnet-5-5
+fix/s1-car-0003-2,6,48708,25059,3343,20306,16250,0.5211,False,V9,0,,1,0,沒擋或補答案後過,,blind=claude-sonnet-5-5

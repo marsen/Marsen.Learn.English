@@ -1,0 +1,11 @@
+results/
+.venv/
+__pycache__/
+speech/kokoro/models
+speech/kokoro/slice_cache
+.DS_Store
+tests/golden_local/
+notebooks/.ipynb_checkpoints/
+.pytest_cache/
+speech/mixed/.venv
+speech/mixed/slice_cache

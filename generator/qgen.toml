@@ -1,0 +1,23 @@
+# 出題工具自己的 AI 設定。claude -p 呼叫時不讀任何 Claude Code 設定檔（--setting-sources ""），
+# 用哪個模型由這裡決定，程式啟動時讀一次，每次呼叫帶 --model。說明見 README〈AI 設定（qgen.toml）〉。
+
+[ai]
+model = "opus"          # 必填：每次呼叫 claude -p 帶的 --model
+prompt_cache = "5m"     # 選填：提示快取時效 "5m"／"1h"／"off"，用環境變數帶給 claude；不寫就照 Claude Code 自己決定（訂閱方案 1 小時）（#311）
+
+# effort = "medium"    # 選填：全域思考深度 low／medium／high／xhigh／max；不寫就用模型預設
+
+# 每一步覆寫（#308），沒寫的欄位用 [ai]。步驟：plan、script、blind、ai_review、answer_fix、choice_fix、listen
+# 量測結果與理由見 docs/308-*/reviews/acceptance-effort-20261201.md
+
+[ai.steps.blind]
+model = "claude-sonnet-5-5"   # 盲答：11 套全對（和 Opus 一樣），牌價約一半（Marsen 2026-12-01）
+
+[ai.steps.listen]
+model = "claude-sonnet-5-5"   # 聽錄音作答（#307）：和盲答同一類工作，用同一個模型（Marsen 2026-12-01）
+
+# 工作室（#291，網站 /studio）的語速提示：同一位說話者的片段，比他自己的中位數快或慢超過 pace_tolerance（0.3＝三成）就標出來；
+# 少於 pace_min_words 個字的片段太短，語速不準，標「不計」
+[studio]
+pace_min_words = 5
+pace_tolerance = 0.3

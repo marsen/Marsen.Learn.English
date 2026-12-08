@@ -1,0 +1,30 @@
+{
+  "id": "tourism-impact",
+  "title": "學生報告：觀光對海邊小鎮的影響",
+  "section": 3,
+  "country": "GB",
+  "host": "A",
+  "about": "a project on the effects of tourism on a seaside town",
+  "announce": "You will hear two people discussing a project on the effects of tourism on a seaside town.",
+  "paper_title": "Project: Tourism in a Seaside Town",
+  "speakers": [
+    {
+      "id": "A",
+      "role": "和 B 一起討論的人：聲音年輕就是同組同學，中年以上就是課程導師"
+    },
+    {
+      "id": "B",
+      "role": "修這門課、正在做這份作業的學生（聲音年長就是回學校進修的成人學生）"
+    }
+  ],
+  "variants": [
+    {
+      "id": "planning",
+      "setting": "兩人討論研究怎麼做：前半講研究範圍、資料來源；後半依序討論五類相關的人，各自預期會有什麼看法"
+    },
+    {
+      "id": "findings",
+      "setting": "初步資料出來之後，兩人討論：前半講整體結果和意外的地方；後半依序討論觀光的五項影響，各自的證據夠不夠"
+    }
+  ]
+}

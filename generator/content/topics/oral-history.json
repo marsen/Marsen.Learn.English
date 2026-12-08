@@ -1,0 +1,30 @@
+{
+  "id": "oral-history",
+  "title": "歷史作業：口述歷史，訪談老居民",
+  "section": 3,
+  "country": "GB",
+  "host": "A",
+  "about": "an oral history project interviewing older residents",
+  "announce": "You will hear two people discussing an oral history project interviewing older residents.",
+  "paper_title": "Oral History Project",
+  "speakers": [
+    {
+      "id": "A",
+      "role": "和 B 一起討論的人：聲音年輕就是同組同學，中年以上就是課程導師"
+    },
+    {
+      "id": "B",
+      "role": "修這門課、正在做這份作業的學生（聲音年長就是回學校進修的成人學生）"
+    }
+  ],
+  "variants": [
+    {
+      "id": "interview-plan",
+      "setting": "兩人規劃訪談：前半講怎麼找受訪者、錄音和同意書；後半依序討論五個訪談主題，各自要怎麼問"
+    },
+    {
+      "id": "analysis",
+      "setting": "訪談做完之後，兩人整理：前半講整體收穫和遇到的困難；後半依序討論五位受訪者，各自對報告的貢獻"
+    }
+  ]
+}

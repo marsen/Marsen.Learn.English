@@ -1,0 +1,886 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://demo.marsen.me/schema/ielts-listening-exam-3.json",
+  "title": "IELTS Listening full exam, several sections in one recording (bundle format 3.1: schema_version 3, schema_minor 1)",
+  "description": "Contract between Question.Generator (producer) and the website (consumer). python -m src exam writes exams/<set_id>/set.json (this schema) + exams/<set_id>/audio.mp3. The website accepts major version 3 since #282 (merged), so exams can be uploaded; set_id is the 8-digit exam id (see set_id). Single-section sets stay on 2.2 (set.schema.json). Question ids are unique across the exam (q01-q40); readers must use first_question/last_question and question_id and must not assume ids run from 1 to question_count without gaps (an exam may have fewer than four sections). Readers ignore fields they don't know.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "schema_minor",
+    "set_id",
+    "title",
+    "question_count",
+    "sections",
+    "timing",
+    "audio",
+    "ai_review_verdict"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 3
+    },
+    "schema_minor": {
+      "description": "Compatible changes only (new fields, or a major change to how sets are generated with the same fields, see README); a lower bound, so readers of 3.0 accept any 3.x.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "set_id": {
+      "description": "Id of the exam. By default 8 digits computed from the source set ids in section order (same sections, same id; see #287).",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "question_count": {
+      "description": "Total number of questions over all sections.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "sections": {
+      "description": "One to four sections, ascending by ielts_section, no duplicates.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4,
+      "items": {
+        "$ref": "#/$defs/section"
+      }
+    },
+    "timing": {
+      "$ref": "#/$defs/timing"
+    },
+    "audio": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "file",
+        "bytes",
+        "sha256",
+        "seconds"
+      ],
+      "properties": {
+        "file": {
+          "const": "audio.mp3"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "seconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "ai_review_verdict": {
+      "description": "pass only when every section's provenance.ai_review.verdict is pass; otherwise needs_human.",
+      "enum": [
+        "pass",
+        "needs_human"
+      ]
+    }
+  },
+  "$defs": {
+    "paper": {
+      "description": "A form with blanks: exactly the paper of a 2.2 single-section set. Only the blank ids are exam-wide.",
+      "type": "object",
+      "required": [
+        "type",
+        "title",
+        "instruction",
+        "rows"
+      ],
+      "properties": {
+        "set_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "type": {
+          "const": "form_table"
+        },
+        "title": {
+          "type": "string"
+        },
+        "instruction": {
+          "type": "string"
+        },
+        "section_styles": {
+          "type": "object",
+          "additionalProperties": {
+            "enum": [
+              "list",
+              "paragraph"
+            ]
+          }
+        },
+        "rows": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/row"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "row": {
+      "type": "object",
+      "required": [
+        "label",
+        "parts"
+      ],
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "field_id": {
+          "type": "string"
+        },
+        "section": {
+          "type": "string"
+        },
+        "inline": {
+          "const": true
+        },
+        "says": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "parts": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/part"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "part": {
+      "description": "Either printed text, or a blank identified by its question id.",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "text"
+          ],
+          "properties": {
+            "text": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "blank"
+          ],
+          "properties": {
+            "blank": {
+              "$ref": "#/$defs/question_id"
+            },
+            "field_id": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "question_id": {
+      "type": "string",
+      "pattern": "^q[0-9]{2}$"
+    },
+    "answers": {
+      "type": "object",
+      "required": [
+        "set_id",
+        "topic",
+        "answers"
+      ],
+      "properties": {
+        "set_id": {
+          "type": "string"
+        },
+        "topic": {
+          "type": "string"
+        },
+        "variant": {
+          "type": "string"
+        },
+        "recipe": {
+          "type": "string"
+        },
+        "seed": {
+          "type": "integer"
+        },
+        "scenario": {
+          "type": "object",
+          "required": [
+            "setting",
+            "accent"
+          ],
+          "properties": {
+            "setting": {
+              "type": "string"
+            },
+            "accent": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": true
+        },
+        "answers": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/answer"
+          }
+        },
+        "cast": {
+          "description": "Voices chosen for the speakers of this section (informational).",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false
+    },
+    "answer": {
+      "type": "object",
+      "required": [
+        "question_id",
+        "field_id",
+        "answer",
+        "accepted",
+        "type",
+        "trap",
+        "answer_policy"
+      ],
+      "properties": {
+        "question_id": {
+          "$ref": "#/$defs/question_id"
+        },
+        "field_id": {
+          "type": "string"
+        },
+        "answer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "accepted": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "type": {
+          "enum": [
+            "name_spelled",
+            "word",
+            "place",
+            "number",
+            "phone",
+            "date",
+            "choice",
+            "matching"
+          ]
+        },
+        "trap": {
+          "enum": [
+            "none",
+            "spelling",
+            "similar_numbers",
+            "paraphrase",
+            "self_correction",
+            "distractor"
+          ]
+        },
+        "answer_policy": {
+          "description": "letter (since 3.0): the answer is an option letter; compare letters only, ignoring case and surrounding spaces.",
+          "enum": [
+            "exact_word",
+            "number_word",
+            "digits_only",
+            "date_equivalence",
+            "letter"
+          ]
+        },
+        "wrong_value": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "timing": {
+      "description": "One continuous playback timeline for the whole recording. Times (seconds) are positions in audio.mp3, computed while the audio is laid out. No transcript text on purpose.",
+      "type": "object",
+      "required": [
+        "set_id",
+        "total_seconds",
+        "events"
+      ],
+      "properties": {
+        "set_id": {
+          "type": "string"
+        },
+        "total_seconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "events": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/event"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "event": {
+      "type": "object",
+      "required": [
+        "type",
+        "id",
+        "start",
+        "end"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "announce",
+            "pause",
+            "turn"
+          ]
+        },
+        "id": {
+          "description": "Prefixed with the section: s1-intro, s1-pause1, s4-t5. The closing announcement of the whole exam is exam-end.",
+          "type": "string",
+          "pattern": "^(s[1-4]-[a-z0-9]+|exam-end)$"
+        },
+        "start": {
+          "type": "number",
+          "minimum": 0
+        },
+        "end": {
+          "type": "number",
+          "minimum": 0
+        },
+        "questions": {
+          "description": "Exam-wide question numbers [first, last] covered by this pause (e.g. [31, 40]).",
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "seconds": {
+          "type": "number"
+        },
+        "group": {
+          "type": "integer"
+        },
+        "section": {
+          "description": "Which section this event belongs to. Absent on exam-end.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4
+        }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "pause"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "questions",
+              "seconds"
+            ]
+          }
+        }
+      ]
+    },
+    "transcript": {
+      "description": "Transcript of one section and where each answer is said. For teachers reviewing the set only, never shown to candidates. Turn ids carry the section prefix (s4-t5) and match the timing turn events one to one across the whole exam (same ids, same order).",
+      "type": "object",
+      "required": [
+        "turns",
+        "evidence"
+      ],
+      "properties": {
+        "turns": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "speaker",
+              "text"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^s[1-4]-t[0-9]+$"
+              },
+              "speaker": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "evidence": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "question_id",
+              "turn",
+              "quote"
+            ],
+            "properties": {
+              "question_id": {
+                "$ref": "#/$defs/question_id"
+              },
+              "turn": {
+                "type": "string",
+                "pattern": "^s[1-4]-t[0-9]+$"
+              },
+              "quote": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "stage_record": {
+      "type": "object",
+      "properties": {
+        "model": {
+          "type": "string"
+        },
+        "mode": {
+          "type": "string"
+        },
+        "at": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "provenance": {
+      "type": "object",
+      "required": [
+        "generator_version",
+        "plan",
+        "script",
+        "blind",
+        "validate",
+        "ai_review",
+        "warnings"
+      ],
+      "properties": {
+        "generator_version": {
+          "type": "string"
+        },
+        "plan": {
+          "$ref": "#/$defs/stage_record"
+        },
+        "script": {
+          "$ref": "#/$defs/stage_record"
+        },
+        "blind": {
+          "$ref": "#/$defs/stage_record"
+        },
+        "validate": {
+          "type": "object",
+          "required": [
+            "ok"
+          ],
+          "properties": {
+            "ok": {
+              "type": "boolean"
+            },
+            "block": {
+              "type": "integer"
+            },
+            "warn": {
+              "type": "integer"
+            },
+            "at": {
+              "type": "string"
+            }
+          }
+        },
+        "ai_review": {
+          "description": "There is no human review in this generator; this is the only review. null when no up-to-date AI review exists. verdict is computed by the program (pass | needs_human), never taken from the AI.",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "required": [
+                "verdict",
+                "findings"
+              ],
+              "properties": {
+                "model": {
+                  "type": "string"
+                },
+                "mode": {
+                  "type": "string"
+                },
+                "at": {
+                  "type": "string"
+                },
+                "verdict": {
+                  "enum": [
+                    "pass",
+                    "needs_human",
+                    "not_run"
+                  ]
+                },
+                "findings": {
+                  "description": "Other issues the AI reviewer found (since schema_version 2), kept as-is for the downstream teacher.",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "severity",
+                      "message"
+                    ],
+                    "properties": {
+                      "question_id": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "category": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "severity": {
+                        "enum": [
+                          "info",
+                          "warn",
+                          "block"
+                        ]
+                      },
+                      "message": {
+                        "type": "string"
+                      },
+                      "suggestion": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "warnings": {
+          "description": "Every automatic warning (validation warn-level rules, blind-compare B1-B3) so a downstream human reviewer sees them. ai_ruling is the AI reviewer's call on that warning, or null.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "rule",
+              "message"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "source": {
+                "type": "string"
+              },
+              "rule": {
+                "type": "string"
+              },
+              "question_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "message": {
+                "type": "string"
+              },
+              "ai_ruling": {
+                "enum": [
+                  "ok",
+                  "problem",
+                  null
+                ]
+              }
+            }
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "form_block": {
+      "type": "object",
+      "required": [
+        "type",
+        "form"
+      ],
+      "properties": {
+        "type": {
+          "const": "form"
+        },
+        "form": {
+          "$ref": "#/$defs/paper"
+        }
+      },
+      "additionalProperties": false
+    },
+    "choice_block": {
+      "description": "Multiple choice, one answer per question. Exactly three options A, B, C.",
+      "type": "object",
+      "required": [
+        "type",
+        "instruction",
+        "questions"
+      ],
+      "properties": {
+        "type": {
+          "const": "choice"
+        },
+        "instruction": {
+          "type": "string",
+          "minLength": 1
+        },
+        "questions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "question_id",
+              "stem",
+              "options"
+            ],
+            "properties": {
+              "question_id": {
+                "$ref": "#/$defs/question_id"
+              },
+              "stem": {
+                "type": "string",
+                "minLength": 1
+              },
+              "options": {
+                "type": "array",
+                "minItems": 3,
+                "maxItems": 3,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "key",
+                    "text"
+                  ],
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "pattern": "^[A-Z]$"
+                    },
+                    "text": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "matching_block": {
+      "description": "Matching: each item takes one option letter. There are at least two more options than items (checked by the producer); an option is used at most once.",
+      "type": "object",
+      "required": [
+        "type",
+        "instruction",
+        "options",
+        "items"
+      ],
+      "properties": {
+        "type": {
+          "const": "matching"
+        },
+        "instruction": {
+          "type": "string",
+          "minLength": 1
+        },
+        "options": {
+          "type": "array",
+          "minItems": 3,
+          "items": {
+            "type": "object",
+            "required": [
+              "key",
+              "text"
+            ],
+            "properties": {
+              "key": {
+                "type": "string",
+                "pattern": "^[A-Z]$"
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "question_id",
+              "text"
+            ],
+            "properties": {
+              "question_id": {
+                "$ref": "#/$defs/question_id"
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "section": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ielts_section",
+        "source_set_id",
+        "topic",
+        "title",
+        "first_question",
+        "last_question",
+        "paper",
+        "answers",
+        "transcript",
+        "provenance"
+      ],
+      "properties": {
+        "ielts_section": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4
+        },
+        "source_set_id": {
+          "description": "The single-section set this section was taken from.",
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "topic": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "first_question": {
+          "description": "Exam-wide number of this section's first question. Fixed by position: section n starts at (n-1)*10+1, even when earlier sections are absent.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "last_question": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "paper": {
+          "description": "What the candidate sees for this section, as an ordered list of blocks. No answers inside.",
+          "type": "object",
+          "required": [
+            "blocks"
+          ],
+          "properties": {
+            "blocks": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "oneOf": [
+                  {
+                    "$ref": "#/$defs/form_block"
+                  },
+                  {
+                    "$ref": "#/$defs/choice_block"
+                  },
+                  {
+                    "$ref": "#/$defs/matching_block"
+                  }
+                ]
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "answers": {
+          "$ref": "#/$defs/answers"
+        },
+        "transcript": {
+          "$ref": "#/$defs/transcript"
+        },
+        "provenance": {
+          "description": "The source set's own provenance (its AI review verdict, findings and warnings), question ids renumbered.",
+          "$ref": "#/$defs/provenance"
+        }
+      }
+    }
+  }
+}

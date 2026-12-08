@@ -1,0 +1,2 @@
+run,review,question_id,category,severity,message
+fix/s1-car-0003-1,ai_review.20261201-230602.bak.json,q06,ambiguity,warn,"The key accepts only 'hatchback', but 'small hatchback' is a defensible answer built from spoken words. The clerk asks about size in t19 (""what size were you thinking of?"") and the customer replies ""Something small"" before ""So a hatchback, maybe?"" in t20. Under exact_word marking, 'small hatchback' would be marked wrong."

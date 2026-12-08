@@ -1,0 +1,36 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import type { CommandResult } from "@/application/studio/studio";
+import { getCurrentAccount } from "@/infrastructure/auth/currentAccount";
+import { runStudioCommand } from "@/infrastructure/di/studioContainer";
+
+const commandSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("retake"), id: z.string(), slice: z.string() }),
+  z.object({
+    kind: z.literal("pick"),
+    id: z.string(),
+    slice: z.string(),
+    take: z.number().int(),
+  }),
+  z.object({ kind: z.literal("bundle"), id: z.string() }),
+  z.object({ kind: z.literal("listen"), id: z.string() }),
+]);
+
+/**
+ * 工作室的指令（重錄、選版、打包、聽錄音作答）。兩道關卡在用例裡再檢查一次，不靠頁面擋（story 04 AC-5）。
+ * 跑完更新這一套的畫面（新的錄音、版本、打包狀態），不用重新整理。
+ */
+export async function studioCommandAction(input: unknown): Promise<CommandResult> {
+  const parsed = commandSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, reason: "badRequest" };
+  const result = await runStudioCommand().execute({
+    actor: await getCurrentAccount(),
+    command: parsed.data,
+  });
+  if (result.ok || result.reason === "failed") {
+    revalidatePath(`/admin/sets/${parsed.data.id}/edit`);
+  }
+  return result;
+}

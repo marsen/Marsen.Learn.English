@@ -1,0 +1,42 @@
+name: Python
+
+# 出題工具（generator/，Python + uv）的檢查：ruff、pytest。
+# 只在 generator/ 或這個檔案改動時跑；網站的 CI（ci.yml）不管 generator/，Deploy 也不看這裡。
+
+on:
+  push:
+    paths:
+      - "generator/**"
+      - ".github/workflows/python.yml"
+  pull_request:
+    paths:
+      - "generator/**"
+      - ".github/workflows/python.yml"
+  workflow_dispatch:
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: generator
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup uv
+        # setup-uv 從 v8 起不再提供 v10 這種大版號標籤，只能寫完整版號
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+          working-directory: generator
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Lint
+        run: uv run ruff check .
+
+      - name: Test
+        run: uv run pytest -q

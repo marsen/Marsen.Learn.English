@@ -1,0 +1,28 @@
+{
+  "id": "campus-welcome",
+  "title": "大學新生生活說明",
+  "section": 2,
+  "country": "GB",
+  "host": "A",
+  "about": "life at a university for new students",
+  "announce": "You will hear a student services officer talking to new international students about life at the university.",
+  "paper_title": "Welcome to Campus",
+  "speakers": [
+    {
+      "id": "A",
+      "role": "大學學生服務處的人員，獨自向聽眾說明（聽眾是誰看情境）；只講生活，不講課業"
+    }
+  ],
+  "variants": [
+    {
+      "id": "international-students",
+      "setting": "對國際新生的說明會：前半講註冊、證件和住宿；後半依序介紹五個服務單位，各自能幫什麼",
+      "announce": "You will hear a student services officer talking to new international students about life at the university."
+    },
+    {
+      "id": "parents-day",
+      "setting": "新生家長日：前半講安全、費用和聯絡；後半依序介紹校園五項設施，各自的開放安排",
+      "announce": "You will hear a student services officer talking to parents of new students about life at the university."
+    }
+  ]
+}

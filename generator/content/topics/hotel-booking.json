@@ -1,0 +1,384 @@
+{
+  "id": "hotel-booking",
+  "title": "飯店訂房",
+  "section": 1,
+  "country": "GB",
+  "host": "A",
+  "speakers": [
+    {
+      "id": "A",
+      "role": "飯店訂房組職員"
+    },
+    {
+      "id": "B",
+      "role": "打電話來訂房的客人"
+    }
+  ],
+  "form": {
+    "title": "Hotel Reservation Form",
+    "instruction": "Write NO MORE THAN TWO WORDS AND/OR A NUMBER for each answer.",
+    "rows": [
+      {
+        "label": "Booking made by",
+        "printed": "Telephone"
+      },
+      {
+        "label": "Family name",
+        "field_id": "family_name",
+        "section": "Guest details"
+      },
+      {
+        "label": "First name",
+        "field_id": "first_name",
+        "section": "Guest details"
+      },
+      {
+        "label": "Home town",
+        "field_id": "home_town",
+        "section": "Guest details"
+      },
+      {
+        "label": "Phone",
+        "field_id": "phone",
+        "section": "Guest details"
+      },
+      {
+        "label": "Arrival date",
+        "field_id": "arrival_date",
+        "section": "Stay",
+        "template": "Arriving on {}."
+      },
+      {
+        "label": "Number of nights",
+        "field_id": "nights",
+        "section": "Stay",
+        "template": "Staying for {} nights, and will check out before 11 a.m.",
+        "says": [
+          "11"
+        ]
+      },
+      {
+        "label": "Number of guests",
+        "field_id": "guests",
+        "section": "Stay",
+        "template": "Number of guests: {}."
+      },
+      {
+        "label": "Arriving by",
+        "field_id": "arrival_transport",
+        "section": "Stay",
+        "template": "Will arrive by {}, so no parking space is needed.",
+        "says": [
+          "parking"
+        ]
+      },
+      {
+        "label": "Occasion",
+        "field_id": "occasion",
+        "section": "Stay",
+        "template": "Celebrating a {} during the stay."
+      },
+      {
+        "label": "Coach trip day",
+        "field_id": "excursion_day",
+        "section": "Stay",
+        "template": "Wants to join the coach trip on {}.",
+        "says": [
+          "coach"
+        ]
+      },
+      {
+        "label": "Company",
+        "field_id": "company",
+        "section": "Stay",
+        "template": "Staying for work with {}."
+      },
+      {
+        "label": "Meeting room",
+        "field_id": "meeting_people",
+        "section": "Stay",
+        "template": "Needs a meeting room for {} people.",
+        "says": [
+          "meeting room"
+        ]
+      },
+      {
+        "label": "Room type",
+        "field_id": "room_type",
+        "section": "Room and requests",
+        "template": "Would like a {} room on a high floor.",
+        "says": [
+          "high floor"
+        ]
+      },
+      {
+        "label": "View",
+        "field_id": "view",
+        "section": "Room and requests",
+        "template": "Prefers a room with a view of the {}."
+      },
+      {
+        "label": "Breakfast",
+        "field_id": "meal_plan",
+        "section": "Room and requests",
+        "template": "Breakfast option: {}."
+      },
+      {
+        "label": "Special request",
+        "field_id": "special_request",
+        "section": "Room and requests",
+        "template": "Special request: {}."
+      },
+      {
+        "label": "Room rate",
+        "field_id": "room_rate",
+        "section": "Payment",
+        "template": "The room costs £{} per night, including tax.",
+        "says": [
+          "tax"
+        ]
+      },
+      {
+        "label": "Payment",
+        "field_id": "card_type",
+        "section": "Payment",
+        "template": "Will pay by {}."
+      },
+      {
+        "label": "Booking reference",
+        "field_id": "booking_reference",
+        "section": "Payment",
+        "template": "Booking reference: {}."
+      }
+    ],
+    "section_styles": {
+      "Guest details": "list",
+      "Stay": "paragraph",
+      "Room and requests": "paragraph",
+      "Payment": "paragraph"
+    }
+  },
+  "variants": [
+    {
+      "id": "holiday",
+      "setting": "訂房的人是來度假的遊客"
+    },
+    {
+      "id": "business",
+      "setting": "訂房的人是來出差的上班族"
+    }
+  ],
+  "fields_pool": [
+    {
+      "field_id": "family_name",
+      "type": "name_spelled",
+      "allowed_traps": [
+        "spelling",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "first_name",
+      "type": "name_spelled",
+      "allowed_traps": [
+        "spelling",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "home_town",
+      "type": "place",
+      "allowed_traps": [
+        "spelling",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "phone",
+      "type": "phone",
+      "allowed_traps": [
+        "none"
+      ],
+      "answer_policy": "digits_only",
+      "max_words": 1
+    },
+    {
+      "field_id": "arrival_date",
+      "type": "date",
+      "allowed_traps": [
+        "self_correction",
+        "none"
+      ],
+      "answer_policy": "date_equivalence",
+      "max_words": 2
+    },
+    {
+      "field_id": "nights",
+      "type": "number",
+      "allowed_traps": [
+        "similar_numbers",
+        "self_correction",
+        "none"
+      ],
+      "answer_policy": "number_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "guests",
+      "type": "number",
+      "allowed_traps": [
+        "similar_numbers",
+        "none"
+      ],
+      "answer_policy": "number_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "arrival_transport",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1
+    },
+    {
+      "field_id": "occasion",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2,
+      "only_variants": [
+        "holiday"
+      ]
+    },
+    {
+      "field_id": "excursion_day",
+      "type": "word",
+      "allowed_traps": [
+        "self_correction",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "holiday"
+      ]
+    },
+    {
+      "field_id": "company",
+      "type": "name_spelled",
+      "allowed_traps": [
+        "spelling",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 1,
+      "only_variants": [
+        "business"
+      ]
+    },
+    {
+      "field_id": "meeting_people",
+      "type": "number",
+      "allowed_traps": [
+        "similar_numbers",
+        "self_correction",
+        "none"
+      ],
+      "answer_policy": "number_word",
+      "max_words": 1,
+      "only_variants": [
+        "business"
+      ]
+    },
+    {
+      "field_id": "room_type",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2
+    },
+    {
+      "field_id": "view",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2
+    },
+    {
+      "field_id": "meal_plan",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2
+    },
+    {
+      "field_id": "special_request",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2
+    },
+    {
+      "field_id": "room_rate",
+      "type": "number",
+      "allowed_traps": [
+        "similar_numbers",
+        "self_correction",
+        "none"
+      ],
+      "answer_policy": "digits_only",
+      "max_words": 1
+    },
+    {
+      "field_id": "card_type",
+      "type": "word",
+      "allowed_traps": [
+        "paraphrase",
+        "distractor",
+        "none"
+      ],
+      "answer_policy": "exact_word",
+      "max_words": 2
+    },
+    {
+      "field_id": "booking_reference",
+      "type": "number",
+      "allowed_traps": [
+        "similar_numbers",
+        "none"
+      ],
+      "answer_policy": "digits_only",
+      "max_words": 1
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+# 混用模型錄音的 Python 環境（只能在 Apple Silicon 的 Mac 上跑）。安裝方式見 README.md
+mlx==0.32.4
+mlx-audio==0.6.5
+mlx-whisper==0.4.3
+transformers==5.22.2
+kokoro-onnx==0.6.1
+onnxruntime==1.31.0
+numpy==2.5.4
+soundfile==0.14.0
