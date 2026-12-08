@@ -3,9 +3,14 @@ import type { ReactNode } from "react";
 
 /**
  * 頁面外框與標題。新頁面用 <Page> 包起來、<PageHeader> 放標題，
- * 寬度只有三種，不要自己寫 max-w。
+ * 寬度只有四種，不要自己寫 max-w。xl 給欄位多的管理表格。
  */
-const WIDTHS = { sm: "max-w-2xl", md: "max-w-3xl", lg: "max-w-5xl" } as const;
+const WIDTHS = {
+  sm: "max-w-2xl",
+  md: "max-w-3xl",
+  lg: "max-w-5xl",
+  xl: "max-w-7xl",
+} as const;
 
 export function Page({
   width = "md",

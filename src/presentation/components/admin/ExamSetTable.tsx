@@ -114,7 +114,7 @@ export function ExamSetTable({
             <Th>{t("sets.colStatus")}</Th>
             <Th>{t("sets.colAccess")}</Th>
             <Th>{t("sets.colUploaded")}</Th>
-            {editable && <Th>{t("sets.colEdit")}</Th>}
+            {editable && <Th className="whitespace-nowrap">{t("sets.colEdit")}</Th>}
           </>
         }
       >

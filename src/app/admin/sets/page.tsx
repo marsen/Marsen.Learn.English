@@ -48,6 +48,8 @@ export default async function ExamSetsPage({
   if (!view) redirect("/admin?denied=1");
   // 公開題組（免費試卷）只有管理員能設，提示也只給管理員看
   const canSetAccess = can(account.roles, "setExamAccess");
+  // 本機工作室開著、而且是管理員：多一欄「修改」，頁面寬一級才不會擠（#291）
+  const editable = studioEnabled && can(account.roles, "useStudio");
   const [trial, attemptCounts] = await Promise.all([
     canSetAccess ? getTrialExam().execute() : null,
     // 只有管理員拿得到（老師是 null），拿得到才能勾選刪除
@@ -57,7 +59,7 @@ export default async function ExamSetsPage({
     }),
   ]);
   return (
-    <Page width="lg">
+    <Page width={editable ? "xl" : "lg"}>
       <DocumentTitle id="sets.title" />
       <PageHeader
         title={<Msg id="sets.title" />}
@@ -93,7 +95,7 @@ export default async function ExamSetsPage({
         publicSetId={trial?.setId}
         deleteAction={attemptCounts ? deleteExamSetsAction : undefined}
         attemptCounts={attemptCounts ?? undefined}
-        editable={studioEnabled && can(account.roles, "useStudio")}
+        editable={editable}
       />
     </Page>
   );
