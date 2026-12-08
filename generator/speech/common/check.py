@@ -127,6 +127,15 @@ def score(kind, want, heard, seconds, pace=True):
     return s, "、".join(why)
 
 
+PACE_WHY = re.compile(r"語速 \d+ 字／分")      # score 寫的語速說明（扣分的那種；「（不計）」不算）
+
+
+def pace_only(why):
+    """說明裡只有語速一項扣分（沒有漏字、大數字、字母不對）：重新判語速（#329）只動這種。"""
+    parts = [p for p in (why or "").split("、") if p]
+    return bool(parts) and all(PACE_WHY.fullmatch(p) for p in parts)
+
+
 def best_take(make, hear, kind, want, seeds=3, pace=True, start=0):
     """make(seed) -> (音訊, 秒數)；hear(音訊) -> 聽到的文字。換種子重念到過門檻為止，留分數最低的一次（都沒過也是留最好的，不是最後一次）。
     start：從第幾號種子開始。逐句換（#291）第 n 次重錄從 (n-1)×seeds 開始，才不會念出和前一版一模一樣的聲音。"""
