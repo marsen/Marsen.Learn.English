@@ -158,6 +158,7 @@ def test_給完整考卷就處理它用到的題組_給編號或資料夾都可�
     assert rp.targets([str(exam)]) == [d]
     assert rp.targets(["s1-a-0001", str(d)]) == [d]
     assert rp.targets([str(root / "sets")]) == [d, root / "sets" / "s1-old-0001"]
+    assert rp.targets([str(root / "exams")]) == [d]
     assert main(["recheck-pace", "12345678"]) == 0
     assert takes_of(d)["t1-1"][0]["ok"] is True
 

@@ -163,16 +163,15 @@ def _find(name):
 
 def targets(args):
     """要處理的題組資料夾（照給的順序、不重複）。"""
+    def expand(d, top):
+        if (d / "exam.json").exists():
+            return [sd for _, sd in exam_sections(d)]
+        if (d / "audio").is_dir() or (d / "meta.json").exists() or not top:
+            return [d]
+        return [x for c in sorted(d.iterdir()) if c.is_dir() and not c.name.startswith(".") for x in expand(c, False)]   # results/sets、results/exams 這種
     out = []
     for a in args or [str(sets_dir())]:
-        d = _find(a)
-        if (d / "exam.json").exists():
-            found = [sd for _, sd in exam_sections(d)]
-        elif (d / "audio").is_dir() or (d / "meta.json").exists():
-            found = [d]
-        else:
-            found = sorted(x for x in d.iterdir() if x.is_dir() and not x.name.startswith("."))
-        out += [x for x in found if x not in out]
+        out += [x for x in expand(_find(a), True) if x not in out]
     return out
 
 
