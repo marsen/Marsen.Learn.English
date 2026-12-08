@@ -535,7 +535,7 @@ results/out/<set_id>/audio.mp3
 
 ### 在新的 git worktree 錄音
 
-模型檔和混用模型的環境都不進版控，新開的 worktree 裡沒有。不用重新下載，指回主要工作目錄的就好（`<主目錄>` 是原本 clone 的 Question.Generator）：
+模型檔和混用模型的環境都不進版控，新開的 worktree 裡沒有。不用重新下載，指回主要工作目錄的就好（`<主目錄>` 是 Marsen.Learn.English 主要工作目錄的 `generator/`）：
 
 ```bash
 mkdir -p speech/kokoro/models
