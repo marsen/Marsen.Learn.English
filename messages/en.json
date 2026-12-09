@@ -18,7 +18,8 @@
     "cancel": "Cancel",
     "delete": "Delete",
     "copied": "Copied ✓",
-    "problemSeparator": "; "
+    "problemSeparator": "; ",
+    "feedback": "Feedback"
   },
   "roles": {
     "admin": "Admin",

@@ -4,6 +4,7 @@ import { LandingPage } from "@/presentation/components/landing/LandingPage";
 import { DocumentTitle } from "@/presentation/components/DocumentTitle";
 import { getCurrentAccount } from "@/infrastructure/auth/currentAccount";
 import { getTrialExam } from "@/infrastructure/di/examSetContainer";
+import { env } from "@/infrastructure/config/env";
 import { toLandingDemoView } from "@/application/exam/landingDemo";
 import landingDemo from "@/presentation/content/landingDemo.json";
 
@@ -28,6 +29,7 @@ export default async function HomePage() {
         loginHref="/login"
         dashboardHref={account ? "/admin" : undefined}
         demo={DEMO}
+        feedbackHref={env.feedbackFormUrl}
       />
     </>
   );
