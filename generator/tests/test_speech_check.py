@@ -112,3 +112,32 @@ def test_number_range_said_as_years_is_caught():
 
 def test_years_said_digit_by_digit_are_caught():
     assert check.miss_rate("Until the early 1970s.", "Until the early one nine seven zeros.") > 0
+
+
+def test_英美拼法不同不算漏字():
+    """#331：s1-car-0004 t8-4 稿子 licence，Whisper 寫 license，以前被判漏字 10%。"""
+    assert check.miss_rate("The year's on my driver's licence if you need it.", "The year's on my driver's license, if you need it.") == 0
+    assert check.score("say", "The year's on my driver's licence if you need it.", "The year's on my driver's license, if you need it.", 2.62) == (0.0, "")
+
+
+@pytest.mark.parametrize("uk,us", [
+    ("colour", "color"), ("favourite", "favorite"), ("neighbourhood", "neighborhood"), ("behaviours", "behaviors"),
+    ("centre", "center"), ("centres", "centers"), ("centred", "centered"), ("theatre", "theater"), ("kilometres", "kilometers"), ("fibre", "fiber"),
+    ("licence", "license"), ("defence", "defense"), ("offences", "offenses"),
+    ("organise", "organize"), ("organised", "organized"), ("realisation", "realization"), ("analyse", "analyze"),
+    ("travelled", "traveled"), ("travelling", "traveling"), ("traveller", "traveler"), ("cancelled", "canceled"), ("dialled", "dialed"),
+    ("jewellery", "jewelry"), ("programme", "program"), ("catalogue", "catalog"), ("cheque", "check"), ("tyres", "tires"), ("grey", "gray"),
+    ("practise", "practice"), ("enrolment", "enrollment"), ("judgement", "judgment"), ("aluminium", "aluminum"),
+])
+def test_常見的英美拼法視為同一個字(uk, us):
+    assert check.miss_rate(f"It is the {uk} one.", f"It is the {us} one.") == 0
+    assert check.miss_rate(f"It is the {us} one.", f"It is the {uk} one.") == 0
+
+
+@pytest.mark.parametrize("want,heard", [
+    ("four", "for"), ("hour", "her"), ("your", "yor"), ("flour", "flor"), ("tour", "tor"),          # -our 太短
+    ("here", "her"), ("there", "ther"), ("acre", "acer"), ("timbre", "timber"),                       # -re
+    ("filled", "filed"), ("filling", "filing"), ("holly", "holy"),                                    # -ll-
+])
+def test_不是拼法變體的字照樣算漏字(want, heard):
+    assert check.miss_rate(f"It is the {want} one.", f"It is the {heard} one.") > 0
