@@ -17,7 +17,10 @@ import {
 import { env } from "@/infrastructure/config/env";
 import { readGuestId } from "@/infrastructure/auth/guestKey";
 import { clientIpHash } from "@/infrastructure/auth/clientIp";
-import { claimGuestAttempts } from "@/infrastructure/di/examSetContainer";
+import {
+  claimGuestAttempts,
+  settleOverdueAttempts,
+} from "@/infrastructure/di/examSetContainer";
 import { getAccountRepository } from "@/infrastructure/di/authContainer";
 import { can } from "@/domain/account/permission";
 import { loginRequestState } from "@/app/lib/loginRequestState";
@@ -69,9 +72,13 @@ export async function verifyLoginCodeAction(
     accountId: result.accountId,
     guestIds: [result.guestId, await readGuestId()],
   });
-  // 有原本要去的頁面（站內路徑、伺服器端驗過）就回去，優先於認領後的結果頁；認領照做
+  // 登入是結算時機（#344，規則同 #293）：認領過來的作答過期沒交的，結算成白卷
+  if (claimed.length > 0)
+    await settleOverdueAttempts().execute({ accountId: result.accountId, guestId: null });
+  // 有原本要去的頁面（站內路徑、伺服器端驗過）就回去，優先於認領後的結果頁；認領、結算照做
   const back = safeRedirectPath(formData.get("redirect"));
   if (back) redirect(back);
+  // 最近一次認領的作答：成績頁會處理還沒交卷的（期限內回考試頁用暫存交卷）
   if (claimed.length > 0) redirect(`/exam/result/${claimed[0]}`);
 
   const account = await getAccountRepository().findById(result.accountId);

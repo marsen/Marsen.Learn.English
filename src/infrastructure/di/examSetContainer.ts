@@ -11,6 +11,8 @@ import { GetReviewLog } from "@/application/dashboard/reviewLog";
 import { GetStudentDashboard } from "@/application/dashboard/studentDashboard";
 import { ClaimGuestAttempts } from "@/application/exam/claimGuestAttempts";
 import { GetAttemptResult } from "@/application/exam/getAttemptResult";
+import { SettleAttemptOnView } from "@/application/exam/settleAttemptOnView";
+import { SettleOverdueAttempts } from "@/application/exam/settleOverdueAttempts";
 import { GetTrialExam } from "@/application/exam/getTrialExam";
 import { ListAvailableExams } from "@/application/exam/listAvailableExams";
 import { OpenExam } from "@/application/exam/openExam";
@@ -120,6 +122,16 @@ export function submitExam(): SubmitExam {
 export function getAttemptResult(): GetAttemptResult {
   const c = container();
   return new GetAttemptResult(c.sets, c.attempts);
+}
+
+export function settleAttemptOnView(): SettleAttemptOnView {
+  const c = container();
+  return new SettleAttemptOnView(c.sets, c.attempts);
+}
+
+export function settleOverdueAttempts(): SettleOverdueAttempts {
+  const c = container();
+  return new SettleOverdueAttempts(c.sets, c.attempts);
 }
 
 export function claimGuestAttempts(): ClaimGuestAttempts {
