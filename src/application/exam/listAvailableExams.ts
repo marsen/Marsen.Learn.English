@@ -28,19 +28,32 @@ export class ListAvailableExams {
     ]);
     return all
       .filter((s) => canTake(roles, s))
-      .map((s) => ({
-        setId: s.setId,
-        title: s.title,
-        questionCount: s.questionCount,
-        access: s.access,
-        totalSeconds: s.timing.totalSeconds,
-        sections: sectionTitlesOf(s.paper),
-        mine: statsOf(
+      .map((s) =>
+        toAvailableExam(
           s,
-          mine.filter((a) => a.setId === s.setId),
+          statsOf(
+            s,
+            mine.filter((a) => a.setId === s.setId),
+          ),
         ),
-      }));
+      );
   }
+}
+
+/** 考卷清單、考卷頁共用的考卷資訊（不含題目）；mine 是自己的成績，考卷頁不附 */
+export function toAvailableExam(
+  s: ExamSet,
+  mine: MyExamStats | null = null,
+): AvailableExam {
+  return {
+    setId: s.setId,
+    title: s.title,
+    questionCount: s.questionCount,
+    access: s.access,
+    totalSeconds: s.timing.totalSeconds,
+    sections: sectionTitlesOf(s.paper),
+    mine,
+  };
 }
 
 /** 一張考卷上自己的成績；沒交過卷是 null */

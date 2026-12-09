@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Page, PageHeader } from "@/presentation/components/ui/Page";
 import { Msg } from "@/presentation/components/Msg";
@@ -18,10 +18,10 @@ export default async function ReviewLogPage({
 }: {
   searchParams: Promise<{ month?: string }>;
 }) {
-  const actor = await requirePermission("viewReviewLog");
+  const actor = await requirePermission("viewReviewLog", "/admin/reviews");
   const { month } = await searchParams;
   const view = await getReviewLog().execute({ actor, month, now: new Date() });
-  if (!view) redirect("/admin?denied=1");
+  if (!view) notFound();
 
   return (
     <Page width="lg">

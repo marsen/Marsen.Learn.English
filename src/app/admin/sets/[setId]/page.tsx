@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Page, PageHeader } from "@/presentation/components/ui/Page";
 import { Msg } from "@/presentation/components/Msg";
@@ -30,10 +30,7 @@ export default async function ReviewPage({
   const { setId } = await params;
   const account = await requireAccount(`/admin/sets/${setId}`);
   const result = await getExamSetForReview().execute({ actor: account, setId });
-  if (!result.ok) {
-    if (result.reason === "forbidden") redirect("/admin?denied=1");
-    notFound();
-  }
+  if (!result.ok) notFound();
   const { view, voices } = result;
   // 只有管理員拿得到（老師是 null），拿得到才顯示刪除
   const attemptCounts = await countSetAttempts().execute({

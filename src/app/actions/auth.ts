@@ -3,6 +3,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { normalizeEmail } from "@/domain/auth/email";
+import { safeRedirectPath } from "@/domain/auth/safeRedirect";
 import type {
   LoginFormState,
   VerifyCodeFormState,
@@ -68,6 +69,9 @@ export async function verifyLoginCodeAction(
     accountId: result.accountId,
     guestIds: [result.guestId, await readGuestId()],
   });
+  // 有原本要去的頁面（站內路徑、伺服器端驗過）就回去，優先於認領後的結果頁；認領照做
+  const back = safeRedirectPath(formData.get("redirect"));
+  if (back) redirect(back);
   if (claimed.length > 0) redirect(`/exam/result/${claimed[0]}`);
 
   const account = await getAccountRepository().findById(result.accountId);

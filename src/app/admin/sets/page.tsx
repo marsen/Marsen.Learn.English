@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Page, PageHeader } from "@/presentation/components/ui/Page";
 import { ButtonLink } from "@/presentation/components/ui/Button";
@@ -45,7 +45,7 @@ export default async function ExamSetsPage({
       q: first(sp.q),
     },
   });
-  if (!view) redirect("/admin?denied=1");
+  if (!view) notFound();
   // 公開題組（免費試卷）只有管理員能設，提示也只給管理員看
   const canSetAccess = can(account.roles, "setExamAccess");
   // 本機工作室開著、而且是管理員：多一欄「修改」，頁面寬一級才不會擠（#291）

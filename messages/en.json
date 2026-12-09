@@ -112,9 +112,13 @@
       "evidenceMissing": "transcript.evidence is missing the source for {questionId}"
     }
   },
+  "errorPage": {
+    "title": "Something went wrong",
+    "body": "We can't show this page. Head back to the home page to keep going.",
+    "home": "Home"
+  },
   "dashboard": {
     "title": "Dashboard",
-    "denied": "Your account doesn't have permission for that page.",
     "reviewHeading": "Review",
     "manageHeading": "Manage",
     "noTrialWarning": "No public set yet: the homepage free test links to the exam list. Go to <sets>Sets</sets> and make one Public."
@@ -549,7 +553,6 @@
   },
   "exam": {
     "metaTitle": "Test",
-    "unavailableGuest": "This test can't be taken right now. <login>Log in</login> and you may be able to take it.",
     "rules": {
       "start": "The recording starts as soon as you press start",
       "once": "<b>It plays only once and can't be paused or rewound</b>",
@@ -578,7 +581,6 @@
     "confirmSubmitUnanswered": "{count, plural, one {# question is} other {# questions are}} still blank. Are you sure you want to submit?",
     "leaveConfirm": "This action will submit your test.",
     "errors": {
-      "unavailable": "This test can't be taken right now.",
       "submitFailed": "Couldn't submit: {message}. Your answers are still here. Please press \"Submit\" again.",
       "attemptNotFound": "This attempt wasn't found",
       "audioFailed": "The recording failed to play. You can keep answering and submit yourself.",

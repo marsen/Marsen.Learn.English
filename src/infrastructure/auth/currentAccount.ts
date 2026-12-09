@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import type { Account } from "@/domain/account/account";
 import { can, type Permission } from "@/domain/account/permission";
 import { SESSION_COOKIE, verifySessionToken } from "./session";
@@ -14,16 +14,22 @@ export async function getCurrentAccount(): Promise<Account | null> {
   return getAccountRepository().findById(payload.sub);
 }
 
-/** 頁面守衛：要登入。沒登入導去 /login。 */
+/** 頁面守衛：要登入。沒登入導去 /login，登入後回 redirectBack（目前這頁）。 */
 export async function requireAccount(redirectBack = "/admin"): Promise<Account> {
   const account = await getCurrentAccount();
   if (!account) redirect(`/login?redirect=${encodeURIComponent(redirectBack)}`);
   return account;
 }
 
-/** 頁面守衛：要登入且有這個功能。沒有權限導回 /admin（後台首頁會列出能用的功能）。 */
-export async function requirePermission(permission: Permission): Promise<Account> {
-  const account = await requireAccount();
-  if (!can(account.roles, permission)) redirect("/admin?denied=1");
+/**
+ * 頁面守衛：要登入且有這個功能。沒登入導去 /login（登入後回 redirectBack）；
+ * 沒有權限顯示共用錯誤頁（#335），跟網址打錯一樣，不透露這頁存在。
+ */
+export async function requirePermission(
+  permission: Permission,
+  redirectBack: string,
+): Promise<Account> {
+  const account = await requireAccount(redirectBack);
+  if (!can(account.roles, permission)) notFound();
   return account;
 }

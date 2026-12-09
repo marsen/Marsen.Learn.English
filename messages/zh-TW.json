@@ -112,9 +112,13 @@
       "evidenceMissing": "transcript.evidence 缺少 {questionId} 的出處"
     }
   },
+  "errorPage": {
+    "title": "出了點問題",
+    "body": "這個頁面無法顯示。可以回首頁繼續。",
+    "home": "回首頁"
+  },
   "dashboard": {
     "title": "總覽",
-    "denied": "你的帳號沒有剛才那個功能的權限。",
     "reviewHeading": "審稿",
     "manageHeading": "管理",
     "noTrialWarning": "還沒有公開題組：首頁的免費試卷會導到考卷清單。到<sets>題組清單</sets>挑一張按「公開」。"
@@ -549,7 +553,6 @@
   },
   "exam": {
     "metaTitle": "考試",
-    "unavailableGuest": "這張考卷現在不能考。<login>登入</login>後可能可以寫。",
     "rules": {
       "start": "按下開始後錄音直接播放",
       "once": "<b>只播一次，不能暫停或倒轉</b>",
@@ -578,7 +581,6 @@
     "confirmSubmitUnanswered": "還有 {count} 題沒填，確定要交卷嗎？",
     "leaveConfirm": "這個行為會直接交卷",
     "errors": {
-      "unavailable": "這張考卷現在不能考。",
       "submitFailed": "交卷失敗：{message}。答案還在，請再按一次「交卷」。",
       "attemptNotFound": "找不到這次作答",
       "audioFailed": "錄音播放失敗，你可以繼續作答，再自己按交卷。",

@@ -23,6 +23,8 @@ type Props = {
   verifyCode: VerifyAction;
   /** 第一步按鈕文字的翻譯 key；沒給就用 login.sendCode（寄登入碼給我） */
   submitLabelId?: string;
+  /** 登入後要回去的站內路徑；跟登入碼一起送到伺服器，伺服器端再驗一次 */
+  redirectTo?: string;
 };
 
 const field = "w-full rounded-lg border border-border bg-surface px-3 py-2 text-base";
@@ -32,7 +34,7 @@ const field = "w-full rounded-lg border border-border bg-surface px-3 py-2 text-
  * 1. 輸入 email → 寄一組 6 位數登入碼
  * 2. 在同一個畫面輸入登入碼 → 登入（第一次用的 email 會自動建立帳號）
  */
-export function LoginForm({ requestCode, verifyCode, submitLabelId }: Props) {
+export function LoginForm({ requestCode, verifyCode, submitLabelId, redirectTo }: Props) {
   const t = useTranslations();
   const [sent, requestAction, requesting] = useActionState(requestCode, {});
   // 寄出後想換 email：回到第一步；寄出新的一組就回到第二步
@@ -56,7 +58,12 @@ export function LoginForm({ requestCode, verifyCode, submitLabelId }: Props) {
         {sent.error && <Alert tone="error">{loginErrorText(t, sent.error)}</Alert>}
         {sent.devCode && <Alert>{t("login.devCode", { code: sent.devCode })}</Alert>}
         {/* 每寄出一組新的碼就重新開始（清掉上一組的錯誤訊息） */}
-        <CodeStep key={sent.sentAt} email={sent.sentTo} verifyCode={verifyCode} />
+        <CodeStep
+          key={sent.sentAt}
+          email={sent.sentTo}
+          verifyCode={verifyCode}
+          redirectTo={redirectTo}
+        />
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
           <form action={requestAction}>
             <input type="hidden" name="email" value={sent.sentTo} />
@@ -106,7 +113,15 @@ export function LoginForm({ requestCode, verifyCode, submitLabelId }: Props) {
 }
 
 /** 第二步：輸入登入碼（6 格，填滿自動送出；輸錯就清空重來） */
-function CodeStep({ email, verifyCode }: { email: string; verifyCode: VerifyAction }) {
+function CodeStep({
+  email,
+  verifyCode,
+  redirectTo,
+}: {
+  email: string;
+  verifyCode: VerifyAction;
+  redirectTo?: string;
+}) {
   const t = useTranslations();
   const [verified, verifyAction, verifying] = useActionState(verifyCode, {});
   // 一次只送一個：填滿自動送出的同時又按了登入／Enter，第二次會多扣一次猜錯次數
@@ -136,6 +151,7 @@ function CodeStep({ email, verifyCode }: { email: string; verifyCode: VerifyActi
         </Alert>
       )}
       <input type="hidden" name="email" value={email} />
+      {redirectTo && <input type="hidden" name="redirect" value={redirectTo} />}
       <div>
         <label htmlFor="code-0" className="mb-2 block font-medium">
           {t("login.code")}

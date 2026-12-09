@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Page, PageHeader } from "@/presentation/components/ui/Page";
 import { Msg } from "@/presentation/components/Msg";
@@ -16,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function HistoryPage() {
   const actor = await requireAccount("/exam/history");
   const records = await listMyAttempts().execute({ actor });
-  if (!records) redirect("/admin?denied=1");
+  if (!records) notFound();
 
   return (
     <Page>

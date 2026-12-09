@@ -1,5 +1,5 @@
 import { verdictsFor } from "../../../tests/reviewVerdicts";
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { UploadExamSet } from "@/application/examSet/uploadExamSet";
 import { ReviewExamSet } from "@/application/examSet/reviewExamSet";
@@ -8,6 +8,7 @@ import { GetExamSetAudio } from "@/application/examSet/getExamSetAudio";
 import { DeleteExamSets } from "@/application/examSet/deleteExamSets";
 import { ListAvailableExams } from "./listAvailableExams";
 import { StartExam } from "./startExam";
+import { OpenExam } from "./openExam";
 import { SubmitExam } from "./submitExam";
 import { GetAttemptResult } from "./getAttemptResult";
 import { ClaimGuestAttempts } from "./claimGuestAttempts";
@@ -169,6 +170,42 @@ describe("StartExam", () => {
     const r = await start(guest, "s1-public");
     if (!r.ok) throw new Error(r.reason);
     expect((await attempts.findById(r.sheet.attemptId))?.accountId).toBeNull();
+  });
+});
+
+describe("OpenExam（考卷頁）", () => {
+  const open = (actor: Account | null, setId: string) =>
+    new OpenExam(sets).execute({ actor, setId });
+
+  it("應該讓路人打開唯一的公開考卷", async () => {
+    const r = await open(guest, "s1-public");
+    expect(r.ok && r.exam.setId).toBe("s1-public");
+  });
+
+  it("應該要路人先登入：非公開考卷和不存在的編號結果一樣", async () => {
+    expect(await open(guest, "s1-members")).toEqual({ ok: false, reason: "login" });
+    expect(await open(guest, "s1-pending")).toEqual({ ok: false, reason: "login" });
+    expect(await open(guest, "nope")).toEqual({ ok: false, reason: "login" });
+  });
+
+  it("應該在路人時不用網址上的編號查題組", async () => {
+    const findById = vi.spyOn(sets, "findById");
+    await open(guest, "s1-members");
+    expect(findById).not.toHaveBeenCalled();
+  });
+
+  it("應該讓學生、老師打開能考的考卷", async () => {
+    expect((await open(student, "s1-members")).ok).toBe(true);
+    expect((await open(teacher, "s1-public")).ok).toBe(true);
+  });
+
+  it("應該對登入後不能考的考卷一律回 notFound，不分不存在或沒權限", async () => {
+    const notFound = { ok: false, reason: "notFound" };
+    expect(await open(student, "nope")).toEqual(notFound);
+    expect(await open(student, "s1-pending")).toEqual(notFound);
+    expect(await open(student, "s1-rejected")).toEqual(notFound);
+    expect(await open(admin, "s1-public")).toEqual(notFound);
+    expect(await open(admin, "s1-members")).toEqual(notFound);
   });
 });
 
