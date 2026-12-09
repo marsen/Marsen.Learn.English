@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import type { QuestionResultView, ResultPrompt } from "@/application/exam/examResult";
 import type { ChoiceOption } from "@/application/exam/paperView";
 import { choiceOptionTone } from "@/presentation/lib/resultCard";
+import { splitQuote } from "@/presentation/lib/quote";
 
 /** 單選、配對的答案是字母：補上選項內容（對不到就只寫字母） */
 function withOption(answer: string, options: ChoiceOption[] | null): string {
@@ -47,9 +48,44 @@ function Prompt({ prompt, questionId }: { prompt: ResultPrompt; questionId: stri
   );
 }
 
+/** 逐字稿與依據（#336）：依據那一句（說話者＋整句），引文標亮；引文對不到句子就另外列出 */
+function Evidence({
+  evidence,
+}: {
+  evidence: NonNullable<QuestionResultView["evidence"]>;
+}) {
+  const t = useTranslations();
+  const parts = splitQuote(evidence.text, evidence.quote);
+  return (
+    <div className="grid gap-1 border-t border-border pt-3 text-sm">
+      <p className="text-muted-foreground">{t("result.transcript")}</p>
+      <p>
+        <b className="mr-1">{evidence.speaker}:</b>
+        {parts ? (
+          <>
+            {parts.before}
+            <mark className="rounded bg-primary-soft px-0.5 text-foreground">
+              {parts.match}
+            </mark>
+            {parts.after}
+          </>
+        ) : (
+          evidence.text
+        )}
+      </p>
+      {!parts && (
+        <p>
+          <span className="mr-1 text-muted-foreground">{t("result.evidence")}</span>
+          {evidence.quote}
+        </p>
+      )}
+    </div>
+  );
+}
+
 /**
  * 結果卡：一題一張（手機優先，一欄由上而下）。
- * 題號與對錯 → 題目 → 單選的選項 → 你的答案 → 正解（伺服器有給才畫）。
+ * 題號與對錯 → 題目 → 單選的選項 → 你的答案 → 正解 → 逐字稿與依據（後兩項伺服器有給才畫）。
  */
 export function ResultCard({ r }: { r: QuestionResultView }) {
   const t = useTranslations();
@@ -125,7 +161,7 @@ export function ResultCard({ r }: { r: QuestionResultView }) {
           </>
         )}
       </dl>
-      {/* 逐字稿與依據（#336）放這裡：卡片最下面、分隔線隔開；伺服器沒給就不畫 */}
+      {r.evidence && <Evidence evidence={r.evidence} />}
     </li>
   );
 }

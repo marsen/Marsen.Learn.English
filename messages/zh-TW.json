@@ -613,7 +613,7 @@
     "title": "批改結果",
     "notFound": "找不到這次作答的結果。",
     "signupTitle": "想看正解？免費註冊就能看",
-    "signupBody": "只要 email，我們寄 6 位數登入碼給你，不用密碼。這次的成績會存進帳號，每題正解都看得到。",
+    "signupBody": "只要 email，我們寄 6 位數登入碼給你，不用密碼。這次的成績會存進帳號，每題的正解、逐字稿和答案依據都看得到。",
     "sendSignupCode": "寄登入碼給我",
     "blank": "（空白）",
     "accepted": "（也算對：{list}）",
@@ -623,7 +623,9 @@
     "correct": "答對",
     "wrong": "答錯",
     "yourAnswer": "你的答案",
-    "correctAnswer": "正解"
+    "correctAnswer": "正解",
+    "transcript": "逐字稿（答案依據標亮）",
+    "evidence": "依據："
   },
   "landing": {
     "metaTitle": "無限雅思聽力模擬測試",

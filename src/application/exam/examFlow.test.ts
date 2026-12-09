@@ -256,6 +256,7 @@ describe("批改與結果", () => {
     expect(v?.results).toHaveLength(10);
     // 題目卷跟著題組刪掉了：卡片沒有題目
     expect(v?.results.every((x) => x.prompt === null && x.section === null)).toBe(true);
+    expect(v?.results.every((x) => x.evidence === null)).toBe(true);
   });
 
   it("應該在交卷時批改，結果頁看得到分數、每題對錯與正解", async () => {
@@ -280,6 +281,8 @@ describe("批改與結果", () => {
       expected: "Brantwood",
     });
     expect(byQ.q04.correct).toBe(false);
+    // 這套是 2.0，沒有逐字稿：學生也沒有依據
+    expect(byQ.q01.evidence).toBeNull();
     // 每題帶題目卷上那一列，給結果卡用
     expect(byQ.q01.prompt).toMatchObject({ kind: "form", heading: "Personal details" });
     expect(byQ.q01.section).toBeNull();
