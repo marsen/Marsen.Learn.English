@@ -51,6 +51,25 @@ def us_spelling(w):
     return w
 
 
+CURLY = str.maketrans({"\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"'})   # ‘’“” 換成直的；driver’s 才不會被拆成 driver、s
+
+
+def unquote(ws):
+    """去掉字首字尾的引號（#340）：稿子 more or less 'more light helps plants grow'，Whisper 寫 more light … grow，
+    'more、grow' 以前對不上、算漏字。雙引號本來就不算字，這裡只處理單引號。
+    縮寫、所有格的單引號在字中間（driver's、it's、don't），不受影響；字尾的 s' 是複數所有格（students'），
+    只有前面開過引號還沒關（'the students'）時才當成引號去掉。"""
+    out, opened = [], False
+    for w in ws:
+        if w.startswith("'"):
+            opened, w = True, w.lstrip("'")
+        if w.endswith("'") and (opened or not w.endswith("s'")):
+            opened, w = False, w.rstrip("'")
+        if w:
+            out.append(w)
+    return out
+
+
 def words(text, loose=False, quantities_first=False):
     """比對用的字。電話的念法統一成一位一位的數字：稿子寫 oh double seven，語音辨識常寫成 07700 或 739-0482。
     loose=True 只給語音辨識那邊用（#313）：沒有提示字的 1914 to 1918 也當年份；4～7 位、開頭不是 0 的也當數量（#315）。稿子那邊一律 strict，跟 prep 的念法一致。"""
@@ -61,7 +80,8 @@ def words(text, loose=False, quantities_first=False):
     text = re.sub(r"(?<=\d),(?=\d{3})", "", text)
     text = re.sub(r"(?<=\d), (?=\d)", "", text)            # 分組念的號碼（#310）：84, 17, 263 也連起來
     text = re.sub(r"(?<=\d)[- ](?=\d)", "", text)            # 739-0482、07700 900 418 → 連成一串，交給 prep 逐位念
-    out, ws = [], re.findall(r"[a-z']+", say_numbers(prep(text, quantities=False)).lower().replace("-", " "))
+    text = text.translate(CURLY)
+    out, ws = [], unquote(re.findall(r"[a-z']+", say_numbers(prep(text, quantities=False)).lower().replace("-", " ")))
     i = 0
     while i < len(ws):
         w = ws[i]
@@ -174,7 +194,7 @@ def why_parts(why):
 
 def recheckable(why):
     """說明裡扣分的只有語速、漏字（沒有大數字、字母不對）：重新判（recheck，#329、#331）只動這種。
-    這兩項只靠聽到的字、秒數和稿子就能重算；規則改過（語速上限、英美拼法）之後重算的結果才可信。"""
+    這兩項只靠聽到的字、秒數和稿子就能重算；規則改過（語速上限、英美拼法、引號）之後重算的結果才可信。"""
     parts = why_parts(why)
     return bool(parts) and all(PACE_WHY.fullmatch(p) or MISS_WHY.fullmatch(p) for p in parts)
 
