@@ -30,6 +30,8 @@ const schema = z.object({
   // 工作室（#291，/studio）：出題工具的 results 資料夾（絕對路徑，或相對專案根目錄）。
   // 只在本機用：正式環境（NODE_ENV=production）就算設了也不開；沒設＝沒有工作室
   STUDIO_QG_RESULTS: z.string().min(1).optional(),
+  // 考生頁面的「意見回饋」連結（Google 表單網址）；沒設＝不顯示連結
+  FEEDBACK_FORM_URL: z.string().url().optional(),
   NODE_ENV: z.enum(["development", "production", "test"]).optional(),
 });
 
@@ -89,6 +91,7 @@ export const env = {
       ? { base: _env.AUDIO_CDN_BASE, secret: _env.AUDIO_PASS_SECRET }
       : undefined,
   isProduction,
+  feedbackFormUrl: _env.FEEDBACK_FORM_URL,
   /** 工作室：不是正式環境、而且設了出題資料夾才有（兩個條件都在這裡判斷，正式環境不可能打開） */
   studio:
     !isProduction && _env.STUDIO_QG_RESULTS

@@ -18,7 +18,8 @@
     "cancel": "Cancel",
     "delete": "Delete",
     "copied": "Copied ✓",
-    "problemSeparator": "; "
+    "problemSeparator": "; ",
+    "feedback": "Feedback"
   },
   "roles": {
     "admin": "Admin",
@@ -520,7 +521,14 @@
     "barTitle": "{title}: {score} / {total}",
     "weakHeading": "Question types you miss most",
     "weakHint": "Watch out for these traps when you practice.",
-    "weakStat": "Missed <b>{wrong}</b> of {seen}"
+    "weakStat": "Missed <b>{wrong}</b> of {seen}",
+    "bestBand": " · Best band: {band}",
+    "fullExamsHeading": "Full tests",
+    "sectionPracticeHeading": "Section 1 practice",
+    "averageBand": "Average band",
+    "bestBandNote": "Best {band}",
+    "latestBand": "Latest band",
+    "barTitleBand": "{title}: {score} / {total} (band {band})"
   },
   "examList": {
     "metaTitle": "Tests",
@@ -529,7 +537,9 @@
     "empty": "There are no tests to take right now.",
     "fullExam": "Full test ({sections} sections · {count} questions)",
     "singleSection": "Section 1 · {count, plural, one {# question} other {# questions}}",
-    "sectionTitle": "S{n} {title}"
+    "sectionTitle": "S{n} {title}",
+    "taken": "Taken {count, plural, one {# time} other {# times}} · Best {score} / {total}",
+    "takenBand": "Taken {count, plural, one {# time} other {# times}} · Best band {band} ({score} / {total})"
   },
   "exam": {
     "metaTitle": "Test",
@@ -604,7 +614,8 @@
     "colSubmitted": "Submitted",
     "colExam": "Test",
     "colScore": "Score",
-    "view": "See results"
+    "view": "See results",
+    "band": "Band {band}"
   },
   "result": {
     "leftExam": "You left the page during the test, so it was submitted with the answers you had saved.",

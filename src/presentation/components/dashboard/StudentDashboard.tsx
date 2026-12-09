@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import Link from "next/link";
 import type { StudentDashboardView } from "@/application/dashboard/studentDashboard";
 import { useTranslations } from "next-intl";
@@ -8,15 +9,36 @@ import { ButtonLink } from "@/presentation/components/ui/Button";
 import { EmptyState } from "@/presentation/components/ui/EmptyState";
 import { formatDay } from "@/presentation/lib/format";
 
+/** 成績卡：上面一行說明，下面大字 */
+function StatCard({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="rounded-2xl border border-border bg-surface p-5">
+      <p className="text-sm text-muted-foreground">{label}</p>
+      <p className="mt-1 text-3xl font-bold">{children}</p>
+    </div>
+  );
+}
+
+function CountCard({ count }: { count: number }) {
+  const ts = useTranslations("studentDashboard");
+  return (
+    <StatCard label={ts("attempts")}>
+      {count} <span className="text-base font-medium">{ts("timesUnit", { count })}</span>
+    </StatCard>
+  );
+}
+
 const pct = (score: number, total: number) =>
   total > 0 ? Math.round((score / total) * 100) : 0;
 
-/** 學生總覽：繼續練習、還有幾張沒考、我的成績、最常錯的題型。 */
+/**
+ * 學生總覽：繼續練習、還有幾張沒考、我的成績、最常錯的題型。
+ * 我的成績：完整考卷看級分、Section 1 單段看答對率，分開算不混在一起（#337）；只考過一種就不加小標。
+ */
 export function StudentDashboard({ view }: { view: StudentDashboardView }) {
   const t = useTranslations();
   const ts = useTranslations("studentDashboard");
   const rec = view.recommendation;
-  const last = view.recent.at(-1);
 
   return (
     <section className="mt-6 grid gap-10">
@@ -31,8 +53,10 @@ export function StudentDashboard({ view }: { view: StudentDashboardView }) {
               <p className="mt-1 text-2xl font-bold text-heading">{rec.title}</p>
               <p className="mt-1 text-sm text-muted-foreground">
                 {ts("questionCount", { count: rec.questionCount })}
-                {rec.bestPercent !== null &&
-                  ts("bestScore", { percent: rec.bestPercent })}
+                {rec.bestBand !== null
+                  ? ts("bestBand", { band: rec.bestBand.toFixed(1) })
+                  : rec.bestPercent !== null &&
+                    ts("bestScore", { percent: rec.bestPercent })}
               </p>
               <ButtonLink href={`/exam/${rec.setId}`} className="mt-4">
                 {rec.reason === "new" ? ts("start") : ts("retry")}
@@ -66,31 +90,46 @@ export function StudentDashboard({ view }: { view: StudentDashboardView }) {
           <EmptyState>{ts("scoresEmpty")}</EmptyState>
         ) : (
           <div className="grid gap-4 sm:grid-cols-3">
-            <div className="rounded-2xl border border-border bg-surface p-5">
-              <p className="text-sm text-muted-foreground">{ts("attempts")}</p>
-              <p className="mt-1 text-3xl font-bold">
-                {view.attemptCount}{" "}
-                <span className="text-base font-medium">
-                  {ts("timesUnit", { count: view.attemptCount })}
-                </span>
-              </p>
-            </div>
-            <div className="rounded-2xl border border-border bg-surface p-5">
-              <p className="text-sm text-muted-foreground">{ts("average")}</p>
-              <p className="mt-1 text-3xl font-bold">
-                {view.averagePercent}
-                <span className="text-base font-medium">%</span>
-              </p>
-            </div>
-            <div className="rounded-2xl border border-border bg-surface p-5">
-              <p className="text-sm text-muted-foreground">{ts("latest")}</p>
-              {last && (
-                <p className="mt-1 text-3xl font-bold">
-                  {last.score}
-                  <span className="text-base font-medium"> / {last.total}</span>
-                </p>
-              )}
-            </div>
+            {view.fullExams && (
+              <>
+                {view.sectionPractice && (
+                  <h3 className="font-semibold sm:col-span-3">
+                    {ts("fullExamsHeading")}
+                  </h3>
+                )}
+                <CountCard count={view.fullExams.count} />
+                <StatCard label={ts("averageBand")}>
+                  {view.fullExams.averageBand.toFixed(1)}
+                  <span className="ml-2 text-base font-medium text-muted-foreground">
+                    {ts("bestBandNote", { band: view.fullExams.bestBand.toFixed(1) })}
+                  </span>
+                </StatCard>
+                <StatCard label={ts("latestBand")}>
+                  {view.fullExams.latestBand.toFixed(1)}
+                </StatCard>
+              </>
+            )}
+            {view.sectionPractice && (
+              <>
+                {view.fullExams && (
+                  <h3 className="font-semibold sm:col-span-3">
+                    {ts("sectionPracticeHeading")}
+                  </h3>
+                )}
+                <CountCard count={view.sectionPractice.count} />
+                <StatCard label={ts("average")}>
+                  {view.sectionPractice.averagePercent}
+                  <span className="text-base font-medium">%</span>
+                </StatCard>
+                <StatCard label={ts("latest")}>
+                  {view.sectionPractice.latest.score}
+                  <span className="text-base font-medium">
+                    {" "}
+                    / {view.sectionPractice.latest.total}
+                  </span>
+                </StatCard>
+              </>
+            )}
 
             <div className="rounded-2xl border border-border bg-surface p-5 sm:col-span-3">
               <p className="mb-4 text-sm text-muted-foreground">
@@ -106,15 +145,24 @@ export function StudentDashboard({ view }: { view: StudentDashboardView }) {
                     >
                       <Link
                         href={`/exam/result/${r.attemptId}`}
-                        title={ts("barTitle", {
-                          title: r.title ?? t("common.deletedSet"),
-                          score: r.score,
-                          total: r.total,
-                        })}
+                        title={
+                          r.band !== null
+                            ? ts("barTitleBand", {
+                                title: r.title ?? t("common.deletedSet"),
+                                score: r.score,
+                                total: r.total,
+                                band: r.band.toFixed(1),
+                              })
+                            : ts("barTitle", {
+                                title: r.title ?? t("common.deletedSet"),
+                                score: r.score,
+                                total: r.total,
+                              })
+                        }
                         className="group flex h-full flex-col justify-end"
                       >
                         <span className="mb-1 text-center text-xs font-semibold">
-                          {p}%
+                          {r.band !== null ? r.band.toFixed(1) : `${p}%`}
                         </span>
                         <span
                           className="block rounded-t-md bg-accent transition-opacity group-hover:opacity-80"

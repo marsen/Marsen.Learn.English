@@ -4,6 +4,7 @@ import { canTake } from "@/domain/examSet/access";
 import type { ExamSet } from "@/domain/examSet/examSet";
 import type { ExamSetRepository } from "@/domain/examSet/examSetRepository";
 import type { AttemptRepository } from "@/domain/exam/attemptRepository";
+import { averageBand, fullExamGradeOf } from "@/domain/examSet/fullExam";
 import { trapsOf } from "@/application/examSet/reviewView";
 import { SettleOverdueAttempts } from "@/application/exam/settleOverdueAttempts";
 
@@ -15,6 +16,8 @@ export type Recommendation = {
   reason: "new" | "retry";
   /** retry 時，這套最好的成績（百分比） */
   bestPercent: number | null;
+  /** retry 而且是完整考卷時，這套最高的級分 */
+  bestBand: number | null;
 };
 
 export type RecentScore = {
@@ -23,7 +26,28 @@ export type RecentScore = {
   title: string | null;
   score: number;
   total: number;
+  /** 完整考卷才有：級分；單段是 null */
+  band: number | null;
   submittedAt: Date;
+};
+
+/** 完整考卷的成績：看級分 */
+export type FullExamSummary = {
+  count: number;
+  /** 平均級分（取到 0.5） */
+  averageBand: number;
+  bestBand: number;
+  /** 最近一次的級分 */
+  latestBand: number;
+};
+
+/** 單段練習（S1 單段）的成績：看答對率 */
+export type SectionPracticeSummary = {
+  count: number;
+  /** 平均答對率（百分比，四捨五入） */
+  averagePercent: number;
+  /** 最近一次 */
+  latest: { score: number; total: number };
 };
 
 export type WeakTrap = {
@@ -39,8 +63,10 @@ export type StudentDashboardView = {
   notTakenCount: number;
   /** 交卷次數 */
   attemptCount: number;
-  /** 所有交卷的平均分數（百分比，四捨五入）；還沒考過是 null */
-  averagePercent: number | null;
+  /** 完整考卷的成績；沒考過完整考卷是 null（不跟單段混算） */
+  fullExams: FullExamSummary | null;
+  /** 單段練習的成績；沒考過單段是 null */
+  sectionPractice: SectionPracticeSummary | null;
   /** 最近 5 次，舊的在前（畫走勢用） */
   recent: RecentScore[];
   /** 最常錯的題型，錯最多的在前，最多 3 個 */
@@ -76,34 +102,48 @@ export class GetStudentDashboard {
     const taken = new Set(done.map((a) => a.setId));
     const notTaken = available.filter((s) => !taken.has(s.setId));
 
+    // 每次作答換算級分：完整考卷有級分，單段（或舊的部分作答、題組已刪）沒有（新的在前）
+    const graded = done.map((a) => ({
+      attempt: a,
+      result: a.result!,
+      band: fullExamGradeOf(byId.get(a.setId)?.paper ?? null, a.result!).band,
+    }));
+
     // 每套最好的成績
-    const best = new Map<string, number>();
-    for (const a of done) {
-      const p = percent(a.result!.score, a.result!.total);
-      best.set(a.setId, Math.max(best.get(a.setId) ?? 0, p));
+    const best = new Map<string, { percent: number; band: number | null }>();
+    for (const g of graded) {
+      const prev = best.get(g.attempt.setId);
+      const p = percent(g.result.score, g.result.total);
+      best.set(g.attempt.setId, {
+        percent: Math.max(prev?.percent ?? 0, p),
+        band: g.band === null ? (prev?.band ?? null) : Math.max(prev?.band ?? 0, g.band),
+      });
     }
 
     const recommendation = recommend(notTaken, available, best);
 
-    const totalScore = done.reduce((n, a) => n + a.result!.score, 0);
-    const totalQuestions = done.reduce((n, a) => n + a.result!.total, 0);
-
-    const recent = done
+    const recent = graded
       .slice(0, 5)
       .reverse()
-      .map((a) => ({
-        attemptId: a.id,
-        title: byId.get(a.setId)?.title ?? null,
-        score: a.result!.score,
-        total: a.result!.total,
-        submittedAt: a.submittedAt!,
+      .map((g) => ({
+        attemptId: g.attempt.id,
+        title: byId.get(g.attempt.setId)?.title ?? null,
+        score: g.result.score,
+        total: g.result.total,
+        band: g.band,
+        submittedAt: g.attempt.submittedAt!,
       }));
 
     return {
       recommendation,
       notTakenCount: notTaken.length,
       attemptCount: done.length,
-      averagePercent: done.length > 0 ? percent(totalScore, totalQuestions) : null,
+      fullExams: fullExamSummary(
+        graded.flatMap((g) => (g.band === null ? [] : [g.band])),
+      ),
+      sectionPractice: sectionPracticeSummary(
+        graded.filter((g) => g.band === null).map((g) => g.result),
+      ),
       recent,
       weakTraps: await this.weakTraps(done),
     };
@@ -141,11 +181,38 @@ export class GetStudentDashboard {
   }
 }
 
+/** 完整考卷的級分（新的在前）整理成平均、最高、最近一次 */
+function fullExamSummary(bands: number[]): FullExamSummary | null {
+  const average = averageBand(bands);
+  if (average === null) return null;
+  return {
+    count: bands.length,
+    averageBand: average,
+    bestBand: Math.max(...bands),
+    latestBand: bands[0],
+  };
+}
+
+/** 單段練習的成績（新的在前）整理成平均答對率、最近一次 */
+function sectionPracticeSummary(
+  results: { score: number; total: number }[],
+): SectionPracticeSummary | null {
+  const latest = results[0];
+  if (!latest) return null;
+  const score = results.reduce((n, r) => n + r.score, 0);
+  const total = results.reduce((n, r) => n + r.total, 0);
+  return {
+    count: results.length,
+    averagePercent: percent(score, total),
+    latest: { score: latest.score, total: latest.total },
+  };
+}
+
 /** 先推還沒考過的（最新上架的）；都考過了就推分數最低的那套再挑戰 */
 function recommend(
   notTaken: ExamSet[],
   available: ExamSet[],
-  best: Map<string, number>,
+  best: Map<string, { percent: number; band: number | null }>,
 ): Recommendation | null {
   const fresh = notTaken[0];
   if (fresh)
@@ -155,9 +222,10 @@ function recommend(
       questionCount: fresh.questionCount,
       reason: "new",
       bestPercent: null,
+      bestBand: null,
     };
   const retry = [...available].sort(
-    (a, b) => (best.get(a.setId) ?? 0) - (best.get(b.setId) ?? 0),
+    (a, b) => (best.get(a.setId)?.percent ?? 0) - (best.get(b.setId)?.percent ?? 0),
   )[0];
   if (!retry) return null;
   return {
@@ -165,6 +233,7 @@ function recommend(
     title: retry.title,
     questionCount: retry.questionCount,
     reason: "retry",
-    bestPercent: best.get(retry.setId) ?? null,
+    bestPercent: best.get(retry.setId)?.percent ?? null,
+    bestBand: best.get(retry.setId)?.band ?? null,
   };
 }

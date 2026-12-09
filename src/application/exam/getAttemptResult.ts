@@ -6,7 +6,7 @@ import { ownerOf, rolesOf, type ExamTaker } from "@/application/shared/actor";
 import type { AttemptResultView } from "./examResult";
 import { evidenceByQuestion } from "./resultEvidence";
 import { resultPromptsOf, type PromptEntry } from "./resultPrompts";
-import { estimatedBand, sectionRangesOf, sectionScores } from "@/domain/examSet/fullExam";
+import { fullExamGradeOf } from "@/domain/examSet/fullExam";
 
 /**
  * 看批改結果：要有「看批改結果」權限，而且是自己的作答（路人只能看自己這個瀏覽器的）。
@@ -32,9 +32,7 @@ export class GetAttemptResult {
     const answerKeyVisible = can(roles, "viewAnswerKey");
     // 完整考卷：各段答對幾題、級分都在讀取時算（作答紀錄的形狀和 2.x 一樣）
     // 同一個 set_id 從 2.x 覆蓋成完整考卷時，舊的作答只有部分段落：有段落一題都沒有就不分段、不換算
-    const ranges = set ? sectionRangesOf(set.paper) : [];
-    const scores = sectionScores(ranges, attempt.result.results);
-    const isFull = scores.length > 0 && scores.every((s) => s.total > 0);
+    const grade = fullExamGradeOf(set?.paper ?? null, attempt.result);
     // 每題的題目（題目卷是考生看得到的內容）。題組刪了，或開始作答後被覆蓋上傳（題目卷不是當時那份）就不配
     const sameSet = set !== null && !setReplacedSince(attempt, set.uploadedAt);
     const prompts = sameSet ? resultPromptsOf(set.paper) : new Map<string, PromptEntry>();
@@ -61,8 +59,8 @@ export class GetAttemptResult {
           ? { ...r, ...extra }
           : { ...r, ...extra, expected: null, accepted: [], evidence: null };
       }),
-      sections: isFull ? scores : [],
-      band: isFull ? estimatedBand(attempt.result.score, attempt.result.total) : null,
+      sections: grade.sections,
+      band: grade.band,
     };
   }
 }
