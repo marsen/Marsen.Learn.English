@@ -2,6 +2,12 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 /**
+ * 手機（md 以下）網站頂列的共用排法：高 56px、左邊品牌、右邊語言和動作。
+ * 首頁、路人、登入後、登入頁四種頂列都用這個，換頁時高度和品牌位置不會跳；電腦各自用 md: 蓋回原本的排法。
+ */
+export const MOBILE_BAR = "flex h-14 items-center justify-between gap-1 pr-2 pl-5";
+
+/**
  * 頁面外框與標題。新頁面用 <Page> 包起來、<PageHeader> 放標題，
  * 寬度只有四種，不要自己寫 max-w。xl 給欄位多的管理表格。
  */
@@ -20,7 +26,7 @@ export function Page({
   children: ReactNode;
 }) {
   return (
-    <main className={`mx-auto w-full ${WIDTHS[width]} flex-1 px-4 py-12`}>
+    <main className={`mx-auto w-full ${WIDTHS[width]} flex-1 px-4 py-6 md:py-12`}>
       {children}
     </main>
   );
@@ -59,21 +65,33 @@ export function PageHeader({
   );
 }
 
-/** 置中的小卡片頁（登入）；corner 放在畫面右上角（例如語言切換） */
+/**
+ * 置中的小卡片頁（登入）；corner 放在畫面右上角（例如語言切換）。
+ * brand 只在手機顯示：跟 corner 排成和其他頁一樣的頂列（MOBILE_BAR），讓人點回首頁。
+ */
 export function CardPage({
   title,
   description,
   corner,
+  brand,
   children,
 }: {
   title: ReactNode;
   description?: ReactNode;
   corner?: ReactNode;
+  brand?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <main className="relative flex flex-1 items-center justify-center px-4 py-20">
-      {corner && <div className="absolute top-3 right-3">{corner}</div>}
+      {(corner || brand) && (
+        <div
+          className={`absolute inset-x-0 top-0 ${MOBILE_BAR} md:inset-x-auto md:top-3 md:right-3 md:h-auto md:p-0`}
+        >
+          {brand && <div className="min-w-0 md:hidden">{brand}</div>}
+          {corner && <div className="ml-auto">{corner}</div>}
+        </div>
+      )}
       <div className="w-full max-w-sm rounded-2xl border border-border bg-surface p-8">
         <h1 className="font-display text-2xl font-semibold">{title}</h1>
         {description && (
