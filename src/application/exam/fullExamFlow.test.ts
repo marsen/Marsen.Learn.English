@@ -161,6 +161,15 @@ describe("完整考卷：考試與成績", () => {
       { section: 4, correct: 0, total: 10 },
     ]);
     expect(v?.results.find((x) => x.questionId === "q31")?.number).toBe(31);
+    // 結果卡：單選帶題幹與選項、配對帶整組選項，標出在第幾段
+    const q11 = v?.results.find((x) => x.questionId === "q11");
+    expect(q11?.section).toBe(2);
+    expect(q11?.prompt).toMatchObject({ kind: "choice" });
+    expect(q11?.prompt?.kind === "choice" && q11.prompt.options.length).toBeGreaterThan(
+      1,
+    );
+    const q16 = v?.results.find((x) => x.questionId === "q16");
+    expect(q16?.prompt).toMatchObject({ kind: "matching" });
   });
 
   it("同一個 set_id 從 2.x 覆蓋成完整考卷：舊作答的分數不變，不分段、不換算級分", async () => {

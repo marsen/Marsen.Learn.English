@@ -4,6 +4,7 @@ import type { AttemptRepository } from "@/domain/exam/attemptRepository";
 import type { ExamSetRepository } from "@/domain/examSet/examSetRepository";
 import { ownerOf, rolesOf, type ExamTaker } from "@/application/shared/actor";
 import type { AttemptResultView } from "./examResult";
+import { resultPromptsOf, type PromptEntry } from "./resultPrompts";
 import { estimatedBand, sectionRangesOf, sectionScores } from "@/domain/examSet/fullExam";
 
 /**
@@ -32,6 +33,8 @@ export class GetAttemptResult {
     const ranges = set ? sectionRangesOf(set.paper) : [];
     const scores = sectionScores(ranges, attempt.result.results);
     const isFull = scores.length > 0 && scores.every((s) => s.total > 0);
+    // 每題的題目（題目卷是考生看得到的內容）；題組刪了就沒有
+    const prompts = set ? resultPromptsOf(set.paper) : new Map<string, PromptEntry>();
     return {
       attemptId: attempt.id,
       setId: attempt.setId,
@@ -40,9 +43,13 @@ export class GetAttemptResult {
       score: attempt.result.score,
       total: attempt.result.total,
       answerKeyVisible,
-      results: attempt.result.results.map((r) =>
-        answerKeyVisible ? r : { ...r, expected: null, accepted: [] },
-      ),
+      results: attempt.result.results.map((r) => {
+        const p = prompts.get(r.questionId);
+        const extra = { prompt: p?.prompt ?? null, section: p?.section ?? null };
+        return answerKeyVisible
+          ? { ...r, ...extra }
+          : { ...r, ...extra, expected: null, accepted: [] };
+      }),
       sections: isFull ? scores : [],
       band: isFull ? estimatedBand(attempt.result.score, attempt.result.total) : null,
     };
