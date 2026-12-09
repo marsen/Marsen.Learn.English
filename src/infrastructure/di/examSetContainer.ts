@@ -131,7 +131,8 @@ export function getTeacherDashboard(): GetTeacherDashboard {
 }
 
 export function getAdminDashboard(): GetAdminDashboard {
-  return new GetAdminDashboard(container().sets, getAccountRepository());
+  const c = container();
+  return new GetAdminDashboard(c.sets, getAccountRepository(), c.attempts);
 }
 
 export function deleteExamSets(): DeleteExamSets {
