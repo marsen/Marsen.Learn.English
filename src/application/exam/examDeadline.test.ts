@@ -9,6 +9,9 @@ import { StartExam } from "./startExam";
 import { SubmitExam } from "./submitExam";
 import { ListMyAttempts } from "./listMyAttempts";
 import { SettleOverdueAttempts } from "./settleOverdueAttempts";
+import { SettleAttemptOnView } from "./settleAttemptOnView";
+import { ClaimGuestAttempts } from "./claimGuestAttempts";
+import { GetAttemptResult } from "./getAttemptResult";
 import type { Account } from "@/domain/account/account";
 import type { Role } from "@/domain/account/role";
 import { EXAM_GRACE_SECONDS, examDeadline } from "@/domain/exam/attempt";
@@ -274,5 +277,94 @@ describe("沒回來的作答：讀到時結算成白卷（AC-3）", () => {
       ok: false,
       reason: "already_submitted",
     });
+  });
+});
+
+describe("打開成績頁：自己還沒交卷的作答（#344）", () => {
+  const view = (actor: Account | null, attemptId: string, guestId = "browser-1") =>
+    new SettleAttemptOnView(sets, attempts, now).execute({
+      ...owner(actor, guestId),
+      attemptId,
+    });
+  const result = (actor: Account | null, attemptId: string, guestId = "browser-1") =>
+    new GetAttemptResult(sets, attempts).execute({ ...owner(actor, guestId), attemptId });
+  /** 路人在 browser-1 開考後離開，登入成 student 把作答認領過來 */
+  async function leftThenLogin() {
+    const id = await start(null, "s1-public");
+    await new ClaimGuestAttempts(attempts).execute({
+      accountId: "student",
+      guestIds: ["browser-1"],
+    });
+    return id;
+  }
+
+  it("應該在期限內帶回考試頁（由瀏覽器用暫存的答案交卷），作答不動", async () => {
+    const id = await leftThenLogin();
+    clock = DEADLINE;
+    expect(await view(student, id)).toEqual({ kind: "resume", setId: "s1-public" });
+    expect((await attempts.findById(id))?.submittedAt).toBeNull();
+  });
+
+  it("應該讓登入後的續交用暫存答案照常計分（期限內）", async () => {
+    const id = await leftThenLogin();
+    clock = later(MINUTE);
+    const r = await submit(student, id, ALL_CORRECT);
+    expect(r).toEqual({ ok: true, attemptId: id, overdue: false });
+    expect(await view(student, id)).toEqual({ kind: "result", late: false });
+    expect((await result(student, id))?.score).toBe((await result(student, id))?.total);
+  });
+
+  it("應該在過期時當場結算成白卷 0 分，交卷時間是期限時間，照樣看得到成績", async () => {
+    const id = await leftThenLogin();
+    clock = later(DEADLINE.getTime() - T0.getTime() + 1);
+    expect(await view(student, id)).toEqual({ kind: "result", late: true });
+    const saved = await attempts.findById(id);
+    expect(saved?.result?.score).toBe(0);
+    expect(saved?.submittedAt).toEqual(DEADLINE);
+    expect((await result(student, id))?.score).toBe(0);
+    // 再打開一次：已經交過，不再說是這次結算的
+    expect(await view(student, id)).toEqual({ kind: "result", late: false });
+  });
+
+  it("應該對已交卷的作答直接看成績", async () => {
+    const id = await start(student, "s1-public");
+    await submit(student, id, ALL_CORRECT);
+    expect(await view(student, id)).toEqual({ kind: "result", late: false });
+  });
+
+  it("應該對不存在、別人的作答回一樣的找不到，也不結算別人的作答", async () => {
+    const mine = await start(student, "s1-public");
+    clock = later(DAY);
+    expect(await view(student2, mine)).toEqual({ kind: "notFound" });
+    expect(await view(student, "no-such-attempt")).toEqual({ kind: "notFound" });
+    expect((await attempts.findById(mine))?.submittedAt).toBeNull();
+  });
+
+  it("應該擋下別的瀏覽器的路人、以及認領後的路人身分", async () => {
+    const guestAttempt = await start(null, "s1-public");
+    expect(await view(null, guestAttempt, "browser-2")).toEqual({ kind: "notFound" });
+    expect(await view(null, guestAttempt)).toEqual({
+      kind: "resume",
+      setId: "s1-public",
+    });
+    await new ClaimGuestAttempts(attempts).execute({
+      accountId: "student",
+      guestIds: ["browser-1"],
+    });
+    expect(await view(null, guestAttempt)).toEqual({ kind: "notFound" });
+  });
+
+  it("應該對沒有看成績權限的帳號（只有管理員角色）回找不到", async () => {
+    const id = await start(student, "s1-public");
+    expect(await view(admin, id)).toEqual({ kind: "notFound" });
+  });
+
+  it("應該在題組已刪除時不結算（成績頁照看不到處理）", async () => {
+    const id = await leftThenLogin();
+    await sets.delete("s1-public");
+    clock = later(DAY);
+    expect(await view(student, id)).toEqual({ kind: "result", late: false });
+    expect((await attempts.findById(id))?.submittedAt).toBeNull();
+    expect(await result(student, id)).toBeNull();
   });
 });

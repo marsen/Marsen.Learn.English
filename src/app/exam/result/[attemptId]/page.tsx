@@ -9,7 +9,11 @@ import { ExamResult } from "@/presentation/components/exam/ExamResult";
 import { LoginForm } from "@/presentation/components/LoginForm";
 import { getCurrentAccount } from "@/infrastructure/auth/currentAccount";
 import { readGuestId } from "@/infrastructure/auth/guestKey";
-import { getAttemptResult } from "@/infrastructure/di/examSetContainer";
+import { notFound, redirect } from "next/navigation";
+import {
+  getAttemptResult,
+  settleAttemptOnView,
+} from "@/infrastructure/di/examSetContainer";
 import { requestLoginCodeAction, verifyLoginCodeAction } from "@/app/actions/auth";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -25,36 +29,37 @@ export default async function ResultPage({
   searchParams: Promise<{ left?: string; late?: string }>;
 }) {
   const { attemptId } = await params;
-  // 考試中離開、回來時用暫存答案交的卷（#285 AC-3）；late＝超過期限才回來，記成白卷（#293）
+  // left＝考試中離開、回來時用暫存答案交的卷（#285 AC-3）；left=late＝超過期限才回來，記成白卷（#293）
   // late＝考試頁交卷時已超過期限，記成白卷（#293）
   const { left, late } = await searchParams;
+  const actor = await getCurrentAccount();
+  const guestId = actor ? null : await readGuestId();
+  // 自己還沒交卷的作答（例如路人中途離開後登入，#344）：過期當場結算成白卷；期限內回考試頁用暫存交卷
+  const landing = await settleAttemptOnView().execute({ actor, guestId, attemptId });
+  if (landing.kind === "notFound") notFound();
+  if (landing.kind === "resume") redirect(`/exam/${landing.setId}`);
+  const result = await getAttemptResult().execute({ actor, guestId, attemptId });
+  // 不存在、不是你的：共用錯誤頁（#335），兩者回應一致
+  if (!result) notFound();
   const leftNotice =
     left === "1"
       ? "result.leftExam"
-      : left === "late"
+      : left === "late" || landing.late
         ? "result.leftExamLate"
         : late === "1"
           ? "result.submittedLate"
           : null;
-  const actor = await getCurrentAccount();
-  const guestId = actor ? null : await readGuestId();
-  const result = await getAttemptResult().execute({ actor, guestId, attemptId });
 
   return (
     <Page>
       <DocumentTitle id="result.title" />
       <PageHeader title={<Msg id="result.title" />} />
-      {result && leftNotice && (
+      {leftNotice && (
         <Alert className="mb-6">
           <Msg id={leftNotice} values={{ minutes: EXAM_GRACE_SECONDS / 60 }} />
         </Alert>
       )}
-      {!result && (
-        <p>
-          <Msg id="result.notFound" />
-        </p>
-      )}
-      {result && !result.answerKeyVisible && (
+      {!result.answerKeyVisible && (
         <section className="mb-8 rounded-xl border border-primary/40 bg-surface p-5">
           <h2 className="font-semibold">
             <Msg id="result.signupTitle" />
@@ -69,7 +74,7 @@ export default async function ResultPage({
           />
         </section>
       )}
-      {result && <ExamResult result={result} />}
+      <ExamResult result={result} />
     </Page>
   );
 }
