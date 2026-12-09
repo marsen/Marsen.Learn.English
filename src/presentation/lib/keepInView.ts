@@ -25,6 +25,7 @@ const KEYBOARD_DELAY_MS = 350;
  * 只在手機寬度（小於 md）、考試中（有頂端狀態列）做；電腦、首頁試題不動。
  */
 export function keepInView(el: HTMLElement) {
+  // 767px＝Tailwind md（48rem＝768px）的前一格，跟 md:／max-md: 的界線一致
   if (!window.matchMedia("(max-width: 767px)").matches) return;
   if (!document.querySelector("[data-exam-top]")) return;
   window.setTimeout(() => {

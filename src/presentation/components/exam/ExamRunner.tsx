@@ -156,8 +156,9 @@ export function ExamRunner({ setId, overview, audioUrl, start, submit }: Props) 
     };
   }, [stage, sheet]);
 
-  // 專注模式（#332）：開始考試到交卷跳頁前給 <html> 加 data-exam-focus，手機藏起網站頂列（globals.css 的 exam-focus:）
-  const focused = stage === "running" || stage === "submitting";
+  // 專注模式（#332）：開始考試到跳去成績頁給 <html> 加 data-exam-focus，手機藏起網站頂列（globals.css 的 exam-focus:）。
+  // 交卷後（submitted）等跳頁時也維持，頂列才不會閃一下
+  const focused = stage !== "intro";
   useEffect(() => {
     if (!focused) return;
     const root = document.documentElement;
@@ -453,11 +454,11 @@ export function ExamRunner({ setId, overview, audioUrl, start, submit }: Props) 
     <div key="running" className="group/exam grid gap-4 max-md:pb-20">
       {sheet?.fullPaper && page !== null ? (
         // 完整考卷：狀態列、錯誤、步驟條一起黏在頂端，翻到哪頁都看得到錄音播到哪。
-        // 手機考試中網站頂列藏起來（專注模式），所以貼最上面；電腦讓出 DesktopTopBar（h-14），和審稿頁 ReviewForm 的錄音列同一個位置。
+        // 手機考試中網站頂列藏起來（專注模式），所以貼最上面；電腦讓出黏在頂端的上方列（--shell-top，AppShell 設；路人的上方列不黏，是 0）。
         // 手機只有一行（focusLine），步驟條在底部列；電腦照舊（md:contents 讓它們照舊排在 grid 裡）
         <div
           data-exam-top
-          className="sticky top-0 z-10 grid gap-2 rounded-lg bg-background/95 py-2 md:top-14"
+          className="sticky top-0 z-10 grid gap-2 rounded-lg bg-background/95 py-2 md:top-(--shell-top,0px)"
         >
           {focusLine}
           <div className="hidden md:contents">
@@ -480,10 +481,10 @@ export function ExamRunner({ setId, overview, audioUrl, start, submit }: Props) 
         </div>
       ) : (
         <>
-          {/* 單段考卷：電腦讓出 DesktopTopBar（h-14），不然往下捲會被它蓋住；手機考試中網站頂列藏起來，貼最上面 */}
+          {/* 單段考卷：電腦讓出黏在頂端的上方列（--shell-top），不然往下捲會被蓋住；手機考試中網站頂列藏起來，貼最上面 */}
           <div
             data-exam-top
-            className="sticky top-0 z-10 grid gap-2 rounded-lg bg-background/95 py-2 md:top-14"
+            className="sticky top-0 z-10 grid gap-2 rounded-lg bg-background/95 py-2 md:top-(--shell-top,0px)"
           >
             {focusLine}
             <div className="hidden md:contents">
