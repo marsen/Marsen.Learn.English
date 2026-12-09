@@ -8,6 +8,7 @@ from .exam import exam
 from .listen import listen_cmd
 from .orchestrator import run
 from .over_limit import over_limit
+from .recheck_pace import recheck_pace
 from .runner import run_step
 from .studio import studio
 from .takes import pick, retake, slices
@@ -31,6 +32,7 @@ COMMANDS = {
     "topic-remove": topic_remove,
     "over-limit": over_limit,
     "slices": slices, "retake": retake, "pick": pick,
+    "recheck-pace": recheck_pace,
     "studio": studio,
 }
 
@@ -48,6 +50,7 @@ USAGE = """用法：
   python -m src slices <set 資料夾> [<片段編號>] [--play 第幾版]   列出錄音的每一片（一句一片）；給片段編號列它的所有版本（只讀）
   python -m src retake <set 資料夾> <片段編號> [--allow-resynth]   只重錄那一片（換種子、多一版並選它），再組回整段
   python -m src pick <set 資料夾> <片段編號> <第幾版> [--allow-resynth]   選定某一版（其他版不刪），再組回整段
+  python -m src recheck-pace [<題組或完整考卷>…] [--dry-run]   只重新判語速（#329）：用現在的上限清掉舊上限判的「沒過」；錄音不動、不呼叫 AI；不給就是 results/sets 全部
   python -m src studio <題組或考卷編號>     給網站「修改」頁（/admin/sets/<編號>/edit）讀的 JSON：草稿、片段、錄音檢查、聽錄音作答、打包狀態（只讀）
   python -m src exam <題組資料夾> [<題組資料夾>…] [--id 考卷編號] [--open]   把幾個 section 的題組合成一份完整考卷（格式 3.0）；--open 打開預覽頁
   python -m src listen <題組或完整考卷資料夾> [--text claude|manual] [--asr-only] [--force]   聽錄音作答：Whisper 把錄音轉回文字，AI 只聽這個作答，列出念錯、聽不清楚的地方
