@@ -1,4 +1,6 @@
+import { Fragment } from "react";
 import type { PaperView } from "@/application/exam/paperView";
+import { keepInView } from "@/presentation/lib/keepInView";
 
 type Props = {
   paper: PaperView;
@@ -54,24 +56,29 @@ export function ExamPaper({ paper, answers, onChange, disabled, highlight }: Pro
                       part.kind === "text" ? (
                         <span key={pi}>{part.text} </span>
                       ) : (
-                        <span key={pi} className="whitespace-nowrap">
-                          <span className="mx-1 inline-flex h-6 w-6 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
-                            {part.number}
+                        // 空格放在 nowrap 外面：兩個空格接在一起時中間才能換行，手機才不會被撐寬（#332）
+                        <Fragment key={pi}>
+                          <span className="whitespace-nowrap">
+                            <span className="mx-1 inline-flex h-6 w-6 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
+                              {part.number}
+                            </span>
+                            <input
+                              type="text"
+                              aria-label={`Question ${part.number}`}
+                              autoCapitalize="off"
+                              autoComplete="off"
+                              spellCheck={false}
+                              disabled={disabled}
+                              value={answers[part.questionId] ?? ""}
+                              onChange={(e) => onChange(part.questionId, e.target.value)}
+                              // 手機：鍵盤升起後輸入框被頂端狀態列或鍵盤擋住就捲開（#332）
+                              onFocus={(e) => keepInView(e.currentTarget)}
+                              className={`w-40 max-w-[55%] border-0 border-b border-foreground bg-transparent px-1 focus:outline-2 focus:outline-primary disabled:bg-card ${lit(part.number) ? "bg-yellow-100" : ""}`}
+                            />
                           </span>
-                          <input
-                            type="text"
-                            aria-label={`Question ${part.number}`}
-                            autoCapitalize="off"
-                            autoComplete="off"
-                            spellCheck={false}
-                            disabled={disabled}
-                            value={answers[part.questionId] ?? ""}
-                            onChange={(e) => onChange(part.questionId, e.target.value)}
-                            className={`w-40 max-w-[55%] border-0 border-b border-foreground bg-transparent px-1 focus:outline-2 focus:outline-primary disabled:bg-card ${lit(part.number) ? "bg-yellow-100" : ""}`}
-                          />
                           {/* 下一段文字是標點（. , ;）就不空格 */}
                           {nextIsPunctuation(row.parts[pi + 1]) ? "" : " "}
-                        </span>
+                        </Fragment>
                       ),
                     )}
                     {section.style === "paragraph" && " "}

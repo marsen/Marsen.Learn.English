@@ -8,6 +8,12 @@ const ONE_YEAR = 60 * 60 * 24 * 365;
 
 const SetLocaleContext = createContext<(locale: string) => void>(() => {});
 
+/** 所有語言的翻譯檔與時區：給 FixedLocale 取固定語言那份 */
+const AllMessagesContext = createContext<{
+  messages: Record<Locale, AbstractIntlMessages>;
+  timeZone: string;
+} | null>(null);
+
 /** 切換介面語言（在瀏覽器直接換，不用重新整理） */
 export const useSetLocale = () => useContext(SetLocaleContext);
 
@@ -42,13 +48,42 @@ export function LocaleProvider({
 
   return (
     <SetLocaleContext.Provider value={change}>
+      <AllMessagesContext.Provider value={{ messages, timeZone }}>
+        <NextIntlClientProvider
+          locale={locale}
+          messages={messages[locale]}
+          timeZone={timeZone}
+        >
+          {children}
+        </NextIntlClientProvider>
+      </AllMessagesContext.Provider>
+    </SetLocaleContext.Provider>
+  );
+}
+
+/**
+ * 包在裡面的元件固定用某個語言，不跟語言切換走（例如考試介面固定英文，#341）。
+ * 翻譯檔一開始就全部送到瀏覽器了（LocaleProvider），這裡只是改取那一份；外面的頁面照常切換。
+ * lang 標在外層 div，螢幕閱讀器才會用那個語言念；display: contents 不多一層排版（黏頂列、底部列照舊）
+ */
+export function FixedLocale({
+  locale,
+  children,
+}: {
+  locale: Locale;
+  children: ReactNode;
+}) {
+  const all = useContext(AllMessagesContext);
+  if (!all) throw new Error("FixedLocale 要放在 LocaleProvider 裡面");
+  return (
+    <div lang={locale === "zh-TW" ? "zh-Hant" : locale} className="contents">
       <NextIntlClientProvider
         locale={locale}
-        messages={messages[locale]}
-        timeZone={timeZone}
+        messages={all.messages[locale]}
+        timeZone={all.timeZone}
       >
         {children}
       </NextIntlClientProvider>
-    </SetLocaleContext.Provider>
+    </div>
   );
 }

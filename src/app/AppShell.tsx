@@ -16,8 +16,9 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
       </>
     );
   }
+  // --shell-top：黏在頂端的元件要讓出多高（電腦的 DesktopTopBar h-14；手機考試中頂列藏起來、路人頂列不黏，都是 0）
   return (
-    <div className="flex min-h-screen flex-1 flex-col md:flex-row">
+    <div className="flex min-h-screen flex-1 flex-col md:flex-row md:[--shell-top:--spacing(14)]">
       <AppSidebar
         items={navItemsFor(account.roles)}
         email={account.email}

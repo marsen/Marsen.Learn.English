@@ -11,6 +11,7 @@ import { ExamPaper } from "./ExamPaper";
 import { FullExamPaper } from "./FullExamPaper";
 import { ExamSubmitPage } from "./ExamSubmitPage";
 import { ExamSteps, type ExamPage } from "./ExamSteps";
+import { ExamBottomBar } from "./ExamBottomBar";
 import { Alert } from "@/presentation/components/ui/Alert";
 import { Button } from "@/presentation/components/ui/Button";
 import {
@@ -157,6 +158,18 @@ export function ExamRunner({ setId, overview, audioUrl, start, submit }: Props) 
       root.style.overscrollBehavior = overscroll;
     };
   }, [stage, sheet]);
+
+  // 專注模式（#332）：開始考試到跳去成績頁給 <html> 加 data-exam-focus，手機藏起網站頂列（globals.css 的 exam-focus:）。
+  // 交卷後（submitted）等跳頁時也維持，頂列才不會閃一下
+  const focused = stage !== "intro";
+  useEffect(() => {
+    if (!focused) return;
+    const root = document.documentElement;
+    root.dataset.examFocus = "";
+    return () => {
+      delete root.dataset.examFocus;
+    };
+  }, [focused]);
 
   /** 交卷完成要跳成績頁：先拿掉離開提醒、刪掉瀏覽器裡的暫存答案 */
   const leaveTo = (attemptId: string, url: string) => {
@@ -373,6 +386,51 @@ export function ExamRunner({ setId, overview, audioUrl, start, submit }: Props) 
     </Button>
   );
 
+  // 手機的頂端一行（#332）：段號、階段（短字，太長截斷）、倒數、錄音時間；底下貼一條細進度條
+  const phaseLabel =
+    phase === null
+      ? t("focus.start")
+      : phase.kind === "listen"
+        ? t("focus.listen")
+        : phase.kind === "check"
+          ? t("focus.check")
+          : phase.questions
+            ? t("focus.readQuestions", { questions: questionsText(phase.questions) })
+            : t("focus.read");
+  const phaseClock =
+    phase && phase.kind !== "listen" ? formatClock(phase.remaining) : null;
+  const focusLine = (
+    <div className="grid gap-1 md:hidden">
+      <p className="flex items-center gap-2 text-sm">
+        {/* 只有段號和階段念出來；秒數每秒變，不放進 aria-live */}
+        <span className="flex min-w-0 flex-1 items-center gap-2" aria-live="polite">
+          {section !== null && (
+            <span className="shrink-0 font-semibold">
+              {t("focus.section", { n: section })}
+            </span>
+          )}
+          <span className="min-w-0 truncate font-medium">{phaseLabel}</span>
+        </span>
+        {phaseClock && (
+          <span className="shrink-0 font-semibold tabular-nums">{phaseClock}</span>
+        )}
+        {played && (
+          <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+            {formatClock(played.at)} / {formatClock(played.total)}
+          </span>
+        )}
+      </p>
+      {played && (
+        <div aria-hidden="true" className="h-1 overflow-hidden rounded-full bg-border">
+          <div
+            className="h-full rounded-full bg-accent transition-[width] duration-200"
+            style={{ width: `${(played.at / played.total) * 100}%` }}
+          />
+        </div>
+      )}
+    </div>
+  );
+
   // 錄音進度（只顯示，不能拖）
   const progressBar = played && (
     <div className="flex items-center gap-3">
@@ -397,32 +455,50 @@ export function ExamRunner({ setId, overview, audioUrl, start, submit }: Props) 
 
   // key 不同：開始後整塊換掉，說明文字不會被當成狀態列沿用（瀏覽器翻譯外掛改過 DOM 時會殘留）
   return (
-    <div key="running" className="grid gap-4">
+    // group/exam：手機底部列在打字時藏起來（ExamBottomBar）；max-md:pb-20 讓出底部列的高度
+    <div key="running" className="group/exam grid gap-4 max-md:pb-20">
       {sheet?.fullPaper && page !== null ? (
         // 完整考卷：狀態列、錯誤、步驟條一起黏在頂端，翻到哪頁都看得到錄音播到哪。
-        // 頂端讓出網站的頂列（手機 61px、電腦 h-14），和審稿頁 ReviewForm 的錄音列同一個位置
-        <div className="sticky top-[61px] z-10 grid gap-2 rounded-lg bg-background/95 py-2 md:top-14">
-          <p className="font-medium" aria-live="polite">
-            {section !== null && t("statusSection", { n: section })}
-            {status}
-          </p>
-          {progressBar}
-          {errorText && <Alert tone="error">{errorText}</Alert>}
-          <ExamSteps
-            left={unansweredBySection(sheet.fullPaper, answers)}
-            page={page}
-            playing={section}
-            onPage={goTo}
-          />
-        </div>
-      ) : (
-        <>
-          <div className="sticky top-0 z-10 grid gap-2 rounded-lg bg-background/95 py-2">
+        // 手機考試中網站頂列藏起來（專注模式），所以貼最上面；電腦讓出黏在頂端的上方列（--shell-top，AppShell 設；路人的上方列不黏，是 0）。
+        // 手機只有一行（focusLine），步驟條在底部列；電腦照舊（md:contents 讓它們照舊排在 grid 裡）
+        <div
+          data-exam-top
+          className="sticky top-0 z-10 grid gap-2 rounded-lg bg-background/95 py-2 md:top-(--shell-top,0px)"
+        >
+          {focusLine}
+          <div className="hidden md:contents">
             <p className="font-medium" aria-live="polite">
               {section !== null && t("statusSection", { n: section })}
               {status}
             </p>
             {progressBar}
+          </div>
+          {errorText && <Alert tone="error">{errorText}</Alert>}
+          <div className="hidden md:contents">
+            <ExamSteps
+              variant="row"
+              left={unansweredBySection(sheet.fullPaper, answers)}
+              page={page}
+              playing={section}
+              onPage={goTo}
+            />
+          </div>
+        </div>
+      ) : (
+        <>
+          {/* 單段考卷：電腦讓出黏在頂端的上方列（--shell-top），不然往下捲會被蓋住；手機考試中網站頂列藏起來，貼最上面 */}
+          <div
+            data-exam-top
+            className="sticky top-0 z-10 grid gap-2 rounded-lg bg-background/95 py-2 md:top-(--shell-top,0px)"
+          >
+            {focusLine}
+            <div className="hidden md:contents">
+              <p className="font-medium" aria-live="polite">
+                {section !== null && t("statusSection", { n: section })}
+                {status}
+              </p>
+              {progressBar}
+            </div>
           </div>
           {errorText && <Alert tone="error">{errorText}</Alert>}
         </>
@@ -446,8 +522,20 @@ export function ExamRunner({ setId, overview, audioUrl, start, submit }: Props) 
           onHandIn={() => void handIn(sheet.attemptId, true)}
         />
       )}
+      {sheet?.fullPaper && page !== null && (
+        <ExamBottomBar
+          kind="paging"
+          left={unansweredBySection(sheet.fullPaper, answers)}
+          page={page}
+          playing={section}
+          prevPage={prevPage}
+          nextPage={nextPage}
+          onPage={goTo}
+        />
+      )}
+      {/* 電腦的翻頁按鈕；手機在底部列 */}
       {sheet?.fullPaper && (
-        <nav aria-label={t("paging.nav")} className="flex flex-wrap gap-2">
+        <nav aria-label={t("paging.nav")} className="hidden flex-wrap gap-2 md:flex">
           {prevPage !== null && (
             <Button variant="secondary" onClick={() => goTo(prevPage)}>
               {t("paging.prev", { n: prevPage })}
@@ -475,7 +563,15 @@ export function ExamRunner({ setId, overview, audioUrl, start, submit }: Props) 
           highlight={phase?.kind === "read" ? phase.questions : null}
         />
       )}
-      {sheet && !sheet.fullPaper && submitButton}
+      {/* 電腦的交卷按鈕在考卷下面；手機在底部列 */}
+      {sheet && !sheet.fullPaper && <div className="hidden md:block">{submitButton}</div>}
+      {sheet && !sheet.fullPaper && (
+        <ExamBottomBar
+          kind="submit"
+          left={unansweredCount(questionIdsOf(sheet.paper, null), answers)}
+          submitButton={submitButton}
+        />
+      )}
     </div>
   );
 }

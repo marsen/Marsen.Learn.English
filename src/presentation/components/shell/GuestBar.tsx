@@ -4,11 +4,11 @@ import { useTranslations } from "next-intl";
 import { ButtonLink } from "@/presentation/components/ui/Button";
 import { LanguageSwitcher } from "@/presentation/components/LanguageSwitcher";
 
-/** 路人（沒登入）看考卷時的上方列：品牌、語言、登入（手機上登入按鈕用短的字） */
+/** 路人（沒登入）看考卷時的上方列：品牌、語言、登入（手機上登入按鈕用短的字）。手機考試中（專注模式）藏起來 */
 export function GuestBar() {
   const t = useTranslations();
   return (
-    <header className="border-b border-border bg-background/90">
+    <header className="border-b border-border bg-background/90 max-md:exam-focus:hidden">
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 py-2 sm:px-5">
         <a href="/" className="min-w-0 truncate font-semibold text-heading">
           {t("common.brand")}

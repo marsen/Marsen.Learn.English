@@ -52,6 +52,12 @@
   --font-display: var(--font-sans);
 }
 
+/*
+ * 考試專注模式（#332）：開始考試到交卷跳頁前，ExamRunner 給 <html> 加 data-exam-focus。
+ * 元件用 exam-focus: 決定這時候長怎樣（例如手機藏起網站頂列）。
+ */
+@custom-variant exam-focus (&:where(html[data-exam-focus] *));
+
 html {
   scroll-behavior: smooth;
 }

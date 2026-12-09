@@ -12,6 +12,8 @@ type Props = {
   /** 錄音正在播哪一段（只提示，不換頁） */
   playing: number | null;
   onPage: (page: ExamPage) => void;
+  /** row：電腦一排（放在頂端狀態列）；menu：手機一格一列（放在底部列點開的清單） */
+  variant: "row" | "menu";
 };
 
 type StepData = { page: ExamPage; name: string; status: string; done: boolean };
@@ -68,11 +70,11 @@ function Step({
 /**
  * 考試頁的步驟條：S1→S2→S3→S4→交卷，每一步標「剩 n 題沒填」或 ✓，♪ 標錄音在哪段。
  * 上面一行寫「正在看 Section n・♪ 錄音在 Section m」，兩個段號寫法不同才不會混淆。
- * 電腦一排；手機收成那一行，點開看全部。
+ * 電腦一排放在頂端；手機放在底部列（ExamBottomBar）點開的清單裡。
  *
  * 長相照 admin/review/StepBar.tsx（審稿頁），狀態和翻譯不同所以先不共用；同樣子第三次出現再抽共用元件。
  */
-export function ExamSteps({ left, page, playing, onPage }: Props) {
+export function ExamSteps({ left, page, playing, onPage, variant }: Props) {
   const t = useTranslations("exam.paging");
   const steps: StepData[] = [
     ...left.map((s) => ({
@@ -97,32 +99,31 @@ export function ExamSteps({ left, page, playing, onPage }: Props) {
     onPage,
   });
 
-  return (
-    <nav aria-label={t("steps")} data-exam-steps>
-      <div className="hidden gap-1.5 md:grid">
-        <p className="text-sm">{where}</p>
-        <ol className="flex flex-wrap items-center gap-1.5">
-          {steps.map((s, i) => (
-            <li key={String(s.page)} className="flex items-center gap-1.5">
-              {i > 0 && <span className="text-muted-foreground">›</span>}
-              <Step s={s} i={i} {...stepProps(s)} />
-            </li>
-          ))}
-        </ol>
-      </div>
-      <details className="md:hidden">
-        <summary className="cursor-pointer list-none text-sm font-semibold [&::-webkit-details-marker]:hidden">
-          {where}
-          {" ▾"}
-        </summary>
-        <ol className="mt-1 grid gap-1">
+  if (variant === "menu")
+    return (
+      <nav aria-label={t("steps")} data-exam-steps className="grid gap-1">
+        <p className="text-sm font-semibold">{where}</p>
+        <ol className="grid gap-1">
           {steps.map((s, i) => (
             <li key={String(s.page)}>
               <Step s={s} i={i} {...stepProps(s)} full />
             </li>
           ))}
         </ol>
-      </details>
+      </nav>
+    );
+
+  return (
+    <nav aria-label={t("steps")} data-exam-steps className="grid gap-1.5">
+      <p className="text-sm">{where}</p>
+      <ol className="flex flex-wrap items-center gap-1.5">
+        {steps.map((s, i) => (
+          <li key={String(s.page)} className="flex items-center gap-1.5">
+            {i > 0 && <span className="text-muted-foreground">›</span>}
+            <Step s={s} i={i} {...stepProps(s)} />
+          </li>
+        ))}
+      </ol>
     </nav>
   );
 }
