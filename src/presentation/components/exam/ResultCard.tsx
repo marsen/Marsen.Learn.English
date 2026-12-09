@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import type { QuestionResultView, ResultPrompt } from "@/application/exam/examResult";
 import type { ChoiceOption } from "@/application/exam/paperView";
+import { choiceOptionTone } from "@/presentation/lib/resultCard";
 
 /** 單選、配對的答案是字母：補上選項內容（對不到就只寫字母） */
 function withOption(answer: string, options: ChoiceOption[] | null): string {
@@ -73,11 +74,16 @@ export function ResultCard({ r }: { r: QuestionResultView }) {
           {r.prompt.options.map((o) => {
             const mine = sameKey(r.given, o.key);
             const right = sameKey(r.expected, o.key);
+            const tone = choiceOptionTone(mine, right, r.correct);
             return (
               <li
                 key={o.key}
                 className={`flex gap-2 rounded-lg px-2 py-1 ${
-                  right ? "bg-accent-soft" : mine ? "bg-destructive/10" : ""
+                  tone === "correct"
+                    ? "bg-accent-soft"
+                    : tone === "wrong"
+                      ? "bg-destructive/10"
+                      : ""
                 }`}
               >
                 <span className="font-semibold">{o.key}</span>

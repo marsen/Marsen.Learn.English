@@ -178,7 +178,8 @@ describe("完整考卷：考試與成績", () => {
       setId: SET_ID,
       accountId: student.id,
       guestId: null,
-      startedAt: new Date(),
+      // 在完整考卷覆蓋上傳之前開始作答
+      startedAt: new Date(0),
     });
     const results = ids.slice(0, 10).map((q, i) => ({
       questionId: q,
@@ -195,5 +196,7 @@ describe("完整考卷：考試與成績", () => {
       attemptId: old.id,
     });
     expect(v).toMatchObject({ score: 7, total: 10, sections: [], band: null });
+    // 題目卷已經換成新的：舊作答的卡片不配新題目
+    expect(v?.results.every((x) => x.prompt === null && x.section === null)).toBe(true);
   });
 });

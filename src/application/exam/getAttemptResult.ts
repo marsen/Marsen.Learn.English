@@ -1,5 +1,5 @@
 import { can } from "@/domain/account/permission";
-import { ownsAttempt } from "@/domain/exam/attempt";
+import { ownsAttempt, setReplacedSince } from "@/domain/exam/attempt";
 import type { AttemptRepository } from "@/domain/exam/attemptRepository";
 import type { ExamSetRepository } from "@/domain/examSet/examSetRepository";
 import { ownerOf, rolesOf, type ExamTaker } from "@/application/shared/actor";
@@ -33,8 +33,9 @@ export class GetAttemptResult {
     const ranges = set ? sectionRangesOf(set.paper) : [];
     const scores = sectionScores(ranges, attempt.result.results);
     const isFull = scores.length > 0 && scores.every((s) => s.total > 0);
-    // 每題的題目（題目卷是考生看得到的內容）；題組刪了就沒有
-    const prompts = set ? resultPromptsOf(set.paper) : new Map<string, PromptEntry>();
+    // 每題的題目（題目卷是考生看得到的內容）。題組刪了，或開始作答後被覆蓋上傳（題目卷不是當時那份）就不配
+    const sameSet = set !== null && !setReplacedSince(attempt, set.uploadedAt);
+    const prompts = sameSet ? resultPromptsOf(set.paper) : new Map<string, PromptEntry>();
     return {
       attemptId: attempt.id,
       setId: attempt.setId,
