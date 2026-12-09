@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { UploadExamSet } from "@/application/examSet/uploadExamSet";
 import { ReviewExamSet } from "@/application/examSet/reviewExamSet";
@@ -8,12 +8,15 @@ import { StartExam } from "./startExam";
 import { ListAvailableExams } from "./listAvailableExams";
 import { SubmitExam } from "./submitExam";
 import { GetAttemptResult } from "./getAttemptResult";
+import { ListMyAttempts } from "./listMyAttempts";
+import { GetStudentDashboard } from "@/application/dashboard/studentDashboard";
 import type { Account } from "@/domain/account/account";
 import type { Role } from "@/domain/account/role";
 import { InMemoryExamSetRepository } from "@/infrastructure/persistence/inMemoryExamSetRepository";
 import { InMemoryAttemptRepository } from "@/infrastructure/persistence/inMemoryAttemptRepository";
 import { InMemoryAudioStorage } from "@/infrastructure/storage/inMemoryAudioStorage";
 import { NodeSha256 } from "@/infrastructure/crypto/nodeSha256";
+import { verdictsFor } from "../../../tests/reviewVerdicts";
 
 // 完整考卷（出題工具實際產出的 s1-tour-0002，四段 40 題）走完：上傳 → 審稿 → 考試 → 批改 → 成績
 const sha256 = new NodeSha256();
@@ -115,7 +118,9 @@ describe("完整考卷：考試與成績", () => {
   });
 
   it("考卷列表附上四段的標題，不同套分得出來", async () => {
-    const [exam] = await new ListAvailableExams(sets).execute({ actor: student });
+    const [exam] = await new ListAvailableExams(sets, attempts).execute({
+      actor: student,
+    });
     expect(exam.sections).toEqual([
       { section: 1, title: "Tour Booking Form" },
       { section: 2, title: "Community Centre Volunteer Programme" },
@@ -161,6 +166,76 @@ describe("完整考卷：考試與成績", () => {
       { section: 4, correct: 0, total: 10 },
     ]);
     expect(v?.results.find((x) => x.questionId === "q31")?.number).toBe(31);
+    // 結果卡：單選帶題幹與選項、配對帶整組選項，標出在第幾段
+    const q11 = v?.results.find((x) => x.questionId === "q11");
+    expect(q11?.section).toBe(2);
+    expect(q11?.prompt).toMatchObject({ kind: "choice" });
+    expect(q11?.prompt?.kind === "choice" && q11.prompt.options.length).toBeGreaterThan(
+      1,
+    );
+    const q16 = v?.results.find((x) => x.questionId === "q16");
+    expect(q16?.prompt).toMatchObject({ kind: "matching" });
+  });
+
+  /** 交一張白卷，回傳作答代號 */
+  const handIn = async (actor: Account | null, guestId: string | null) => {
+    const started = await new StartExam(sets, attempts).execute({
+      actor,
+      guestId,
+      setId: SET_ID,
+    });
+    if (!started.ok) throw new Error(started.reason);
+    await new SubmitExam(sets, attempts).execute({
+      actor,
+      guestId,
+      attemptId: started.sheet.attemptId,
+      answers: {},
+    });
+    return started.sheet.attemptId;
+  };
+
+  it("逐字稿與依據（#336）：學生、老師每題看得到依據那一句和引文", async () => {
+    for (const actor of [student, teacher]) {
+      const id = await handIn(actor, null);
+      const v = await new GetAttemptResult(sets, attempts).execute({
+        actor,
+        guestId: null,
+        attemptId: id,
+      });
+      const q11 = v?.results.find((x) => x.questionId === "q11");
+      expect(q11?.evidence).toMatchObject({ speaker: "A" });
+      expect(q11?.evidence?.text).toContain(q11?.evidence?.quote);
+      expect(v?.results.every((x) => x.evidence !== null)).toBe(true);
+    }
+  });
+
+  it("逐字稿與依據（#336）：路人沒有，伺服器連私密部分都不讀", async () => {
+    await new SetExamAccess(sets).execute({
+      actor: admin,
+      setId: SET_ID,
+      access: "public",
+    });
+    const id = await handIn(null, "browser-1");
+    const findPrivate = vi.spyOn(sets, "findPrivate");
+    const v = await new GetAttemptResult(sets, attempts).execute({
+      actor: null,
+      guestId: "browser-1",
+      attemptId: id,
+    });
+    expect(v?.answerKeyVisible).toBe(false);
+    expect(v?.results.every((x) => x.evidence === null && x.expected === null)).toBe(
+      true,
+    );
+    expect(findPrivate).not.toHaveBeenCalled();
+    // 別人（另一個學生）拿到網址也看不到
+    const other = account("student2", ["student"]);
+    expect(
+      await new GetAttemptResult(sets, attempts).execute({
+        actor: other,
+        guestId: null,
+        attemptId: id,
+      }),
+    ).toBeNull();
   });
 
   it("同一個 set_id 從 2.x 覆蓋成完整考卷：舊作答的分數不變，不分段、不換算級分", async () => {
@@ -169,7 +244,8 @@ describe("完整考卷：考試與成績", () => {
       setId: SET_ID,
       accountId: student.id,
       guestId: null,
-      startedAt: new Date(),
+      // 在完整考卷覆蓋上傳之前開始作答
+      startedAt: new Date(0),
     });
     const results = ids.slice(0, 10).map((q, i) => ({
       questionId: q,
@@ -186,5 +262,168 @@ describe("完整考卷：考試與成績", () => {
       attemptId: old.id,
     });
     expect(v).toMatchObject({ score: 7, total: 10, sections: [], band: null });
+    // 題目卷已經換成新的：舊作答的卡片不配新題目
+    expect(v?.results.every((x) => x.prompt === null && x.section === null)).toBe(true);
+    // 逐字稿也是新的那份：不配依據
+    expect(v?.results.every((x) => x.evidence === null)).toBe(true);
+  });
+
+  describe("考過的紀錄看級分（#337）", () => {
+    // 每考一次時間往後一分鐘，交卷先後是固定的（同一毫秒交卷會排不出新舊）
+    let minute = 0;
+    beforeEach(() => {
+      minute = 0;
+    });
+
+    /** 考一次：前 correct 題寫對，其他空白（預設考完整考卷） */
+    async function take(correct: number, setId = SET_ID, answerKey = key) {
+      const at = new Date(Date.UTC(2026, 0, 1, 0, minute++));
+      const now = () => at;
+      const started = await new StartExam(sets, attempts, now).execute({
+        actor: student,
+        guestId: null,
+        setId,
+      });
+      if (!started.ok) throw new Error(started.reason);
+      const answers = Object.fromEntries(
+        Object.keys(answerKey)
+          .slice(0, correct)
+          .map((id) => [id, answerKey[id]]),
+      );
+      await new SubmitExam(sets, attempts, now).execute({
+        actor: student,
+        guestId: null,
+        attemptId: started.sheet.attemptId,
+        answers,
+      });
+    }
+
+    it("考卷清單標出自己考過幾次、最高分和最高級分", async () => {
+      await take(15);
+      await take(30);
+      const [exam] = await new ListAvailableExams(sets, attempts).execute({
+        actor: student,
+      });
+      expect(exam.mine).toEqual({ count: 2, bestScore: 30, total: 40, bestBand: 7 });
+    });
+
+    it("考卷清單：沒考過、別人、路人都看不到成績", async () => {
+      const list = (actor: Account | null) =>
+        new ListAvailableExams(sets, attempts).execute({ actor });
+      expect((await list(student))[0].mine).toBeNull();
+      await take(30);
+      expect((await list(teacher))[0].mine).toBeNull();
+      expect(await list(null)).toEqual([]); // 會員考卷，路人看不到
+      await new SetExamAccess(sets).execute({
+        actor: admin,
+        setId: SET_ID,
+        access: "public",
+      });
+      expect((await list(null))[0].mine).toBeNull();
+    });
+
+    it("考試紀錄的每一筆附上級分", async () => {
+      await take(23);
+      const records = await new ListMyAttempts(sets, attempts).execute({
+        actor: student,
+      });
+      expect(records).toEqual([
+        expect.objectContaining({ score: 23, total: 40, band: 6 }),
+      ]);
+    });
+
+    it("總覽的完整考卷看級分：平均取到 0.5、最高、最近一次", async () => {
+      await take(16); // 5
+      await take(30); // 7
+      await take(23); // 6
+      const v = await new GetStudentDashboard(
+        sets,
+        attempts,
+        () => new Date(Date.UTC(2026, 0, 2)),
+      ).execute({
+        actor: student,
+      });
+      expect(v?.fullExams).toEqual({
+        count: 3,
+        averageBand: 6,
+        bestBand: 7,
+        latestBand: 6,
+      });
+      expect(v?.sectionPractice).toBeNull();
+      expect(v?.recent.map((r) => r.band)).toEqual([5, 7, 6]);
+    });
+
+    it("完整考卷和 Section 1 單段都考過：總覽和清單分開算，不混在一起", async () => {
+      // 再上架一張 Section 1 單段（10 題）
+      const single = JSON.parse(
+        readFileSync(
+          new URL("../../../tests/fixtures/set.sample.json", import.meta.url),
+          "utf8",
+        ),
+      );
+      const singleKey: Record<string, string> = Object.fromEntries(
+        single.answers.answers.map((a: { question_id: string; answer: string }) => [
+          a.question_id,
+          String(a.answer),
+        ]),
+      );
+      const audio = new Uint8Array(20_000).map((_, i) => (i + 7) % 251);
+      single.audio = {
+        ...single.audio,
+        bytes: audio.byteLength,
+        sha256: sha256.hex(audio),
+      };
+      const up = await new UploadExamSet(
+        sets,
+        new InMemoryAudioStorage(),
+        sha256,
+      ).execute({ actor: admin, setJsonText: JSON.stringify(single), audio });
+      if (!up.ok) throw new Error(JSON.stringify(up.problems));
+      await new ReviewExamSet(sets).execute({
+        actor: teacher,
+        setId: single.set_id,
+        verdicts: verdictsFor("approved"),
+      });
+      await new SetExamAccess(sets).execute({
+        actor: admin,
+        setId: single.set_id,
+        access: "members",
+      });
+
+      await take(30); // 完整考卷 30 / 40 → 7
+      await take(2, single.set_id, singleKey); // 單段 2 / 10
+      await take(16); // 完整考卷 16 / 40 → 5
+      await take(8, single.set_id, singleKey); // 單段 8 / 10
+
+      const v = await new GetStudentDashboard(
+        sets,
+        attempts,
+        () => new Date(Date.UTC(2026, 0, 2)),
+      ).execute({ actor: student });
+      expect(v?.attemptCount).toBe(4);
+      // 完整考卷只看自己兩次的級分（7、5 平均 6），單段的分數不算進來
+      expect(v?.fullExams).toEqual({
+        count: 2,
+        averageBand: 6,
+        bestBand: 7,
+        latestBand: 5,
+      });
+      // 單段只算自己兩次（10 / 20 = 50%），完整考卷的 46 / 80 不算進來
+      expect(v?.sectionPractice).toEqual({
+        count: 2,
+        averagePercent: 50,
+        latest: { score: 8, total: 10 },
+      });
+      expect(v?.recent.map((r) => r.band)).toEqual([7, null, 5, null]);
+
+      const list = await new ListAvailableExams(sets, attempts).execute({
+        actor: student,
+      });
+      const mine = Object.fromEntries(list.map((e) => [e.setId, e.mine]));
+      expect(mine).toEqual({
+        [SET_ID]: { count: 2, bestScore: 30, total: 40, bestBand: 7 },
+        [single.set_id]: { count: 2, bestScore: 8, total: 10, bestBand: null },
+      });
+    });
   });
 });

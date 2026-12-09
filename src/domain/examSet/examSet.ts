@@ -73,7 +73,7 @@ export type TranscriptTurn = { id: string; speaker: string; text: string };
 /** 某一題的答案出自哪一句 */
 export type AnswerEvidence = { questionId: string; turn: string; quote: string };
 
-/** 逐字稿與每題答案的出處（set.json 2.1 起才有）。含答案線索，只給老師、管理員看 */
+/** 逐字稿與每題答案的出處（set.json 2.1 起才有）。含答案線索：審稿給老師、管理員看；成績頁只給有「看正解」權限的人（#336） */
 export type Transcript = { turns: TranscriptTurn[]; evidence: AnswerEvidence[] };
 
 export type ExamSetPrivate = {

@@ -2,11 +2,26 @@
 
 import { useTranslations } from "next-intl";
 import type { AttemptResultView } from "@/application/exam/examResult";
-import { Table, Td, Th, Tr } from "@/presentation/components/ui/Table";
+import { ResultCard } from "./ResultCard";
 
-/** 批改結果：分數、每題你寫的與正解。 */
+/** 批改結果：分數，再來一題一張卡；完整考卷照 Section 分組 */
 export function ExamResult({ result }: { result: AttemptResultView }) {
   const t = useTranslations();
+  const sectionScore = (s: AttemptResultView["sections"][number]) =>
+    t("result.sectionScore", { n: s.section, correct: s.correct, total: s.total });
+  const groups =
+    result.sections.length > 0
+      ? result.sections.map((s) => ({
+          key: String(s.section),
+          heading: sectionScore(s) as string | null,
+          items: result.results.filter((r) => r.section === s.section),
+        }))
+      : [{ key: "all", heading: null, items: result.results }];
+  // 分組時對不到段的題目（題目卷格式不認得）放最後，不讓它消失
+  const grouped = new Set(groups.flatMap((g) => g.items));
+  const rest = result.results.filter((r) => !grouped.has(r));
+  if (rest.length > 0) groups.push({ key: "rest", heading: null, items: rest });
+
   return (
     <div className="grid gap-6">
       <div>
@@ -22,49 +37,21 @@ export function ExamResult({ result }: { result: AttemptResultView }) {
         {result.sections.length > 0 && (
           <ul className="mt-3 grid gap-1 text-sm">
             {result.sections.map((s) => (
-              <li key={s.section}>
-                {t("result.sectionScore", {
-                  n: s.section,
-                  correct: s.correct,
-                  total: s.total,
-                })}
-              </li>
+              <li key={s.section}>{sectionScore(s)}</li>
             ))}
           </ul>
         )}
       </div>
-      <Table
-        head={
-          <>
-            <Th>{t("result.colNumber")}</Th>
-            <Th>{t("result.colGiven")}</Th>
-            {result.answerKeyVisible && <Th>{t("result.colExpected")}</Th>}
-          </>
-        }
-      >
-        {result.results.map((r) => (
-          <Tr key={r.questionId} className={r.correct ? undefined : "bg-destructive/5"}>
-            <Td className="whitespace-nowrap">
-              {r.number} {r.correct ? "✓" : "✗"}
-            </Td>
-            <Td className={r.given ? undefined : "text-muted-foreground"}>
-              {r.given || t("result.blank")}
-            </Td>
-            {result.answerKeyVisible && (
-              <Td>
-                {r.expected}
-                {r.accepted.length > 0 && (
-                  <span className="ml-2 text-muted-foreground">
-                    {t("result.accepted", {
-                      list: r.accepted.join(t("common.listSeparator")),
-                    })}
-                  </span>
-                )}
-              </Td>
-            )}
-          </Tr>
-        ))}
-      </Table>
+      {groups.map((g) => (
+        <section key={g.key} className="grid gap-3">
+          {g.heading && <h2 className="font-semibold">{g.heading}</h2>}
+          <ol className="grid gap-3">
+            {g.items.map((r) => (
+              <ResultCard key={r.questionId} r={r} />
+            ))}
+          </ol>
+        </section>
+      ))}
     </div>
   );
 }

@@ -70,7 +70,7 @@ const BROWSER = "browser-1";
 const gid = (actor: Account | null, guestId = BROWSER) => (actor ? null : guestId);
 
 const list = (actor: Account | null) =>
-  new ListAvailableExams(sets)
+  new ListAvailableExams(sets, attempts)
     .execute({ actor })
     .then((xs) => xs.map((x) => x.setId).sort());
 const start = (actor: Account | null, setId: string, guestId?: string) =>
@@ -291,6 +291,9 @@ describe("批改與結果", () => {
     expect(v?.title).toBe("s1-members");
     expect(v?.score).toBe(1);
     expect(v?.results).toHaveLength(10);
+    // 題目卷跟著題組刪掉了：卡片沒有題目
+    expect(v?.results.every((x) => x.prompt === null && x.section === null)).toBe(true);
+    expect(v?.results.every((x) => x.evidence === null)).toBe(true);
   });
 
   it("應該在交卷時批改，結果頁看得到分數、每題對錯與正解", async () => {
@@ -315,6 +318,11 @@ describe("批改與結果", () => {
       expected: "Brantwood",
     });
     expect(byQ.q04.correct).toBe(false);
+    // 這套是 2.0，沒有逐字稿：學生也沒有依據
+    expect(byQ.q01.evidence).toBeNull();
+    // 每題帶題目卷上那一列，給結果卡用
+    expect(byQ.q01.prompt).toMatchObject({ kind: "form", heading: "Personal details" });
+    expect(byQ.q01.section).toBeNull();
   });
 
   it("應該只讓本人看自己的結果；還沒交卷看不到", async () => {
@@ -338,6 +346,8 @@ describe("批改與結果", () => {
       true,
     );
     expect(v?.results[0].correct).toBe(true);
+    // 題目是考生本來就看得到的內容，路人也有
+    expect(v?.results[0].prompt).not.toBeNull();
   });
 
   it("應該不讓別的瀏覽器看或交路人的作答（拿到網址也一樣）", async () => {

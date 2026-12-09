@@ -84,7 +84,7 @@ uv run python -m src preview results/sets/<id> --open      # 產生預覽頁並�
 | `revoice <資料夾>` | 只換錄音聲音：角色的口音、性別、年齡和拼字角色不變，題目和對話不用重寫。聲音寫在 `voice.json`，接著 `run <set> --from speak --force` 重錄 |
 | `cast <資料夾> [--recast]` | 給還沒選角的舊題組補選角（依題組的種子）；`--recast` 照目前的聲音名單重抽角色。**會換掉角色，對話要重寫**：補完要 `accept <set> skeleton --note "理由"`，再用 `run <set> --from plan --force` 重新出題和錄音。只想換聲音用 `revoice` |
 | `slices <資料夾> [<片段編號>] [--play N]`、`retake <資料夾> <片段編號>`、`pick <資料夾> <片段編號> <N>` | 逐句換：列出錄音的每一片、只重錄一片、選版本，重錄和選版後自動重新組合（見〈錄音〉的〈逐句換〉） |
-| `recheck-pace [<題組或完整考卷>…] [--dry-run]` | 只重新判語速（#329）：錄音的語速上限改過後，用現在的上限重判已錄好的片段，清掉舊上限判的「檢查沒過」。錄音不動、不呼叫 AI；只有語速一項扣分的才會改（見〈錄音〉的〈語速上限改了：重新判語速〉） |
+| `recheck [<題組或完整考卷>…] [--dry-run]` | 照現在的錄音檢查規則重新判（#329 語速上限、#331 英美拼法）：規則改過後重判已錄好的片段，清掉舊規則判的「檢查沒過」。錄音不動、不呼叫 AI；只有語速、漏字扣分的才會看（見〈錄音〉的〈錄音檢查的規則改了：重新判〉）。舊名 `recheck-pace` 照樣能用 |
 | `studio <題組或考卷編號>` | 只讀：給網站的修改頁（`/admin/sets/<編號>/edit`，#291）讀的 JSON——一套的草稿（和打包的 set.json 同格式，還沒打包也有）、片段、錄音檢查、聽錄音作答、打包狀態。語速門檻在 `qgen.toml` 的 `[studio]` |
 | `listen <題組或完整考卷資料夾> [--text claude] [--asr-only] [--force]` | 聽錄音作答：用 Whisper 把錄音轉回文字，AI 只聽這個作答，列出念錯、聽不清楚的地方（見〈聽錄音作答〉） |
 | `over-limit [<資料夾>…] [--json]` | 只讀：列出已做好的題組、完整考卷裡超過說明字數上限的可接受答案（V25 同一套判斷）。成品 `set.json`（任何一層）直接掃，工作資料夾照打包的方式組出完整答案清單再看；不給資料夾就掃 `results/`。打包本身也會再擋一次（#312） |
@@ -421,7 +421,7 @@ tests/              測試（fixtures 測試資料、golden 回歸基準；golde
 
 1000～2099 有時間提示字的照年份念（`around 1500 people` → fifteen hundred people，`in 1990 people…` 是年份），沒有的照數量念（`1990 people` → one thousand nine hundred and ninety people）。已知會誤判成年份的數量（#313 規則先套）：`around 1847 members` → eighteen forty-seven members、`around 1450 degrees` → fourteen fifty degrees、`between 1200 and 1500 people` → twelve hundred and fifteen hundred people、`by 1850 people had left` → eighteen fifty people；`around`、`by` 本身有歧義（`around 1850 people began to…` 是年份），程式不處理，逃生口是把稿子寫成千分位（`around 1,847 members`），千分位一律照數量念。英式念法加 and：`12050` → twelve thousand and fifty。
 非 Kokoro 的聲音以前會把 `1,450` 念成 one,four hundred and fifty、`2,000` 念成 two,zero，`say_numbers` 現在把千分位當一個數（金額留下的 `1,250 pounds` 也一樣）。
-**錄音檢查**：`check.words` 先換年份、數量，再把數字接起來（Whisper 寫的 `1, 450` 接成 `1450` 後不再當數量，會照一位一位比，抓得到）。聽到的字多算一種讀法：4～7 位、開頭不是 0 的都當數量、而且先換數量再換年份（Whisper 常把 `1,450` 寫成 `1450`，`around 1450` 不能被當成年份），三種取漏字率低的。年份規則先換掉的數（稿子 `around 1500 people` 念 fifteen hundred people），Whisper 常寫 `around 1,500 people`：只有 1,000～2,099、前面緊接年份提示字的千分位，聽到的字再多一種「去掉逗號照原規則換」的讀法；`It's 5218` 聽到 `5,218`（號碼念成數量）不去逗號，照樣抓得到。另外稿子念到的 thousand／million／billion 聽到的字一個都不能少，少了就判「大數字沒念對」：一句 25 個字只漏一個 thousand，漏字率過不了門檻。Whisper 把念錯的數量寫回 `1,450` 時仍抓不到，要靠人聽。
+**錄音檢查**：`check.words` 先換年份、數量，再把數字接起來（Whisper 寫的 `1, 450` 接成 `1450` 後不再當數量，會照一位一位比，抓得到）。聽到的字多算一種讀法：4～7 位、開頭不是 0 的都當數量、而且先換數量再換年份（Whisper 常把 `1,450` 寫成 `1450`，`around 1450` 不能被當成年份），三種取漏字率低的。年份規則先換掉的數（稿子 `around 1500 people` 念 fifteen hundred people），Whisper 常寫 `around 1,500 people`：只有 1,000～2,099、前面緊接年份提示字的千分位，聽到的字再多一種「去掉逗號照原規則換」的讀法；`It's 5218` 聽到 `5,218`（號碼念成數量）不去逗號，照樣抓得到。英美拼法（#331）不算漏字：稿子是英式（licence、colour、centre、organise、travelled、programme…），Whisper 常寫美式，比對前兩邊都換成同一個寫法（`check.us_spelling`：幾條限制過的規則加一張字表，four／for、here／her、filled／filed 這種不是拼法變體的不會被當成同一個字）。另外稿子念到的 thousand／million／billion 聽到的字一個都不能少，少了就判「大數字沒念對」：一句 25 個字只漏一個 thousand，漏字率過不了門檻。Whisper 把念錯的數量寫回 `1,450` 時仍抓不到，要靠人聽。
 已知會誤判成數量的（碰到就寫 `read_as`，最先套，蓋得過去）：提示字後面的號碼（`over 1205`、`up to 1205`）、號碼後面剛好接名詞（`Room 1205 students`）、沒有空格的列舉（`101,102`）。看不出是數量、又想念成數量的（`The figure was 12000.`），把稿子寫成千分位 `12,000`。
 
 ### 指紋鏈與過期
@@ -571,19 +571,19 @@ uv run python -m src pick results/sets/s1-car-0004 t3-1 1            # 改回第
 - 一句超過 230 字照樣整句念，錄音時印警告。
 - 也可以在網站 Sets 頁按「修改」（只在本機）用按鈕做：逐片試聽、並排比較版本、重錄、選版、打包、重跑聽錄音作答。設定見根目錄 `CLAUDE.md`〈工作室〉。
 
-### 語速上限改了：重新判語速
+### 錄音檢查的規則改了：重新判
 
-錄音檢查的語速範圍在 `speech/common/check.py` 的 `PACE`（字／分；#291 把上限從 215 放寬到 260）。改了之後新錄的照新上限判，已經錄好的片段還留著舊上限判的「檢查沒過」（網站工作室的 ⚠、`slices` 的 ⚠檢查沒過）。用 `recheck-pace` 照現在的上限重判一次，**錄音不動、不重錄、不呼叫任何 AI**：
+錄音檢查的規則在 `speech/common/check.py`：語速範圍 `PACE`（字／分；#291 把上限從 215 放寬到 260）、英美拼法（#331，licence／license 不算漏字）。改了之後新錄的照新規則判，已經錄好的片段還留著舊規則判的「檢查沒過」（網站工作室的 ⚠、`slices` 的 ⚠檢查沒過）。用 `recheck` 照現在的規則重判一次，**錄音不動、不重錄、不呼叫任何 AI**（舊名 `recheck-pace` 照樣能用，做的事一樣）：
 
 ```bash
-uv run python -m src recheck-pace --dry-run                     # results/sets 底下全部：先看會改哪些（不改任何檔）
-uv run python -m src recheck-pace                               # 照上面列的改
-uv run python -m src recheck-pace s1-car-0004 s2-bus-0001       # 只處理這幾套（編號或資料夾）
-uv run python -m src recheck-pace 10987537 --dry-run            # 一份完整考卷用到的各段題組
+uv run python -m src recheck --dry-run                     # results/sets 底下全部：先看會改哪些（不改任何檔）
+uv run python -m src recheck                               # 照上面列的改
+uv run python -m src recheck s1-car-0004 s2-bus-0001       # 只處理這幾套（編號或資料夾）
+uv run python -m src recheck 10987537 --dry-run            # 一份完整考卷用到的各段題組
 ```
 
-- **只改這種版本**：檢查沒過，原因**只有語速**（說明只有「語速 N 字／分」），而且照現在的上限重算後過了門檻。重算用片段紀錄 `audio/takes.json` 存的聽到的字、秒數和那一片的稿子，呼叫錄音時同一個判定函式（`check.score`）。
-- **不動**：有語速以外的原因（漏字、大數字沒念對、字母不對），就算只是「漏字 10%、語速 229 字／分」這種、漏字單獨不到門檻的也不動（列出來，要不要重錄由人決定）；語速現在還是超出範圍的（太快、太慢）；文字或聲音改過之前錄的舊版本；通過的版本；沒有 `takes.json` 的舊題組（略過並列出）。
+- **只改這種版本**：檢查沒過，原因**只有語速、漏字**（這兩項只靠存下來的資料就能重算），而且照現在的規則重算後過了門檻、**一個漏字都沒有**。重算用片段紀錄 `audio/takes.json` 存的聽到的字、秒數和那一片的稿子，呼叫錄音時同一個判定函式（`check.score`）。
+- **不動**：重算後還有漏字的，就算只是「漏字 10%」這種、漏字單獨不到門檻的也不動（列成「還有漏字」，要不要重錄由人決定）；重算還是沒過的（語速太快太慢、真的漏字）；大數字沒念對、字母不對；文字或聲音改過之前錄的舊版本；通過的版本；沒有 `takes.json` 的舊題組（略過並列出）。
 - **改了哪些檔**：題組的 `audio/takes.json`（那一版的 `score`、`why`、`ok`，另記 `rechecked`：什麼時候改的、原本的分數和說明）、題組的 `audio/speech_check.json`、完整考卷的 `audio/speech_check.json`（同一段錄音的紀錄）、錄音快取 `speech/mixed/slice_cache/<key>.json`（之後重組、組完整考卷才不會把舊標記帶回來）。這些檔的修改時間保持原樣：錄音沒變，完整考卷不會因此被當成「題組比成品新、要重組」；指紋鏈、打包、聽錄音作答都不受影響，不用重跑。
 - 印出每套改了哪幾片、還沒過的是什麼原因，以及「選定版本沒過的片段 N → M」（網站上 ⚠ 從幾個變幾個）。再跑一次不會再改。
 

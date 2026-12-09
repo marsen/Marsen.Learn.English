@@ -87,4 +87,28 @@ export class InMemoryAttemptRepository implements AttemptRepository {
     for (const id of setIds) counts[id] = await this.countBySet(id);
     return counts;
   }
+
+  async listActiveSince(since: Date): Promise<Attempt[]> {
+    const t = since.getTime();
+    return [...this.attempts.values()]
+      .filter(
+        (a) =>
+          a.startedAt.getTime() >= t ||
+          (a.submittedAt !== null && a.submittedAt.getTime() >= t),
+      )
+      .map((a) => structuredClone(a));
+  }
+
+  async listOwnersStartedBefore(
+    before: Date,
+  ): Promise<{ accountId: string | null; guestId: string | null }[]> {
+    const seen = new Map<string, { accountId: string | null; guestId: string | null }>();
+    for (const a of this.attempts.values())
+      if (a.startedAt.getTime() < before.getTime())
+        seen.set(`${a.accountId}|${a.guestId}`, {
+          accountId: a.accountId,
+          guestId: a.guestId,
+        });
+    return [...seen.values()];
+  }
 }

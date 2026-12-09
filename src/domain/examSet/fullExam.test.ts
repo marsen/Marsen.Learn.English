@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 import {
+  averageBand,
   estimatedBand,
+  fullExamGradeOf,
   isFullExamPaper,
   questionNumberOf,
   sectionRangesOf,
@@ -88,5 +90,50 @@ describe("sectionTitlesOf", () => {
   it("應該在單段考卷回傳空陣列、跳過缺標題的段", () => {
     expect(sectionTitlesOf({ type: "form_table", rows: [] })).toEqual([]);
     expect(sectionTitlesOf({ sections: [{ ielts_section: 1 }] })).toEqual([]);
+  });
+});
+
+describe("一次作答的完整考卷成績（#337）", () => {
+  const full = {
+    sections: [1, 2, 3, 4].map((n) => ({
+      ielts_section: n,
+      first_question: (n - 1) * 10 + 1,
+      last_question: n * 10,
+      blocks: [],
+    })),
+  };
+  const answered = (count: number, correct: number) =>
+    Array.from({ length: count }, (_, i) => ({
+      questionId: `q${String(i + 1).padStart(2, "0")}`,
+      correct: i < correct,
+    }));
+
+  it("完整考卷四段都有作答：分段、換算級分", () => {
+    const g = fullExamGradeOf(full, { score: 30, total: 40, results: answered(40, 30) });
+    expect(g.band).toBe(7);
+    expect(g.sections.map((s) => s.correct)).toEqual([10, 10, 10, 0]);
+  });
+
+  it("單段、題組已刪、舊的部分作答：沒有級分", () => {
+    const r = { score: 7, total: 10, results: answered(10, 7) };
+    expect(fullExamGradeOf({ type: "form_table" }, r)).toEqual({
+      sections: [],
+      band: null,
+    });
+    expect(fullExamGradeOf(null, r)).toEqual({ sections: [], band: null });
+    expect(fullExamGradeOf(full, r)).toEqual({ sections: [], band: null });
+  });
+});
+
+describe("平均級分（#337）", () => {
+  it("照雅思總分的進位取到 0.5", () => {
+    expect(averageBand([6, 6.5])).toBe(6.5); // 6.25 → 6.5
+    expect(averageBand([6, 6, 6.5])).toBe(6); // 6.17 → 6
+    expect(averageBand([6.5, 7])).toBe(7); // 6.75 → 7
+    expect(averageBand([5, 7, 6])).toBe(6);
+  });
+
+  it("沒有級分是 null", () => {
+    expect(averageBand([])).toBeNull();
   });
 });

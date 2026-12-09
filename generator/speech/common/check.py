@@ -13,6 +13,43 @@ PACE_MIN_WORDS = 6         # 太短的句子語速不準，不檢查
 DIGIT_WORD = {"oh": "zero", "o": "zero"}
 REPEAT = {"double": 2, "triple": 3}
 
+# 英美拼法（#331）：稿子用英式（licence），Whisper 常寫美式（license），比對時兩邊都換成同一個寫法，不算漏字。
+# 規則只在兩邊都是真的字、意思不同時才會誤判，所以每條都限制在不會撞到別的字的範圍（見 tests/test_speech_check.py）：
+# -our 前面至少 3 個字母（four、hour、your、flour 不動）；-tre／-bre／-gre 前面至少 2 個字母（acre、ogre 不動）；
+# -ll- 只在 e、a 後面接 ed／ing／er／or（travelled、cancelling、dialled；filled、holly 不動）。
+SPELLING_RULES = [
+    (re.compile(r"^(\w{3,})our(s|ed|ing|ite|ites|able|ably|er|ers|ful|less|y|al|hood|hoods)?$"), r"\1or\2"),   # colour, favourite, neighbourhood
+    (re.compile(r"^(\w{2,}[tbg])re(s?)$"), r"\1er\2"),                                                       # centre(s), metre, fibre, meagre
+    (re.compile(r"^(\w{2,}[tbg])red$"), r"\1ered"),                                                           # centred
+    (re.compile(r"^(\w+)ence(s|d)?$"), r"\1ense\2"),                                                         # licence, defence, offence, pretence
+    (re.compile(r"^(\w{2,})([iy])s(e|es|ed|ing|ation|ations|er|ers|able)$"), r"\1\2z\3"),                    # organise(d), realisation, analyse
+    (re.compile(r"^(\w{2,}[ea])ll(ed|ing|er|ers|or|ors)$"), r"\1l\2"),                                        # travelled, traveller, counsellor
+]
+SPELLING_WORDS = {
+    "jewellery": "jewelry", "programme": "program", "programmes": "programs", "catalogue": "catalog", "catalogues": "catalogs",
+    "dialogue": "dialog", "dialogues": "dialogs", "analogue": "analog", "cheque": "check", "cheques": "checks",
+    "tyre": "tire", "tyres": "tires", "kerb": "curb", "grey": "gray", "aluminium": "aluminum", "plough": "plow",
+    "pyjamas": "pajamas", "storey": "story", "storeys": "stories", "ageing": "aging", "judgement": "judgment",
+    "judgements": "judgments", "manoeuvre": "maneuver", "manoeuvres": "maneuvers", "mould": "mold", "mouldy": "moldy",
+    "moustache": "mustache", "sceptical": "skeptical", "draught": "draft", "doughnut": "donut", "doughnuts": "donuts",
+    "cosy": "cozy", "practise": "practice", "practises": "practices", "practised": "practiced", "practising": "practicing",
+    "enrol": "enroll", "enrols": "enrolls", "enrolment": "enrollment", "enrolments": "enrollments", "fulfil": "fulfill",
+    "fulfils": "fulfills", "fulfilment": "fulfillment", "instalment": "installment", "instalments": "installments",
+    "skilful": "skillful", "wilful": "willful", "distil": "distill", "instil": "instill", "paediatric": "pediatric",
+    "encyclopaedia": "encyclopedia", "anaesthetic": "anesthetic", "orthopaedic": "orthopedic", "mediaeval": "medieval",
+    "timbre": "timbre",                                     # 不是 timber（-re 規則的例外）
+}
+
+
+def us_spelling(w):
+    """比對用的拼法：英式換成美式，美式和其他字不動（#331）。只給比對用，稿子和錄音都不改。"""
+    if w in SPELLING_WORDS:
+        return SPELLING_WORDS[w]
+    for pat, rep in SPELLING_RULES:
+        if pat.match(w):
+            return pat.sub(rep, w)
+    return w
+
 
 def words(text, loose=False, quantities_first=False):
     """比對用的字。電話的念法統一成一位一位的數字：稿子寫 oh double seven，語音辨識常寫成 07700 或 739-0482。
@@ -29,10 +66,10 @@ def words(text, loose=False, quantities_first=False):
     while i < len(ws):
         w = ws[i]
         if w in REPEAT and i + 1 < len(ws):
-            out += [DIGIT_WORD.get(ws[i + 1], ws[i + 1])] * REPEAT[w]
+            out += [us_spelling(DIGIT_WORD.get(ws[i + 1], ws[i + 1]))] * REPEAT[w]
             i += 2
             continue
-        out.append(DIGIT_WORD.get(w, w))
+        out.append(us_spelling(DIGIT_WORD.get(w, w)))
         i += 1
     return out
 
@@ -127,13 +164,23 @@ def score(kind, want, heard, seconds, pace=True):
     return s, "、".join(why)
 
 
-PACE_WHY = re.compile(r"語速 \d+ 字／分")      # score 寫的語速說明（扣分的那種；「（不計）」不算）
+PACE_WHY = re.compile(r"語速 \d+ 字／分(（不計）)?")      # score 寫的語速說明（Kokoro 是「（不計）」）
+MISS_WHY = re.compile(r"漏字 \d+%")
 
 
-def pace_only(why):
-    """說明裡只有語速一項扣分（沒有漏字、大數字、字母不對）：重新判語速（#329）只動這種。"""
-    parts = [p for p in (why or "").split("、") if p]
-    return bool(parts) and all(PACE_WHY.fullmatch(p) for p in parts)
+def why_parts(why):
+    return [p for p in (why or "").split("、") if p]
+
+
+def recheckable(why):
+    """說明裡扣分的只有語速、漏字（沒有大數字、字母不對）：重新判（recheck，#329、#331）只動這種。
+    這兩項只靠聽到的字、秒數和稿子就能重算；規則改過（語速上限、英美拼法）之後重算的結果才可信。"""
+    parts = why_parts(why)
+    return bool(parts) and all(PACE_WHY.fullmatch(p) or MISS_WHY.fullmatch(p) for p in parts)
+
+
+def has_miss(why):
+    return any(MISS_WHY.fullmatch(p) for p in why_parts(why))
 
 
 def best_take(make, hear, kind, want, seeds=3, pace=True, start=0):

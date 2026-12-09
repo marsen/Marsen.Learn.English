@@ -1,4 +1,15 @@
-import { and, count, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
+import {
+  and,
+  count,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  or,
+} from "drizzle-orm";
 import type { Attempt } from "@/domain/exam/attempt";
 import type { AttemptRepository } from "@/domain/exam/attemptRepository";
 import type { GradeResult } from "@/domain/exam/grading";
@@ -122,5 +133,27 @@ export class DrizzleAttemptRepository implements AttemptRepository {
       .groupBy(examAttempts.setId);
     for (const r of rows) counts[r.setId] = r.n;
     return counts;
+  }
+
+  async listActiveSince(since: Date): Promise<Attempt[]> {
+    const rows = await this.db
+      .select()
+      .from(examAttempts)
+      .where(
+        or(gte(examAttempts.startedAt, since), gte(examAttempts.submittedAt, since)),
+      );
+    return rows.map(toDomain);
+  }
+
+  async listOwnersStartedBefore(
+    before: Date,
+  ): Promise<{ accountId: string | null; guestId: string | null }[]> {
+    return this.db
+      .selectDistinct({
+        accountId: examAttempts.accountId,
+        guestId: examAttempts.guestId,
+      })
+      .from(examAttempts)
+      .where(lt(examAttempts.startedAt, before));
   }
 }

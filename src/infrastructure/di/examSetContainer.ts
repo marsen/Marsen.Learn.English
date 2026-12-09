@@ -95,7 +95,8 @@ export function setExamAccess(): SetExamAccess {
 }
 
 export function listAvailableExams(): ListAvailableExams {
-  return new ListAvailableExams(container().sets);
+  const c = container();
+  return new ListAvailableExams(c.sets, c.attempts);
 }
 
 export function openExam(): OpenExam {
@@ -135,7 +136,8 @@ export function getTeacherDashboard(): GetTeacherDashboard {
 }
 
 export function getAdminDashboard(): GetAdminDashboard {
-  return new GetAdminDashboard(container().sets, getAccountRepository());
+  const c = container();
+  return new GetAdminDashboard(c.sets, getAccountRepository(), c.attempts);
 }
 
 export function deleteExamSets(): DeleteExamSets {
