@@ -141,3 +141,29 @@ def test_常見的英美拼法視為同一個字(uk, us):
 ])
 def test_不是拼法變體的字照樣算漏字(want, heard):
     assert check.miss_rate(f"It is the {want} one.", f"It is the {heard} one.") > 0
+
+
+def test_稿子裡的引號不算漏字():
+    """#340：s3-plant-0001 t7-1 稿子 'more light helps plants grow'，Whisper 沒寫引號，以前被判漏字 15%。"""
+    want = "Well, your first version was more or less 'more light helps plants grow'."
+    heard = "Well, your first version was more or less, more light helps plants grow."
+    assert check.miss_rate(want, heard) == 0
+    assert check.score("say", want, heard, 6.22) == (0.0, "")
+
+
+@pytest.mark.parametrize("want", [
+    "It is the 'more' one.", "It is the \"more\" one.", "It is the ‘more’ one.", "It is the “more” one.",
+    "They said 'the students' were late.",
+])
+def test_單引號雙引號彎引號都去掉(want):
+    plain = want.translate(str.maketrans("", "", "'\"‘’“”"))
+    assert check.miss_rate(want, plain) == 0
+    assert check.miss_rate(plain, want) == 0
+
+
+@pytest.mark.parametrize("w", ["driver's", "it's", "don't", "students'", "driver’s", "they're"])
+def test_縮寫和所有格的單引號維持原判(w):
+    assert check.words(f"It is {w} car.") == ["it", "is", w.replace("’", "'"), "car"]
+    assert check.miss_rate(f"It is {w} car.", f"It is {w} car.") == 0
+    bare = w.replace("'", "").replace("’", "")
+    assert check.miss_rate(f"It is {w} car.", f"It is {bare} car.") > 0
