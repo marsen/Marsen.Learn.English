@@ -69,7 +69,7 @@ const BROWSER = "browser-1";
 const gid = (actor: Account | null, guestId = BROWSER) => (actor ? null : guestId);
 
 const list = (actor: Account | null) =>
-  new ListAvailableExams(sets)
+  new ListAvailableExams(sets, attempts)
     .execute({ actor })
     .then((xs) => xs.map((x) => x.setId).sort());
 const start = (actor: Account | null, setId: string, guestId?: string) =>

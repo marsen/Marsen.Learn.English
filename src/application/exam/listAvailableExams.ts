@@ -1,16 +1,32 @@
+import { can } from "@/domain/account/permission";
+import type { Attempt } from "@/domain/exam/attempt";
+import type { AttemptRepository } from "@/domain/exam/attemptRepository";
 import { canTake } from "@/domain/examSet/access";
-import { sectionTitlesOf } from "@/domain/examSet/fullExam";
+import type { ExamSet } from "@/domain/examSet/examSet";
 import type { ExamSetRepository } from "@/domain/examSet/examSetRepository";
+import { fullExamGradeOf, sectionTitlesOf } from "@/domain/examSet/fullExam";
 import { rolesOf, type Actor } from "@/application/shared/actor";
-import type { AvailableExam } from "./examResult";
+import type { AvailableExam, MyExamStats } from "./examResult";
 
-/** 這個人現在能寫的考卷（路人只看得到公開的）。 */
+/**
+ * 這個人現在能寫的考卷（路人只看得到公開的）。
+ * 登入且有考試紀錄權限的人，每張附上自己考過幾次、最高分（完整考卷另附最高級分）；路人不附。
+ */
 export class ListAvailableExams {
-  constructor(private readonly sets: ExamSetRepository) {}
+  constructor(
+    private readonly sets: ExamSetRepository,
+    private readonly attempts: AttemptRepository,
+  ) {}
 
   async execute(input: { actor: Actor }): Promise<AvailableExam[]> {
     const roles = rolesOf(input.actor);
-    return (await this.sets.list())
+    const [all, mine] = await Promise.all([
+      this.sets.list(),
+      input.actor && can(roles, "keepRecords")
+        ? this.attempts.listSubmittedByAccount(input.actor.id)
+        : Promise.resolve([]),
+    ]);
+    return all
       .filter((s) => canTake(roles, s))
       .map((s) => ({
         setId: s.setId,
@@ -19,6 +35,27 @@ export class ListAvailableExams {
         access: s.access,
         totalSeconds: s.timing.totalSeconds,
         sections: sectionTitlesOf(s.paper),
+        mine: statsOf(
+          s,
+          mine.filter((a) => a.setId === s.setId),
+        ),
       }));
   }
+}
+
+/** 一張考卷上自己的成績；沒交過卷是 null */
+function statsOf(set: ExamSet, attempts: Attempt[]): MyExamStats | null {
+  const results = attempts.flatMap((a) => (a.result ? [a.result] : []));
+  if (results.length === 0) return null;
+  const best = results.reduce((a, b) => (b.score > a.score ? b : a));
+  const bands = results.flatMap((r) => {
+    const band = fullExamGradeOf(set.paper, r).band;
+    return band === null ? [] : [band];
+  });
+  return {
+    count: results.length,
+    bestScore: best.score,
+    total: best.total,
+    bestBand: bands.length > 0 ? Math.max(...bands) : null,
+  };
 }

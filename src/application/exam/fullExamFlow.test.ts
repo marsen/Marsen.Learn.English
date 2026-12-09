@@ -8,6 +8,8 @@ import { StartExam } from "./startExam";
 import { ListAvailableExams } from "./listAvailableExams";
 import { SubmitExam } from "./submitExam";
 import { GetAttemptResult } from "./getAttemptResult";
+import { ListMyAttempts } from "./listMyAttempts";
+import { GetStudentDashboard } from "@/application/dashboard/studentDashboard";
 import type { Account } from "@/domain/account/account";
 import type { Role } from "@/domain/account/role";
 import { InMemoryExamSetRepository } from "@/infrastructure/persistence/inMemoryExamSetRepository";
@@ -115,7 +117,9 @@ describe("完整考卷：考試與成績", () => {
   });
 
   it("考卷列表附上四段的標題，不同套分得出來", async () => {
-    const [exam] = await new ListAvailableExams(sets).execute({ actor: student });
+    const [exam] = await new ListAvailableExams(sets, attempts).execute({
+      actor: student,
+    });
     expect(exam.sections).toEqual([
       { section: 1, title: "Tour Booking Form" },
       { section: 2, title: "Community Centre Volunteer Programme" },
@@ -186,5 +190,89 @@ describe("完整考卷：考試與成績", () => {
       attemptId: old.id,
     });
     expect(v).toMatchObject({ score: 7, total: 10, sections: [], band: null });
+  });
+
+  describe("考過的紀錄看級分（#337）", () => {
+    // 每考一次時間往後一分鐘，交卷先後是固定的（同一毫秒交卷會排不出新舊）
+    let minute = 0;
+    beforeEach(() => {
+      minute = 0;
+    });
+
+    /** 考一次：前 correct 題寫對，其他空白 */
+    async function take(correct: number) {
+      const at = new Date(Date.UTC(2026, 0, 1, 0, minute++));
+      const now = () => at;
+      const started = await new StartExam(sets, attempts, now).execute({
+        actor: student,
+        guestId: null,
+        setId: SET_ID,
+      });
+      if (!started.ok) throw new Error(started.reason);
+      const answers = Object.fromEntries(
+        ids.slice(0, correct).map((id) => [id, key[id]]),
+      );
+      await new SubmitExam(sets, attempts, now).execute({
+        actor: student,
+        guestId: null,
+        attemptId: started.sheet.attemptId,
+        answers,
+      });
+    }
+
+    it("考卷清單標出自己考過幾次、最高分和最高級分", async () => {
+      await take(15);
+      await take(30);
+      const [exam] = await new ListAvailableExams(sets, attempts).execute({
+        actor: student,
+      });
+      expect(exam.mine).toEqual({ count: 2, bestScore: 30, total: 40, bestBand: 7 });
+    });
+
+    it("考卷清單：沒考過、別人、路人都看不到成績", async () => {
+      const list = (actor: Account | null) =>
+        new ListAvailableExams(sets, attempts).execute({ actor });
+      expect((await list(student))[0].mine).toBeNull();
+      await take(30);
+      expect((await list(teacher))[0].mine).toBeNull();
+      expect(await list(null)).toEqual([]); // 會員考卷，路人看不到
+      await new SetExamAccess(sets).execute({
+        actor: admin,
+        setId: SET_ID,
+        access: "public",
+      });
+      expect((await list(null))[0].mine).toBeNull();
+    });
+
+    it("考試紀錄的每一筆附上級分", async () => {
+      await take(23);
+      const records = await new ListMyAttempts(sets, attempts).execute({
+        actor: student,
+      });
+      expect(records).toEqual([
+        expect.objectContaining({ score: 23, total: 40, band: 6 }),
+      ]);
+    });
+
+    it("總覽的完整考卷看級分：平均取到 0.5、最高、最近一次", async () => {
+      await take(16); // 5
+      await take(30); // 7
+      await take(23); // 6
+      const v = await new GetStudentDashboard(
+        sets,
+        attempts,
+        () => new Date(Date.UTC(2026, 0, 2)),
+      ).execute({
+        actor: student,
+      });
+      expect(v?.fullExams).toEqual({
+        count: 3,
+        averageBand: 6,
+        bestBand: 7,
+        latestBand: 6,
+      });
+      expect(v?.sectionPractice).toBeNull();
+      expect(v?.recent.map((r) => r.band)).toEqual([5, 7, 6]);
+    });
   });
 });
