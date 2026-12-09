@@ -114,8 +114,7 @@
   },
   "errorPage": {
     "title": "Something went wrong",
-    "body": "We can't show this page. Try the test list or go back to the home page.",
-    "toTests": "Go to tests",
+    "body": "We can't show this page. Head back to the home page to keep going.",
     "home": "Home"
   },
   "dashboard": {

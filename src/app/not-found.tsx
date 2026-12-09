@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import en from "../../messages/en.json";
 import { AppShell } from "@/app/AppShell";
 import { ErrorPage } from "@/presentation/components/ErrorPage";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("errorPage");
-  return { title: t("title"), robots: { index: false } };
-}
+/** 錯誤頁固定英文（不跟語言），標題直接取英文翻譯檔 */
+export const metadata: Metadata = { title: en.errorPage.title, robots: { index: false } };
 
 /**
  * 全站錯誤頁（#335）：網址打錯、頁面呼叫 notFound()（不存在、沒權限一律走這裡）都顯示同一個畫面、同一個狀態碼。
