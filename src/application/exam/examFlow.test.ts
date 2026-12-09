@@ -263,11 +263,8 @@ describe("GetExamSetAudio（審稿路由）", () => {
 
   it("應該不給已刪除的題組", async () => {
     await new DeleteExamSets(sets).execute({ actor: admin, setIds: ["s1-pending"] });
-    const get = new GetExamSetAudio(
-      sets,
-      new InMemoryAudioStorage(),
-      new InMemoryRateLimiter(),
-    );
+    // 同一個 storage：刪除不刪錄音檔（D4），拿不到只能是因為題組已刪除
+    const get = new GetExamSetAudio(sets, storage, new InMemoryRateLimiter());
     expect(
       await get.execute({ actor: teacher, setId: "s1-pending", requester: null }),
     ).toBeNull();
