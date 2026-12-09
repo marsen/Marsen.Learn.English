@@ -84,9 +84,14 @@ export function FullExamPaper({
                         {q.stem}
                       </legend>
                       {q.options.map((o) => (
-                        <label key={o.key} className="ml-8 flex items-center gap-2">
+                        // 手機：單選鈕放大、每個選項上下多留空間，好點（#332）
+                        <label
+                          key={o.key}
+                          className="ml-8 flex items-center gap-2 max-md:py-1.5"
+                        >
                           <input
                             type="radio"
+                            className="shrink-0 max-md:size-5"
                             name={q.questionId}
                             value={o.key}
                             disabled={disabled}

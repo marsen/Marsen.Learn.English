@@ -596,7 +596,23 @@
       "audioHere": "The recording is in this section",
       "onlyForward": "You can page back and forth through the questions and submit on the last page"
     },
-    "progressAria": "Recording progress"
+    "progressAria": "Recording progress",
+    "focus": {
+      "section": "♪ S{n}",
+      "start": "Starting",
+      "listen": "Listening",
+      "check": "Check answers",
+      "read": "Reading",
+      "readQuestions": "Read {questions}",
+      "prev": "‹ S{n}",
+      "next": "S{n} ›",
+      "toSubmit": "Submit ›",
+      "pageSection": "S{n}",
+      "pageSubmit": "Submit",
+      "left": "{count} left blank",
+      "allDone": "All answered ✓",
+      "bar": "Test controls"
+    }
   },
   "history": {
     "title": "My test history",

@@ -100,8 +100,8 @@ export function AppSidebar({ items, email, roles, logout }: Props) {
         </div>
       </aside>
 
-      {/* 手機：上方列放品牌、語言、選單；選單打開時帳號和登出在最上面 */}
-      <div className="sticky top-0 z-30 border-b border-border bg-background/90 backdrop-blur md:hidden">
+      {/* 手機：上方列放品牌、語言、選單；選單打開時帳號和登出在最上面。考試中（專注模式）藏起來 */}
+      <div className="sticky top-0 z-30 border-b border-border bg-background/90 backdrop-blur md:hidden exam-focus:hidden">
         <div className="flex items-center justify-between gap-1 px-2 py-2">
           {brand}
           <div className="flex shrink-0 items-center gap-1">

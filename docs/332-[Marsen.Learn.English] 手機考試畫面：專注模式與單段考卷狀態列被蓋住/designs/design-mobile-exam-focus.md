@@ -64,6 +64,10 @@
   - iOS 自己也會把輸入框捲進畫面，但它不知道頂端狀態列，常常剛好被狀態列蓋住；這裡補上。
 - 字級維持 16px（瀏覽器預設），iPhone 點輸入框不會自動放大頁面。
 
+### 實作時多修的：手機版面被撐寬
+
+做的時候發現，手機上開始考試後整頁被撐寬到 446px（iPhone 13 寬 390px），畫面會縮小、可以左右滑。原因是填空題的「題號＋輸入框」用 `whitespace-nowrap` 包住，後面的空格也包在裡面，同一行兩格填空（例如 Address 的 2、3 題）之間就沒有地方能換行。改成把空格放在 `nowrap` 外面（`ExamPaper.tsx`），電腦上看起來一樣。
+
 ### 不做
 
 - 不另做手機專用頁面或元件：同一個 `ExamRunner`／`ExamSteps`／`ExamPaper`，只靠 `md:`、`max-md:`、`exam-focus:` 排版切換。
@@ -72,31 +76,35 @@
 
 ## 任務
 
-- [ ] T1：專注模式開關：`ExamRunner` 在 `running`/`submitting` 時給 `<html>` 加 `data-exam-focus`；`globals.css` 加 `exam-focus` 變體
+- [x] T1：專注模式開關：`ExamRunner` 在 `running`/`submitting` 時給 `<html>` 加 `data-exam-focus`；`globals.css` 加 `exam-focus` 變體
   - 影響：`ExamRunner.tsx`、`globals.css`
   - 驗證：開始考試後 `<html>` 有 `data-exam-focus`，交卷跳頁前、離開元件時拿掉（瀏覽器 devtools 看）
   - 對應：AC-1、AC-6
-- [ ] T2：專注模式時藏起手機頂列與路人頂列
+- [x] T2：專注模式時藏起手機頂列與路人頂列
   - 影響：`AppSidebar.tsx`、`GuestBar.tsx`
   - 驗證：手機寬度開始考試，頂列消失；電腦寬度上方列照舊
   - 對應：AC-1、AC-6
-- [ ] T3：頂端狀態列：手機一行（段號、階段、倒數、錄音時間＋細進度條），電腦照舊；新增翻譯 `exam.focus.*`（中英 key 一致）
+- [x] T3：頂端狀態列：手機一行（段號、階段、倒數、錄音時間＋細進度條），電腦照舊；新增翻譯 `exam.focus.*`（中英 key 一致）
   - 影響：`ExamRunner.tsx`、`messages/*.json`
   - 驗證：390px 寬度狀態列只有一行；`pnpm test`（翻譯 key 一致）
   - 對應：AC-2、AC-6
-- [ ] T4：狀態列黏的位置：手機 `top-0`、電腦 `md:top-14`（單段考卷也是）
+- [x] T4：狀態列黏的位置：手機 `top-0`、電腦 `md:top-14`（單段考卷也是）
   - 影響：`ExamRunner.tsx`
   - 驗證：單段考卷往下捲，手機、電腦的狀態列都在最上面、不被蓋住
   - 對應：AC-5
-- [ ] T5：手機底部列：完整考卷換段＋未填題數（點開各段清單），單段考卷未填題數＋交卷；打字時藏起來；電腦的翻頁、交卷按鈕照舊
+- [x] T5：手機底部列：完整考卷換段＋未填題數（點開各段清單），單段考卷未填題數＋交卷；打字時藏起來；電腦的翻頁、交卷按鈕照舊
   - 影響：`ExamRunner.tsx`、`ExamSteps.tsx`
   - 驗證：390px 寬度底部列出現、換段正確、點開清單可跳段；電腦寬度和改前一樣
   - 對應：AC-3、AC-6
-- [ ] T6：單選鈕放大；填空輸入框聚焦時捲到頂端狀態列和鍵盤之間（`keepInView`，純函式附測試）
+- [x] T6：單選鈕放大；填空輸入框聚焦時捲到頂端狀態列和鍵盤之間（`keepInView`，純函式附測試）
   - 影響：`FullExamPaper.tsx`、`ExamPaper.tsx`、`src/presentation/lib/keepInView.ts`(+test)
   - 驗證：`pnpm test`；iPhone 點最下面的填空題，輸入框在鍵盤上方、不被狀態列蓋住
   - 對應：AC-4
-- [ ] T7：驗收：`pnpm lint && pnpm test && pnpm build`；PR 寫 iPhone 連 worktree dev server 的方法
+- [x] T6b：填空題的空格移到 `nowrap` 外面，手機版面不被撐寬
+  - 影響：`ExamPaper.tsx`
+  - 驗證：390px 寬開始考試，`document.documentElement.scrollWidth` 是 390（改前 446）
+  - 對應：AC-6、AC-7
+- [x] T7：驗收：`pnpm lint && pnpm test && pnpm build`；PR 寫 iPhone 連 worktree dev server 的方法
   - 影響：—
   - 驗證：指令全過
   - 對應：AC-7（實考由 Marsen 做）

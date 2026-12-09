@@ -596,7 +596,23 @@
       "audioHere": "錄音在這段",
       "onlyForward": "題目可以前後翻頁，最後一頁交卷"
     },
-    "progressAria": "錄音進度"
+    "progressAria": "錄音進度",
+    "focus": {
+      "section": "♪ S{n}",
+      "start": "錄音開始",
+      "listen": "播放中",
+      "check": "檢查答案",
+      "read": "看題",
+      "readQuestions": "看題 {questions}",
+      "prev": "‹ S{n}",
+      "next": "S{n} ›",
+      "toSubmit": "交卷 ›",
+      "pageSection": "S{n}",
+      "pageSubmit": "交卷頁",
+      "left": "還剩 {count} 題沒填",
+      "allDone": "都填了 ✓",
+      "bar": "考試操作"
+    }
   },
   "history": {
     "title": "我的考試紀錄",
