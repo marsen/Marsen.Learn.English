@@ -57,7 +57,8 @@ def env(tmp_path, monkeypatch):
         def close(self):
             pass
     monkeypatch.setattr(mk, "ENGINE_CLASSES", {n: type(n.capitalize(), (Fake,), {}) for n in ("kokoro", "breeze", "higgs")})
-    monkeypatch.setattr(mk, "CACHE", tmp_path / "cache")
+    monkeypatch.setattr(mk, "ANNOUNCE", tmp_path / "announce")
+    monkeypatch.setattr(mk, "LEGACY", tmp_path / "legacy")
 
     def write(out_dir, set_id, audio, events):
         np.save(Path(out_dir) / "full.npy", audio)
@@ -141,8 +142,8 @@ def test_retake_one_slice_makes_a_new_take_with_new_seeds_and_nothing_else_is_sa
     s = by_id(d)["t2-3"]
     assert [t["n"] for t in s["takes"]] == [1, 2] and s["selected"] == 2
     assert s["takes"][1]["seed"] == 3 and s["takes"][1]["ok"] and s["takes"][1]["heard"].startswith("I paid")
-    assert (d / "audio" / s["takes"][0]["file"]).exists() and (d / "audio" / s["takes"][1]["file"]).exists()   # 舊版存一份 wav
-    assert s["takes"][0]["file"] == "takes/t2-3/1.wav" and s["takes"][1]["file"] == "takes/t2-3/2.wav"
+    assert (d / "audio" / s["takes"][0]["file"]).exists() and (d / "audio" / s["takes"][1]["file"]).exists()
+    assert s["takes"][0]["file"] == "takes/t2-3/1.npy" and s["takes"][1]["file"] == "takes/t2-3/2.npy"        # #330：每一版都在題組資料夾
     grow = (s["end"] - s["start"]) - (before["t2-3"]["end"] - before["t2-3"]["start"])
     assert grow == pytest.approx(0.15, abs=0.02)
     after = by_id(d)
@@ -208,8 +209,7 @@ def test_missing_cache_stops_before_saying_anything_unless_allowed(tmp_path, env
     """重新組合前檢查：其他片缺快取就停下說明，不自動重念；--allow-resynth 才念。"""
     d = make_set(tmp_path)
     record(d)
-    gone = by_id(d)["t3-1"]["key"]
-    (mk.CACHE / f"{gone}.npy").unlink()
+    (d / "audio" / by_id(d)["t3-1"]["takes"][0]["file"]).unlink()
     before = files(d)
     env.clear()
     with pytest.raises(mk.Stop, match="t3-1"):
@@ -307,19 +307,59 @@ def test_sentences_split_at_real_sentence_ends_only(text, want):
     assert " ".join(got) == text
 
 
-def test_pick_take_one_after_the_cache_is_gone_uses_the_saved_wav_and_never_says_it_again(tmp_path, env):
-    """story 08 AC-4a（review 20261205）：第 1 版快取被清掉，用題組資料夾的 1.wav；連 wav 都沒有就停下，不自己重念。"""
+def test_missing_take_file_stops_and_is_never_said_again(tmp_path, env):
+    """story 08 AC-4a（#330 起第 1 版也在題組資料夾）：選定版本的檔案不見了就停下，不自己重念；其他片的重錄、重組也不會偷偷重念它。"""
     d = make_set(tmp_path)
     record(d)
     mk.retake(d, d / "audio", args(), "t2-3", None, ORDER)
-    (mk.CACHE / f"{by_id(d)['t2-3']['key']}.npy").unlink()
+    (d / "audio" / "takes" / "t2-3" / "1.npy").unlink()
     env.clear()
-    mk.pick(d, d / "audio", args(), "t2-3", 1, None, ORDER)
-    assert env == [] and by_id(d)["t2-3"]["selected"] == 1
-    (d / "audio" / "takes" / "t2-3" / "1.wav").unlink()
-    before = files(d)
     with pytest.raises(mk.Stop, match="第 1 版的錄音檔不見了"):
         mk.pick(d, d / "audio", args(), "t2-3", 1, None, ORDER)
-    with pytest.raises(mk.Stop, match="t2-3"):                          # 其他片的重錄、重組也不會偷偷重念它
+    mk.pick(d, d / "audio", args(), "t2-3", 2, None, ORDER)                  # 第 2 版還在：照樣能選、組
+    assert env == []
+    (d / "audio" / "takes" / "t2-3" / "2.npy").unlink()
+    before = files(d)
+    with pytest.raises(mk.Stop, match="t2-3"):
         mk.pick(d, d / "audio", args(), "t2-2", 1, None, ORDER)
     assert env == [] and files(d) == before
+
+
+def test_dialog_lives_in_the_set_folder_and_only_announcements_are_shared(tmp_path, env):
+    """#330：對話、拼字的每一片存在題組資料夾 takes/<片段編號>/<n>.npy；旁白不存在題組裡，放共用的 announce_cache；舊共用池不寫。"""
+    d = make_set(tmp_path)
+    record(d)
+    for s in book(d)["slices"]:
+        f = s["takes"][0]["file"]
+        if s["kind"] == "announce":
+            assert f is None and (mk.ANNOUNCE / f"{s['key']}.npy").exists()
+        else:
+            assert f == f"takes/{s['id']}/1.npy" and (d / "audio" / f).exists() and not (mk.ANNOUNCE / f"{s['key']}.npy").exists()
+    assert not mk.LEGACY.exists()
+    other = make_set(tmp_path, "s1-y-0001")                     # 另一套同樣的對話：旁白命中共用池，對話自己念
+    env.clear()
+    record(other)
+    assert env and all(v != "bm_george" for _, v, *_ in env)
+
+
+def test_set_recorded_before_the_move_composes_the_same_and_moves_itself(tmp_path, env):
+    """#330 搬移前錄的題組（片段的錄音在舊共用池、紀錄沒有 file）：照樣組得一模一樣、不重念；選定的版本順便複製進題組資料夾，位元組相同。"""
+    d = make_set(tmp_path)
+    record(d)
+    original = np.load(d / "audio" / "full.npy")
+    data = book(d)
+    mk.LEGACY.mkdir()
+    for s in data["slices"]:                                   # 改回 #330 之前的樣子
+        for t in s["takes"]:
+            if t["file"]:
+                (d / "audio" / t["file"]).rename(mk.LEGACY / f"{t['key']}.npy")
+                t["file"] = None
+    (d / "audio" / "takes.json").write_text(json.dumps(data))
+    env.clear()
+    a = args()
+    mk.compose(d, d / "audio", a, mk.book_for(d / "audio", a), None, ORDER, allow_resynth=False)
+    assert env == [] and np.array_equal(np.load(d / "audio" / "full.npy"), original)
+    for s in book(d)["slices"]:
+        if s["kind"] != "announce":
+            f = d / "audio" / s["takes"][0]["file"]
+            assert f.read_bytes() == (mk.LEGACY / f"{s['key']}.npy").read_bytes()

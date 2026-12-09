@@ -2,7 +2,8 @@
 用法：python make_exam.py <exam.json> <out_dir> [--no-asr]
 exam.json（由 python -m src exam 寫出）：
   {"set_id", "gap_seconds", "closing", "sections": [{"section", "set_dir", "first_question", "pause", "check", "scenario"}]}
-排法、聲音、錄音快取全部沿用 make_audio.py：講話的片段之前單獨錄音時念過，這裡直接命中快取，只有題號變了的播報句要重念。
+排法、聲音全部沿用 make_audio.py：講話的片段用各題組資料夾裡選定的版本（#330），只有題號變了的播報句要重念（旁白共用 announce_cache）。
+題組缺了講話的錄音（逐字稿改過還沒重錄、在別的工作目錄錄的）就停下說明，不在這裡念：念了也存不回題組（題組資料夾只讀不寫）。
 時間軸的事件 id 加段落前綴（s1-intro、s4-t5），多一個 section 欄位；題號是整份考卷的題號。題組資料夾只讀不寫。
 逐句換（#291）：題組有片段紀錄（audio/takes.json）就一句一片、用它選定的版本；沒有的舊題組照舊做法（230 字一段），快取才對得上。"""
 import argparse, json, os, sys
@@ -63,9 +64,13 @@ def main():
     segs = {}
 
     def collect(s):
-        segs.setdefault(s.key, s)
+        segs.setdefault((s.key, None if mk.shared(s) else id(s.book)), s)     # 對話屬於各自的題組：同一句話在兩套題組各找各的
         return silence(0.01)
     compose(plans, collect, gap, closing)
+    missing = [f"{s.book.dir.parent.name} {s.slice or s.text[:30]}" for s in segs.values() if not mk.shared(s) and not mk.stored(s)]
+    if missing:
+        print(f"這些題組的片段沒有錄音，先在題組重錄（run <題組> --from speak --force，只會念缺的）再組考卷：{'、'.join(missing[:12])}{' …' if len(missing) > 12 else ''}", flush=True)
+        sys.exit(2)
     log = []
     got = mk.synthesize(list(segs.values()), None if a.no_asr else mk.whisper(), ORDER, log)
     os.makedirs(a.out_dir, exist_ok=True)
