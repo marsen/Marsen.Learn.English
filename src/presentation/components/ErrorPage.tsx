@@ -1,9 +1,10 @@
 "use client";
 
 import { NextIntlClientProvider, useTimeZone, useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 import en from "../../../messages/en.json";
 import { Page, PageHeader } from "@/presentation/components/ui/Page";
-import { ButtonLink } from "@/presentation/components/ui/Button";
+import { ButtonLink, buttonClass } from "@/presentation/components/ui/Button";
 import { DocumentTitle } from "@/presentation/components/DocumentTitle";
 
 /**
@@ -37,11 +38,45 @@ export function ErrorContent() {
 function ErrorBody() {
   const t = useTranslations("errorPage");
   return (
-    <div className="flex flex-col items-center text-center">
+    <ErrorLayout title={t("title")} body={t("body")}>
       <DocumentTitle id="errorPage.title" />
-      <HeadphonesIllustration />
-      <PageHeader title={t("title")} description={t("body")} />
       <ButtonLink href="/">{t("home")}</ButtonLink>
+    </ErrorLayout>
+  );
+}
+
+/**
+ * root layout 本身壞掉時（global-error，#346）用的錯誤頁：在 LocaleProvider 外面，不能用翻譯 hook，
+ * 文字直接取英文翻譯檔（錯誤頁本來就固定英文）。回首頁用一般連結，整頁重新載入把 root layout 重建。
+ */
+export function StandaloneErrorPage() {
+  const { title, body, home } = en.errorPage;
+  return (
+    <Page width="sm">
+      <title>{title}</title>
+      <ErrorLayout title={title} body={body}>
+        <a href="/" className={buttonClass()}>
+          {home}
+        </a>
+      </ErrorLayout>
+    </Page>
+  );
+}
+
+function ErrorLayout({
+  title,
+  body,
+  children,
+}: {
+  title: string;
+  body: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col items-center text-center">
+      <HeadphonesIllustration />
+      <PageHeader title={title} description={body} />
+      {children}
     </div>
   );
 }
