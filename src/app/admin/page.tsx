@@ -38,7 +38,7 @@ export default async function DashboardPage({
   const now = new Date();
   const [teacherView, adminView] = await Promise.all([
     getTeacherDashboard().execute({ actor: account, now }),
-    getAdminDashboard().execute({ actor: account }),
+    getAdminDashboard().execute({ actor: account, now }),
   ]);
   const studentView =
     teacherView || adminView

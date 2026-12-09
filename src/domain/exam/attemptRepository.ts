@@ -30,4 +30,10 @@ export interface AttemptRepository {
   listSubmittedByAccount(accountId: string): Promise<Attempt[]>;
   /** 把這個瀏覽器（guestId）的路人作答移到帳號名下；回傳移過去的作答 id（新的在前） */
   claimGuestAttempts(guestId: string, accountId: string): Promise<string[]>;
+  /** 在 since 之後（含）開始或交卷的作答（統計用） */
+  listActiveSince(since: Date): Promise<Attempt[]>;
+  /** 在 before 之前開始考過的人（不重複；統計用） */
+  listOwnersStartedBefore(
+    before: Date,
+  ): Promise<{ accountId: string | null; guestId: string | null }[]>;
 }

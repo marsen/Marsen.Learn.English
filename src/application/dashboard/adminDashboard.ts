@@ -1,6 +1,12 @@
 import type { Account } from "@/domain/account/account";
 import type { AccountRepository } from "@/domain/account/accountRepository";
 import { can } from "@/domain/account/permission";
+import type { AttemptRepository } from "@/domain/exam/attemptRepository";
+import {
+  activitySince,
+  weeklyActivity,
+  type WeeklyActivity,
+} from "@/domain/exam/weeklyActivity";
 import type { ExamSet, ExamSetPrivate } from "@/domain/examSet/examSet";
 import type { ExamSetRepository } from "@/domain/examSet/examSetRepository";
 import type { ReviewNote, TeacherReview } from "@/domain/examSet/review";
@@ -35,6 +41,8 @@ export type AdminDashboardView = {
     /** 公開試考 */
     public: number;
   };
+  /** 近 7 天的人數（路人算，管理員和老師不算） */
+  activity: WeeklyActivity;
   /** 可以上架：老師通過、還是下架（審完最久的在前） */
   readyToList: ReviewedSetView[];
   /** 有問題：老師退回（最近退回的在前） */
@@ -46,12 +54,22 @@ export class GetAdminDashboard {
   constructor(
     private readonly sets: ExamSetRepository,
     private readonly accounts: AccountRepository,
+    private readonly attempts: AttemptRepository,
   ) {}
 
-  async execute(input: { actor: Account }): Promise<AdminDashboardView | null> {
+  async execute(input: {
+    actor: Account;
+    now: Date;
+  }): Promise<AdminDashboardView | null> {
     if (!can(input.actor.roles, "setExamAccess")) return null;
 
-    const all = await this.sets.list();
+    const since = activitySince(input.now);
+    const [all, recent, ownersBefore, accountList] = await Promise.all([
+      this.sets.list(),
+      this.attempts.listActiveSince(since),
+      this.attempts.listOwnersStartedBefore(since),
+      this.accounts.list(),
+    ]);
     const approved = all.filter((s) => s.status === "approved");
     const ready = approved.filter((s) => s.access === "unlisted");
     const rejected = all.filter((s) => s.status === "rejected");
@@ -106,6 +124,12 @@ export class GetAdminDashboard {
         listed: approved.filter((s) => s.access === "members").length,
         public: approved.filter((s) => s.access === "public").length,
       },
+      activity: weeklyActivity({
+        now: input.now,
+        recent,
+        ownersBefore,
+        accounts: accountList,
+      }),
       readyToList,
       rejected: rejectedViews,
     };
