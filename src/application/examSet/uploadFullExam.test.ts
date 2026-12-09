@@ -49,7 +49,7 @@ beforeEach(() => {
 describe("上傳完整考卷（set.json 3.0）", () => {
   it("收下四段 40 題，題目卷照段落存、答案卡接成 40 題", async () => {
     const r = await upload(exam());
-    expect(r).toMatchObject({ ok: true, setId: "s1-tour-0002", outcome: "created" });
+    expect(r).toMatchObject({ ok: true, setId: "s1-tour-0002" });
     const set = await sets.findById("s1-tour-0002");
     const secret = sets.privateOf("s1-tour-0002");
     expect(set?.questionCount).toBe(40);

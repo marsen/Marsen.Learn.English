@@ -145,7 +145,7 @@ describe("SubmitExam：錄音長度不是正數（舊資料）", () => {
   it("應該不套期限，照常用送來的答案交卷", async () => {
     const id = await start(student, "s1-members");
     const set = (await sets.findById("s1-members"))!;
-    await sets.replace(
+    sets.putForTest(
       { ...set, timing: { ...set.timing, totalSeconds: 0 } },
       sets.privateOf("s1-members")!,
     );
@@ -236,9 +236,19 @@ describe("沒回來的作答：讀到時結算成白卷（AC-3）", () => {
     expect((await attempts.findById(otherBrowser))?.submittedAt).toBeNull();
   });
 
-  it("應該跳過題組已刪除的作答（沒有錄音長度可算），不擋開新考試", async () => {
+  it("應該照樣結算題組已刪除（刪除標記）的作答（#345）", async () => {
     const left = await start(student, "s1-members");
-    await sets.delete("s1-members");
+    await sets.markDeleted("s1-members", clock);
+    clock = later(DAY);
+    await start(student, "s1-public");
+    const saved = await attempts.findById(left);
+    expect(saved?.result?.score).toBe(0);
+    expect(saved?.submittedAt).toEqual(DEADLINE);
+  });
+
+  it("應該跳過資料庫裡真的沒有題組的作答（舊版程式真刪的，沒有錄音長度可算），不擋開新考試", async () => {
+    const left = await start(student, "s1-members");
+    sets.removeForTest("s1-members");
     clock = later(DAY);
     await start(student, "s1-public");
     expect((await attempts.findById(left))?.submittedAt).toBeNull();
@@ -247,7 +257,7 @@ describe("沒回來的作答：讀到時結算成白卷（AC-3）", () => {
   it("應該跳過答案卡無法批改的作答（記 log），其他照常結算", async () => {
     const broken = await start(student, "s1-members");
     const ok = await start(student, "s1-public");
-    await sets.replace((await sets.findById("s1-members"))!, {
+    sets.putForTest((await sets.findById("s1-members"))!, {
       ...sets.privateOf("s1-members")!,
       answers: {},
     });
@@ -359,9 +369,17 @@ describe("打開成績頁：自己還沒交卷的作答（#344）", () => {
     expect(await view(admin, id)).toEqual({ kind: "notFound" });
   });
 
-  it("應該在題組已刪除時不結算（成績頁照看不到處理）", async () => {
+  it("應該在題組已刪除（刪除標記）時照樣結算並看得到成績（#345）", async () => {
     const id = await leftThenLogin();
-    await sets.delete("s1-public");
+    await sets.markDeleted("s1-public", clock);
+    clock = later(DAY);
+    expect(await view(student, id)).toEqual({ kind: "result", late: true });
+    expect((await result(student, id))?.score).toBe(0);
+  });
+
+  it("應該在資料庫裡真的沒有題組時不結算（舊版程式真刪的，成績頁照看不到處理）", async () => {
+    const id = await leftThenLogin();
+    sets.removeForTest("s1-public");
     clock = later(DAY);
     expect(await view(student, id)).toEqual({ kind: "result", late: false });
     expect((await attempts.findById(id))?.submittedAt).toBeNull();

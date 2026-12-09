@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import type { UploadOutcome } from "@/application/examSet/examSetResult";
 import type { UploadSetFormState } from "@/presentation/components/formStates";
 import {
   folderLabel,
@@ -16,13 +15,12 @@ type Props = {
   action: (prev: UploadSetFormState, formData: FormData) => Promise<UploadSetFormState>;
 };
 
-type RowState = "waiting" | "uploading" | "done" | "exists" | "failed";
+type RowState = "waiting" | "uploading" | "done" | "failed";
 
 type Row = {
   pair: BundlePair;
   state: RowState;
   problems: string[];
-  outcome?: UploadOutcome;
 };
 
 /** 同一套題組的識別：最後一層資料夾名稱（通常就是 set_id） */
@@ -33,13 +31,12 @@ const BADGE: Record<RowState, string> = {
   waiting: "bg-muted text-muted-foreground",
   uploading: "bg-primary-soft text-primary-hover",
   done: "bg-accent-soft text-accent-hover",
-  exists: "bg-primary-soft text-primary-hover",
   failed: "bg-destructive/10 text-destructive",
 };
 
 /**
  * 批次上傳：選 Question.Generator 的 results/out 資料夾（或其中幾套），一套一套依序上傳。
- * 網站上已經有的題組不直接蓋掉：按「覆蓋」才寫入，當成新上傳（見 docs/set-overwrite.md）。
+ * 編號用過的（含已刪除的）一律上傳失敗，不覆蓋（#345）：改版要在出題工具給新編號。
  */
 export function BatchUploadForm({ action }: Props) {
   const t = useTranslations();
@@ -59,7 +56,7 @@ export function BatchUploadForm({ action }: Props) {
       state: pair.ok ? "waiting" : "failed",
       problems: pair.ok ? [] : [tu("missingFile", { file: pair.missing })],
     }));
-    // 累加到清單，每一行位置不變：已經送出過的（完成、已存在、上傳中）不動；待上傳、失敗的換成新選的；新的加在最後
+    // 累加到清單，每一行位置不變：已經送出過的（完成、上傳中）不動；待上傳、失敗的換成新選的；新的加在最後
     setRows((rs) => {
       const byKey = new Map(picked.map((r) => [keyOf(r.pair), r]));
       const kept = rs.map((r) => {
@@ -74,17 +71,15 @@ export function BatchUploadForm({ action }: Props) {
   const update = (i: number, patch: Partial<Row>) =>
     setRows((rs) => rs.map((r, j) => (j === i ? { ...r, ...patch } : r)));
 
-  const send = async (row: Row, i: number, overwrite: boolean) => {
+  const send = async (row: Row, i: number) => {
     if (!row.pair.ok) return;
     update(i, { state: "uploading", problems: [] });
     const fd = new FormData();
     fd.set("setJson", row.pair.setJson);
     fd.set("audio", row.pair.audio);
-    if (overwrite) fd.set("overwrite", "1");
     try {
       const r = await action({}, fd);
-      if (r.uploaded) update(i, { state: "done", outcome: r.uploaded.outcome });
-      else if (r.existing) update(i, { state: "exists" });
+      if (r.uploaded) update(i, { state: "done" });
       else
         update(i, {
           state: "failed",
@@ -101,16 +96,15 @@ export function BatchUploadForm({ action }: Props) {
   };
 
   /** 依序處理（一次一套，避免同時塞大量錄音） */
-  const run = async (which: (r: Row) => boolean, overwrite: boolean) => {
+  const run = async (which: (r: Row) => boolean) => {
     setBusy(true);
-    for (const [i, row] of rows.entries()) if (which(row)) await send(row, i, overwrite);
+    for (const [i, row] of rows.entries()) if (which(row)) await send(row, i);
     setBusy(false);
   };
 
   const waiting = rows.filter((r) => r.state === "waiting").length;
   const done = rows.filter((r) => r.state === "done").length;
-  const existing = rows.filter((r) => r.state === "exists").length;
-  /** 從清單拿掉（不上傳、不覆蓋）；拿掉後再選到，會重新出現為待上傳 */
+  /** 從清單拿掉（不上傳）；拿掉後再選到，會重新出現為待上傳 */
   const remove = (r: Row) => setRows((rs) => rs.filter((x) => x !== r));
 
   return (
@@ -154,27 +148,13 @@ export function BatchUploadForm({ action }: Props) {
                 <span className="font-mono text-sm">
                   {folderLabel(r.pair.folder) ?? tu("topFolder")}
                 </span>
-                {r.state === "done" && r.outcome && (
-                  <span className="text-sm text-muted-foreground">
-                    {tu(`outcome.${r.outcome}`)}
-                  </span>
-                )}
                 <span className="ml-auto flex gap-2">
-                  {r.state === "exists" && (
-                    <Button
-                      size="sm"
-                      disabled={busy}
-                      onClick={() => run((x) => x === r, true)}
-                    >
-                      {tu("overwrite")}
-                    </Button>
-                  )}
                   {r.state === "failed" && r.pair.ok && (
                     <Button
                       size="sm"
                       variant="secondary"
                       disabled={busy}
-                      onClick={() => run((x) => x === r, false)}
+                      onClick={() => run((x) => x === r)}
                     >
                       {tu("retry")}
                     </Button>
@@ -203,22 +183,11 @@ export function BatchUploadForm({ action }: Props) {
         </ul>
       )}
 
-      {(waiting > 0 || existing > 0 || done > 0) && (
+      {(waiting > 0 || done > 0) && (
         <div className="flex items-center gap-4">
           {waiting > 0 && (
-            <Button
-              disabled={busy}
-              onClick={() => run((r) => r.state === "waiting", false)}
-            >
+            <Button disabled={busy} onClick={() => run((r) => r.state === "waiting")}>
               {busy ? tu("uploading") : tu("uploadN", { count: waiting })}
-            </Button>
-          )}
-          {existing > 0 && (
-            <Button
-              disabled={busy}
-              onClick={() => run((r) => r.state === "exists", true)}
-            >
-              {tu("overwriteAll", { count: existing })}
             </Button>
           )}
           {!busy && done > 0 && (

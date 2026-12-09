@@ -37,9 +37,8 @@ export async function uploadExamSetAction(
     actor,
     setJsonText: await setJson.text(),
     audio: new Uint8Array(await audio.arrayBuffer()),
-    overwrite: formData.get("overwrite") === "1",
   });
-  if (!result.ok) return { problems: result.problems, existing: result.existing };
+  if (!result.ok) return { problems: result.problems };
 
   revalidatePath("/admin/sets");
   revalidatePath(`/admin/sets/${result.setId}`);
@@ -48,7 +47,6 @@ export async function uploadExamSetAction(
       setId: result.setId,
       title: result.title,
       aiVerdict: result.aiVerdict,
-      outcome: result.outcome,
     },
   };
 }

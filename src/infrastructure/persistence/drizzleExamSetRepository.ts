@@ -5,6 +5,9 @@ import {
   eq,
   gte,
   ilike,
+  inArray,
+  isNotNull,
+  isNull,
   lt,
   ne,
   or,
@@ -14,6 +17,7 @@ import {
 import {
   isExamAccess,
   isExamSetStatus,
+  type DeletedExamSet,
   type ExamAccess,
   type ExamSet,
   type ExamSetPrivate,
@@ -53,11 +57,23 @@ function toDomain(row: Row): ExamSet {
   return withCodes(row);
 }
 
+/** 沒有刪除標記（一般查詢都要帶） */
+const notDeleted = isNull(examSets.deletedAt);
+
 export class DrizzleExamSetRepository implements ExamSetRepository {
   constructor(private readonly db: Db = createDb()) {}
 
   async exists(setId: string): Promise<boolean> {
     return (await this.findById(setId)) !== null;
+  }
+
+  async idTaken(setId: string): Promise<boolean> {
+    const [row] = await this.db
+      .select({ setId: examSets.setId })
+      .from(examSets)
+      .where(eq(examSets.setId, setId))
+      .limit(1);
+    return row !== undefined;
   }
 
   async save(set: ExamSet, secret: ExamSetPrivate): Promise<void> {
@@ -69,12 +85,32 @@ export class DrizzleExamSetRepository implements ExamSetRepository {
   }
 
   async list(): Promise<ExamSet[]> {
-    const rows = await this.db.select().from(examSets).orderBy(desc(examSets.uploadedAt));
+    const rows = await this.db
+      .select()
+      .from(examSets)
+      .where(notDeleted)
+      .orderBy(desc(examSets.uploadedAt));
     return rows.map(toDomain);
   }
 
+  async listDeleted(): Promise<DeletedExamSet[]> {
+    const rows = await this.db
+      .select({
+        setId: examSets.setId,
+        title: examSets.title,
+        topic: examSets.topic,
+        deletedAt: examSets.deletedAt,
+      })
+      .from(examSets)
+      .where(isNotNull(examSets.deletedAt))
+      .orderBy(desc(examSets.deletedAt));
+    return rows.flatMap(({ deletedAt, ...r }) =>
+      deletedAt ? [{ ...r, deletedAt }] : [],
+    );
+  }
+
   async listSummaries(filter: ExamSetFilter): Promise<ExamSetSummary[]> {
-    const where: SQL[] = [];
+    const where: SQL[] = [notDeleted];
     if (filter.status) where.push(eq(examSets.status, filter.status));
     if (filter.aiVerdict) where.push(eq(examSets.aiVerdict, filter.aiVerdict));
     if (filter.access) where.push(eq(examSets.access, filter.access));
@@ -112,31 +148,32 @@ export class DrizzleExamSetRepository implements ExamSetRepository {
     }));
   }
 
-  async replace(set: ExamSet, secret: ExamSetPrivate): Promise<void> {
-    const { setId, ...rest } = set;
-    const secretRest = {
-      answers: secret.answers,
-      provenance: secret.provenance,
-      transcript: secret.transcript,
-    };
-    // batch 在 Neon 上是同一個交易：題組、私密部分一起換，目前的審稿意見清掉（審稿紀錄 exam_review_log 保留）
-    await this.db.batch([
-      this.db.update(examSets).set(rest).where(eq(examSets.setId, setId)),
-      this.db
-        .update(examSetPrivates)
-        .set(secretRest)
-        .where(eq(examSetPrivates.setId, setId)),
-      this.db.delete(examSetReviews).where(eq(examSetReviews.setId, setId)),
-    ]);
+  async findById(setId: string): Promise<ExamSet | null> {
+    const [row] = await this.db
+      .select()
+      .from(examSets)
+      .where(and(eq(examSets.setId, setId), notDeleted))
+      .limit(1);
+    return row ? toDomain(row) : null;
   }
 
-  async findById(setId: string): Promise<ExamSet | null> {
+  async findForAttempt(setId: string): Promise<ExamSet | null> {
     const [row] = await this.db
       .select()
       .from(examSets)
       .where(eq(examSets.setId, setId))
       .limit(1);
     return row ? toDomain(row) : null;
+  }
+
+  async findManyForAttempts(setIds: string[]): Promise<ExamSet[]> {
+    const ids = [...new Set(setIds)];
+    if (ids.length === 0) return [];
+    const rows = await this.db
+      .select()
+      .from(examSets)
+      .where(inArray(examSets.setId, ids));
+    return rows.map(toDomain);
   }
 
   async findPrivate(setId: string): Promise<ExamSetPrivate | null> {
@@ -218,7 +255,7 @@ export class DrizzleExamSetRepository implements ExamSetRepository {
     const [row] = await this.db
       .select()
       .from(examSets)
-      .where(eq(examSets.access, "public"))
+      .where(and(eq(examSets.access, "public"), notDeleted))
       .orderBy(desc(examSets.uploadedAt))
       .limit(1);
     return row ? toDomain(row) : null;
@@ -255,8 +292,11 @@ export class DrizzleExamSetRepository implements ExamSetRepository {
     );
   }
 
-  async delete(setId: string): Promise<void> {
-    // exam_set_privates、exam_set_reviews 設了 on delete cascade
-    await this.db.delete(examSets).where(eq(examSets.setId, setId));
+  async markDeleted(setId: string, at: Date): Promise<void> {
+    // 只標記、不刪資料列：私密部分（答案卡）、審稿都留著，已開始的作答照樣交得了卷
+    await this.db
+      .update(examSets)
+      .set({ deletedAt: at, access: "unlisted" })
+      .where(and(eq(examSets.setId, setId), notDeleted));
   }
 }

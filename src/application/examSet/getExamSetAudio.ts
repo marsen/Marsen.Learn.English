@@ -1,5 +1,4 @@
 import { can } from "@/domain/account/permission";
-import { canTake } from "@/domain/examSet/access";
 import type { ExamSetRepository } from "@/domain/examSet/examSetRepository";
 import { rolesOf, type Actor } from "@/application/shared/actor";
 import type { AudioStorage, RateLimiter } from "./ports";
@@ -21,9 +20,33 @@ export type AudioSource =
   | { kind: "limited" };
 
 /**
- * 取題組錄音：審稿的老師可以聽任何一套；考生只能聽自己能考的考卷。
+ * 依錄音檔的位置給錄音（審稿、考試共用）：儲存空間給得出短效網址就給網址（要過次數限制），
+ * 給不出就由網站自己送出。權限要在呼叫前就檢查完。
+ */
+export async function audioSourceOf(
+  storage: AudioStorage,
+  limiter: RateLimiter,
+  audioKey: string,
+  /** 用來算次數的身分：帳號、路人的瀏覽器識別或 IP 雜湊；都沒有就算同一個「不知名」 */
+  requester: string | null,
+): Promise<AudioSource | null> {
+  const url = await storage.downloadUrl(audioKey, AUDIO_URL_TTL_SECONDS);
+  if (url) {
+    const ok = await limiter.hit(
+      `audio:${requester ?? "anonymous"}`,
+      AUDIO_URL_LIMIT,
+      AUDIO_URL_WINDOW_MS,
+    );
+    return ok ? { kind: "url", url } : { kind: "limited" };
+  }
+  const bytes = await storage.get(audioKey);
+  return bytes ? { kind: "bytes", bytes } : null;
+}
+
+/**
+ * 審稿用的題組錄音：只給有審稿權限的人，已刪除的題組不給（#345）。
+ * 考生的錄音不走這裡，憑作答拿（GetAttemptAudio）。
  * 不能聽一律回 null（呼叫端回 404，不透露題組存不存在）。
- * 權限一定先在這裡檢查過，才會給網址；給網址還要過次數限制。
  */
 export class GetExamSetAudio {
   constructor(
@@ -35,24 +58,11 @@ export class GetExamSetAudio {
   async execute(input: {
     actor: Actor;
     setId: string;
-    /** 用來算次數的身分：帳號、路人的瀏覽器識別或 IP 雜湊；都沒有就算同一個「不知名」 */
     requester: string | null;
   }): Promise<AudioSource | null> {
+    if (!can(rolesOf(input.actor), "reviewSets")) return null;
     const set = await this.sets.findById(input.setId);
     if (!set) return null;
-    const roles = rolesOf(input.actor);
-    if (!can(roles, "reviewSets") && !canTake(roles, set)) return null;
-
-    const url = await this.storage.downloadUrl(set.audioKey, AUDIO_URL_TTL_SECONDS);
-    if (url) {
-      const ok = await this.limiter.hit(
-        `audio:${input.requester ?? "anonymous"}`,
-        AUDIO_URL_LIMIT,
-        AUDIO_URL_WINDOW_MS,
-      );
-      return ok ? { kind: "url", url } : { kind: "limited" };
-    }
-    const bytes = await this.storage.get(set.audioKey);
-    return bytes ? { kind: "bytes", bytes } : null;
+    return audioSourceOf(this.storage, this.limiter, set.audioKey, input.requester);
   }
 }

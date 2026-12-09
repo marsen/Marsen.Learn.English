@@ -109,7 +109,8 @@
       "transcriptTimingMismatch": "The transcript doesn't line up with the timeline (different number or order of lines)",
       "evidenceUnknownQuestion": "transcript.evidence has a question that isn't in the answer key: {questionId}",
       "evidenceUnknownTurn": "transcript.evidence for {questionId} points to a line that doesn't exist: {turn}",
-      "evidenceMissing": "transcript.evidence is missing the source for {questionId}"
+      "evidenceMissing": "transcript.evidence is missing the source for {questionId}",
+      "setIdTaken": "Set ID {setId} is already used (including deleted sets) and can't be overwritten. Give it a new ID in the generator and upload again."
     }
   },
   "errorPage": {
@@ -253,7 +254,13 @@
     "deleteSelected": "Delete {count} selected",
     "deleteSelectedConfirm": "Delete {count} sets? {taken} of them have been taken (scores are kept). This can't be undone.",
     "colEdit": "Edit",
-    "edit": "Edit"
+    "edit": "Edit",
+    "deletedLink": "Deleted sets",
+    "deletedHeading": "Deleted sets",
+    "deletedHint": "Read-only: can't be restored or taken. Attempts started before deletion can still be finished and their results viewed.",
+    "deletedEmpty": "No deleted sets.",
+    "colDeletedAt": "Deleted",
+    "backToList": "Back to sets"
   },
   "review": {
     "metaTitle": "Review",
@@ -452,16 +459,9 @@
       "waiting": "Ready",
       "uploading": "Uploading",
       "done": "Done",
-      "exists": "Already exists",
       "failed": "Failed"
     },
-    "outcome": {
-      "created": "Uploaded",
-      "replaced": "Overwritten"
-    },
     "retry": "Upload again",
-    "overwrite": "Overwrite",
-    "overwriteAll": "Overwrite all ({count, plural, one {# set} other {# sets}})",
     "remove": "Remove"
   },
   "adminDashboard": {

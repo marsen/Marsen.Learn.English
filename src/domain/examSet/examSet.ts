@@ -65,6 +65,16 @@ export type ExamSet = {
   access: ExamAccess;
   uploadedBy: string;
   uploadedAt: Date;
+  /**
+   * 刪除標記（#345）：有值＝已刪除。清單看不到、不能再開始考；
+   * 已開始的作答照樣讀得到題目、答案卡、錄音（開始考了就一定考得完）。資料與錄音檔不清掉（何時清見 #342）
+   */
+  deletedAt: Date | null;
+};
+
+/** 已刪除題組清單（管理員唯讀）的一列 */
+export type DeletedExamSet = Pick<ExamSet, "setId" | "title" | "topic"> & {
+  deletedAt: Date;
 };
 
 /** 逐字稿的一句。id 對得上時間軸裡 type=turn 的事件（例如 t12） */
