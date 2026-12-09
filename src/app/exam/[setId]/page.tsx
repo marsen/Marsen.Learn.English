@@ -4,6 +4,8 @@ import { Page } from "@/presentation/components/ui/Page";
 import { DocumentTitle } from "@/presentation/components/DocumentTitle";
 import { RichMsg } from "@/presentation/components/RichMsg";
 import { ExamRunner } from "@/presentation/components/exam/ExamRunner";
+import { FixedLocale } from "@/presentation/components/LocaleProvider";
+import { EXAM_LOCALE } from "@/domain/i18n/locale";
 import { getCurrentAccount } from "@/infrastructure/auth/currentAccount";
 import { listAvailableExams } from "@/infrastructure/di/examSetContainer";
 import { startExamAction, submitExamAction } from "@/app/actions/exam";
@@ -29,17 +31,20 @@ export default async function ExamPage({
     <Page>
       <DocumentTitle id="exam.metaTitle" />
       {exam ? (
-        <ExamRunner
-          setId={setId}
-          overview={{
-            minutes: Math.max(1, Math.round(exam.totalSeconds / 60)),
-            questions: exam.questionCount,
-            sections: Math.max(1, exam.sections.length),
-          }}
-          audioUrl={`/exam/${setId}/audio`}
-          start={startExamAction.bind(null, setId)}
-          submit={submitExamAction}
-        />
+        // 考試介面（說明、作答中、交卷確認）固定英文，不跟語言切換走（#341）；網站頂列、頁籤標題照常切換
+        <FixedLocale locale={EXAM_LOCALE}>
+          <ExamRunner
+            setId={setId}
+            overview={{
+              minutes: Math.max(1, Math.round(exam.totalSeconds / 60)),
+              questions: exam.questionCount,
+              sections: Math.max(1, exam.sections.length),
+            }}
+            audioUrl={`/exam/${setId}/audio`}
+            start={startExamAction.bind(null, setId)}
+            submit={submitExamAction}
+          />
+        </FixedLocale>
       ) : (
         <p>
           <RichMsg id={actor ? "exam.errors.unavailable" : "exam.unavailableGuest"} />

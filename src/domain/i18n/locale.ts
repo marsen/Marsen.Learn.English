@@ -11,6 +11,12 @@ export const LOCALE_COOKIE = "locale";
 /** 不是中文也不是英文的瀏覽器，先顯示英文 */
 export const FALLBACK_LOCALE: Locale = "en";
 
+/**
+ * 考試時用的介面（說明頁、作答中、交卷確認）固定用這個語言，不跟語言切換走：
+ * 跟真實雅思一樣，考試介面全英文（#341）。文字照樣放翻譯檔，只是固定取這份
+ */
+export const EXAM_LOCALE: Locale = "en";
+
 export function isLocale(v: unknown): v is Locale {
   return typeof v === "string" && (LOCALES as readonly string[]).includes(v);
 }
