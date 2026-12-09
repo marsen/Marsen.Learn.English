@@ -20,6 +20,7 @@
 
 這些設定不在自動部署裡，由 Marsen 手動在 Cloud Run 設定。新增一項就在這裡記一行：
 
+- [ ] 登入碼寄送上限（#349）：`LOGIN_EMAIL_COOLDOWN_SECONDS=60`、`LOGIN_EMAIL_MAX_PER_HOUR=5`、`LOGIN_IP_MAX_PER_HOUR=20`。**必填，沒設新版會啟動失敗**（Cloud Run 保留舊版）；不要放寬，這是防灌信的設定
 - [ ] `FEEDBACK_FORM_URL`：考生頁面「意見回饋」連到的 Google 表單網址（#333）。不設就不顯示連結；換表單時改這個值
 
 ## 每次更新

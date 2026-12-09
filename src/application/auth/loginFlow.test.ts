@@ -6,6 +6,14 @@ import { InMemoryAccountRepository } from "@/infrastructure/persistence/inMemory
 import { InMemoryLoginTokenRepository } from "@/infrastructure/persistence/inMemoryLoginTokenRepository";
 import { CryptoSecretTokens } from "@/infrastructure/auth/cryptoSecretTokens";
 import { LOGIN_TOKEN_TTL_MINUTES, MAX_CODE_ATTEMPTS } from "@/domain/auth/loginToken";
+import type { SendLimits } from "@/domain/auth/sendLimits";
+
+/** 正式環境的寄送上限 */
+const limits: SendLimits = {
+  emailCooldownSeconds: 60,
+  emailMaxPerHour: 5,
+  ipMaxPerHour: 20,
+};
 
 class FakeMailer implements LoginMailer {
   sent: { to: string; code: string }[] = [];
@@ -35,7 +43,7 @@ beforeEach(async () => {
 });
 
 const request = (email: string, extra: { guestId?: string; ipHash?: string } = {}) =>
-  new RequestLoginCode(accounts, tokens, secrets, mailer, now).execute({
+  new RequestLoginCode(accounts, tokens, secrets, mailer, limits, now).execute({
     email,
     ...extra,
   });

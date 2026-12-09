@@ -54,7 +54,13 @@ export function getAccountRepository(): AccountRepository {
 
 export function requestLoginCode(): RequestLoginCode {
   const c = container();
-  return new RequestLoginCode(c.accounts, c.tokens, secrets, c.mailer);
+  return new RequestLoginCode(
+    c.accounts,
+    c.tokens,
+    secrets,
+    c.mailer,
+    env.loginSendLimits,
+  );
 }
 
 export function verifyLoginCode(): VerifyLoginCode {
