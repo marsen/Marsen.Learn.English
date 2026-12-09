@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Page, PageHeader } from "@/presentation/components/ui/Page";
 import { Msg } from "@/presentation/components/Msg";
@@ -17,7 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function AccountsPage() {
   const actor = await requireAccount("/admin/accounts");
   const accounts = await listAccounts().execute({ actor });
-  if (!accounts) redirect("/admin?denied=1");
+  if (!accounts) notFound();
 
   return (
     <Page width="lg">
