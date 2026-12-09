@@ -13,6 +13,19 @@ export type AvailableExam = {
   totalSeconds: number;
   /** 完整考卷各段的標題（分辨不同套用）；單段考卷是空陣列 */
   sections: SectionTitle[];
+  /** 登入的人自己考過的紀錄；路人、沒考過、沒有考試紀錄權限是 null */
+  mine: MyExamStats | null;
+};
+
+/** 我在這張考卷的成績（考卷清單用） */
+export type MyExamStats = {
+  /** 交卷次數 */
+  count: number;
+  /** 最高分（答對題數）與滿分 */
+  bestScore: number;
+  total: number;
+  /** 完整考卷才有：最高級分；單段是 null */
+  bestBand: number | null;
 };
 
 /** 開始考試後給考生的內容：題目卷、時間軸。不含答案、不含逐字稿 */
@@ -73,4 +86,6 @@ export type AttemptRecord = {
   submittedAt: Date;
   score: number;
   total: number;
+  /** 完整考卷才有：換算的雅思級分（估算）；單段是 null */
+  band: number | null;
 };

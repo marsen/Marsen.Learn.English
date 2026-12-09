@@ -106,3 +106,35 @@ export function estimatedBand(correct: number, total: number): number | null {
   const hit = BAND_TABLE.find(([min]) => correct >= min);
   return hit ? hit[1] : 0;
 }
+
+/** 一次作答在完整考卷上的成績：各段答對幾題、級分 */
+export type FullExamGrade = { sections: SectionScore[]; band: number | null };
+
+/**
+ * 一次作答算成完整考卷的成績。
+ * - 不是完整考卷（單段、題組已刪是 null）：沒有分段、沒有級分
+ * - 同一個 set_id 從 2.x 覆蓋成完整考卷時，舊的作答只有部分段落：有段落一題都沒有就不分段、不換算
+ */
+export function fullExamGradeOf(
+  paper: JsonObject | null,
+  result: {
+    score: number;
+    total: number;
+    results: readonly { questionId: string; correct: boolean }[];
+  },
+): FullExamGrade {
+  const scores = sectionScores(paper ? sectionRangesOf(paper) : [], result.results);
+  const isFull = scores.length > 0 && scores.every((s) => s.total > 0);
+  return isFull
+    ? { sections: scores, band: estimatedBand(result.score, result.total) }
+    : { sections: [], band: null };
+}
+
+/**
+ * 幾次級分的平均，照雅思總分的進位方式取到 0.5（.25 進到 .5、.75 進到下一級）；沒有級分是 null。
+ */
+export function averageBand(bands: readonly number[]): number | null {
+  if (bands.length === 0) return null;
+  const avg = bands.reduce((n, b) => n + b, 0) / bands.length;
+  return Math.round(avg * 2) / 2;
+}

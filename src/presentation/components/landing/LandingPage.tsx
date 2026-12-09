@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import type { LandingDemoView } from "@/application/exam/landingDemo";
 import { LANDING as L } from "@/presentation/content/landing";
 import { Reveal } from "@/presentation/components/Reveal";
+import { FeedbackLink } from "@/presentation/components/FeedbackLink";
 import { DemoQuestion } from "./DemoQuestion";
 import { FeatureIcon } from "./icons";
 import { LandingNav } from "./LandingNav";
@@ -16,6 +17,7 @@ export function LandingPage({
   loginHref,
   dashboardHref,
   demo,
+  feedbackHref,
 }: {
   examHref: string;
   loginHref: string;
@@ -23,6 +25,8 @@ export function LandingPage({
   dashboardHref?: string;
   /** 「先試做一題」的錄音與題目 */
   demo: LandingDemoView;
+  /** 意見回饋表單；沒有就不顯示連結 */
+  feedbackHref?: string;
 }) {
   const t = useTranslations("landing");
   const brand = useTranslations("common")("brand");
@@ -221,6 +225,11 @@ export function LandingPage({
 
       <footer className="border-t border-border py-10 text-center text-sm text-muted-foreground">
         <p>{t("footer.disclaimer")}</p>
+        {feedbackHref && (
+          <p className="mt-2">
+            <FeedbackLink href={feedbackHref} />
+          </p>
+        )}
         <p className="mt-2">© {brand}</p>
       </footer>
     </>

@@ -94,7 +94,8 @@ export function setExamAccess(): SetExamAccess {
 }
 
 export function listAvailableExams(): ListAvailableExams {
-  return new ListAvailableExams(container().sets);
+  const c = container();
+  return new ListAvailableExams(c.sets, c.attempts);
 }
 
 export function getTrialExam(): GetTrialExam {
