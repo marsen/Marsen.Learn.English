@@ -7,7 +7,7 @@
 | 變數 | 唯一源頭 | 怎麼到 Cloud Run |
 |---|---|---|
 | `DATABASE_URL`（正式資料庫） | GitHub Secret（repo → Settings → Secrets and variables → Actions） | 每次自動部署同步；只改 Secret 時，到 Actions 手動按 Deploy 的 Run workflow |
-| 其他（`AUTH_SECRET`、`AUTH_TOKEN_TTL`、`RESEND_API_KEY`、`MAIL_FROM`、`R2_*`、`AUDIO_CDN_BASE`、`AUDIO_PASS_SECRET`、`SITE_URL`） | Cloud Run 服務設定 | 用 `gcloud run services update` 直接改（見下面） |
+| 其他（`AUTH_SECRET`、`AUTH_TOKEN_TTL`、`RESEND_API_KEY`、`MAIL_FROM`、`R2_*`、`AUDIO_CDN_BASE`、`AUDIO_PASS_SECRET`、`SITE_URL`、`FEEDBACK_FORM_URL`） | Cloud Run 服務設定 | 用 `gcloud run services update` 直接改（見下面） |
 
 - 本機 `.env.local` 連的是開發用資料庫（Neon dev branch），**不放正式資料庫的連線字串**
 - 改其他變數：

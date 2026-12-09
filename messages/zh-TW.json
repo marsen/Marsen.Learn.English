@@ -18,7 +18,8 @@
     "cancel": "取消",
     "delete": "刪除",
     "copied": "已複製 ✓",
-    "problemSeparator": "；"
+    "problemSeparator": "；",
+    "feedback": "意見回饋"
   },
   "roles": {
     "admin": "管理員",
