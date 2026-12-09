@@ -62,13 +62,14 @@ export async function verifyLoginCodeAction(
     maxAge: SEVEN_DAYS,
   });
 
-  // 路人註冊／登入：把路人作答移到帳號名下，直接帶去看最近一次的完整結果（含正解）。
+  // 路人註冊／登入：把路人作答移到帳號名下，直接帶去看最近交卷那份的完整結果（含正解）。
   // 兩個來源都認領：申請登入碼時的瀏覽器，以及現在輸入登入碼的這個瀏覽器（通常是同一個）。
-  const claimed = await claimGuestAttempts().execute({
+  // 中途離開、還沒交卷的作答沒有結果可看：都沒交卷就照下面的規則走（#335）
+  const { showResultOf } = await claimGuestAttempts().execute({
     accountId: result.accountId,
     guestIds: [result.guestId, await readGuestId()],
   });
-  if (claimed.length > 0) redirect(`/exam/result/${claimed[0]}`);
+  if (showResultOf) redirect(`/exam/result/${showResultOf}`);
 
   const account = await getAccountRepository().findById(result.accountId);
   const backOffice =

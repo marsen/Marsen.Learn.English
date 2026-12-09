@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Page } from "@/presentation/components/ui/Page";
 import { DocumentTitle } from "@/presentation/components/DocumentTitle";
-import { RichMsg } from "@/presentation/components/RichMsg";
 import { ExamRunner } from "@/presentation/components/exam/ExamRunner";
 import { getCurrentAccount } from "@/infrastructure/auth/currentAccount";
 import { listAvailableExams } from "@/infrastructure/di/examSetContainer";
@@ -20,31 +20,27 @@ export default async function ExamPage({
 }) {
   const { setId } = await params;
   const actor = await getCurrentAccount();
-  // 只用來決定要不要顯示「開始考試」；真正的權限檢查在 StartExam
+  // 決定這頁能不能打開；真正的權限檢查在 StartExam
   const exam = (await listAvailableExams().execute({ actor })).find(
     (e) => e.setId === setId,
   );
+  // 不能考的考卷（不存在、下架、未合格、沒開放給你）一律 404，不說原因（#335）
+  if (!exam) notFound();
 
   return (
     <Page>
       <DocumentTitle id="exam.metaTitle" />
-      {exam ? (
-        <ExamRunner
-          setId={setId}
-          overview={{
-            minutes: Math.max(1, Math.round(exam.totalSeconds / 60)),
-            questions: exam.questionCount,
-            sections: Math.max(1, exam.sections.length),
-          }}
-          audioUrl={`/exam/${setId}/audio`}
-          start={startExamAction.bind(null, setId)}
-          submit={submitExamAction}
-        />
-      ) : (
-        <p>
-          <RichMsg id={actor ? "exam.errors.unavailable" : "exam.unavailableGuest"} />
-        </p>
-      )}
+      <ExamRunner
+        setId={setId}
+        overview={{
+          minutes: Math.max(1, Math.round(exam.totalSeconds / 60)),
+          questions: exam.questionCount,
+          sections: Math.max(1, exam.sections.length),
+        }}
+        audioUrl={`/exam/${setId}/audio`}
+        start={startExamAction.bind(null, setId)}
+        submit={submitExamAction}
+      />
     </Page>
   );
 }

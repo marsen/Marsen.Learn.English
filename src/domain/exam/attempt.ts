@@ -59,6 +59,21 @@ export function ownsAttempt(
   return attempt.guestId !== null && attempt.guestId === who.guestId;
 }
 
+/**
+ * 這些作答裡最近交卷的那份；都還沒交卷回 null。
+ * 路人登入、作答移到帳號名下後，用它決定帶去看哪一份結果（#335）：
+ * 最晚開始的那份可能是中途離開、還沒交卷的，沒有結果可看。
+ */
+export function latestSubmitted(attempts: readonly Attempt[]): Attempt | null {
+  return (
+    attempts
+      .filter((a) => a.submittedAt !== null)
+      .sort(
+        (a, b) => (b.submittedAt?.getTime() ?? 0) - (a.submittedAt?.getTime() ?? 0),
+      )[0] ?? null
+  );
+}
+
 /** 整理交卷內容：只收這張考卷的題號，去頭尾空白、截斷過長的答案，沒寫的題目記成空字串 */
 export function normalizeAnswers(
   raw: Record<string, unknown>,

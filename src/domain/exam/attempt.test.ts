@@ -6,6 +6,7 @@ import {
   EXAM_GRACE_SECONDS,
   examDeadline,
   isPastDeadline,
+  latestSubmitted,
   type Attempt,
 } from "./attempt";
 
@@ -77,5 +78,29 @@ describe("examDeadline", () => {
     expect(isPastDeadline(start, 0, muchLater)).toBe(false);
     expect(isPastDeadline(start, -5, muchLater)).toBe(false);
     expect(isPastDeadline(start, Number.NaN, muchLater)).toBe(false);
+  });
+});
+
+describe("latestSubmitted", () => {
+  const at = (minute: number) => new Date(Date.UTC(2026, 0, 1, 0, minute));
+  const a = (id: string, started: number, submitted: number | null): Attempt => ({
+    id,
+    setId: "s",
+    accountId: "u1",
+    guestId: null,
+    answers: null,
+    result: null,
+    startedAt: at(started),
+    submittedAt: submitted === null ? null : at(submitted),
+  });
+
+  it("應該挑最近交卷的那份，跳過還沒交卷的", () => {
+    const r = latestSubmitted([a("c", 50, null), a("b", 10, 30), a("a", 0, 40)]);
+    expect(r?.id).toBe("a");
+  });
+
+  it("應該在都沒交卷或沒有作答時回 null", () => {
+    expect(latestSubmitted([a("c", 50, null)])).toBeNull();
+    expect(latestSubmitted([])).toBeNull();
   });
 });

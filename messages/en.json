@@ -534,7 +534,6 @@
   },
   "exam": {
     "metaTitle": "Test",
-    "unavailableGuest": "This test can't be taken right now. <login>Log in</login> and you may be able to take it.",
     "rules": {
       "start": "The recording starts as soon as you press start",
       "once": "<b>It plays only once and can't be paused or rewound</b>",
@@ -815,5 +814,10 @@
       "busy": "A command is already running for this set. Wait until it finishes."
     },
     "noSuchSet": "{id} is not in the generator folder: it was made on another machine or has been moved."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "body": "The address may be wrong, or this page isn't available to you.",
+    "backToExams": "Back to tests"
   }
 }

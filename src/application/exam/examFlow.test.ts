@@ -322,7 +322,7 @@ describe("批改與結果", () => {
       accountId: "student",
       guestIds: [BROWSER],
     });
-    expect(claimed).toEqual([r.sheet.attemptId]);
+    expect(claimed.claimedIds).toEqual([r.sheet.attemptId]);
     const v = await result(student, r.sheet.attemptId);
     expect(v?.answerKeyVisible).toBe(true);
     expect(v?.results[0].expected).toBe("37");
@@ -396,7 +396,7 @@ describe("跨裝置認領", () => {
       accountId: "student",
       guestIds: ["browser-A", null],
     });
-    expect(claimed).toEqual([r.sheet.attemptId]);
+    expect(claimed.claimedIds).toEqual([r.sheet.attemptId]);
     const v = await new GetAttemptResult(sets, attempts).execute({
       actor: student,
       guestId: null,
@@ -414,6 +414,58 @@ describe("跨裝置認領", () => {
       accountId: "student",
       guestIds: ["browser-A", "browser-B", "browser-A"],
     });
-    expect(claimed).toEqual([b.sheet.attemptId, a.sheet.attemptId]);
+    expect(claimed.claimedIds).toEqual([b.sheet.attemptId, a.sheet.attemptId]);
+  });
+});
+
+describe("登入後帶去哪一份結果（#335）", () => {
+  const at = (minute: number) => new Date(Date.UTC(2026, 0, 1, 0, minute));
+  const grade = { score: 0, total: 0, results: [] };
+  /** 路人在某個瀏覽器的作答：started 分開始，submitted 分交卷（null＝中途離開、沒交卷） */
+  async function guestAttempt(
+    guestId: string,
+    started: number,
+    submitted: number | null,
+  ) {
+    const a = await attempts.create({
+      setId: "s1-public",
+      accountId: null,
+      guestId,
+      startedAt: at(started),
+    });
+    if (submitted !== null) await attempts.submit(a.id, {}, grade, at(submitted));
+    return a.id;
+  }
+  const claim = (guestIds: (string | null)[]) =>
+    new ClaimGuestAttempts(attempts).execute({ accountId: "student", guestIds });
+
+  it("應該在中途離開（沒交卷）後登入時，帶去之前交過的那份，不是沒交卷的", async () => {
+    const done = await guestAttempt(BROWSER, 0, 40);
+    const unfinished = await guestAttempt(BROWSER, 50, null);
+    const r = await claim([BROWSER]);
+    expect(r.claimedIds).toEqual([unfinished, done]);
+    expect(r.showResultOf).toBe(done);
+  });
+
+  it("應該帶去最近交卷的那份（不是最晚開始的）", async () => {
+    await guestAttempt(BROWSER, 0, 40);
+    const laterSubmitted = await guestAttempt("browser-2", 10, 45);
+    expect((await claim([BROWSER, "browser-2"])).showResultOf).toBe(laterSubmitted);
+  });
+
+  it("應該在只有沒交卷的作答時，不帶去結果頁（照原本規則）", async () => {
+    const unfinished = await guestAttempt(BROWSER, 0, null);
+    const r = await claim([BROWSER]);
+    expect(r.claimedIds).toEqual([unfinished]);
+    expect(r.showResultOf).toBeNull();
+  });
+
+  it("應該在沒有可認領的作答時，什麼都不帶", async () => {
+    expect(await claim([null])).toEqual({ claimedIds: [], showResultOf: null });
+  });
+
+  it("應該不認領、不帶去別的瀏覽器的作答", async () => {
+    await guestAttempt("browser-2", 0, 10);
+    expect(await claim([BROWSER])).toEqual({ claimedIds: [], showResultOf: null });
   });
 });
