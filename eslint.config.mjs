@@ -13,8 +13,13 @@ const layers = {
   settings: {
     "import/resolver": { typescript: { alwaysTryTypes: true } },
     "boundaries/include": ["src/**/*"],
-    // 測試檔可以跨層組裝（例如 application 測試用記憶體 repository）；proxy.ts 是 Next.js 規定的位置
-    "boundaries/ignore": ["src/**/*.test.ts", "src/**/*.test.tsx", "src/proxy.ts"],
+    // 測試檔可以跨層組裝（例如 application 測試用記憶體 repository）；proxy.ts、instrumentation.ts 是 Next.js 規定的位置
+    "boundaries/ignore": [
+      "src/**/*.test.ts",
+      "src/**/*.test.tsx",
+      "src/proxy.ts",
+      "src/instrumentation.ts",
+    ],
     "boundaries/elements": [
       { type: "domain", pattern: "src/domain/**", partialMatch: false },
       { type: "application", pattern: "src/application/**", partialMatch: false },

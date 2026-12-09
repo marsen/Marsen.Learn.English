@@ -3,9 +3,16 @@
  * - 模組載入時就用 Zod 驗證，缺必要變數立刻拋錯（fail-fast）。
  * - 不在程式裡寫預設值；預設值放 .env.local / .env.example。
  * - 其他模組一律 import `env`，不直接讀 process.env。
+ * - 伺服器啟動時由 src/instrumentation.ts 載入，缺值就啟動失敗（不等第一個請求）。
  */
 import path from "node:path";
 import { z } from "zod";
+
+/** 正整數（環境變數是字串；空字串、小數、0、負數都不行） */
+const positiveInt = z
+  .string()
+  .regex(/^[1-9]\d*$/)
+  .transform(Number);
 
 const schema = z.object({
   // 站台對外網址
@@ -32,6 +39,10 @@ const schema = z.object({
   STUDIO_QG_RESULTS: z.string().min(1).optional(),
   // 考生頁面的「意見回饋」連結（Google 表單網址）；沒設＝不顯示連結
   FEEDBACK_FORM_URL: z.string().url().optional(),
+  // 登入碼寄送上限（#349）；必填，正式環境 60／5／20（見 docs/deploy-cloud-run.md）
+  LOGIN_EMAIL_COOLDOWN_SECONDS: positiveInt,
+  LOGIN_EMAIL_MAX_PER_HOUR: positiveInt,
+  LOGIN_IP_MAX_PER_HOUR: positiveInt,
   NODE_ENV: z.enum(["development", "production", "test"]).optional(),
 });
 
@@ -91,6 +102,11 @@ export const env = {
       ? { base: _env.AUDIO_CDN_BASE, secret: _env.AUDIO_PASS_SECRET }
       : undefined,
   isProduction,
+  loginSendLimits: {
+    emailCooldownSeconds: _env.LOGIN_EMAIL_COOLDOWN_SECONDS,
+    emailMaxPerHour: _env.LOGIN_EMAIL_MAX_PER_HOUR,
+    ipMaxPerHour: _env.LOGIN_IP_MAX_PER_HOUR,
+  },
   feedbackFormUrl: _env.FEEDBACK_FORM_URL,
   /** 工作室：不是正式環境、而且設了出題資料夾才有（兩個條件都在這裡判斷，正式環境不可能打開） */
   studio:

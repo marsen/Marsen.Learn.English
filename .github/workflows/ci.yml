@@ -26,6 +26,9 @@ jobs:
       AUTH_TOKEN_TTL: 7d
       # 佔位值：建置和測試不會真的連線
       DATABASE_URL: postgresql://ci:ci@db.invalid/ci
+      LOGIN_EMAIL_COOLDOWN_SECONDS: "60"
+      LOGIN_EMAIL_MAX_PER_HOUR: "5"
+      LOGIN_IP_MAX_PER_HOUR: "20"
 
     steps:
       - name: Checkout

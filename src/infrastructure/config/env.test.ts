@@ -1,0 +1,40 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+/** env.ts 在載入時驗證，每次都重新載入 */
+const load = () => import("./env");
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.resetModules();
+});
+
+describe("env 登入碼寄送上限", () => {
+  it("應該讀進三個上限", async () => {
+    vi.stubEnv("LOGIN_EMAIL_COOLDOWN_SECONDS", "60");
+    vi.stubEnv("LOGIN_EMAIL_MAX_PER_HOUR", "5");
+    vi.stubEnv("LOGIN_IP_MAX_PER_HOUR", "20");
+    const { env } = await load();
+    expect(env.loginSendLimits).toEqual({
+      emailCooldownSeconds: 60,
+      emailMaxPerHour: 5,
+      ipMaxPerHour: 20,
+    });
+  });
+
+  it.each([
+    "LOGIN_EMAIL_COOLDOWN_SECONDS",
+    "LOGIN_EMAIL_MAX_PER_HOUR",
+    "LOGIN_IP_MAX_PER_HOUR",
+  ])("應該在沒設 %s 時載入失敗", async (name) => {
+    vi.stubEnv(name, undefined);
+    await expect(load()).rejects.toThrow(name);
+  });
+
+  it.each(["", "0", "-1", "1.5", "abc", " 5"])(
+    "應該拒絕不是正整數的值「%s」",
+    async (value) => {
+      vi.stubEnv("LOGIN_EMAIL_MAX_PER_HOUR", value);
+      await expect(load()).rejects.toThrow("LOGIN_EMAIL_MAX_PER_HOUR");
+    },
+  );
+});

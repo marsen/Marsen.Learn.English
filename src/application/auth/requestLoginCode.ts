@@ -10,6 +10,7 @@ import {
   DAY_MS,
   HOUR_MS,
   PROVIDER_DAILY_LIMIT,
+  type SendLimits,
 } from "@/domain/auth/sendLimits";
 import type { Clock, LoginMailer, SecretTokens } from "./ports";
 import type { RequestLoginCodeResult } from "./authResult";
@@ -25,6 +26,7 @@ export class RequestLoginCode {
     private readonly tokens: LoginTokenRepository,
     private readonly secrets: SecretTokens,
     private readonly mailer: LoginMailer,
+    private readonly limits: SendLimits,
     private readonly now: Clock = () => new Date(),
   ) {}
 
@@ -50,14 +52,17 @@ export class RequestLoginCode {
         this.tokens.countSince(dayAgo),
         this.accounts.findByEmail(email),
       ]);
-    const blocked = sendBlockReason({
-      now,
-      lastSentToEmail,
-      emailSentLastHour,
-      ipSentLastHour,
-      sentLastDay,
-      hasAccount: account !== null,
-    });
+    const blocked = sendBlockReason(
+      {
+        now,
+        lastSentToEmail,
+        emailSentLastHour,
+        ipSentLastHour,
+        sentLastDay,
+        hasAccount: account !== null,
+      },
+      this.limits,
+    );
     if (blocked) return { ok: false, error: blocked };
 
     const code = this.secrets.generateCode();
