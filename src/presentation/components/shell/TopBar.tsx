@@ -14,7 +14,7 @@ const MARK = {
 
 /**
  * 網站頂列的品牌連結：耳機圖示＋站名，所有頂列共用，手機上每頁長得一樣。
- * 點擊區至少 44px 高。className 只放排版（間距）。
+ * 手機點擊區至少 44px 高；電腦不加最小高度，維持原本的高度。className 只放排版（間距）。
  */
 export function Brand({
   href,
@@ -29,7 +29,7 @@ export function Brand({
   return (
     <a
       href={href}
-      className={`flex min-h-11 min-w-0 items-center gap-2 font-semibold text-heading ${className ?? ""}`}
+      className={`flex min-w-0 max-md:min-h-11 items-center gap-2 font-semibold text-heading ${className ?? ""}`}
     >
       <span
         className={`grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-primary-soft text-primary-hover ${MARK[desktopMark]}`}

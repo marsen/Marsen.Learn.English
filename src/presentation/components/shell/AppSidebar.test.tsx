@@ -53,4 +53,12 @@ describe("AppSidebar 手機版", () => {
     expect(mobile).toMatch(/<a href="\/" class="[^"]*min-h-11/);
     expect(mobile).toMatch(/<button type="button"[^>]*class="[^"]*h-11 w-11/);
   });
+
+  it("應該只在手機加品牌連結的最小高度，電腦側邊欄的品牌高度不變", () => {
+    const { html } = render();
+    const desktop = html.slice(0, html.indexOf("</aside>"));
+    const brand = desktop.match(/<a href="\/" class="([^"]*)"/)?.[1] ?? "";
+    expect(brand.split(" ")).toContain("max-md:min-h-11");
+    expect(brand.split(" ")).not.toContain("min-h-11");
+  });
 });
