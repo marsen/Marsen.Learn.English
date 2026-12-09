@@ -147,15 +147,22 @@ def plan():
 
 
 def _write_keep_mtime(f, data):
+    """寫到暫存檔再換上去：中途中斷時 takes.json 不會只寫一半。"""
+    f = Path(f)
     st = os.stat(f)
-    Path(f).write_text(json.dumps(data, ensure_ascii=False, indent=1))
-    os.utime(f, ns=(st.st_atime_ns, st.st_mtime_ns))
+    tmp = f.with_name(f.name + ".part")
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1))
+    os.utime(tmp, ns=(st.st_atime_ns, st.st_mtime_ns))
+    os.replace(tmp, f)
 
 
 def _copy(src, dst):
+    """複製到暫存檔再換上去：中途中斷不會留下只寫一半的檔，重跑才補得上。"""
     dst.parent.mkdir(parents=True, exist_ok=True)
     if not dst.exists():
-        shutil.copyfile(src, dst)
+        tmp = dst.with_name(dst.name + ".part")
+        shutil.copyfile(src, tmp)
+        os.replace(tmp, dst)
     if _sha(src) != _sha(dst):
         raise StepError(f"複製後內容不一樣：{src} → {dst}（{dst} 原本就有、內容不同？什麼都沒刪，先查清楚）", 1)
 
@@ -178,7 +185,7 @@ def apply(p):
     for key, src in p["announce"].items():
         _copy(src, pool / src.name)
         if src.with_suffix(".json").exists() and not (pool / f"{key}.json").exists():
-            shutil.copyfile(src.with_suffix(".json"), pool / f"{key}.json")
+            _copy(src.with_suffix(".json"), pool / f"{key}.json")
         n += 1
     return n
 

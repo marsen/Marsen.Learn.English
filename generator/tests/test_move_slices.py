@@ -148,6 +148,23 @@ def test_clean_refuses_when_the_moved_audio_differs(world):
     assert f"✗ {d.name}：新位置組出來的和舊池子組出來的不一樣" in str(e.value) and world.legacy.exists()
 
 
+def test_interrupted_copy_leaves_no_half_file_and_rerun_finishes(world, monkeypatch):
+    """複製到一半中斷：不留下只寫一半的檔、takes.json 不動，重跑就補完。"""
+    d = old_layout_set(world, "s1-a-0001")
+    book_before = (d / "audio" / "takes.json").read_bytes()
+    real = ms.shutil.copyfile
+
+    def crash(src, dst):
+        Path(dst).write_bytes(Path(src).read_bytes()[:10])
+        raise KeyboardInterrupt
+    monkeypatch.setattr(ms.shutil, "copyfile", crash)
+    with pytest.raises(KeyboardInterrupt):
+        run()
+    assert not list((d / "audio").rglob("*.npy")) and (d / "audio" / "takes.json").read_bytes() == book_before
+    monkeypatch.setattr(ms.shutil, "copyfile", real)
+    assert "可以加 --clean" in run()
+
+
 def test_stale_product_is_reported_but_not_blamed_on_the_move(world):
     """成品比片段舊（題組重錄後考卷沒重組）：兩種找法一樣就不算搬壞，標 △。"""
     d = old_layout_set(world, "s1-a-0001")
