@@ -521,7 +521,14 @@
     "barTitle": "{title}：{score} / {total}",
     "weakHeading": "最常錯的題型",
     "weakHint": "練習時特別留意這幾種陷阱。",
-    "weakStat": "錯 <b>{wrong}</b> / {seen} 題"
+    "weakStat": "錯 <b>{wrong}</b> / {seen} 題",
+    "bestBand": " ・ 最高 {band} 級分",
+    "fullExamsHeading": "完整考卷",
+    "sectionPracticeHeading": "Section 1 單段練習",
+    "averageBand": "平均級分",
+    "bestBandNote": "最高 {band}",
+    "latestBand": "最近一次級分",
+    "barTitleBand": "{title}：{score} / {total}（{band} 級分）"
   },
   "examList": {
     "metaTitle": "考卷",
@@ -530,7 +537,9 @@
     "empty": "目前沒有可以寫的考卷。",
     "fullExam": "完整考卷（{sections} 段・{count} 題）",
     "singleSection": "Section 1・{count} 題",
-    "sectionTitle": "S{n} {title}"
+    "sectionTitle": "S{n} {title}",
+    "taken": "考過 {count} 次・最高 {score} / {total}",
+    "takenBand": "考過 {count} 次・最高 {band} 級分（{score} / {total}）"
   },
   "exam": {
     "metaTitle": "考試",
@@ -605,7 +614,8 @@
     "colSubmitted": "交卷時間",
     "colExam": "考卷",
     "colScore": "分數",
-    "view": "看結果"
+    "view": "看結果",
+    "band": "{band} 級分"
   },
   "result": {
     "leftExam": "你在考試中離開了頁面，已用離開前的答案交卷。",

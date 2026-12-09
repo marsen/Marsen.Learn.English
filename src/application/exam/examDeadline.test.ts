@@ -206,7 +206,7 @@ describe("沒回來的作答：讀到時結算成白卷（AC-3）", () => {
       actor: student,
     });
     expect(v?.attemptCount).toBe(1);
-    expect(v?.averagePercent).toBe(0);
+    expect(v?.sectionPractice?.averagePercent).toBe(0);
   });
 
   it("應該不動還沒過期的作答", async () => {
