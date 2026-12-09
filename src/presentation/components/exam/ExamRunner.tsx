@@ -33,6 +33,7 @@ import {
   unansweredCount,
 } from "@/presentation/lib/examDraft";
 import { installLeaveGuard } from "@/presentation/lib/leaveGuard";
+import { ErrorContent } from "@/presentation/components/ErrorPage";
 
 type Props = {
   setId: string;
@@ -50,7 +51,7 @@ type Stage = "intro" | "running" | "submitting" | "submitted";
 
 /** 錯誤：翻譯檔 exam.errors.* 的代碼，交卷失敗時帶原因 */
 type RunnerError =
-  | { code: "unavailable" | "audioFailed" | "audioInterrupted" | "autoplayBlocked" }
+  | { code: "audioFailed" | "audioInterrupted" | "autoplayBlocked" }
   | { code: "submitFailed"; message: string };
 
 /**
@@ -77,6 +78,8 @@ export function ExamRunner({ setId, overview, audioUrl, start, submit }: Props) 
   // 完整考卷：學生正在看哪一頁（自己翻，錄音換段時不跟著換）
   const [page, setPage] = useState<ExamPage | null>(null);
   const [error, setError] = useState<RunnerError | null>(null);
+  // 按開始時考卷已經不能考（被下架、改開放對象…）：換成共用錯誤頁的內容（#335）
+  const [unavailable, setUnavailable] = useState(false);
   // 錄音進度（只顯示，不能拖：錄音在背景播，畫面上沒有播放器）
   const [played, setPlayed] = useState<{ at: number; total: number } | null>(null);
   const t = useTranslations("exam");
@@ -233,7 +236,7 @@ export function ExamRunner({ setId, overview, audioUrl, start, submit }: Props) 
     setError(null);
     const r = await start();
     if (!r.ok) {
-      setError({ code: "unavailable" });
+      setUnavailable(true);
       return;
     }
     // 開始新考試：之前沒交卷留下的暫存清掉，只留這次的
@@ -294,6 +297,8 @@ export function ExamRunner({ setId, overview, audioUrl, start, submit }: Props) 
   const errorText =
     error &&
     t(`errors.${error.code}`, "message" in error ? { message: error.message } : {});
+
+  if (unavailable) return <ErrorContent />;
 
   if (stage === "intro") {
     return (

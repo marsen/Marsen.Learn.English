@@ -12,10 +12,12 @@ type Props = {
     prev: VerifyCodeFormState,
     formData: FormData,
   ) => Promise<VerifyCodeFormState>;
+  /** 登入後要回去的站內路徑（頁面驗過才傳進來；伺服器端送出時會再驗一次） */
+  redirectTo?: string;
 };
 
 /** 登入頁的內容（文字在瀏覽器產生，切換語言時跟著變） */
-export function LoginPage({ requestCode, verifyCode }: Props) {
+export function LoginPage({ requestCode, verifyCode, redirectTo }: Props) {
   const t = useTranslations("login");
   return (
     <CardPage
@@ -23,7 +25,11 @@ export function LoginPage({ requestCode, verifyCode }: Props) {
       description={t("description")}
       corner={<LanguageSwitcher />}
     >
-      <LoginForm requestCode={requestCode} verifyCode={verifyCode} />
+      <LoginForm
+        requestCode={requestCode}
+        verifyCode={verifyCode}
+        redirectTo={redirectTo}
+      />
     </CardPage>
   );
 }

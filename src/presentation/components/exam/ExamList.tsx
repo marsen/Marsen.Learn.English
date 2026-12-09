@@ -6,7 +6,7 @@ import { EmptyState } from "@/presentation/components/ui/EmptyState";
 
 /**
  * 考卷列表。完整考卷寫「完整考卷（4 段・40 題）」，下一行列各段標題，不同套看得出不一樣；
- * 單段考卷才寫 Section 1。
+ * 單段考卷才寫 Section 1。登入的人考過的，再一行寫考過幾次、最高分（完整考卷寫最高級分）。
  */
 export function ExamList({ exams }: { exams: AvailableExam[] }) {
   const t = useTranslations();
@@ -38,6 +38,22 @@ export function ExamList({ exams }: { exams: AvailableExam[] }) {
                       t("examList.sectionTitle", { n: s.section, title: s.title }),
                     )
                     .join("・")}
+                </span>
+              )}
+              {e.mine && (
+                <span className="mt-1 block text-sm text-primary">
+                  {e.mine.bestBand !== null
+                    ? t("examList.takenBand", {
+                        count: e.mine.count,
+                        band: e.mine.bestBand.toFixed(1),
+                        score: e.mine.bestScore,
+                        total: e.mine.total,
+                      })
+                    : t("examList.taken", {
+                        count: e.mine.count,
+                        score: e.mine.bestScore,
+                        total: e.mine.total,
+                      })}
                 </span>
               )}
             </span>

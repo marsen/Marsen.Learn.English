@@ -91,7 +91,8 @@ describe("GetStudentDashboard", () => {
     expect(view?.recommendation?.reason).toBe("new");
     expect(view?.notTakenCount).toBe(2);
     expect(view?.attemptCount).toBe(0);
-    expect(view?.averagePercent).toBeNull();
+    expect(view?.fullExams).toBeNull();
+    expect(view?.sectionPractice).toBeNull();
     expect(view?.weakTraps).toEqual([]);
   });
 
@@ -101,9 +102,14 @@ describe("GetStudentDashboard", () => {
     expect(view?.recommendation).toMatchObject({ setId: "s1-b", reason: "new" });
     expect(view?.notTakenCount).toBe(1);
     expect(view?.attemptCount).toBe(1);
-    expect(view?.averagePercent).toBe(10);
+    expect(view?.sectionPractice).toEqual({
+      count: 1,
+      averagePercent: 10,
+      latest: { score: 1, total: 10 },
+    });
+    expect(view?.fullExams).toBeNull();
     expect(view?.recent).toEqual([
-      expect.objectContaining({ title: "Title s1-a", score: 1, total: 10 }),
+      expect.objectContaining({ title: "Title s1-a", score: 1, total: 10, band: null }),
     ]);
     expect(view?.weakTraps[0]).toEqual({ trap: "similar_numbers", wrong: 3, seen: 3 });
     expect(view?.weakTraps).toHaveLength(3);
@@ -117,9 +123,10 @@ describe("GetStudentDashboard", () => {
       setId: "s1-a",
       reason: "retry",
       bestPercent: 10,
+      bestBand: null,
     });
     expect(view?.notTakenCount).toBe(0);
-    expect(view?.averagePercent).toBe(55);
+    expect(view?.sectionPractice?.averagePercent).toBe(55);
   });
 
   it("應該不給沒有考試紀錄權限的人看（只有管理員角色）", async () => {

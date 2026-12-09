@@ -18,7 +18,8 @@
     "cancel": "取消",
     "delete": "刪除",
     "copied": "已複製 ✓",
-    "problemSeparator": "；"
+    "problemSeparator": "；",
+    "feedback": "意見回饋"
   },
   "roles": {
     "admin": "管理員",
@@ -111,9 +112,13 @@
       "evidenceMissing": "transcript.evidence 缺少 {questionId} 的出處"
     }
   },
+  "errorPage": {
+    "title": "出了點問題",
+    "body": "這個頁面無法顯示。可以回首頁繼續。",
+    "home": "回首頁"
+  },
   "dashboard": {
     "title": "總覽",
-    "denied": "你的帳號沒有剛才那個功能的權限。",
     "reviewHeading": "審稿",
     "manageHeading": "管理",
     "noTrialWarning": "還沒有公開題組：首頁的免費試卷會導到考卷清單。到<sets>題組清單</sets>挑一張按「公開」。"
@@ -465,6 +470,12 @@
     "kpiRejected": "有問題",
     "kpiListed": "上架中",
     "kpiPublic": "公開試考",
+    "activityHeading": "近 7 天",
+    "activityHint": "人數，路人算、管理員和老師不算",
+    "activityStarted": "開始考",
+    "activitySubmitted": "交卷",
+    "activityRegistered": "註冊",
+    "activityReturning": "第二次考",
     "readyHeading": "可以上架",
     "readyHint": "老師已通過、目前還是下架。",
     "readyEmpty": "沒有等著上架的題組。",
@@ -520,7 +531,14 @@
     "barTitle": "{title}：{score} / {total}",
     "weakHeading": "最常錯的題型",
     "weakHint": "練習時特別留意這幾種陷阱。",
-    "weakStat": "錯 <b>{wrong}</b> / {seen} 題"
+    "weakStat": "錯 <b>{wrong}</b> / {seen} 題",
+    "bestBand": " ・ 最高 {band} 級分",
+    "fullExamsHeading": "完整考卷",
+    "sectionPracticeHeading": "Section 1 單段練習",
+    "averageBand": "平均級分",
+    "bestBandNote": "最高 {band}",
+    "latestBand": "最近一次級分",
+    "barTitleBand": "{title}：{score} / {total}（{band} 級分）"
   },
   "examList": {
     "metaTitle": "考卷",
@@ -529,11 +547,12 @@
     "empty": "目前沒有可以寫的考卷。",
     "fullExam": "完整考卷（{sections} 段・{count} 題）",
     "singleSection": "Section 1・{count} 題",
-    "sectionTitle": "S{n} {title}"
+    "sectionTitle": "S{n} {title}",
+    "taken": "考過 {count} 次・最高 {score} / {total}",
+    "takenBand": "考過 {count} 次・最高 {band} 級分（{score} / {total}）"
   },
   "exam": {
     "metaTitle": "考試",
-    "unavailableGuest": "這張考卷現在不能考。<login>登入</login>後可能可以寫。",
     "rules": {
       "start": "按下開始後錄音直接播放",
       "once": "<b>只播一次，不能暫停或倒轉</b>",
@@ -562,7 +581,6 @@
     "confirmSubmitUnanswered": "還有 {count} 題沒填，確定要交卷嗎？",
     "leaveConfirm": "這個行為會直接交卷",
     "errors": {
-      "unavailable": "這張考卷現在不能考。",
       "submitFailed": "交卷失敗：{message}。答案還在，請再按一次「交卷」。",
       "attemptNotFound": "找不到這次作答",
       "audioFailed": "錄音播放失敗，你可以繼續作答，再自己按交卷。",
@@ -620,7 +638,8 @@
     "colSubmitted": "交卷時間",
     "colExam": "考卷",
     "colScore": "分數",
-    "view": "看結果"
+    "view": "看結果",
+    "band": "{band} 級分"
   },
   "result": {
     "leftExam": "你在考試中離開了頁面，已用離開前的答案交卷。",
@@ -629,15 +648,19 @@
     "title": "批改結果",
     "notFound": "找不到這次作答的結果。",
     "signupTitle": "想看正解？免費註冊就能看",
-    "signupBody": "只要 email，我們寄 6 位數登入碼給你，不用密碼。這次的成績會存進帳號，每題正解都看得到。",
+    "signupBody": "只要 email，我們寄 6 位數登入碼給你，不用密碼。這次的成績會存進帳號，每題的正解、逐字稿和答案依據都看得到。",
     "sendSignupCode": "寄登入碼給我",
-    "colNumber": "題號",
-    "colGiven": "你寫的",
-    "colExpected": "正解",
     "blank": "（空白）",
     "accepted": "（也算對：{list}）",
     "band": "雅思聽力級分（估算）：{band}",
-    "sectionScore": "Section {n}：答對 {correct} / {total} 題"
+    "sectionScore": "Section {n}：答對 {correct} / {total} 題",
+    "questionNumber": "第 {n} 題",
+    "correct": "答對",
+    "wrong": "答錯",
+    "yourAnswer": "你的答案",
+    "correctAnswer": "正解",
+    "transcript": "逐字稿（答案依據標亮）",
+    "evidence": "依據："
   },
   "landing": {
     "metaTitle": "無限雅思聽力模擬測試",

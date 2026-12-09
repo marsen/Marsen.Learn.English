@@ -63,6 +63,13 @@ export function AdminDashboard({ view, setAccessAction, deleteAction }: Props) {
     { key: "listed", label: t("kpiListed"), n: c.listed, tone: "" },
     { key: "public", label: t("kpiPublic"), n: c.public, tone: "" },
   ];
+  const a = view.activity;
+  const activity = [
+    { key: "started", label: t("activityStarted"), n: a.started },
+    { key: "submitted", label: t("activitySubmitted"), n: a.submitted },
+    { key: "registered", label: t("activityRegistered"), n: a.registered },
+    { key: "returning", label: t("activityReturning"), n: a.returning },
+  ];
 
   return (
     <section>
@@ -72,6 +79,19 @@ export function AdminDashboard({ view, setAccessAction, deleteAction }: Props) {
             key={k.key}
             className={`rounded-2xl border border-border bg-surface p-4 ${k.tone}`}
           >
+            <p className="text-sm text-muted-foreground">{k.label}</p>
+            <p className="mt-1 text-3xl font-bold">{k.n}</p>
+          </div>
+        ))}
+      </div>
+
+      <h2 className="mt-10 mb-1 text-lg font-semibold text-heading">
+        {t("activityHeading")}
+      </h2>
+      <p className="mb-3 text-sm text-muted-foreground">{t("activityHint")}</p>
+      <div className="grid grid-cols-4 gap-3">
+        {activity.map((k) => (
+          <div key={k.key} className="rounded-2xl border border-border bg-surface p-4">
             <p className="text-sm text-muted-foreground">{k.label}</p>
             <p className="mt-1 text-3xl font-bold">{k.n}</p>
           </div>

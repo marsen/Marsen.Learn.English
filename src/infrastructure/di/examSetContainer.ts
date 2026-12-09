@@ -13,6 +13,7 @@ import { ClaimGuestAttempts } from "@/application/exam/claimGuestAttempts";
 import { GetAttemptResult } from "@/application/exam/getAttemptResult";
 import { GetTrialExam } from "@/application/exam/getTrialExam";
 import { ListAvailableExams } from "@/application/exam/listAvailableExams";
+import { OpenExam } from "@/application/exam/openExam";
 import { ListMyAttempts } from "@/application/exam/listMyAttempts";
 import { StartExam } from "@/application/exam/startExam";
 import { SubmitExam } from "@/application/exam/submitExam";
@@ -94,7 +95,12 @@ export function setExamAccess(): SetExamAccess {
 }
 
 export function listAvailableExams(): ListAvailableExams {
-  return new ListAvailableExams(container().sets);
+  const c = container();
+  return new ListAvailableExams(c.sets, c.attempts);
+}
+
+export function openExam(): OpenExam {
+  return new OpenExam(container().sets);
 }
 
 export function getTrialExam(): GetTrialExam {
@@ -130,7 +136,8 @@ export function getTeacherDashboard(): GetTeacherDashboard {
 }
 
 export function getAdminDashboard(): GetAdminDashboard {
-  return new GetAdminDashboard(container().sets, getAccountRepository());
+  const c = container();
+  return new GetAdminDashboard(c.sets, getAccountRepository(), c.attempts);
 }
 
 export function deleteExamSets(): DeleteExamSets {

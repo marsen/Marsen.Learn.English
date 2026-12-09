@@ -6,6 +6,7 @@ import {
   EXAM_GRACE_SECONDS,
   examDeadline,
   isPastDeadline,
+  setReplacedSince,
   type Attempt,
 } from "./attempt";
 
@@ -77,5 +78,15 @@ describe("examDeadline", () => {
     expect(isPastDeadline(start, 0, muchLater)).toBe(false);
     expect(isPastDeadline(start, -5, muchLater)).toBe(false);
     expect(isPastDeadline(start, Number.NaN, muchLater)).toBe(false);
+  });
+});
+
+describe("setReplacedSince", () => {
+  const started = { startedAt: new Date("2026-12-01T10:00:00Z") };
+  it("開始作答之後題組才上傳（覆蓋）就算換過", () => {
+    expect(setReplacedSince(started, new Date("2026-12-02T00:00:00Z"))).toBe(true);
+  });
+  it("題組在開始作答之前上傳就沒換過", () => {
+    expect(setReplacedSince(started, new Date("2026-11-30T00:00:00Z"))).toBe(false);
   });
 });

@@ -1,5 +1,5 @@
 import { verdictsFor } from "../../../tests/reviewVerdicts";
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { UploadExamSet } from "@/application/examSet/uploadExamSet";
 import { ReviewExamSet } from "@/application/examSet/reviewExamSet";
@@ -8,6 +8,7 @@ import { GetExamSetAudio } from "@/application/examSet/getExamSetAudio";
 import { DeleteExamSets } from "@/application/examSet/deleteExamSets";
 import { ListAvailableExams } from "./listAvailableExams";
 import { StartExam } from "./startExam";
+import { OpenExam } from "./openExam";
 import { SubmitExam } from "./submitExam";
 import { GetAttemptResult } from "./getAttemptResult";
 import { ClaimGuestAttempts } from "./claimGuestAttempts";
@@ -69,7 +70,7 @@ const BROWSER = "browser-1";
 const gid = (actor: Account | null, guestId = BROWSER) => (actor ? null : guestId);
 
 const list = (actor: Account | null) =>
-  new ListAvailableExams(sets)
+  new ListAvailableExams(sets, attempts)
     .execute({ actor })
     .then((xs) => xs.map((x) => x.setId).sort());
 const start = (actor: Account | null, setId: string, guestId?: string) =>
@@ -172,6 +173,42 @@ describe("StartExam", () => {
   });
 });
 
+describe("OpenExam（考卷頁）", () => {
+  const open = (actor: Account | null, setId: string) =>
+    new OpenExam(sets).execute({ actor, setId });
+
+  it("應該讓路人打開唯一的公開考卷", async () => {
+    const r = await open(guest, "s1-public");
+    expect(r.ok && r.exam.setId).toBe("s1-public");
+  });
+
+  it("應該要路人先登入：非公開考卷和不存在的編號結果一樣", async () => {
+    expect(await open(guest, "s1-members")).toEqual({ ok: false, reason: "login" });
+    expect(await open(guest, "s1-pending")).toEqual({ ok: false, reason: "login" });
+    expect(await open(guest, "nope")).toEqual({ ok: false, reason: "login" });
+  });
+
+  it("應該在路人時不用網址上的編號查題組", async () => {
+    const findById = vi.spyOn(sets, "findById");
+    await open(guest, "s1-members");
+    expect(findById).not.toHaveBeenCalled();
+  });
+
+  it("應該讓學生、老師打開能考的考卷", async () => {
+    expect((await open(student, "s1-members")).ok).toBe(true);
+    expect((await open(teacher, "s1-public")).ok).toBe(true);
+  });
+
+  it("應該對登入後不能考的考卷一律回 notFound，不分不存在或沒權限", async () => {
+    const notFound = { ok: false, reason: "notFound" };
+    expect(await open(student, "nope")).toEqual(notFound);
+    expect(await open(student, "s1-pending")).toEqual(notFound);
+    expect(await open(student, "s1-rejected")).toEqual(notFound);
+    expect(await open(admin, "s1-public")).toEqual(notFound);
+    expect(await open(admin, "s1-members")).toEqual(notFound);
+  });
+});
+
 describe("SubmitExam", () => {
   it("應該存下這張考卷的答案，只能交一次", async () => {
     const r = await start(student, "s1-members");
@@ -254,6 +291,9 @@ describe("批改與結果", () => {
     expect(v?.title).toBe("s1-members");
     expect(v?.score).toBe(1);
     expect(v?.results).toHaveLength(10);
+    // 題目卷跟著題組刪掉了：卡片沒有題目
+    expect(v?.results.every((x) => x.prompt === null && x.section === null)).toBe(true);
+    expect(v?.results.every((x) => x.evidence === null)).toBe(true);
   });
 
   it("應該在交卷時批改，結果頁看得到分數、每題對錯與正解", async () => {
@@ -278,6 +318,11 @@ describe("批改與結果", () => {
       expected: "Brantwood",
     });
     expect(byQ.q04.correct).toBe(false);
+    // 這套是 2.0，沒有逐字稿：學生也沒有依據
+    expect(byQ.q01.evidence).toBeNull();
+    // 每題帶題目卷上那一列，給結果卡用
+    expect(byQ.q01.prompt).toMatchObject({ kind: "form", heading: "Personal details" });
+    expect(byQ.q01.section).toBeNull();
   });
 
   it("應該只讓本人看自己的結果；還沒交卷看不到", async () => {
@@ -301,6 +346,8 @@ describe("批改與結果", () => {
       true,
     );
     expect(v?.results[0].correct).toBe(true);
+    // 題目是考生本來就看得到的內容，路人也有
+    expect(v?.results[0].prompt).not.toBeNull();
   });
 
   it("應該不讓別的瀏覽器看或交路人的作答（拿到網址也一樣）", async () => {

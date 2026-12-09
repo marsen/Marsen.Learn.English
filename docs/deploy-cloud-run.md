@@ -16,6 +16,12 @@
     --update-env-vars RESEND_API_KEY=re_xxx
   ```
 
+## 上線必作事項
+
+這些設定不在自動部署裡，由 Marsen 手動在 Cloud Run 設定。新增一項就在這裡記一行：
+
+- [ ] `FEEDBACK_FORM_URL`：考生頁面「意見回饋」連到的 Google 表單網址（#333）。不設就不顯示連結；換表單時改這個值
+
 ## 每次更新
 
 推上 main、CI 通過後，GitHub Actions 自動執行（`.github/workflows/deploy.yml`）：

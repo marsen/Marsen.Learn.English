@@ -13,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function UploadSetPage() {
-  await requirePermission("uploadSets");
+  await requirePermission("uploadSets", "/admin/sets/upload");
 
   return (
     <Page>

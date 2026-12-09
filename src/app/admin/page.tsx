@@ -28,17 +28,12 @@ export async function generateMetadata(): Promise<Metadata> {
  * - 同時是老師和管理員的帳號兩塊都看得到（老師的在上面）
  * - 學生的總覽只給不是老師、管理員的帳號（老師也能考試，但總覽以審稿為主）
  */
-export default async function DashboardPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ denied?: string }>;
-}) {
+export default async function DashboardPage() {
   const account = await requireAccount();
-  const { denied } = await searchParams;
   const now = new Date();
   const [teacherView, adminView] = await Promise.all([
     getTeacherDashboard().execute({ actor: account, now }),
-    getAdminDashboard().execute({ actor: account }),
+    getAdminDashboard().execute({ actor: account, now }),
   ]);
   const studentView =
     teacherView || adminView
@@ -50,11 +45,6 @@ export default async function DashboardPage({
     <Page width="lg">
       <DocumentTitle id="dashboard.title" />
       <PageHeader title={<Msg id="dashboard.title" />} />
-      {denied && (
-        <Alert tone="error" className="mb-6">
-          <Msg id="dashboard.denied" />
-        </Alert>
-      )}
       {noTrial && (
         <Alert tone="error" className="mb-6">
           <RichMsg id="dashboard.noTrialWarning" />

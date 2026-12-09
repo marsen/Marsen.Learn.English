@@ -5,9 +5,8 @@ import createNextIntlPlugin from "next-intl/plugin";
 const withNextIntl = createNextIntlPlugin("./src/infrastructure/i18n/request.ts");
 
 /**
- * 上傳請求的大小上限，同時管兩層（兩層要一樣，只改一層照樣會失敗）：
- * 1. Server Action 本身（Next 預設 1 MB）
- * 2. 請求會先經過 src/proxy.ts，proxy 也有自己的上限（Next 預設 10 MB，超過的部分被截掉，上傳會失敗）
+ * 上傳請求（Server Action）的大小上限（Next 預設 1 MB）。
+ * 沒有 src/proxy.ts（#335 拿掉了）；之後若再加 proxy，proxy 也有自己的上限（proxyClientMaxBodySize，預設 10 MB），要設成一樣。
  * 為什麼是 20 MB：上傳題組要帶錄音檔，一套約 3–4 MB，四個 section 的完整考卷約 13 MB，留一些餘裕。
  */
 const UPLOAD_BODY_LIMIT = "20mb";
@@ -16,9 +15,8 @@ const nextConfig: NextConfig = {
   // 部署到 Cloud Run：打包成只含必要檔案的獨立伺服器（.next/standalone）
   output: "standalone",
   experimental: {
-    // 上傳上限：兩層都用 UPLOAD_BODY_LIMIT（說明見上面）
+    // 上傳上限（說明見上面）
     serverActions: { bodySizeLimit: UPLOAD_BODY_LIMIT },
-    proxyClientMaxBodySize: UPLOAD_BODY_LIMIT,
   },
 };
 

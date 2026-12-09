@@ -1,12 +1,13 @@
-"""recheck-pace（#329）：只重新判語速。錄音不動、不重錄、不呼叫任何 AI（不花 token）。
+"""recheck（#329、#331）：照現在的錄音檢查規則重新判已錄好的片段。錄音不動、不重錄、不呼叫任何 AI（不花 token）。
 
-#291 把錄音檢查的語速上限從 215 放寬到 260（字／分），之前錄好的片段還留著舊上限判的「沒過」。
+錄音檢查的規則改過之後（#291 語速上限 215 → 260；#331 英美拼法 licence／license 不算漏字），之前錄好的片段還留著舊規則判的「沒過」。
 這個指令用片段紀錄裡存的資料（聽到的字 heard、秒數 seconds、片段的稿子 text）以現在的規則重算一次
-（speech/common/check.py 的 score，跟錄音時同一個函式），清掉過時的標記。
+（speech/common/check.py 的 score，跟錄音時同一個函式），清掉過時的標記。舊名 recheck-pace 照樣能用。
 
-只動這種版本：檢查沒過（ok 是 false），而且沒過的原因**只有語速**（說明只有「語速 N 字／分」，見 check.pace_only），
-文字和聲音沒變（版本的 key 和片段一樣）。照現在的規則重算後過了門檻才改成通過；其他原因（漏字、大數字、字母不對）一律不動，
-語速還是超出範圍的（例如 310 字／分、太慢）也不動，只列出來。通過的版本、拼字一律不看。
+只動這種版本：檢查沒過（ok 是 false），而且沒過的原因**只有語速、漏字**（見 check.recheckable；這兩項只靠存下來的資料就能重算），
+文字和聲音沒變（版本的 key 和片段一樣）。照現在的規則重算後過了門檻、**而且一個漏字都沒有**才改成通過：
+漏字還在（例如「漏字 10%、語速 229 字／分」語速現在沒問題、剩下的漏字單獨不到門檻）一律不動、列出來給人決定要不要重錄（#329 的規則）。
+其他原因（大數字、字母不對）一律不動；重算還是沒過的也不動，只列出來。通過的版本、拼字一律不看。
 
 改了哪些檔（--dry-run 只列出，不改任何檔）：
 - 題組的 audio/takes.json：那一版的 score、why、ok 換成重算的結果，另記 rechecked（什麼時候、原本的 score、why），網站工作室的 ⚠ 就消失
@@ -16,10 +17,10 @@
 這些檔的修改時間保持原樣：錄音沒變，完整考卷不該因此被判成「題組比成品新、要重組」（studio.exam_bundle_state 看 takes.json 的時間）。
 
 要處理哪些題組：
-  recheck-pace                        results/sets 底下全部
-  recheck-pace <題組>…                題組資料夾或編號（s1-car-0002）
-  recheck-pace <完整考卷>…            考卷資料夾或編號：它用到的各段題組
-  recheck-pace <資料夾>               底下每個題組資料夾（例如 results/sets）
+  recheck                        results/sets 底下全部
+  recheck <題組>…                題組資料夾或編號（s1-car-0002）
+  recheck <完整考卷>…            考卷資料夾或編號：它用到的各段題組
+  recheck <資料夾>               底下每個題組資料夾（例如 results/sets）
 """
 import json
 import os
@@ -35,27 +36,29 @@ from .steps.base import Step
 from .studio import exam_sections
 
 CACHE = MIXED_DIR / "slice_cache"
-USAGE = "用法：recheck-pace [<題組或完整考卷（資料夾或編號）>…] [--dry-run]"
+USAGE = "用法：recheck [<題組或完整考卷（資料夾或編號）>…] [--dry-run]"
 
 
 def rejudge(take, sl, check=speech_check):
-    """一版的重新判定：不該動回傳 None；該動回傳 {"score", "why", "ok"}（照現在的規則重算，ok 可能還是 False）。"""
+    """一版的重新判定：不該動回傳 None；該動回傳 {"score", "why", "ok", "passes"}（照現在的規則重算）。
+    passes 是過了門檻（用沒四捨五入的分數比）；ok 是「可以改回通過」：過了門檻而且沒有漏字（過了門檻但還有漏字的不動，見檔頭）。"""
     if take.get("ok") is not False or sl.get("kind") == "spell" or take.get("key") != sl.get("key"):
         return None
-    if not check.pace_only(take.get("why")):
-        return None                                   # 有語速以外的原因：一律不動
+    if not check.recheckable(take.get("why")):
+        return None                                   # 有大數字、字母不對：一律不動
     heard, sec = take.get("heard"), take.get("seconds")
     if not heard or not isinstance(sec, (int, float)) or sec <= 0:
         return None
     s, why = check.score("say", sl["text"], heard, sec, pace=(take.get("engine") or sl.get("engine")) != "kokoro")
-    return {"score": round(s, 2), "why": why, "ok": s <= check.RETRY_AT}
+    passes = s <= check.RETRY_AT
+    return {"score": round(s, 2), "why": why, "ok": passes and not check.has_miss(why), "passes": passes}
 
 
 def plan_set(d):
     """一套題組要怎麼改（不寫檔）。回傳 {"set", "book", "changed", "still", "mixed", "other", "flagged"}；沒有片段紀錄回傳 None。
-    changed：改回通過的 [(片段編號, 第幾版, 原本的版本, 新的判定)]；still：只有語速、但現在還是沒過的 [(片段編號, 第幾版, 新的說明)]；
-    mixed：語速和其他原因一起扣分、不動的 [(片段編號, 第幾版, 說明)]（例如「漏字 10%、語速 229 字／分」：漏字單獨不到門檻，
-    但規則是有其他原因就不動，列出來給人決定要不要重錄）；other：其他原因沒過、不動的版本數；flagged：選定版本沒過的片段數（改之前、改之後）。"""
+    changed：改回通過的 [(片段編號, 第幾版, 原本的版本, 新的判定)]；still：重算還是沒過的 [(片段編號, 第幾版, 新的說明)]；
+    mixed：重算過了門檻、但還有漏字、不動的 [(片段編號, 第幾版, 新的說明)]（例如「漏字 10%、語速 229 字／分」：語速現在沒問題，
+    漏字單獨不到門檻，規則是有漏字就不動，列出來給人決定要不要重錄）；other：其他原因沒過、不動的版本數；flagged：選定版本沒過的片段數（改之前、改之後）。"""
     f = Path(d) / "audio" / "takes.json"
     if not f.exists():
         return None
@@ -66,12 +69,12 @@ def plan_set(d):
             if t.get("ok") is not False:
                 continue
             v = rejudge(t, sl)
-            if v is None and any(speech_check.PACE_WHY.fullmatch(x) for x in (t.get("why") or "").split("、")):
-                mixed.append((sl["id"], t["n"], t["why"]))
-            elif v is None:
+            if v is None:
                 other += 1
             elif v["ok"]:
                 changed.append((sl["id"], t["n"], t, v))
+            elif v["passes"]:
+                mixed.append((sl["id"], t["n"], v["why"]))
             else:
                 still.append((sl["id"], t["n"], v["why"]))
     fixed = {(s, n) for s, n, _, _ in changed}
@@ -177,7 +180,7 @@ def targets(args):
 
 def format_plan(p):
     before, after = p["flagged"]
-    counts = [("改回通過", len(p["changed"])), ("語速還是超出", len(p["still"])), ("語速和其他原因一起沒過（不動）", len(p["mixed"])),
+    counts = [("改回通過", len(p["changed"])), ("還是沒過", len(p["still"])), ("還有漏字（不動）", len(p["mixed"])),
               ("其他原因沒過（不動）", p["other"])]
     head = f"{p['set']}：" + ("、".join(f"{k} {n} 版" for k, n in counts if n) or "沒有沒過的版本")
     if before:
@@ -185,7 +188,7 @@ def format_plan(p):
     lines = [head]
     lines += [f"  {s} 第 {n} 版：{t['why']} → 通過" + (f"（{v['why']}）" if v["why"] else "") for s, n, t, v in p["changed"]]
     lines += [f"  {s} 第 {n} 版：還是沒過（{why}）" for s, n, why in p["still"]]
-    lines += [f"  {s} 第 {n} 版：有語速以外的原因，不動（{why}）" for s, n, why in p["mixed"]]
+    lines += [f"  {s} 第 {n} 版：還有漏字，不動（{why}）" for s, n, why in p["mixed"]]
     return "\n".join(lines)
 
 
@@ -204,8 +207,8 @@ def _run(ctx):
     lines = [format_plan(p) for p in plans if p["changed"] or p["still"] or p["mixed"] or p["flagged"][0]]
     total = sum(len(p["changed"]) for p in plans)
     flagged = [sum(p["flagged"][i] for p in plans) for i in (0, 1)]
-    summary = (f"{len(plans)} 套題組：改回通過 {total} 版、語速還是超出 {sum(len(p['still']) for p in plans)} 版、"
-               f"語速和其他原因一起沒過 {sum(len(p['mixed']) for p in plans)} 版（不動）、其他原因沒過 {sum(p['other'] for p in plans)} 版（不動）；選定版本沒過的片段 {flagged[0]} → {flagged[1]}")
+    summary = (f"{len(plans)} 套題組：改回通過 {total} 版、還是沒過 {sum(len(p['still']) for p in plans)} 版、"
+               f"還有漏字 {sum(len(p['mixed']) for p in plans)} 版（不動）、其他原因沒過 {sum(p['other'] for p in plans)} 版（不動）；選定版本沒過的片段 {flagged[0]} → {flagged[1]}")
     if old:
         summary += f"\n沒有片段紀錄（一句一片之前錄的，略過）：{'、'.join(old)}"
     if dry:
@@ -219,4 +222,4 @@ def _run(ctx):
     return {"stdout": "\n".join([*lines, *([""] if lines else []), summary])}
 
 
-recheck_pace = Step(name="recheck-pace", kind="command", needs=[], produces=[], run=_run)
+recheck = Step(name="recheck", kind="command", needs=[], produces=[], run=_run)

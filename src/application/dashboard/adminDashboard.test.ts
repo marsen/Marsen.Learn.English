@@ -58,8 +58,13 @@ const review = (setId: string, decision: "approved" | "rejected", comment?: stri
     notes: decision === "rejected" ? [{ target: "q07", text: "答案卡太窄" }] : [],
   });
 
+/** 固定的「現在」（遠在帳號建立時間之後，所以測試帳號都不算近 7 天註冊） */
+const NOW = new Date("2100-01-08T00:00:00Z");
+const DAY = 24 * 60 * 60 * 1000;
+const ago = (days: number) => new Date(NOW.getTime() - days * DAY);
+
 const dashboard = (actor: Account) =>
-  new GetAdminDashboard(sets, accounts).execute({ actor });
+  new GetAdminDashboard(sets, accounts, attempts).execute({ actor, now: NOW });
 
 beforeEach(async () => {
   sets = new InMemoryExamSetRepository();
@@ -187,5 +192,53 @@ describe("CountSetAttempts", () => {
     expect(
       await new CountSetAttempts(attempts).execute({ actor: teacher, setIds: ["s1-a"] }),
     ).toBeNull();
+  });
+});
+
+describe("GetAdminDashboard 近 7 天人數", () => {
+  it("應該算開始考、交卷、第二次考的人，路人算、管理員和老師不算", async () => {
+    const student = await make("amy@example.com", ["student"]);
+    // 學生：期間前考過一次、期間內再考並交卷 → 開始考、交卷、第二次考
+    await attempts.create({
+      setId: "s1-a",
+      accountId: student.id,
+      guestId: null,
+      startedAt: ago(10),
+    });
+    const again = await attempts.create({
+      setId: "s1-a",
+      accountId: student.id,
+      guestId: null,
+      startedAt: ago(1),
+    });
+    await attempts.submit(again.id, {}, { score: 0, total: 0, results: [] }, ago(1));
+    // 路人：期間內第一次考 → 只算開始考
+    await attempts.create({
+      setId: "s1-a",
+      accountId: null,
+      guestId: "g",
+      startedAt: ago(2),
+    });
+    // 管理員自己測試 → 不算
+    await attempts.create({
+      setId: "s1-a",
+      accountId: admin.id,
+      guestId: null,
+      startedAt: ago(3),
+    });
+    await attempts.create({
+      setId: "s1-a",
+      accountId: admin.id,
+      guestId: null,
+      startedAt: ago(2),
+    });
+
+    const view = await dashboard(admin);
+    expect(view?.activity).toEqual({
+      started: 2,
+      submitted: 1,
+      registered: 0,
+      returning: 1,
+    });
   });
 });
