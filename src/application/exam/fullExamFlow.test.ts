@@ -16,6 +16,7 @@ import { InMemoryExamSetRepository } from "@/infrastructure/persistence/inMemory
 import { InMemoryAttemptRepository } from "@/infrastructure/persistence/inMemoryAttemptRepository";
 import { InMemoryAudioStorage } from "@/infrastructure/storage/inMemoryAudioStorage";
 import { NodeSha256 } from "@/infrastructure/crypto/nodeSha256";
+import { verdictsFor } from "../../../tests/reviewVerdicts";
 
 // 完整考卷（出題工具實際產出的 s1-tour-0002，四段 40 題）走完：上傳 → 審稿 → 考試 → 批改 → 成績
 const sha256 = new NodeSha256();
@@ -199,18 +200,20 @@ describe("完整考卷：考試與成績", () => {
       minute = 0;
     });
 
-    /** 考一次：前 correct 題寫對，其他空白 */
-    async function take(correct: number) {
+    /** 考一次：前 correct 題寫對，其他空白（預設考完整考卷） */
+    async function take(correct: number, setId = SET_ID, answerKey = key) {
       const at = new Date(Date.UTC(2026, 0, 1, 0, minute++));
       const now = () => at;
       const started = await new StartExam(sets, attempts, now).execute({
         actor: student,
         guestId: null,
-        setId: SET_ID,
+        setId,
       });
       if (!started.ok) throw new Error(started.reason);
       const answers = Object.fromEntries(
-        ids.slice(0, correct).map((id) => [id, key[id]]),
+        Object.keys(answerKey)
+          .slice(0, correct)
+          .map((id) => [id, answerKey[id]]),
       );
       await new SubmitExam(sets, attempts, now).execute({
         actor: student,
@@ -273,6 +276,79 @@ describe("完整考卷：考試與成績", () => {
       });
       expect(v?.sectionPractice).toBeNull();
       expect(v?.recent.map((r) => r.band)).toEqual([5, 7, 6]);
+    });
+
+    it("完整考卷和 Section 1 單段都考過：總覽和清單分開算，不混在一起", async () => {
+      // 再上架一張 Section 1 單段（10 題）
+      const single = JSON.parse(
+        readFileSync(
+          new URL("../../../tests/fixtures/set.sample.json", import.meta.url),
+          "utf8",
+        ),
+      );
+      const singleKey: Record<string, string> = Object.fromEntries(
+        single.answers.answers.map((a: { question_id: string; answer: string }) => [
+          a.question_id,
+          String(a.answer),
+        ]),
+      );
+      const audio = new Uint8Array(20_000).map((_, i) => (i + 7) % 251);
+      single.audio = {
+        ...single.audio,
+        bytes: audio.byteLength,
+        sha256: sha256.hex(audio),
+      };
+      const up = await new UploadExamSet(
+        sets,
+        new InMemoryAudioStorage(),
+        sha256,
+      ).execute({ actor: admin, setJsonText: JSON.stringify(single), audio });
+      if (!up.ok) throw new Error(JSON.stringify(up.problems));
+      await new ReviewExamSet(sets).execute({
+        actor: teacher,
+        setId: single.set_id,
+        verdicts: verdictsFor("approved"),
+      });
+      await new SetExamAccess(sets).execute({
+        actor: admin,
+        setId: single.set_id,
+        access: "members",
+      });
+
+      await take(30); // 完整考卷 30 / 40 → 7
+      await take(2, single.set_id, singleKey); // 單段 2 / 10
+      await take(16); // 完整考卷 16 / 40 → 5
+      await take(8, single.set_id, singleKey); // 單段 8 / 10
+
+      const v = await new GetStudentDashboard(
+        sets,
+        attempts,
+        () => new Date(Date.UTC(2026, 0, 2)),
+      ).execute({ actor: student });
+      expect(v?.attemptCount).toBe(4);
+      // 完整考卷只看自己兩次的級分（7、5 平均 6），單段的分數不算進來
+      expect(v?.fullExams).toEqual({
+        count: 2,
+        averageBand: 6,
+        bestBand: 7,
+        latestBand: 5,
+      });
+      // 單段只算自己兩次（10 / 20 = 50%），完整考卷的 46 / 80 不算進來
+      expect(v?.sectionPractice).toEqual({
+        count: 2,
+        averagePercent: 50,
+        latest: { score: 8, total: 10 },
+      });
+      expect(v?.recent.map((r) => r.band)).toEqual([7, null, 5, null]);
+
+      const list = await new ListAvailableExams(sets, attempts).execute({
+        actor: student,
+      });
+      const mine = Object.fromEntries(list.map((e) => [e.setId, e.mine]));
+      expect(mine).toEqual({
+        [SET_ID]: { count: 2, bestScore: 30, total: 40, bestBand: 7 },
+        [single.set_id]: { count: 2, bestScore: 8, total: 10, bestBand: null },
+      });
     });
   });
 });
