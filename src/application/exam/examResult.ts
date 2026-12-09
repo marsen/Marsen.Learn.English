@@ -1,7 +1,7 @@
 import type { ExamAccess, PublicTiming } from "@/domain/examSet/examSet";
 import type { GradeResult } from "@/domain/exam/grading";
 import type { SectionScore, SectionTitle } from "@/domain/examSet/fullExam";
-import type { FullPaperView, PaperView } from "./paperView";
+import type { ChoiceOption, FullPaperView, PaperPart, PaperView } from "./paperView";
 
 /** 考卷清單上的一張 */
 export type AvailableExam = {
@@ -47,9 +47,24 @@ export type SubmitExamResult =
   | { ok: true; attemptId: string; overdue: boolean }
   | { ok: false; reason: "not_found" | "already_submitted" };
 
+/** 結果卡上的題目（題目卷整理出來的，考生本來就看得到） */
+export type ResultPrompt =
+  | { kind: "form"; heading: string | null; label: string | null; parts: PaperPart[] }
+  | { kind: "choice"; stem: string; options: ChoiceOption[] }
+  | { kind: "matching"; text: string; options: ChoiceOption[] };
+
+/** 一題答案的依據：出自逐字稿哪一句，和那句裡的引文（含答案線索，只給有「看正解」權限的人） */
+export type ResultEvidence = { speaker: string; text: string; quote: string };
+
 /** 結果頁的一題。沒有「看正解」權限時 expected 為 null、accepted 為空（正解根本不會送出伺服器） */
 export type QuestionResultView = Omit<GradeResult["results"][number], "expected"> & {
   expected: string | null;
+  /** 題目；題目卷找不到這題（題組刪了、格式不認得）是 null */
+  prompt: ResultPrompt | null;
+  /** 完整考卷：在 Section 幾；2.x 是 null */
+  section: number | null;
+  /** 逐字稿與依據：沒有「看正解」權限一律 null（伺服器根本不讀），題組沒有逐字稿也是 null */
+  evidence: ResultEvidence | null;
 };
 
 /** 結果頁：分數與每題對錯；有權限才附正解 */

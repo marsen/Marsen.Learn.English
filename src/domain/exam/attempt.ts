@@ -71,3 +71,14 @@ export function normalizeAnswers(
   }
   return out;
 }
+
+/**
+ * 開始作答之後題組被覆蓋上傳過（題組的上傳時間比開始作答晚）：
+ * 現在的題目卷、逐字稿已經不是當時考的那份，成績卡不能拿來配舊作答。
+ */
+export function setReplacedSince(
+  attempt: Pick<Attempt, "startedAt">,
+  uploadedAt: Date,
+): boolean {
+  return uploadedAt.getTime() > attempt.startedAt.getTime();
+}

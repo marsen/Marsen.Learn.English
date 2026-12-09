@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { UploadExamSet } from "@/application/examSet/uploadExamSet";
 import { ReviewExamSet } from "@/application/examSet/reviewExamSet";
@@ -166,6 +166,76 @@ describe("完整考卷：考試與成績", () => {
       { section: 4, correct: 0, total: 10 },
     ]);
     expect(v?.results.find((x) => x.questionId === "q31")?.number).toBe(31);
+    // 結果卡：單選帶題幹與選項、配對帶整組選項，標出在第幾段
+    const q11 = v?.results.find((x) => x.questionId === "q11");
+    expect(q11?.section).toBe(2);
+    expect(q11?.prompt).toMatchObject({ kind: "choice" });
+    expect(q11?.prompt?.kind === "choice" && q11.prompt.options.length).toBeGreaterThan(
+      1,
+    );
+    const q16 = v?.results.find((x) => x.questionId === "q16");
+    expect(q16?.prompt).toMatchObject({ kind: "matching" });
+  });
+
+  /** 交一張白卷，回傳作答代號 */
+  const handIn = async (actor: Account | null, guestId: string | null) => {
+    const started = await new StartExam(sets, attempts).execute({
+      actor,
+      guestId,
+      setId: SET_ID,
+    });
+    if (!started.ok) throw new Error(started.reason);
+    await new SubmitExam(sets, attempts).execute({
+      actor,
+      guestId,
+      attemptId: started.sheet.attemptId,
+      answers: {},
+    });
+    return started.sheet.attemptId;
+  };
+
+  it("逐字稿與依據（#336）：學生、老師每題看得到依據那一句和引文", async () => {
+    for (const actor of [student, teacher]) {
+      const id = await handIn(actor, null);
+      const v = await new GetAttemptResult(sets, attempts).execute({
+        actor,
+        guestId: null,
+        attemptId: id,
+      });
+      const q11 = v?.results.find((x) => x.questionId === "q11");
+      expect(q11?.evidence).toMatchObject({ speaker: "A" });
+      expect(q11?.evidence?.text).toContain(q11?.evidence?.quote);
+      expect(v?.results.every((x) => x.evidence !== null)).toBe(true);
+    }
+  });
+
+  it("逐字稿與依據（#336）：路人沒有，伺服器連私密部分都不讀", async () => {
+    await new SetExamAccess(sets).execute({
+      actor: admin,
+      setId: SET_ID,
+      access: "public",
+    });
+    const id = await handIn(null, "browser-1");
+    const findPrivate = vi.spyOn(sets, "findPrivate");
+    const v = await new GetAttemptResult(sets, attempts).execute({
+      actor: null,
+      guestId: "browser-1",
+      attemptId: id,
+    });
+    expect(v?.answerKeyVisible).toBe(false);
+    expect(v?.results.every((x) => x.evidence === null && x.expected === null)).toBe(
+      true,
+    );
+    expect(findPrivate).not.toHaveBeenCalled();
+    // 別人（另一個學生）拿到網址也看不到
+    const other = account("student2", ["student"]);
+    expect(
+      await new GetAttemptResult(sets, attempts).execute({
+        actor: other,
+        guestId: null,
+        attemptId: id,
+      }),
+    ).toBeNull();
   });
 
   it("同一個 set_id 從 2.x 覆蓋成完整考卷：舊作答的分數不變，不分段、不換算級分", async () => {
@@ -174,7 +244,8 @@ describe("完整考卷：考試與成績", () => {
       setId: SET_ID,
       accountId: student.id,
       guestId: null,
-      startedAt: new Date(),
+      // 在完整考卷覆蓋上傳之前開始作答
+      startedAt: new Date(0),
     });
     const results = ids.slice(0, 10).map((q, i) => ({
       questionId: q,
@@ -191,6 +262,10 @@ describe("完整考卷：考試與成績", () => {
       attemptId: old.id,
     });
     expect(v).toMatchObject({ score: 7, total: 10, sections: [], band: null });
+    // 題目卷已經換成新的：舊作答的卡片不配新題目
+    expect(v?.results.every((x) => x.prompt === null && x.section === null)).toBe(true);
+    // 逐字稿也是新的那份：不配依據
+    expect(v?.results.every((x) => x.evidence === null)).toBe(true);
   });
 
   describe("考過的紀錄看級分（#337）", () => {
