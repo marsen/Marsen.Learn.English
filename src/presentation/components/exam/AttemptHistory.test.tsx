@@ -40,7 +40,8 @@ describe("AttemptHistory 手機版", () => {
 
   it("應該用短日期（月/日 時:分），不含年份和秒", () => {
     const mobile = mobileOf(render([record]));
-    expect(mobile).toContain("10/23 14:05");
+    // 日期和時間中間的空白，各版 Node（ICU）不一樣：一般空白、不換行空白（U+00A0、U+202F）都算
+    expect(mobile).toMatch(/10\/23\s14:05/);
     expect(mobile).not.toContain("2026");
     expect(mobile).not.toContain(":09");
   });
