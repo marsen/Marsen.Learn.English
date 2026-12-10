@@ -660,7 +660,19 @@
     "yourAnswer": "你的答案",
     "correctAnswer": "正解",
     "transcript": "逐字稿（答案依據標亮）",
-    "evidence": "依據："
+    "evidence": "依據：",
+    "signupWrongTitle": "免費註冊，看錯的 {n} 題正解",
+    "jumpToSection": "跳到 Section",
+    "sectionChip": "S{n} {correct}/{total}",
+    "filter": "顯示哪些題",
+    "showAll": "全部",
+    "showWrong": "只看錯題（{n}）",
+    "sectionWrong": "錯 {n} 題",
+    "sectionAllCorrect": "這段全對",
+    "nextSteps": "接下來",
+    "retake": "再考一次",
+    "examList": "考卷清單",
+    "backToExamList": "回考卷清單"
   },
   "landing": {
     "metaTitle": "無限雅思聽力模擬測試",

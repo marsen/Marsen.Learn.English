@@ -660,7 +660,19 @@
     "yourAnswer": "Your answer",
     "correctAnswer": "Correct answer",
     "transcript": "Transcript (the answer is highlighted)",
-    "evidence": "Evidence:"
+    "evidence": "Evidence:",
+    "signupWrongTitle": "Sign up free to see the answers to the {n} you missed",
+    "jumpToSection": "Jump to section",
+    "sectionChip": "S{n} {correct}/{total}",
+    "filter": "Which questions to show",
+    "showAll": "All",
+    "showWrong": "Wrong only ({n})",
+    "sectionWrong": "{n} wrong",
+    "sectionAllCorrect": "All correct",
+    "nextSteps": "What's next",
+    "retake": "Take it again",
+    "examList": "All tests",
+    "backToExamList": "Back to tests"
   },
   "landing": {
     "metaTitle": "ListenMore — Free Listening Mock Tests for IELTS Practice",
