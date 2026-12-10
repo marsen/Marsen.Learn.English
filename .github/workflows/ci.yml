@@ -41,6 +41,7 @@ jobs:
           fetch-depth: ${{ github.event_name == 'pull_request' && '0' || '1' }}
 
       # 只有 PR 會判斷；push 到 main、手動執行一律整套跑。
+      # 這裡的規則要跟上面 push 的 paths-ignore 一致，改一邊就要改另一邊。
       # 判斷不了（拿不到差異、差異是空的）也整套跑。
       - name: Detect app changes
         id: changes
