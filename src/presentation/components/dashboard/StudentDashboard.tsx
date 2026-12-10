@@ -9,21 +9,36 @@ import { ButtonLink } from "@/presentation/components/ui/Button";
 import { EmptyState } from "@/presentation/components/ui/EmptyState";
 import { formatDay } from "@/presentation/lib/format";
 
-/** 成績卡：上面一行說明，下面大字 */
+/**
+ * 成績卡：上面一行說明，下面大字。
+ * 手機（sm 以下）沒有自己的框，三張排在 StatGroup 的同一張卡裡；電腦各自一張卡。
+ */
 function StatCard({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="rounded-2xl border border-border bg-surface p-5">
-      <p className="text-sm text-muted-foreground">{label}</p>
-      <p className="mt-1 text-3xl font-bold">{children}</p>
+    <div className="min-w-0 max-sm:p-3 sm:rounded-2xl sm:border sm:border-border sm:bg-surface sm:p-5">
+      <p className="text-xs text-muted-foreground sm:text-sm">{label}</p>
+      <p className="mt-1 text-xl font-bold sm:text-3xl">{children}</p>
     </div>
   );
 }
+
+/** 一組三張成績卡：手機併成一張卡內橫排三格（一屏看得到主要數字，#352），電腦照舊三張卡 */
+function StatGroup({ children }: { children: ReactNode }) {
+  return (
+    <div className="grid grid-cols-3 max-sm:divide-x max-sm:divide-border max-sm:rounded-2xl max-sm:border max-sm:border-border max-sm:bg-surface sm:col-span-3 sm:gap-4">
+      {children}
+    </div>
+  );
+}
+
+/** 數字後面的單位、附註：手機縮小 */
+const UNIT = "text-sm font-medium sm:text-base";
 
 function CountCard({ count }: { count: number }) {
   const ts = useTranslations("studentDashboard");
   return (
     <StatCard label={ts("attempts")}>
-      {count} <span className="text-base font-medium">{ts("timesUnit", { count })}</span>
+      {count} <span className={UNIT}>{ts("timesUnit", { count })}</span>
     </StatCard>
   );
 }
@@ -41,10 +56,10 @@ export function StudentDashboard({ view }: { view: StudentDashboardView }) {
   const rec = view.recommendation;
 
   return (
-    <section className="mt-6 grid gap-10">
-      {/* 繼續練習 */}
-      <div className="grid gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl border border-primary/40 bg-primary-soft/40 p-6 sm:col-span-2">
+    <section className="mt-6 grid gap-8 sm:gap-10">
+      {/* 繼續練習；手機上「還沒考」縮成推薦卡下方一行 */}
+      <div className="grid gap-3 sm:grid-cols-3 sm:gap-4">
+        <div className="rounded-2xl border border-primary/40 bg-primary-soft/40 p-5 sm:col-span-2 sm:p-6">
           {rec ? (
             <>
               <p className="text-sm text-primary-hover">
@@ -58,7 +73,7 @@ export function StudentDashboard({ view }: { view: StudentDashboardView }) {
                   : rec.bestPercent !== null &&
                     ts("bestScore", { percent: rec.bestPercent })}
               </p>
-              <ButtonLink href={`/exam/${rec.setId}`} className="mt-4">
+              <ButtonLink href={`/exam/${rec.setId}`} touch className="mt-4">
                 {rec.reason === "new" ? ts("start") : ts("retry")}
               </ButtonLink>
             </>
@@ -68,16 +83,16 @@ export function StudentDashboard({ view }: { view: StudentDashboardView }) {
         </div>
         <Link
           href="/exam"
-          className="rounded-2xl border border-border bg-surface p-6 transition-colors hover:bg-muted"
+          className="flex min-h-11 flex-wrap items-baseline gap-x-2 rounded-2xl border border-border bg-surface px-4 py-3 transition-colors hover:bg-muted sm:block sm:p-6"
         >
           <p className="text-sm text-muted-foreground">{ts("notTaken")}</p>
-          <p className="mt-1 text-5xl font-bold">
+          <p className="font-bold sm:mt-1 sm:text-5xl">
             {view.notTakenCount}{" "}
-            <span className="text-lg font-medium">
+            <span className="font-medium sm:text-lg">
               {ts("papersUnit", { count: view.notTakenCount })}
             </span>
           </p>
-          <p className="mt-2 text-sm text-primary">
+          <p className="ml-auto text-sm text-primary sm:mt-2">
             {view.notTakenCount > 0 ? ts("challenge") : ts("viewAll")}
           </p>
         </Link>
@@ -97,16 +112,20 @@ export function StudentDashboard({ view }: { view: StudentDashboardView }) {
                     {ts("fullExamsHeading")}
                   </h3>
                 )}
-                <CountCard count={view.fullExams.count} />
-                <StatCard label={ts("averageBand")}>
-                  {view.fullExams.averageBand.toFixed(1)}
-                  <span className="ml-2 text-base font-medium text-muted-foreground">
-                    {ts("bestBandNote", { band: view.fullExams.bestBand.toFixed(1) })}
-                  </span>
-                </StatCard>
-                <StatCard label={ts("latestBand")}>
-                  {view.fullExams.latestBand.toFixed(1)}
-                </StatCard>
+                <StatGroup>
+                  <CountCard count={view.fullExams.count} />
+                  <StatCard label={ts("averageBand")}>
+                    {view.fullExams.averageBand.toFixed(1)}
+                    <span
+                      className={`block text-muted-foreground sm:ml-2 sm:inline ${UNIT}`}
+                    >
+                      {ts("bestBandNote", { band: view.fullExams.bestBand.toFixed(1) })}
+                    </span>
+                  </StatCard>
+                  <StatCard label={ts("latestBand")}>
+                    {view.fullExams.latestBand.toFixed(1)}
+                  </StatCard>
+                </StatGroup>
               </>
             )}
             {view.sectionPractice && (
@@ -116,18 +135,17 @@ export function StudentDashboard({ view }: { view: StudentDashboardView }) {
                     {ts("sectionPracticeHeading")}
                   </h3>
                 )}
-                <CountCard count={view.sectionPractice.count} />
-                <StatCard label={ts("average")}>
-                  {view.sectionPractice.averagePercent}
-                  <span className="text-base font-medium">%</span>
-                </StatCard>
-                <StatCard label={ts("latest")}>
-                  {view.sectionPractice.latest.score}
-                  <span className="text-base font-medium">
-                    {" "}
-                    / {view.sectionPractice.latest.total}
-                  </span>
-                </StatCard>
+                <StatGroup>
+                  <CountCard count={view.sectionPractice.count} />
+                  <StatCard label={ts("average")}>
+                    {view.sectionPractice.averagePercent}
+                    <span className={UNIT}>%</span>
+                  </StatCard>
+                  <StatCard label={ts("latest")}>
+                    {view.sectionPractice.latest.score}
+                    <span className={UNIT}> / {view.sectionPractice.latest.total}</span>
+                  </StatCard>
+                </StatGroup>
               </>
             )}
 

@@ -26,6 +26,7 @@ export function LoginPage({ requestCode, verifyCode, redirectTo }: Props) {
       description={t("description")}
       corner={<LanguageSwitcher />}
       brand={<Brand href="/" />}
+      back={{ href: "/", label: t("backHome") }}
     >
       <LoginForm
         requestCode={requestCode}

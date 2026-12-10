@@ -14,6 +14,7 @@ import { ExamSteps, type ExamPage } from "./ExamSteps";
 import { ExamBottomBar } from "./ExamBottomBar";
 import { Alert } from "@/presentation/components/ui/Alert";
 import { Button } from "@/presentation/components/ui/Button";
+import { PageHeader } from "@/presentation/components/ui/Page";
 import {
   eventAt,
   formatClock,
@@ -37,6 +38,8 @@ import { ErrorContent } from "@/presentation/components/ErrorPage";
 
 type Props = {
   setId: string;
+  /** 考卷名稱：說明頁的標題，讓人知道要考哪一張 */
+  title: string;
   /** 開始前給考生看的：大約幾分鐘、幾題、幾段 */
   overview: { minutes: number; questions: number; sections: number };
   audioUrl: string;
@@ -67,7 +70,7 @@ const VOLUME_TEST_AUDIO = "/landing-demo/audio.mp3";
 /** 暫存不會在這頁以外被改，不用訂閱變化 */
 const noSubscribe = () => () => {};
 
-export function ExamRunner({ setId, overview, audioUrl, start, submit }: Props) {
+export function ExamRunner({ setId, title, overview, audioUrl, start, submit }: Props) {
   const volumeTestRef = useRef<HTMLAudioElement | null>(null);
   const [stage, setStage] = useState<Stage>("intro");
   const [sheet, setSheet] = useState<ExamSheet | null>(null);
@@ -313,29 +316,37 @@ export function ExamRunner({ setId, overview, audioUrl, start, submit }: Props) 
 
   if (stage === "intro") {
     return (
-      <div key="intro" className="grid gap-4">
-        <ul className="grid list-disc gap-1 pl-5">
-          <li className="font-medium">{t("overview", overview)}</li>
-          <li>{t("rules.start")}</li>
-          <li>{t.rich("rules.once", { b: (chunks) => <b>{chunks}</b> })}</li>
-          <li>{t("rules.autoSubmit")}</li>
-          {overview.sections > 1 && <li>{t("paging.onlyForward")}</li>}
-        </ul>
-        <section className="grid gap-2 rounded-xl border border-border bg-surface p-4">
-          <h2 className="font-semibold">{t("volumeTest")}</h2>
-          <p className="text-sm text-muted-foreground">{t("volumeTestHint")}</p>
-          <audio
-            ref={volumeTestRef}
-            controls
-            preload="none"
-            src={VOLUME_TEST_AUDIO}
-            className="w-full"
-          />
-        </section>
-        {errorText && <Alert tone="error">{errorText}</Alert>}
-        <Button onClick={begin} disabled={starting} className="justify-self-start">
-          {starting ? t("starting") : t("start")}
-        </Button>
+      <div key="intro">
+        <PageHeader title={title} />
+        <div className="grid gap-4">
+          <ul className="grid list-disc gap-1 pl-5">
+            <li className="font-medium">{t("overview", overview)}</li>
+            <li>{t("rules.start")}</li>
+            <li>{t.rich("rules.once", { b: (chunks) => <b>{chunks}</b> })}</li>
+            <li>{t("rules.autoSubmit")}</li>
+            {overview.sections > 1 && <li>{t("paging.onlyForward")}</li>}
+          </ul>
+          <section className="grid gap-2 rounded-xl border border-border bg-surface p-4">
+            <h2 className="font-semibold">{t("volumeTest")}</h2>
+            <p className="text-sm text-muted-foreground">{t("volumeTestHint")}</p>
+            <audio
+              ref={volumeTestRef}
+              controls
+              preload="none"
+              src={VOLUME_TEST_AUDIO}
+              className="w-full"
+            />
+          </section>
+          {errorText && <Alert tone="error">{errorText}</Alert>}
+          <Button
+            onClick={begin}
+            disabled={starting}
+            touch
+            className="justify-self-stretch md:justify-self-start"
+          >
+            {starting ? t("starting") : t("start")}
+          </Button>
+        </div>
       </div>
     );
   }
