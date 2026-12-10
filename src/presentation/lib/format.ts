@@ -1,6 +1,7 @@
 /**
  * 日期時間的顯示格式，全站共用。時區固定台灣時間。
- * locale 從 next-intl 的 useLocale() / getLocale() 拿；沒給用繁中（只有管理員看的頁面還沒翻譯）。
+ * locale 從 next-intl 的 useLocale() / getLocale() 拿；沒給用繁中。
+ * 學生看得到的頁面一律要帶 locale（#358）；還沒帶的只剩管理員、老師的 ReviewLog、AdminDashboard。
  */
 const TZ = "Asia/Taipei";
 const DEFAULT_LOCALE = "zh-TW";
