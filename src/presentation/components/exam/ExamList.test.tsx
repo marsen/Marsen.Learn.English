@@ -9,7 +9,7 @@ const full: AvailableExam = {
   setId: "s1",
   title: "C18T1",
   questionCount: 40,
-  access: "member",
+  access: "members",
   totalSeconds: 1800,
   sections: [
     { section: 1, title: "Hotel booking" },
