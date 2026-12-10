@@ -9,16 +9,6 @@ const base = {
   "aria-hidden": true,
 };
 
-export function HeadphonesIcon({ className = "h-5 w-5" }: { className?: string }) {
-  return (
-    <svg {...base} className={className}>
-      <path d="M4 14v-2a8 8 0 0 1 16 0v2" />
-      <rect x="3" y="14" width="4" height="6" rx="1.5" />
-      <rect x="17" y="14" width="4" height="6" rx="1.5" />
-    </svg>
-  );
-}
-
 const paths: Record<string, React.ReactNode> = {
   repeat: (
     <>

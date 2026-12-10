@@ -1,4 +1,4 @@
-"""recheck（#329、#331）：照現在的錄音檢查規則重新判。錄音不動、不呼叫 AI；只有語速、漏字扣分，重算後過門檻又沒有漏字的版本才改回通過。"""
+"""recheck（#329、#331、#356）：照現在的錄音檢查規則重新判。錄音不動、不呼叫 AI；只有語速、漏字扣分，重算後過門檻又沒有漏字的版本才改回通過。"""
 import json
 import os
 from pathlib import Path
@@ -50,7 +50,7 @@ def results(tmp_path, monkeypatch):
     root = tmp_path / "results"
     monkeypatch.setenv("QG_RESULTS", str(root))
     cache = tmp_path / "slice_cache"
-    monkeypatch.setattr(rp, "CACHE", cache)
+    monkeypatch.setattr(rp, "POOLS", (tmp_path / "announce_cache", cache))
     b = book("s1-a-0001")
     d = root / "sets" / "s1-a-0001"
     write(d / "audio" / "takes.json", b)
@@ -104,6 +104,14 @@ def test_重新判定只動照現在的規則會過而且沒有漏字的():
     assert rp.rejudge(take(1, "語速 240 字／分", 2.5, heard=""), sl) is None                      # 沒有聽到的字就不能重算
     assert rp.rejudge(take(1, "語速 240 字／分", 0), sl) is None
     assert rp.rejudge(take(1, "語速 240 字／分", 2.5), piece("t1-1", [], kind="spell", text="BAR")) is None
+
+
+def test_OK_聽成_Okay_的漏字重算後改回通過():
+    """#356：s3-literature-0001 t10-1 的例子。"""
+    want = "OK, I'll go along with that."
+    sl = piece("t10-1", [], text=want)
+    assert rp.rejudge(take(1, "漏字 17%", 1.8, score=0.17, heard="Okay, I'll go along with that."), sl) == \
+        {"score": 0.0, "why": "", "ok": True, "passes": True}
 
 
 def test_重新判定用的是錄音檢查同一個函式():

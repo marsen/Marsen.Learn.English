@@ -79,14 +79,14 @@ Marsen 自己的目錄（`~/Repo/Marsen/Marsen.Learn.English`）跑的 3100 和�
 - 驗收：`cd generator && uv run ruff check . && uv run pytest -q`；husky 只跑 vitest，pytest 靠 GitHub Actions（`.github/workflows/python.yml`）
 - 併入 generator 的 PR 和之後含 generator 歷史的 PR **只能用 merge commit 合併，不可 squash／rebase**
 - `pnpm format` 不碰 generator
-- 本機大檔（results、slice_cache、kokoro models、mixed 的 .venv）不進 git，放在 Marsen 目錄的 `generator/` 底下；worktree 用 `QG_RESULTS`、`QG_MIXED_PYTHON` 或 symlink 指回那裡。原本的 Question.Generator 資料夾已不再使用
+- 本機大檔（results、kokoro models、mixed 的 .venv；錄音片段 #330 起在 results 的題組資料夾裡）不進 git，放在 Marsen 目錄的 `generator/` 底下；worktree 用 `QG_RESULTS`、`QG_MIXED_PYTHON` 或 symlink 指回那裡。原本的 Question.Generator 資料夾已不再使用
 
 ## 工作室（Sets 頁的「修改」，#291）
 
 入口只有 Sets 頁：本機才多一欄「修改」，進 `/admin/sets/<編號>/edit` 審題、逐片聽錄音、重錄、選版、打包，背後呼叫 `generator/` 的指令（設計：`generator/docs/291-…/designs/studio.md`）。
 
 - `.env.local` 設 `STUDIO_QG_RESULTS=<results 資料夾>` 才有；正式環境（`NODE_ENV=production`）設了也不開
-- 要能執行 `uv`；重錄要 `generator/speech/mixed/.venv`、`slice_cache`（worktree 裡 symlink 回 Marsen 目錄的 `generator/`）
+- 要能執行 `uv`；重錄要 `generator/speech/mixed/.venv`（worktree 裡 symlink 回 Marsen 目錄的 `generator/`）；錄好的片段在題組資料夾（#330），跟著 `STUDIO_QG_RESULTS` 走
 - 只有管理員（`useStudio`）；工作室的按鈕會改出題資料夾：在團隊的 worktree 測試時，指到複製出來的資料夾，不要指到 Marsen 的正式資料夾
 
 ## 舊版

@@ -84,7 +84,8 @@ uv run python -m src preview results/sets/<id> --open      # 產生預覽頁並�
 | `revoice <資料夾>` | 只換錄音聲音：角色的口音、性別、年齡和拼字角色不變，題目和對話不用重寫。聲音寫在 `voice.json`，接著 `run <set> --from speak --force` 重錄 |
 | `cast <資料夾> [--recast]` | 給還沒選角的舊題組補選角（依題組的種子）；`--recast` 照目前的聲音名單重抽角色。**會換掉角色，對話要重寫**：補完要 `accept <set> skeleton --note "理由"`，再用 `run <set> --from plan --force` 重新出題和錄音。只想換聲音用 `revoice` |
 | `slices <資料夾> [<片段編號>] [--play N]`、`retake <資料夾> <片段編號>`、`pick <資料夾> <片段編號> <N>` | 逐句換：列出錄音的每一片、只重錄一片、選版本，重錄和選版後自動重新組合（見〈錄音〉的〈逐句換〉） |
-| `recheck [<題組或完整考卷>…] [--dry-run]` | 照現在的錄音檢查規則重新判（#329 語速上限、#331 英美拼法、#340 引號）：規則改過後重判已錄好的片段，清掉舊規則判的「檢查沒過」。錄音不動、不呼叫 AI；只有語速、漏字扣分的才會看（見〈錄音〉的〈錄音檢查的規則改了：重新判〉）。舊名 `recheck-pace` 照樣能用 |
+| `recheck [<題組或完整考卷>…] [--dry-run]` | 照現在的錄音檢查規則重新判（#329 語速上限、#331 英美拼法、#340 引號、#356 OK／Okay）：規則改過後重判已錄好的片段，清掉舊規則判的「檢查沒過」。錄音不動、不呼叫 AI；只有語速、漏字扣分的才會看（見〈錄音〉的〈錄音檢查的規則改了：重新判〉）。舊名 `recheck-pace` 照樣能用 |
+| `move-slices [--dry-run] [--clean]` | #330：把錄音片段從舊共用池 `speech/mixed/slice_cache` 搬進各題組資料夾（旁白搬進 `announce_cache`），驗證重組出來的錄音和原本一樣；`--clean` 驗證全過才刪舊池子（見〈錄音〉的〈錄音放哪〉） |
 | `studio <題組或考卷編號>` | 只讀：給網站的修改頁（`/admin/sets/<編號>/edit`，#291）讀的 JSON——一套的草稿（和打包的 set.json 同格式，還沒打包也有）、片段、錄音檢查、聽錄音作答、打包狀態。語速門檻在 `qgen.toml` 的 `[studio]` |
 | `listen <題組或完整考卷資料夾> [--text claude] [--asr-only] [--force]` | 聽錄音作答：用 Whisper 把錄音轉回文字，AI 只聽這個作答，列出念錯、聽不清楚的地方（見〈聽錄音作答〉） |
 | `over-limit [<資料夾>…] [--json]` | 只讀：列出已做好的題組、完整考卷裡超過說明字數上限的可接受答案（V25 同一套判斷）。成品 `set.json`（任何一層）直接掃，工作資料夾照打包的方式組出完整答案清單再看；不給資料夾就掃 `results/`。打包本身也會再擋一次（#312） |
@@ -138,7 +139,7 @@ uv run python -m src exam results/sets/s1-tour-0002 results/sets/s4-roman-0002 -
 - **看結果**：加 `--open` 會打開預覽頁：整段錄音的播放器，各段的題目卷、答案、逐字稿。
 - **題號**：全卷唯一，每段照它在完整考卷的位置編號（Section 4 一定是 31–40，就算前面缺段）。時間軸和逐字稿的 id 加段落前綴（`s1-intro`、`s4-t5`）。AI 審稿意見和自動警告裡的句子編號也補段號：`t10` → `s1-t10`，範圍 `t19-20`、`t19–t20`、`t19 – t20` → `s1-t19–s1-t20`（破折號前後有空白時後面要接 `t` 才算範圍，`t5 - 10 seconds` 只補 `s1-t5`），已經有段號的不動。
 - **播報**：每段開頭播報、「First you have some time to look at questions X to Y.」、看題（Section 1 是 20 秒，其他照那個 section 的設定）；全卷最後一句「That is the end of the listening test.」。
-- **錄音**：講話的片段沿用各題組單獨錄音時的快取（`speech/mixed/slice_cache/`），命中的不重念，只有題號變了的播報句會重念；跑完會印 `cached segments: N / M`。**舊題組不會自動命中，見下面〈沿用舊題組的錄音〉。**
+- **錄音**：講話的片段用各題組資料夾裡選定的版本（`audio/takes/`，#330），不重念；只有題號變了的播報句會重念（旁白共用 `speech/mixed/announce_cache/`）；跑完會印 `cached segments: N / M`。題組缺講話的錄音（改稿後沒重錄、沒有片段紀錄的舊題組）會停下，先在題組重錄（`run <題組> --from speak --force`）再組。
 - **格式是 3.1**（3.1 起：出題流程大改後升版——#307 聽錄音作答、#308 每步模型設定、#312／#320 可接受答案字數、#321 專有名詞要拼字；欄位和 3.0 相同，網站收任何 3.x）：規格在 `schema/exam.schema.json`，寫檔前會照它檢查，不合就停下、列出出錯的欄位，不寫任何檔（#300）；設計在 `docs/281-…/designs/design-full-paper.md`。網站從 #282 起收 3.0，可以上傳；上傳前先打開預覽頁聽一遍。單一 section 的題組維持 2.2，照樣能上傳。
 - **四段都有時**：把四個題組資料夾都給它，就是 40 題的完整考卷：`uv run python -m src exam results/sets/s1-tour-0002 results/sets/<Section 2 題組> results/sets/<Section 3 題組> results/sets/s4-roman-0002 --open`。
 
@@ -159,9 +160,11 @@ uv run python -m src exam results/sets/s1-tour-0002 results/sets/s4-roman-0002 -
 3. 沒換的段落錄音全部命中快取，只有題號變了的播報句會重念；跑完看 `cached segments: N / M`。全卷結論 `ai_review_verdict` 會照新的組合重算。
 4. 上傳新的 `results/out/exams/<考卷編號>/set.json`、`audio.mp3`。編號換了，網站上會是另一份考卷，舊的那份要另外下架。
 
-**注意**：快取在每個工作目錄自己的 `speech/mixed/slice_cache/`。在另一個 git worktree 重組時，沒換的段落要在同一個工作目錄錄過才會命中，否則整段重念（見下面〈沿用舊題組的錄音〉）。
+**注意**：講話的片段跟著題組資料夾走（#330）：在另一個 git worktree 重組時，用 `QG_RESULTS` 指到同一個 results 就好，不用再搬錄音快取。
 
 ### 沿用舊題組的錄音
+
+**#330 之後這一節只剩歷史紀錄**：沒有片段紀錄（`audio/takes.json`）的舊題組不再能組完整考卷，`move-slices --clean` 也會刪掉它們用的舊池子，要用就整套重錄。下面的做法只在舊池子 `speech/mixed/slice_cache/` 還在時有用。
 
 **在 #271 改快取鍵值（`0c4d099`）之前錄的題組要先補快取。** 那次改版之後，快取的鍵值多算了語速、模型參數和參考錄音，舊題組（例如 `s1-tour-0002`）的片段還在 `speech/mixed/slice_cache/`，但檔名是舊鍵值，對不上。直接跑 `exam`，這一段會整段重念（Section 1 約 20 分鐘），念出來的聲音也可能和現有的單獨錄音不同。#271 之後錄的題組（例如 `s4-roman-0002`）不受影響，不用做下面的事。
 
@@ -377,7 +380,7 @@ notebooks/          pipeline.py／.ipynb
 tests/              測試（fixtures 測試資料、golden 回歸基準；golden/content 是產生基準時的題庫凍結版，改 content/ 不影響回歸測試）
 ```
 
-每套題一個資料夾 `results/sets/<id>/`：`skeleton.json`、`plan.json`、`paper.json`、`script.json`、`check.json`（盲答比對結果）、`ai_review.json`（AI 審稿）、`review-report.md`（審稿報告）、`content.json`（抽題當時的主題、配方、設定快照，較舊的題組沒有）、`voice.json`（`revoice` 換過的錄音聲音，沒換過就沒有）、`meta.json`、`events.jsonl`（每次執行的記錄）、`preview.html`、`prompts/`、`responses/`、`audio/`（`full.mp3`、`timing.json`、`speech_check.json`，一句一片之後錄的另有片段紀錄 `takes.json` 與重錄的版本 `takes/`）。
+每套題一個資料夾 `results/sets/<id>/`：`skeleton.json`、`plan.json`、`paper.json`、`script.json`、`check.json`（盲答比對結果）、`ai_review.json`（AI 審稿）、`review-report.md`（審稿報告）、`content.json`（抽題當時的主題、配方、設定快照，較舊的題組沒有）、`voice.json`（`revoice` 換過的錄音聲音，沒換過就沒有）、`meta.json`、`events.jsonl`（每次執行的記錄）、`preview.html`、`prompts/`、`responses/`、`audio/`（`full.mp3`、`timing.json`、`speech_check.json`，一句一片之後錄的另有片段紀錄 `takes.json` 與每一片的每一版 `takes/<片段編號>/<n>.npy`，見〈錄音放哪〉）。
 
 ### 進度
 
@@ -546,7 +549,7 @@ export QG_MIXED_PYTHON=<主目錄>/speech/mixed/.venv/bin/python   # 混用模�
 uv sync && uv run python -m src doctor                           # 確認 Kokoro、混用模型都找得到
 ```
 
-Breeze、Higgs 的模型在 Hugging Face 的快取（家目錄），各 worktree 共用，不用另外處理。錄音快取 `speech/mixed/slice_cache/` 是每個工作目錄各一份：在新 worktree 第一次錄的段落都要重念。加 `--speech kokoro` 改用只有 Kokoro 的舊做法，需要：
+Breeze、Higgs 的模型在 Hugging Face 的快取（家目錄），各 worktree 共用，不用另外處理。錄好的片段在題組資料夾（#330），用 `QG_RESULTS` 指到同一個 results 就拿得到；旁白共用池 `speech/mixed/announce_cache/` 是每個工作目錄各一份，沒有的話 Kokoro 幾秒就念完。加 `--speech kokoro` 改用只有 Kokoro 的舊做法，需要：
 
 - `speech/kokoro/models/` 放 `kokoro-v1.0.onnx` 與 `voices-v1.0.bin`（不進版控）。
 - 需要 `ffmpeg`；`faster-whisper` 只有加 `--asr` 時才需要。
@@ -565,15 +568,38 @@ uv run python -m src pick results/sets/s1-car-0004 t3-1 1            # 改回第
 
 - 重錄照一般錄音的檢查（Whisper，Breeze／Higgs 最多 3 次）；都沒過用分數最好的那次、標「檢查沒過」。第 n 版用新的一組種子，念法才會不一樣。
 - **不能重錄**：旁白（Kokoro 播報，第一版不支援）、Kokoro 的對話聲音（每次念的都一樣）、沒有 `takes.json` 的舊題組（要改就整套重出）。
-- 其他片要有快取（`speech/mixed/slice_cache/`）或選定的版本才組得起來；缺了會停下列出是哪幾片，不自動重念，確定要念加 `--allow-resynth`。在別的 worktree 錄的題組多半會碰到。
+- 其他片要在題組資料夾有錄音（`audio/takes/<片段編號>/<n>.npy`；旁白在 `speech/mixed/announce_cache/`）才組得起來；缺了會停下列出是哪幾片，不自動重念，確定要念加 `--allow-resynth`。
 - 組完會重新登記錄音的指紋：聽錄音作答（`listen`）要重跑、打包要重跑；在完整考卷裡的再用 `exam` 重組，會用題組選定的版本。
 - 逐字稿改過或 `revoice` 換過聲音：那一片選定的重錄版本不再使用（印警告），照一般錄音重念；舊版本留著。重跑 `run --from speak --force` 會保留沒變的片選定的版本。
 - 一句超過 230 字照樣整句念，錄音時印警告。
 - 也可以在網站 Sets 頁按「修改」（只在本機）用按鈕做：逐片試聽、並排比較版本、重錄、選版、打包、重跑聽錄音作答。設定見根目錄 `CLAUDE.md`〈工作室〉。
 
+### 錄音放哪（#330）
+
+```
+results/sets/<題組>/audio/takes/<片段編號>/<n>.npy   對話、演講、拼字的第 n 版（#330 之前手動重錄的是 <n>.wav）
+speech/mixed/announce_cache/<key>.npy               旁白共用：播報員念的固定句子
+speech/mixed/slice_cache/                           #330 之前的共用池：只讀，搬完刪掉
+```
+
+`s1-gym-0003/audio/takes/t12-2/1.npy` 就是 s1-gym-0003 第 12 輪第 2 句的第 1 版。對話不跨題組共用，兩套題組念同一句也各存一份；只有旁白共用。設計見 `docs/330-…/designs/design-slice-per-set.md`。
+
+#330 之前錄的片段都在共用池 `speech/mixed/slice_cache/`（用雜湊當檔名）。程式照樣讀得到（只讀），重組一次也會把選定的版本複製進題組資料夾；要一次搬完、清掉：
+
+```bash
+uv run python -m src move-slices --dry-run --clean   # 只列出：要搬幾片、多大、沒人用的有多少、--clean 會刪多少；不改任何檔
+uv run python -m src move-slices                     # 複製進題組資料夾、旁白進 announce_cache，改 takes.json，再驗證；舊池子不動
+uv run python -m src move-slices --clean             # 驗證全過（沒有 ✗）才刪掉 speech/mixed/slice_cache
+```
+
+- **只複製不刪**，複製完比 sha256；`takes.json` 保留原本的修改時間。再跑一次只補沒搬的。
+- **驗證**：每套題組、每份完整考卷照舊找法（只看舊池子）和新找法（只看題組資料夾＋`announce_cache`）各排一次整段錄音，PCM 雜湊要一樣；新的再轉 mp3 和現在的 `full.mp3` 比雜湊。`✓` 一模一樣；`△` 兩種找法一樣但成品本來就比片段舊（題組重錄後考卷沒重組），重組一次就好；`✗` 搬壞了，`--clean` 不刪。
+- 沒有片段紀錄的舊題組（一句一片之前錄的）不搬，`--clean` 會刪掉它們的片段、列出名字；要用就整套重錄。
+- `speech/kokoro/slice_cache/` 只有 `--speech kokoro`（舊做法）用，現在的流程用不到，這個指令不碰；要刪自己 `rm -rf speech/kokoro/slice_cache`（見設計文件的結論）。
+
 ### 錄音檢查的規則改了：重新判
 
-錄音檢查的規則在 `speech/common/check.py`：語速範圍 `PACE`（字／分；#291 把上限從 215 放寬到 260）、英美拼法（#331，licence／license 不算漏字）、引號（#340，稿子 'more light' 和聽到的 more light 對得上；driver's、students' 這種縮寫、所有格照舊）。改了之後新錄的照新規則判，已經錄好的片段還留著舊規則判的「檢查沒過」（網站工作室的 ⚠、`slices` 的 ⚠檢查沒過）。用 `recheck` 照現在的規則重判一次，**錄音不動、不重錄、不呼叫任何 AI**（舊名 `recheck-pace` 照樣能用，做的事一樣）：
+錄音檢查的規則在 `speech/common/check.py`：語速範圍 `PACE`（字／分；#291 把上限從 215 放寬到 260）、英美拼法（#331，licence／license 不算漏字）、引號（#340，稿子 'more light' 和聽到的 more light 對得上；driver's、students' 這種縮寫、所有格照舊）、OK／Okay／O.K.（#356，當成同一個字）。改了之後新錄的照新規則判，已經錄好的片段還留著舊規則判的「檢查沒過」（網站工作室的 ⚠、`slices` 的 ⚠檢查沒過）。用 `recheck` 照現在的規則重判一次，**錄音不動、不重錄、不呼叫任何 AI**（舊名 `recheck-pace` 照樣能用，做的事一樣）：
 
 ```bash
 uv run python -m src recheck --dry-run                     # results/sets 底下全部：先看會改哪些（不改任何檔）
@@ -584,7 +610,7 @@ uv run python -m src recheck 10987537 --dry-run            # 一份完整考卷�
 
 - **只改這種版本**：檢查沒過，原因**只有語速、漏字**（這兩項只靠存下來的資料就能重算），而且照現在的規則重算後過了門檻、**一個漏字都沒有**。重算用片段紀錄 `audio/takes.json` 存的聽到的字、秒數和那一片的稿子，呼叫錄音時同一個判定函式（`check.score`）。
 - **不動**：重算後還有漏字的，就算只是「漏字 10%」這種、漏字單獨不到門檻的也不動（列成「還有漏字」，要不要重錄由人決定）；重算還是沒過的（語速太快太慢、真的漏字）；大數字沒念對、字母不對；文字或聲音改過之前錄的舊版本；通過的版本；沒有 `takes.json` 的舊題組（略過並列出）。
-- **改了哪些檔**：題組的 `audio/takes.json`（那一版的 `score`、`why`、`ok`，另記 `rechecked`：什麼時候改的、原本的分數和說明）、題組的 `audio/speech_check.json`、完整考卷的 `audio/speech_check.json`（同一段錄音的紀錄）、錄音快取 `speech/mixed/slice_cache/<key>.json`（之後重組、組完整考卷才不會把舊標記帶回來）。這些檔的修改時間保持原樣：錄音沒變，完整考卷不會因此被當成「題組比成品新、要重組」；指紋鏈、打包、聽錄音作答都不受影響，不用重跑。
+- **改了哪些檔**：題組的 `audio/takes.json`（那一版的 `score`、`why`、`ok`，另記 `rechecked`：什麼時候改的、原本的分數和說明）、題組的 `audio/speech_check.json`、完整考卷的 `audio/speech_check.json`（同一段錄音的紀錄）、共用池的檢查紀錄 `speech/mixed/announce_cache/<key>.json`、`slice_cache/<key>.json`（#330 搬移前的舊池子；之後重組、組完整考卷才不會把舊標記帶回來）。這些檔的修改時間保持原樣：錄音沒變，完整考卷不會因此被當成「題組比成品新、要重組」；指紋鏈、打包、聽錄音作答都不受影響，不用重跑。
 - 印出每套改了哪幾片、還沒過的是什麼原因，以及「選定版本沒過的片段 N → M」（網站上 ⚠ 從幾個變幾個）。再跑一次不會再改。
 
 ### 選角

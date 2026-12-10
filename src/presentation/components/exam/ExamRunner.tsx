@@ -14,6 +14,7 @@ import { ExamSteps, type ExamPage } from "./ExamSteps";
 import { ExamBottomBar } from "./ExamBottomBar";
 import { Alert } from "@/presentation/components/ui/Alert";
 import { Button } from "@/presentation/components/ui/Button";
+import { PageHeader } from "@/presentation/components/ui/Page";
 import {
   eventAt,
   formatClock,
@@ -37,6 +38,8 @@ import { ErrorContent } from "@/presentation/components/ErrorPage";
 
 type Props = {
   setId: string;
+  /** 考卷名稱：說明頁的標題，讓人知道要考哪一張 */
+  title: string;
   /** 開始前給考生看的：大約幾分鐘、幾題、幾段 */
   overview: { minutes: number; questions: number; sections: number };
   /**
@@ -79,6 +82,7 @@ const onServer = () => false;
 
 export function ExamRunner({
   setId,
+  title,
   overview,
   canStart,
   audioUrl,
@@ -104,6 +108,9 @@ export function ExamRunner({
   // 給錄音事件（不在 React 流程內）讀最新的答案與是否已在交卷
   const answersRef = useRef<Record<string, string>>({});
   const handingInRef = useRef(false);
+  // 開始考試中（等伺服器建作答）：連按只算一次，不然會建兩筆作答、兩個錄音一起播（#361）
+  const startingRef = useRef(false);
+  const [starting, setStarting] = useState(false);
   // 離開提醒（考試進行中才有）；交卷跳頁前要先拿掉
   const releaseGuardRef = useRef<(() => void) | null>(null);
   const leaveConfirm = t("leaveConfirm");
@@ -250,9 +257,17 @@ export function ExamRunner({
   };
 
   const begin = async () => {
+    if (startingRef.current) return;
+    startingRef.current = true;
+    setStarting(true);
     volumeTestRef.current?.pause();
     setError(null);
-    const r = await start();
+    // 失敗（網路斷掉之類）才恢復成能按；成功就換到考試畫面，不用恢復
+    const r = await start().catch((e: unknown) => {
+      startingRef.current = false;
+      setStarting(false);
+      throw e;
+    });
     if (!r.ok) {
       setUnavailable(true);
       return;
@@ -334,29 +349,37 @@ export function ExamRunner({
 
   if (stage === "intro") {
     return (
-      <div key="intro" className="grid gap-4">
-        <ul className="grid list-disc gap-1 pl-5">
-          <li className="font-medium">{t("overview", overview)}</li>
-          <li>{t("rules.start")}</li>
-          <li>{t.rich("rules.once", { b: (chunks) => <b>{chunks}</b> })}</li>
-          <li>{t("rules.autoSubmit")}</li>
-          {overview.sections > 1 && <li>{t("paging.onlyForward")}</li>}
-        </ul>
-        <section className="grid gap-2 rounded-xl border border-border bg-surface p-4">
-          <h2 className="font-semibold">{t("volumeTest")}</h2>
-          <p className="text-sm text-muted-foreground">{t("volumeTestHint")}</p>
-          <audio
-            ref={volumeTestRef}
-            controls
-            preload="none"
-            src={VOLUME_TEST_AUDIO}
-            className="w-full"
-          />
-        </section>
-        {errorText && <Alert tone="error">{errorText}</Alert>}
-        <Button onClick={begin} className="justify-self-start">
-          {t("start")}
-        </Button>
+      <div key="intro">
+        <PageHeader title={title} />
+        <div className="grid gap-4">
+          <ul className="grid list-disc gap-1 pl-5">
+            <li className="font-medium">{t("overview", overview)}</li>
+            <li>{t("rules.start")}</li>
+            <li>{t.rich("rules.once", { b: (chunks) => <b>{chunks}</b> })}</li>
+            <li>{t("rules.autoSubmit")}</li>
+            {overview.sections > 1 && <li>{t("paging.onlyForward")}</li>}
+          </ul>
+          <section className="grid gap-2 rounded-xl border border-border bg-surface p-4">
+            <h2 className="font-semibold">{t("volumeTest")}</h2>
+            <p className="text-sm text-muted-foreground">{t("volumeTestHint")}</p>
+            <audio
+              ref={volumeTestRef}
+              controls
+              preload="none"
+              src={VOLUME_TEST_AUDIO}
+              className="w-full"
+            />
+          </section>
+          {errorText && <Alert tone="error">{errorText}</Alert>}
+          <Button
+            onClick={begin}
+            disabled={starting}
+            touch
+            className="justify-self-stretch md:justify-self-start"
+          >
+            {starting ? t("starting") : t("start")}
+          </Button>
+        </div>
       </div>
     );
   }

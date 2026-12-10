@@ -40,7 +40,8 @@ def fakes(said, bad_first=()):
 
 
 def run(tmp_path, monkeypatch, hear):
-    monkeypatch.setattr(mk, "CACHE", tmp_path / "cache")
+    monkeypatch.setattr(mk, "ANNOUNCE", tmp_path / "announce")
+    monkeypatch.setattr(mk, "LEGACY", tmp_path / "legacy")
     said = []
     monkeypatch.setattr(mk, "ENGINE_CLASSES", fakes(said))
     voices = mk.voices_for(CAST)
@@ -79,8 +80,25 @@ def test_failed_check_retries_new_models_but_not_kokoro(tmp_path, monkeypatch):
     assert all(not x["ok"] for x in log)
 
 
-def test_cached_segments_are_not_synthesized_again(tmp_path, monkeypatch):
+def test_only_announcements_are_shared_across_sets(tmp_path, monkeypatch):
+    """#330：旁白存進共用的 announce_cache，下次不重念；對話、拼字不放共用池（屬於題組，由片段紀錄存進題組資料夾）。"""
     run(tmp_path, monkeypatch, hear=None)
+    assert list((tmp_path / "announce").glob("*.npy")) and all(
+        json.loads(p.read_text())["voice"] == "bm_george" for p in (tmp_path / "announce").glob("*.json"))
+    said, log, *_ = run(tmp_path, monkeypatch, hear=None)
+    assert {v for _, v, *_ in said if v != "close"} == {"af_bella", "higgs-gb-m-old-1"}        # 播報員沒再念
+    assert all(bool(x.get("cached")) == (x.get("voice") == "bm_george") for x in log)
+
+
+def test_old_shared_pool_is_still_read_until_moved(tmp_path, monkeypatch):
+    """#330：搬移前，舊共用池 slice_cache 裡有的照樣命中，不重念（搬移、清掉之前行為不變）。"""
+    run(tmp_path, monkeypatch, hear=None)
+    voices = mk.voices_for(CAST)
+    segs = {}
+    mk.lay_out(SCRIPT, GROUPS, ARGS, voices, lambda s: segs.setdefault(s.key, s) and mk.silence(0.01))
+    (tmp_path / "legacy").mkdir()
+    for s in segs.values():
+        mk.np.save(tmp_path / "legacy" / f"{s.key}.npy", np.zeros(10, np.float32))
     said, log, *_ = run(tmp_path, monkeypatch, hear=None)
     assert [x for x in said if x[1] != "close"] == [] and all(x["cached"] for x in log)
 
@@ -97,7 +115,8 @@ def test_checks_log_is_json(tmp_path, monkeypatch):
 
 def test_changing_a_voice_setting_means_the_cached_take_is_not_reused(tmp_path, monkeypatch):
     """review 20261116-01：快取要認語速、模型參數、參考錄音，改了設定才會生效。"""
-    monkeypatch.setattr(mk, "CACHE", tmp_path / "cache")
+    monkeypatch.setattr(mk, "ANNOUNCE", tmp_path / "announce")
+    monkeypatch.setattr(mk, "LEGACY", tmp_path / "legacy")
     said = []
     classes = fakes(said)
     classes["kokoro"].settings = classmethod(lambda cls, v: {"speed": v.get("speed", 0.95)})
@@ -127,7 +146,8 @@ def test_kokoro_pace_is_logged_but_not_counted(tmp_path, monkeypatch):
     classes = fakes([])
     for c in classes.values():          # 念得很快：每個字 0.1 秒，約 600 字／分
         c.say = lambda self, text, voice, seed=0: np.ones(int(mk.SR * 0.1 * len(text.split())), dtype=np.float32) * 0.1
-    monkeypatch.setattr(mk, "CACHE", tmp_path / "cache")
+    monkeypatch.setattr(mk, "ANNOUNCE", tmp_path / "announce")
+    monkeypatch.setattr(mk, "LEGACY", tmp_path / "legacy")
     monkeypatch.setattr(mk, "ENGINE_CLASSES", classes)
     v = {"id": "af_bella", "engine": "kokoro", "accent": "en-US"}
     h = {"id": "higgs-gb-m-old-1", "engine": "higgs", "ref": "gb-m-old-1", "accent": "en-GB"}

@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { CardPage } from "./ui/Page";
 import { LanguageSwitcher } from "./LanguageSwitcher";
+import { Brand } from "./shell/TopBar";
 import { LoginForm } from "./LoginForm";
 import type { LoginFormState, VerifyCodeFormState } from "./formStates";
 
@@ -24,6 +25,8 @@ export function LoginPage({ requestCode, verifyCode, redirectTo }: Props) {
       title={t("title")}
       description={t("description")}
       corner={<LanguageSwitcher />}
+      brand={<Brand href="/" />}
+      back={{ href: "/", label: t("backHome") }}
     >
       <LoginForm
         requestCode={requestCode}

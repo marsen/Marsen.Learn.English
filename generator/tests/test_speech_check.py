@@ -134,6 +134,25 @@ def test_常見的英美拼法視為同一個字(uk, us):
     assert check.miss_rate(f"It is the {us} one.", f"It is the {uk} one.") == 0
 
 
+def test_OK_和_Okay_不算漏字():
+    """#356：s3-literature-0001 t10-1 稿子 OK，Whisper 寫 Okay，以前被判漏字 17%。"""
+    want, heard = "OK, I'll go along with that.", "Okay, I'll go along with that."
+    assert check.miss_rate(want, heard) == 0
+    assert check.score("say", want, heard, 1.8) == (0.0, "")
+
+
+@pytest.mark.parametrize("a", ["OK", "Okay", "okay", "ok", "OKAY", "O.K.", "o.k."])
+@pytest.mark.parametrize("b", ["OK", "Okay", "okay", "O.K."])
+def test_OK_的各種寫法視為同一個字(a, b):
+    assert check.miss_rate(f"{a}, that works.", f"{b}, that works.") == 0
+    assert check.miss_rate(f"That is {a} with me.", f"That is {b} with me.") == 0
+
+
+@pytest.mark.parametrize("want,heard", [("OK", "oak"), ("Okay", "OK then"), ("O.K.", "oh K")])
+def test_不是_OK_的字照樣算漏字(want, heard):
+    assert check.miss_rate(f"That is {want} with me.", f"That is {heard} with me.") > 0
+
+
 @pytest.mark.parametrize("want,heard", [
     ("four", "for"), ("hour", "her"), ("your", "yor"), ("flour", "flor"), ("tour", "tor"),          # -our 太短
     ("here", "her"), ("there", "ther"), ("acre", "acer"), ("timbre", "timber"),                       # -re

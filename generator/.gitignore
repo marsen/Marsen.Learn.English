@@ -9,3 +9,4 @@ notebooks/.ipynb_checkpoints/
 .pytest_cache/
 speech/mixed/.venv
 speech/mixed/slice_cache
+speech/mixed/announce_cache

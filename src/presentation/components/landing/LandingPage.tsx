@@ -9,7 +9,15 @@ import { DemoQuestion } from "./DemoQuestion";
 import { FeatureIcon } from "./icons";
 import { LandingNav } from "./LandingNav";
 
-const cta = "rounded-full px-7 py-3.5 font-medium transition hover:scale-105 shadow-sm";
+const cta =
+  "rounded-full px-7 py-3.5 text-center font-medium transition hover:scale-105 shadow-sm";
+
+/**
+ * 手機（md 以下）用比較小的間距讓頁面短一點；電腦（md:）維持原本的樣子。
+ * section：上下留白；gap：標題和內容之間。
+ */
+const section = "py-12 md:py-24";
+const sectionTitle = "text-2xl font-bold md:text-3xl";
 
 /** 首頁（Landing Page）。文字在翻譯檔 landing.*，結構在 presentation/content/landing.ts。 */
 export function LandingPage({
@@ -39,7 +47,7 @@ export function LandingPage({
       />
       <main id="top">
         {/* Hero */}
-        <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-20 md:grid-cols-2 md:py-28">
+        <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 pt-8 pb-12 md:grid-cols-2 md:py-28">
           <Reveal>
             <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-primary-soft/70 px-3 py-1 text-sm text-primary-hover">
               <span className="h-1.5 w-1.5 rounded-full bg-primary" /> {t("hero.badge")}
@@ -49,10 +57,11 @@ export function LandingPage({
               <br />
               {t("hero.titleLine2")}
             </h1>
-            <p className="mt-6 max-w-md text-lg text-muted-foreground">
+            <p className="mt-4 max-w-md text-lg text-muted-foreground md:mt-6">
               {t("hero.lead")}
             </p>
-            <div className="mt-10 flex flex-wrap items-center gap-4">
+            {/* 手機兩個按鈕直排、整寬；電腦並排 */}
+            <div className="mt-6 flex flex-col gap-3 md:mt-10 md:flex-row md:flex-wrap md:items-center md:gap-4">
               <a
                 href={examHref}
                 className={`${cta} bg-primary text-primary-foreground hover:bg-primary-hover`}
@@ -61,16 +70,16 @@ export function LandingPage({
               </a>
               <a
                 href="#demo"
-                className="rounded-full px-5 py-3.5 font-medium text-heading transition hover:bg-primary-soft/60"
+                className="rounded-full px-5 py-3.5 text-center font-medium text-heading ring-1 ring-border transition ring-inset hover:bg-primary-soft/60 md:ring-0"
               >
                 {t("hero.secondary")}
               </a>
             </div>
-            <p className="mt-6 text-sm text-muted-foreground">{t("hero.note")}</p>
+            <p className="mt-4 text-sm text-muted-foreground md:mt-6">{t("hero.note")}</p>
           </Reveal>
 
-          {/* 插圖佔位 */}
-          <Reveal>
+          {/* 插圖佔位：手機不顯示，讓特色早點出現 */}
+          <Reveal className="max-md:hidden">
             <div className="relative mx-auto aspect-square w-full max-w-md rounded-[2rem] border-2 border-dashed border-primary/40 bg-gradient-to-br from-card to-primary-soft/40 p-8">
               <div className="absolute -top-3 -right-3 rotate-6 rounded-2xl bg-surface px-4 py-2 text-sm text-muted-foreground shadow-sm">
                 🎧 {t("hero.playingTag")}
@@ -115,21 +124,22 @@ export function LandingPage({
         </section>
 
         {/* 特色 */}
-        <section id="features" className="bg-surface/60 py-20 md:py-24">
+        <section id="features" className={`bg-surface/60 ${section}`}>
           <div className="mx-auto max-w-6xl px-5">
             <Reveal className="mx-auto max-w-2xl text-center">
-              <h2 className="text-3xl font-bold">{t("features.title")}</h2>
-              <p className="mt-4 text-muted-foreground">{t("features.lead")}</p>
+              <h2 className={sectionTitle}>{t("features.title")}</h2>
+              <p className="mt-3 text-muted-foreground md:mt-4">{t("features.lead")}</p>
             </Reveal>
-            <div className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="mt-8 grid gap-3 sm:grid-cols-2 md:mt-14 md:gap-6 lg:grid-cols-4">
               {L.features.map((f) => (
                 <Reveal
                   as="article"
                   key={f.key}
-                  className="rounded-3xl border border-border bg-background p-7"
+                  // 手機：圖示在左、文字在右；電腦：圖示在上
+                  className="flex items-start gap-4 rounded-3xl border border-border bg-background p-5 md:block md:p-7"
                 >
                   <div
-                    className={`mb-5 grid h-12 w-12 place-items-center rounded-2xl ${
+                    className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl md:mb-5 ${
                       f.tone === "accent"
                         ? "bg-accent-soft text-accent-hover"
                         : "bg-primary-soft text-primary-hover"
@@ -137,10 +147,14 @@ export function LandingPage({
                   >
                     <FeatureIcon name={f.icon} />
                   </div>
-                  <h3 className="font-semibold">{t(`features.items.${f.key}.title`)}</h3>
-                  <p className="mt-2 text-sm text-muted-foreground">
-                    {t(`features.items.${f.key}.body`)}
-                  </p>
+                  <div>
+                    <h3 className="font-semibold">
+                      {t(`features.items.${f.key}.title`)}
+                    </h3>
+                    <p className="mt-1 text-sm text-muted-foreground md:mt-2">
+                      {t(`features.items.${f.key}.body`)}
+                    </p>
+                  </div>
                 </Reveal>
               ))}
             </div>
@@ -148,21 +162,30 @@ export function LandingPage({
         </section>
 
         {/* 怎麼練 */}
-        <section id="how" className="py-20 md:py-24">
+        <section id="how" className={section}>
           <div className="mx-auto max-w-5xl px-5">
             <Reveal>
-              <h2 className="text-center text-3xl font-bold">{t("steps.title")}</h2>
+              <h2 className={`text-center ${sectionTitle}`}>{t("steps.title")}</h2>
             </Reveal>
-            <ol className="mt-14 grid gap-10 md:grid-cols-3">
+            {/* 手機：數字在左、文字在右；電腦：三欄、數字在上置中 */}
+            <ol className="mt-8 grid gap-6 md:mt-14 md:grid-cols-3 md:gap-10">
               {L.steps.map((s, i) => (
-                <Reveal as="li" key={s} className="text-center">
-                  <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-primary text-xl font-bold text-primary-foreground">
+                <Reveal
+                  as="li"
+                  key={s}
+                  className="flex items-start gap-4 md:block md:text-center"
+                >
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary text-base font-bold text-primary-foreground md:mx-auto md:h-14 md:w-14 md:text-xl">
                     {i + 1}
                   </span>
-                  <h3 className="mt-5 font-semibold">{t(`steps.items.${s}.title`)}</h3>
-                  <p className="mt-2 text-sm text-muted-foreground">
-                    {t(`steps.items.${s}.body`)}
-                  </p>
+                  <div>
+                    <h3 className="font-semibold md:mt-5">
+                      {t(`steps.items.${s}.title`)}
+                    </h3>
+                    <p className="mt-1 text-sm text-muted-foreground md:mt-2">
+                      {t(`steps.items.${s}.body`)}
+                    </p>
+                  </div>
                 </Reveal>
               ))}
             </ol>
@@ -170,35 +193,38 @@ export function LandingPage({
         </section>
 
         {/* 試做一題 */}
-        <section id="demo" className="bg-surface/60 py-20 md:py-24">
+        <section id="demo" className={`bg-surface/60 ${section}`}>
           <div className="mx-auto max-w-3xl px-5">
             <Reveal className="text-center">
-              <h2 className="text-3xl font-bold">{t("demo.title")}</h2>
-              <p className="mt-4 text-muted-foreground">{t("demo.lead")}</p>
+              <h2 className={sectionTitle}>{t("demo.title")}</h2>
+              <p className="mt-3 text-muted-foreground md:mt-4">{t("demo.lead")}</p>
             </Reveal>
-            <Reveal className="mt-12">
+            <Reveal className="mt-8 md:mt-12">
               <DemoQuestion demo={demo} examHref={examHref} />
             </Reveal>
           </div>
         </section>
 
         {/* 常見問題 */}
-        <section id="faq" className="py-20 md:py-24">
+        <section id="faq" className={section}>
           <div className="mx-auto max-w-3xl px-5">
             <Reveal>
-              <h2 className="text-center text-3xl font-bold">{t("faq.title")}</h2>
+              <h2 className={`text-center ${sectionTitle}`}>{t("faq.title")}</h2>
             </Reveal>
-            <div className="mt-12 space-y-3">
+            <div className="mt-8 space-y-3 md:mt-12">
               {L.faq.map((f) => (
                 <Reveal key={f}>
-                  <details className="group rounded-2xl border border-border bg-surface px-6 py-5">
-                    <summary className="flex cursor-pointer list-none items-center justify-between font-medium text-heading">
+                  {/* 內距放在 summary 上：整張卡（含留白）都點得到，不是只有文字 */}
+                  <details className="group rounded-2xl border border-border bg-surface">
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 font-medium text-heading md:px-6 md:py-5">
                       {t(`faq.items.${f}.q`)}
-                      <span className="text-primary transition group-open:rotate-45">
+                      <span className="shrink-0 text-primary transition group-open:rotate-45">
                         ＋
                       </span>
                     </summary>
-                    <p className="mt-3 text-muted-foreground">{t(`faq.items.${f}.a`)}</p>
+                    <p className="-mt-1 px-5 pb-4 text-muted-foreground md:-mt-2 md:px-6 md:pb-5">
+                      {t(`faq.items.${f}.a`)}
+                    </p>
                   </details>
                 </Reveal>
               ))}
@@ -207,15 +233,15 @@ export function LandingPage({
         </section>
 
         {/* 最後 CTA */}
-        <section className="px-5 pb-24">
-          <Reveal className="mx-auto max-w-4xl rounded-[2rem] bg-gradient-to-br from-primary-soft via-card to-accent-soft px-8 py-16 text-center">
-            <h2 className="text-3xl font-bold">{t("finalCta.title")}</h2>
+        <section className="px-5 pb-12 md:pb-24">
+          <Reveal className="mx-auto max-w-4xl rounded-[2rem] bg-gradient-to-br from-primary-soft via-card to-accent-soft px-6 py-10 text-center md:px-8 md:py-16">
+            <h2 className={sectionTitle}>{t("finalCta.title")}</h2>
             <p className="mx-auto mt-4 max-w-md text-muted-foreground">
               {t("finalCta.lead")}
             </p>
             <a
               href={examHref}
-              className={`mt-10 inline-block ${cta} bg-accent text-accent-foreground hover:bg-accent-hover`}
+              className={`mt-8 inline-block md:mt-10 ${cta} bg-accent text-accent-foreground hover:bg-accent-hover`}
             >
               {t("finalCta.cta")}
             </a>

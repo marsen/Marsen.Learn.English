@@ -44,6 +44,7 @@ export default async function ExamPage({
       <FixedLocale locale={EXAM_LOCALE}>
         <ExamRunner
           setId={setId}
+          title={exam.title}
           overview={{
             minutes: Math.max(1, Math.round(exam.totalSeconds / 60)),
             questions: exam.questionCount,

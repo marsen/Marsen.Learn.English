@@ -38,7 +38,9 @@ SPELLING_WORDS = {
     "skilful": "skillful", "wilful": "willful", "distil": "distill", "instil": "instill", "paediatric": "pediatric",
     "encyclopaedia": "encyclopedia", "anaesthetic": "anesthetic", "orthopaedic": "orthopedic", "mediaeval": "medieval",
     "timbre": "timbre",                                     # 不是 timber（-re 規則的例外）
+    "ok": "okay",                                           # #356：稿子 OK，Whisper 寫 Okay（O.K. 在 words 先換成 OK）
 }
+OK_DOTS = re.compile(r"\bO\.K\b\.?", re.IGNORECASE)          # O.K. 不換的話會拆成 o（當成 zero）、k
 
 
 def us_spelling(w):
@@ -75,6 +77,7 @@ def words(text, loose=False, quantities_first=False):
     loose=True 只給語音辨識那邊用（#313）：沒有提示字的 1914 to 1918 也當年份；4～7 位、開頭不是 0 的也當數量（#315）。稿子那邊一律 strict，跟 prep 的念法一致。"""
     # 年份（#313）、數量（#315）先換：不然 1914-1918 會被接成 8 位號碼，聽到的 1, 450 接成 1450 後也不能再當數量。
     # quantities_first 只給聽到的字用：Whisper 把 around 1,450 寫成 around 1450，around 是年份提示字，先換年份會變成 fourteen fifty
+    text = OK_DOTS.sub("OK", text)
     for step in ((say_quantities, say_years) if quantities_first else (say_years, say_quantities)):
         text = step(text, loose)
     text = re.sub(r"(?<=\d),(?=\d{3})", "", text)
