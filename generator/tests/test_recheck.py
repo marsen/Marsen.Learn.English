@@ -50,7 +50,7 @@ def results(tmp_path, monkeypatch):
     root = tmp_path / "results"
     monkeypatch.setenv("QG_RESULTS", str(root))
     cache = tmp_path / "slice_cache"
-    monkeypatch.setattr(rp, "CACHE", cache)
+    monkeypatch.setattr(rp, "POOLS", (tmp_path / "announce_cache", cache))
     b = book("s1-a-0001")
     d = root / "sets" / "s1-a-0001"
     write(d / "audio" / "takes.json", b)
