@@ -50,6 +50,7 @@
   },
   "login": {
     "title": "Log in / Sign up",
+    "backHome": "Back to home",
     "description": "Enter your email and we'll send you a login code. No password needed. Your account is created automatically the first time.",
     "email": "Email",
     "sendCode": "Send me a login code",

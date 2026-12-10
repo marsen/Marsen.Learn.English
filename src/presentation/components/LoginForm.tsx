@@ -27,7 +27,12 @@ type Props = {
   redirectTo?: string;
 };
 
-const field = "w-full rounded-lg border border-border bg-surface px-3 py-2 text-base";
+// 手機輸入框高一點（48px）好點；電腦照舊
+const field =
+  "w-full rounded-lg border border-border bg-surface px-3 py-3 text-base md:py-2";
+// 「重寄」「換 email」：電腦是小字連結；手機加高到 44px，手指好點
+const textAction =
+  "text-primary underline disabled:opacity-60 max-md:inline-flex max-md:min-h-11 max-md:items-center";
 
 /**
  * 登入／註冊：兩步驟。
@@ -64,21 +69,17 @@ export function LoginForm({ requestCode, verifyCode, submitLabelId, redirectTo }
           verifyCode={verifyCode}
           redirectTo={redirectTo}
         />
-        <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+        <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm md:gap-x-4">
           <form action={requestAction}>
             <input type="hidden" name="email" value={sent.sentTo} />
-            <button
-              type="submit"
-              disabled={requesting}
-              className="text-primary underline disabled:opacity-60"
-            >
+            <button type="submit" disabled={requesting} className={textAction}>
               {requesting ? t("common.sending") : t("login.resend")}
             </button>
           </form>
           <button
             type="button"
             onClick={() => setChangingEmail(true)}
-            className="text-primary underline"
+            className={textAction}
           >
             {t("login.changeEmail")}
           </button>
@@ -105,7 +106,7 @@ export function LoginForm({ requestCode, verifyCode, submitLabelId, redirectTo }
           className={field}
         />
       </div>
-      <Button type="submit" disabled={requesting}>
+      <Button type="submit" touch disabled={requesting}>
         {requesting ? t("common.sending") : t(submitLabelId ?? "login.sendCode")}
       </Button>
     </form>
@@ -165,7 +166,7 @@ function CodeStep({
           label={t("login.code")}
         />
       </div>
-      <Button type="submit" disabled={verifying}>
+      <Button type="submit" touch disabled={verifying}>
         {verifying ? t("login.submitting") : t("login.submit")}
       </Button>
     </form>

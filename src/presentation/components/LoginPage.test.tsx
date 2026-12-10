@@ -1,0 +1,36 @@
+import { describe, it, expect } from "vitest";
+import { renderToString } from "react-dom/server";
+import { NextIntlClientProvider } from "next-intl";
+import messages from "../../../messages/zh-TW.json";
+import { LoginPage } from "./LoginPage";
+
+function render() {
+  return renderToString(
+    <NextIntlClientProvider locale="zh-TW" messages={messages} timeZone="Asia/Taipei">
+      <LoginPage requestCode={async () => ({})} verifyCode={async () => ({})} />
+    </NextIntlClientProvider>,
+  );
+}
+
+describe("登入頁", () => {
+  it("電腦左上角有回首頁連結，手機藏起來（手機用頂列的品牌回首頁）", () => {
+    const html = render();
+    const link = html.match(/<a[^>]*>← (?:<!-- -->)?回首頁<\/a>/)?.[0];
+    expect(link).toBeDefined();
+    expect(link).toContain('href="/"');
+    expect(link).toContain("max-md:hidden");
+  });
+
+  it("手機沒有卡片外框：外框只在電腦（md:）加上", () => {
+    const html = render();
+    const card = html.match(/<div class="([^"]*max-w-sm[^"]*)"/)?.[1] ?? "";
+    expect(card.split(" ")).not.toContain("border");
+    expect(card).toContain("md:border");
+  });
+
+  it("手機輸入框和送出鈕至少 44px 高", () => {
+    const html = render();
+    expect(html).toMatch(/<input[^>]*id="email"[^>]*class="[^"]*py-3 [^"]*md:py-2/);
+    expect(html).toMatch(/<button type="submit"[^>]*class="[^"]*max-md:min-h-11/);
+  });
+});

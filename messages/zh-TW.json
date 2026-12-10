@@ -50,6 +50,7 @@
   },
   "login": {
     "title": "登入／註冊",
+    "backHome": "回首頁",
     "description": "輸入 email，我們會寄一組登入碼給你，不用密碼。第一次使用會自動建立帳號。",
     "email": "Email",
     "sendCode": "寄登入碼給我",

@@ -68,31 +68,44 @@ export function PageHeader({
 /**
  * 置中的小卡片頁（登入）；corner 放在畫面右上角（例如語言切換）。
  * brand 只在手機顯示：跟 corner 排成和其他頁一樣的頂列（MOBILE_BAR），讓人點回首頁。
+ * back 只在電腦顯示：左上角的「← 回首頁」文字連結（手機已經有 brand）。
+ * 手機沒有卡片外框、內容靠上（緊接在頂列下面），鍵盤跳出來也不會蓋到；電腦才是置中的卡片。
  */
 export function CardPage({
   title,
   description,
   corner,
   brand,
+  back,
   children,
 }: {
   title: ReactNode;
   description?: ReactNode;
   corner?: ReactNode;
   brand?: ReactNode;
+  /** 電腦左上角的上一層連結：{ href, label } */
+  back?: { href: string; label: ReactNode };
   children: ReactNode;
 }) {
   return (
-    <main className="relative flex flex-1 items-center justify-center px-4 py-20">
-      {(corner || brand) && (
+    <main className="relative flex flex-1 justify-center px-5 pt-20 pb-10 md:items-center md:px-4 md:py-20">
+      {(corner || brand || back) && (
         <div
-          className={`absolute inset-x-0 top-0 ${MOBILE_BAR} md:inset-x-auto md:top-3 md:right-3 md:h-auto md:p-0`}
+          className={`absolute inset-x-0 top-0 ${MOBILE_BAR} md:inset-x-3 md:top-3 md:h-auto md:p-0`}
         >
           {brand && <div className="min-w-0 md:hidden">{brand}</div>}
+          {back && (
+            <Link
+              href={back.href}
+              className="text-sm text-muted-foreground underline max-md:hidden"
+            >
+              ← {back.label}
+            </Link>
+          )}
           {corner && <div className="ml-auto">{corner}</div>}
         </div>
       )}
-      <div className="w-full max-w-sm rounded-2xl border border-border bg-surface p-8">
+      <div className="w-full max-w-sm md:rounded-2xl md:border md:border-border md:bg-surface md:p-8">
         <h1 className="font-display text-2xl font-semibold">{title}</h1>
         {description && (
           <p className="mt-1 mb-6 text-sm text-muted-foreground">{description}</p>
