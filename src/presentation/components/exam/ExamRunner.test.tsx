@@ -10,6 +10,7 @@ function render() {
       <ExamRunner
         setId="s1"
         title="Cambridge 18 Test 1"
+        canStart
         overview={{ minutes: 30, questions: 40, sections: 4 }}
         audioUrl="/exam/s1/audio"
         start={async () => ({ ok: false, reason: "not_available" })}
