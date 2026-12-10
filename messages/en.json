@@ -563,6 +563,7 @@
     "volumeTest": "Check your volume first",
     "volumeTestHint": "This is a sample recording, not the test. Play or pause it as much as you like; no timer starts. Set your volume, then press \"Start the test\".",
     "start": "START",
+    "starting": "Starting…",
     "resuming": "Your last test wasn't submitted. Submitting it with your saved answers…",
     "submitted": "Submitted. Opening your results…",
     "statusStart": "The recording is starting.",
