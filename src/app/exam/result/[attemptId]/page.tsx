@@ -61,12 +61,9 @@ export default async function ResultPage({
       )}
       {!result.answerKeyVisible && (
         <section className="mb-8 rounded-xl border border-primary/40 bg-surface p-5">
-          <h2 className="font-semibold">
+          <h2 className="mb-4 font-semibold">
             <Msg id="result.signupTitle" />
           </h2>
-          <p className="mt-1 mb-4 text-sm text-muted-foreground">
-            <Msg id="result.signupBody" />
-          </p>
           <LoginForm
             requestCode={requestLoginCodeAction}
             verifyCode={verifyLoginCodeAction}
