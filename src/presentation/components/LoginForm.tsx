@@ -69,7 +69,7 @@ export function LoginForm({ requestCode, verifyCode, submitLabelId, redirectTo }
           verifyCode={verifyCode}
           redirectTo={redirectTo}
         />
-        <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm md:gap-x-4">
+        <div className="flex flex-wrap justify-center gap-x-6 gap-y-1 text-sm md:justify-start md:gap-x-4">
           <form action={requestAction}>
             <input type="hidden" name="email" value={sent.sentTo} />
             <button type="submit" disabled={requesting} className={textAction}>
