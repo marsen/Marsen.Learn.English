@@ -13,7 +13,7 @@ const DEMO = toLandingDemoView(landingDemo, "/landing-demo/audio.mp3");
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("landing");
-  return { title: t("metaTitle") };
+  return { title: t("metaTitle"), description: t("metaDescription") };
 }
 
 export default async function HomePage() {
