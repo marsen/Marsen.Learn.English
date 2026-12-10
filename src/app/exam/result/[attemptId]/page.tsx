@@ -57,8 +57,11 @@ export default async function ResultPage({
   // 看不到正解的（路人、沒有角色的帳號）當路人：註冊框、不給再考一次
   const guest = !result.answerKeyVisible;
   // 再考一次：伺服器確認這張現在還考得到才放（題組可能已下架、刪除）
-  const canRetake =
-    !guest && (await openExam().execute({ actor, setId: result.setId })).ok;
+  // 會員才會用到，不帶 guestId；canStart＝能開新的一場（#345：下架、刪除後只剩續交）
+  const opened = guest
+    ? null
+    : await openExam().execute({ actor, guestId: null, setId: result.setId });
+  const canRetake = !!opened && opened.ok && opened.canStart;
   const steps = nextStepsFor({ guest, canRetake });
 
   return (
