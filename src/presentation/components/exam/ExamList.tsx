@@ -6,6 +6,7 @@ import { EmptyState } from "@/presentation/components/ui/EmptyState";
 
 /**
  * 考卷列表。完整考卷寫「完整考卷（4 段・40 題）」，下一行列各段標題，不同套看得出不一樣；
+ * 手機（md 以下）題數另起一行、各段標題一段一行，電腦照舊排在標題後、用「・」串起來（#352）。
  * 單段考卷才寫 Section 1。登入的人考過的，再一行寫考過幾次、最高分（完整考卷寫最高級分）。
  */
 export function ExamList({ exams }: { exams: AvailableExam[] }) {
@@ -22,7 +23,7 @@ export function ExamList({ exams }: { exams: AvailableExam[] }) {
             <span className="min-w-0">
               <span className="block">
                 {e.title}
-                <span className="ml-2 text-sm text-muted-foreground">
+                <span className="mt-0.5 block text-sm text-muted-foreground md:mt-0 md:ml-2 md:inline">
                   {e.sections.length > 0
                     ? t("examList.fullExam", {
                         sections: e.sections.length,
@@ -33,11 +34,12 @@ export function ExamList({ exams }: { exams: AvailableExam[] }) {
               </span>
               {e.sections.length > 0 && (
                 <span className="mt-1 block text-sm break-words text-muted-foreground">
-                  {e.sections
-                    .map((s) =>
-                      t("examList.sectionTitle", { n: s.section, title: s.title }),
-                    )
-                    .join("・")}
+                  {e.sections.map((s, i) => (
+                    <span key={s.section} className="block md:inline">
+                      {i > 0 && <span className="hidden md:inline">・</span>}
+                      {t("examList.sectionTitle", { n: s.section, title: s.title })}
+                    </span>
+                  ))}
                 </span>
               )}
               {e.mine && (
