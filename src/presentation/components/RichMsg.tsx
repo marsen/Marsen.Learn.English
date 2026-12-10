@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
  * 翻譯檔裡可以用：<login>…</login>（連到登入頁）、<sets>…</sets>（連到題組清單）、<b>…</b>（粗體）。
  * 例如 "你現在看到的是公開考卷。<login>登入</login>後可以寫更多。"
  * 登入連結在手機上把點擊區撐到 44px 高、左右各多 8px（負邊距抵掉，字的位置不變），電腦不變（#359）。
+ * 寫法跟 LoginForm「重寄登入碼」連結一樣；再多一處就抽共用常數。
  */
 export function RichMsg({ id }: { id: string }) {
   const t = useTranslations();
