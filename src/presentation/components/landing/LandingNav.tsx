@@ -4,7 +4,8 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { LANDING } from "@/presentation/content/landing";
 import { LanguageSwitcher } from "@/presentation/components/LanguageSwitcher";
-import { HeadphonesIcon } from "./icons";
+import { Brand, MenuButton } from "@/presentation/components/shell/TopBar";
+import { MOBILE_BAR } from "@/presentation/components/ui/Page";
 
 /** 首頁導覽列：桌機橫排，手機收成選單；語言切換在兩種版面都一直看得到 */
 export function LandingNav({
@@ -25,13 +26,10 @@ export function LandingNav({
   const [open, setOpen] = useState(false);
   return (
     <header className="sticky top-0 z-30 border-b border-border/70 bg-background/85 backdrop-blur">
-      <nav className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
-        <a href="#top" className="flex items-center gap-2 font-semibold text-heading">
-          <span className="grid h-9 w-9 place-items-center rounded-xl bg-primary-soft text-primary-hover">
-            <HeadphonesIcon />
-          </span>
-          {t("common.brand")}
-        </a>
+      <nav
+        className={`mx-auto max-w-6xl ${MOBILE_BAR} md:h-auto md:gap-0 md:px-5 md:py-4`}
+      >
+        <Brand href="#top" desktopMark="lg" />
         <div className="hidden items-center gap-8 text-sm text-muted-foreground md:flex">
           {LANDING.nav.map((n) => (
             <a key={n.href} href={n.href} className="hover:text-primary-hover">
@@ -51,35 +49,25 @@ export function LandingNav({
         </div>
         <div className="flex items-center gap-1 md:hidden">
           <LanguageSwitcher />
-          <button
-            type="button"
-            onClick={() => setOpen((o) => !o)}
-            className="rounded-lg p-2"
-            aria-label={t("nav.openMenu")}
-            aria-expanded={open}
-          >
-            <svg
-              viewBox="0 0 24 24"
-              className="h-6 w-6"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={1.8}
-              strokeLinecap="round"
-            >
-              <path d="M4 7h16M4 12h16M4 17h16" />
-            </svg>
-          </button>
+          <MenuButton open={open} onToggle={() => setOpen((o) => !o)} />
         </div>
       </nav>
       {open && (
         <div className="border-t border-border px-5 pb-5 md:hidden">
-          <div className="flex flex-col gap-3 pt-4">
+          <div className="flex flex-col pt-2">
             {LANDING.nav.map((n) => (
-              <a key={n.href} href={n.href} onClick={() => setOpen(false)}>
+              <a
+                key={n.href}
+                href={n.href}
+                onClick={() => setOpen(false)}
+                className="py-2.5"
+              >
                 {t(`landing.nav.${n.key}`)}
               </a>
             ))}
-            <a href={account.href}>{account.label}</a>
+            <a href={account.href} className="py-2.5">
+              {account.label}
+            </a>
             <a
               href={examHref}
               className="mt-2 rounded-full bg-primary px-5 py-2.5 text-center font-medium text-primary-foreground"

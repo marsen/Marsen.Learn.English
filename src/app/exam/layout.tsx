@@ -8,7 +8,7 @@ export default function ExamLayout({ children }: { children: React.ReactNode }) 
     <AppShell>
       {children}
       {env.feedbackFormUrl && (
-        <footer className="py-6 text-center text-sm text-muted-foreground">
+        <footer className="py-6 text-center max-md:py-3 text-sm text-muted-foreground">
           <FeedbackLink href={env.feedbackFormUrl} />
         </footer>
       )}

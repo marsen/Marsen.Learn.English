@@ -9,6 +9,8 @@ import type { AnchorHTMLAttributes, ButtonHTMLAttributes } from "react";
  * - danger：會刪東西的確認動作；選中的「有問題」
  * - dangerSecondary：會刪東西、但還要再確認的第一步（外觀同 secondary，字是紅的）
  *
+ * - touch：手機（md 以下）至少 44px 高，手指好點；電腦照原本的 size，外觀不變
+ *
  * className 只放排版（間距、對齊），不要放顏色、字級：同一種屬性有兩個 class 時，生效的是 CSS 裡排後面的，不是 className 裡寫後面的。
  */
 export type ButtonVariant =
@@ -33,15 +35,30 @@ const SIZES: Record<ButtonSize, string> = {
   md: "px-6 py-2.5",
 };
 
-type Style = { variant?: ButtonVariant; size?: ButtonSize; className?: string };
+const TOUCH = "max-md:min-h-11";
 
-export function buttonClass({ variant = "primary", size = "md", className }: Style = {}) {
-  return [BASE, VARIANTS[variant], SIZES[size], className].filter(Boolean).join(" ");
+type Style = {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  touch?: boolean;
+  className?: string;
+};
+
+export function buttonClass({
+  variant = "primary",
+  size = "md",
+  touch,
+  className,
+}: Style = {}) {
+  return [BASE, VARIANTS[variant], SIZES[size], touch && TOUCH, className]
+    .filter(Boolean)
+    .join(" ");
 }
 
 export function Button({
   variant,
   size,
+  touch,
   className,
   type = "button",
   ...props
@@ -49,7 +66,7 @@ export function Button({
   return (
     <button
       type={type}
-      className={buttonClass({ variant, size, className })}
+      className={buttonClass({ variant, size, touch, className })}
       {...props}
     />
   );
@@ -60,10 +77,15 @@ export function ButtonLink({
   href,
   variant,
   size,
+  touch,
   className,
   ...props
 }: Style & { href: string } & AnchorHTMLAttributes<HTMLAnchorElement>) {
   return (
-    <Link href={href} className={buttonClass({ variant, size, className })} {...props} />
+    <Link
+      href={href}
+      className={buttonClass({ variant, size, touch, className })}
+      {...props}
+    />
   );
 }
