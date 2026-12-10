@@ -6,12 +6,17 @@ import { Alert } from "@/presentation/components/ui/Alert";
 import { Msg } from "@/presentation/components/Msg";
 import { DocumentTitle } from "@/presentation/components/DocumentTitle";
 import { ExamResult } from "@/presentation/components/exam/ExamResult";
-import { LoginForm } from "@/presentation/components/LoginForm";
+import {
+  ResultNextSteps,
+  ResultSignup,
+} from "@/presentation/components/exam/ResultNextSteps";
+import { nextStepsFor, wrongCount } from "@/presentation/lib/resultView";
 import { getCurrentAccount } from "@/infrastructure/auth/currentAccount";
 import { readGuestId } from "@/infrastructure/auth/guestKey";
 import { notFound, redirect } from "next/navigation";
 import {
   getAttemptResult,
+  openExam,
   settleAttemptOnView,
 } from "@/infrastructure/di/examSetContainer";
 import { requestLoginCodeAction, verifyLoginCodeAction } from "@/app/actions/auth";
@@ -49,6 +54,12 @@ export default async function ResultPage({
         : late === "1"
           ? "result.submittedLate"
           : null;
+  // 看不到正解的（路人、沒有角色的帳號）當路人：註冊框、不給再考一次
+  const guest = !result.answerKeyVisible;
+  // 再考一次：伺服器確認這張現在還考得到才放（題組可能已下架、刪除）
+  const canRetake =
+    !guest && (await openExam().execute({ actor, setId: result.setId })).ok;
+  const steps = nextStepsFor({ guest, canRetake });
 
   return (
     <Page>
@@ -59,19 +70,24 @@ export default async function ResultPage({
           <Msg id={leftNotice} values={{ minutes: EXAM_GRACE_SECONDS / 60 }} />
         </Alert>
       )}
-      {!result.answerKeyVisible && (
-        <section className="mb-8 rounded-xl border border-primary/40 bg-surface p-5">
-          <h2 className="mb-4 font-semibold">
-            <Msg id="result.signupTitle" />
-          </h2>
-          <LoginForm
+      {guest && (
+        <div className="mb-8">
+          <ResultSignup
+            attemptId={result.attemptId}
             requestCode={requestLoginCodeAction}
             verifyCode={verifyLoginCodeAction}
-            submitLabelId="result.sendSignupCode"
           />
-        </section>
+        </div>
       )}
-      <ExamResult result={result} />
+      <ExamResult result={result} guest={guest} />
+      <ResultNextSteps
+        steps={steps}
+        setId={result.setId}
+        attemptId={result.attemptId}
+        wrong={wrongCount(result.results)}
+        requestCode={requestLoginCodeAction}
+        verifyCode={verifyLoginCodeAction}
+      />
     </Page>
   );
 }

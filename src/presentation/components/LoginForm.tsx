@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { LoginFormState, VerifyCodeFormState } from "./formStates";
 import { Alert } from "./ui/Alert";
@@ -41,6 +41,8 @@ const textAction =
  */
 export function LoginForm({ requestCode, verifyCode, submitLabelId, redirectTo }: Props) {
   const t = useTranslations();
+  // 同一頁可能有兩個表單（成績頁上下各一個註冊框，#353）：id 不能撞
+  const emailId = `${useId()}email`;
   const [sent, requestAction, requesting] = useActionState(requestCode, {});
   // 寄出後想換 email：回到第一步；寄出新的一組就回到第二步
   const [changingEmail, setChangingEmail] = useState(false);
@@ -92,11 +94,11 @@ export function LoginForm({ requestCode, verifyCode, submitLabelId, redirectTo }
     <form action={requestAction} className="grid gap-4">
       {sent.error && <Alert tone="error">{loginErrorText(t, sent.error)}</Alert>}
       <div>
-        <label htmlFor="email" className="mb-1 block font-medium">
+        <label htmlFor={emailId} className="mb-1 block font-medium">
           {t("login.email")}
         </label>
         <input
-          id="email"
+          id={emailId}
           name="email"
           type="email"
           required
@@ -124,6 +126,7 @@ function CodeStep({
   redirectTo?: string;
 }) {
   const t = useTranslations();
+  const codeId = `${useId()}code`;
   const [verified, verifyAction, verifying] = useActionState(verifyCode, {});
   // 一次只送一個：填滿自動送出的同時又按了登入／Enter，第二次會多扣一次猜錯次數
   const submitted = useRef(false);
@@ -154,11 +157,12 @@ function CodeStep({
       <input type="hidden" name="email" value={email} />
       {redirectTo && <input type="hidden" name="redirect" value={redirectTo} />}
       <div>
-        <label htmlFor="code-0" className="mb-2 block font-medium">
+        <label htmlFor={codeId} className="mb-2 block font-medium">
           {t("login.code")}
         </label>
         <CodeInput
           key={round}
+          id={codeId}
           name="code"
           length={LOGIN_CODE_LENGTH}
           invalid={Boolean(verified.error)}
