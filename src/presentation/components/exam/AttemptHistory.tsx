@@ -26,6 +26,7 @@ function Score({ record: r }: { record: AttemptRecord }) {
 /**
  * 我的考試紀錄：日期、考卷、分數（完整考卷另附級分），點進去看完整結果。
  * 電腦是表格；手機（md 以下）一筆一張卡、整張可點，日期用短格式（月/日 時:分），不在表格裡橫捲（#352）。
+ * 兩種日期都跟著介面語言（#358）。
  */
 export function AttemptHistory({ records }: { records: AttemptRecord[] }) {
   const t = useTranslations("history");
@@ -82,7 +83,7 @@ export function AttemptHistory({ records }: { records: AttemptRecord[] }) {
           {records.map((r) => (
             <Tr key={r.attemptId}>
               <Td className="whitespace-nowrap text-muted-foreground">
-                {formatFullDateTime(r.submittedAt)}
+                {formatFullDateTime(r.submittedAt, locale)}
               </Td>
               <Td>{r.title}</Td>
               <Td className="whitespace-nowrap">

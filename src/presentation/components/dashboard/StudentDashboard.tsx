@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import type { StudentDashboardView } from "@/application/dashboard/studentDashboard";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { examSetLabel } from "@/presentation/lib/examSetLabels";
 import { ButtonLink } from "@/presentation/components/ui/Button";
 import { EmptyState } from "@/presentation/components/ui/EmptyState";
@@ -53,6 +53,7 @@ const pct = (score: number, total: number) =>
 export function StudentDashboard({ view }: { view: StudentDashboardView }) {
   const t = useTranslations();
   const ts = useTranslations("studentDashboard");
+  const locale = useLocale();
   const rec = view.recommendation;
 
   return (
@@ -187,7 +188,7 @@ export function StudentDashboard({ view }: { view: StudentDashboardView }) {
                           style={{ height: `${Math.max(p, 3)}%` }}
                         />
                         <span className="mt-1 text-center text-xs text-muted-foreground">
-                          {formatDay(r.submittedAt)}
+                          {formatDay(r.submittedAt, locale)}
                         </span>
                       </Link>
                     </li>

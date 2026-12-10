@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { renderToString } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import messages from "../../../../messages/zh-TW.json";
+import enMessages from "../../../../messages/en.json";
 import type { AttemptRecord } from "@/application/exam/examResult";
 import { AttemptHistory } from "./AttemptHistory";
 
@@ -16,9 +17,13 @@ const record: AttemptRecord = {
   band: 8.5,
 };
 
-function render(records: AttemptRecord[]) {
+function render(records: AttemptRecord[], locale: "zh-TW" | "en" = "zh-TW") {
   return renderToString(
-    <NextIntlClientProvider locale="zh-TW" messages={messages} timeZone="Asia/Taipei">
+    <NextIntlClientProvider
+      locale={locale}
+      messages={locale === "en" ? enMessages : messages}
+      timeZone="Asia/Taipei"
+    >
       <AttemptHistory records={records} />
     </NextIntlClientProvider>,
   );
@@ -27,6 +32,8 @@ function render(records: AttemptRecord[]) {
 /** 手機版是 md:hidden 的清單，電腦版是 hidden md:block 包著的表格 */
 const mobileOf = (html: string) =>
   html.slice(0, html.indexOf('<div class="hidden md:block">'));
+const desktopOf = (html: string) =>
+  html.slice(html.indexOf('<div class="hidden md:block">'));
 
 describe("AttemptHistory 手機版", () => {
   it("應該一筆一張卡，整張卡是連到成績的連結", () => {
@@ -58,5 +65,19 @@ describe("AttemptHistory 手機版", () => {
     const html = render([]);
     expect(html).not.toContain("<table");
     expect(html).not.toContain("<ul");
+  });
+});
+
+describe("AttemptHistory 電腦版日期", () => {
+  // 日期各段之間的空白，各版 Node（ICU）不一樣，一律用 \s 比對
+  it("應該在中文介面用中文格式（含年份與秒）", () => {
+    const desktop = desktopOf(render([record]));
+    expect(desktop).toMatch(/2026\/10\/23\s?下午\s?2:05:09/);
+  });
+
+  it("應該在英文介面用英文格式，不出現中文的上午／下午", () => {
+    const desktop = desktopOf(render([record], "en"));
+    expect(desktop).toMatch(/10\/23\/2026,\s2:05:09\sPM/);
+    expect(desktop).not.toContain("下午");
   });
 });
