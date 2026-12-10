@@ -25,7 +25,7 @@
 
 ## 每次更新
 
-推上 main、CI 通過後，GitHub Actions 自動執行（`.github/workflows/deploy.yml`）：
+推上 main、CI 通過後，GitHub Actions 自動執行（`.github/workflows/deploy.yml`）。只改文件（`docs/`、Markdown）或出題工具（`generator/`）的 push，main 上的 CI 不跑，也就不部署；PR 上的 ci 只改這些時會跳過檢查直接通過，這種結果不會拿來部署（Deploy 只認 push 觸發的 CI）：
 
 1. 檢查 GitHub Secret `DATABASE_URL` 有設定
 2. `pnpm db:migrate`（正式資料庫）；失敗就停在這裡，不部署
