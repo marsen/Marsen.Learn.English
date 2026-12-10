@@ -87,6 +87,9 @@ export function ExamRunner({ setId, overview, audioUrl, start, submit }: Props) 
   // 給錄音事件（不在 React 流程內）讀最新的答案與是否已在交卷
   const answersRef = useRef<Record<string, string>>({});
   const handingInRef = useRef(false);
+  // 開始考試中（等伺服器建作答）：連按只算一次，不然會建兩筆作答、兩個錄音一起播（#361）
+  const startingRef = useRef(false);
+  const [starting, setStarting] = useState(false);
   // 離開提醒（考試進行中才有）；交卷跳頁前要先拿掉
   const releaseGuardRef = useRef<(() => void) | null>(null);
   const leaveConfirm = t("leaveConfirm");
@@ -232,9 +235,17 @@ export function ExamRunner({ setId, overview, audioUrl, start, submit }: Props) 
   };
 
   const begin = async () => {
+    if (startingRef.current) return;
+    startingRef.current = true;
+    setStarting(true);
     volumeTestRef.current?.pause();
     setError(null);
-    const r = await start();
+    // 失敗（網路斷掉之類）才恢復成能按；成功就換到考試畫面，不用恢復
+    const r = await start().catch((e: unknown) => {
+      startingRef.current = false;
+      setStarting(false);
+      throw e;
+    });
     if (!r.ok) {
       setUnavailable(true);
       return;
@@ -322,8 +333,8 @@ export function ExamRunner({ setId, overview, audioUrl, start, submit }: Props) 
           />
         </section>
         {errorText && <Alert tone="error">{errorText}</Alert>}
-        <Button onClick={begin} className="justify-self-start">
-          {t("start")}
+        <Button onClick={begin} disabled={starting} className="justify-self-start">
+          {starting ? t("starting") : t("start")}
         </Button>
       </div>
     );
