@@ -2,7 +2,7 @@
   slices <題組> [<片段編號>] [--play N]   列出全部片段；給片段編號就列它的所有版本（--play 播第 N 版）。只讀
   retake <題組> <片段編號> [--allow-resynth]   重錄一片：多一個新版本並選它，再組回整段
   pick <題組> <片段編號> <第幾版> [--allow-resynth]   選定某一版（其他版不刪），再組回整段
-片段紀錄在 audio/takes.json，重錄的版本在 audio/takes/<片段編號>/<n>.wav；實際的重錄、組合在 speech/mixed/make_audio.py（混用模型的環境）。
+片段紀錄在 audio/takes.json，每一版在 audio/takes/<片段編號>/<n>.npy（#330；之前重錄的是 .wav），旁白在共用的 speech/mixed/announce_cache；實際的重錄、組合在 speech/mixed/make_audio.py（混用模型的環境）。
 retake、pick 組完會重新登記 speak（錄音指紋），聽錄音作答（listen）與打包成品就看得出是舊錄音。設計見 docs/291-…/designs/design.md。"""
 import shutil
 import subprocess
@@ -29,11 +29,20 @@ def _chosen(sl):
     return next((t for t in sl["takes"] if t["n"] == sl["selected"]), {})
 
 
-def _path(d, take):
-    """這一版的錄音檔：重錄過的在題組資料夾（wav），第 1 版在錄音快取（npy）。"""
-    if take.get("file"):
-        return d / "audio" / take["file"]
-    return MIXED_DIR / "slice_cache" / f"{take['key']}.npy"
+def take_file(d, take, kind=None):
+    """這一版的錄音檔，找法和錄音程式（speech/mixed/make_audio.py 的 Takes.audio_of）一樣：
+    題組資料夾的 .npy → 搬移前的版本看舊共用池（沒有 file，或第 1 版只有重錄時複製的 1.wav）→ 題組資料夾的 wav；
+    旁白（kind == "announce"）沒有 file，看共用的 announce_cache。檔案不在時回傳最該在的位置。"""
+    f = Path(d) / "audio" / take["file"] if take.get("file") else None
+    if f is not None and f.suffix == ".npy":
+        return f
+    announce, legacy = MIXED_DIR / "announce_cache", MIXED_DIR / "slice_cache"     # 旁白共用（#330）；#330 之前的共用池（搬移前的題組）
+    pools = (announce, legacy) if kind == "announce" else (legacy,)
+    if f is None or take["n"] == 1:
+        for pool in pools:
+            if (pool / f"{take['key']}.npy").exists():
+                return pool / f"{take['key']}.npy"
+    return f or pools[0] / f"{take['key']}.npy"
 
 
 def _check(take):
@@ -64,14 +73,14 @@ def list_takes(d, sl):
         stale = "  （文字或聲音改之前錄的，不能選）" if t["key"] != sl["key"] else ""
         lines.append(f" {mark}第 {t['n']} 版  種子 {t.get('seed')}  {t.get('seconds')}s  {_check(t)}  {t.get('at') or ''}{stale}")
         lines.append(f"      聽到：{t.get('heard') or '—'}")
-        lines.append(f"      檔案：{_path(d, t)}")
+        lines.append(f"      檔案：{take_file(d, t, sl.get('kind'))}")
     lines.append("＊是選定的版本")
     return "\n".join(lines)
 
 
-def _play(d, take):
-    """播放一版：wav 直接播；第 1 版在快取是 npy，先轉成暫存的 wav。macOS 的 afplay。"""
-    f = _path(d, take)
+def _play(d, take, kind=None):
+    """播放一版：wav 直接播；npy 先轉成暫存的 wav。macOS 的 afplay。"""
+    f = take_file(d, take, kind)
     if not f.exists():
         raise StepError(f"檔案不見了：{f}", 1)
     if f.suffix != ".npy":
@@ -110,7 +119,7 @@ def _slices(ctx):
         if not take:
             raise StepError(f"{sl['id']} 沒有第 {n} 版", 2)
         print(out)
-        _play(d, take)
+        _play(d, take, sl.get("kind"))
         return {}
     return {"stdout": out}
 

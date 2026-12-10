@@ -14,10 +14,10 @@ from .core.report import build_report
 from .errors import StepError
 from .listen import listen_result
 from .paths import exams_dir, out_dir, sets_dir
-from .providers.speech.mixed import MIXED_DIR
 from .settings import CONFIG_FILE
 from .steps.base import Step
 from .steps.bundle import build_set_json, build_transcript, prepare_bundle
+from .takes import take_file
 from .topic_usage import last_step_at
 
 STUDIO_FORMAT = 1
@@ -56,19 +56,12 @@ def bundle_state(d, meta):
     return {"state": "stale" if last and at < last else "fresh", "at": _iso(at)}
 
 
-def _take_file(d, take):
-    """這一版的錄音檔：重錄過的在題組資料夾（wav），第 1 版在錄音快取（npy）。"""
-    if take.get("file"):
-        return Path(d) / "audio" / take["file"]
-    return MIXED_DIR / "slice_cache" / f"{take['key']}.npy"
-
-
 def _slices(d):
     f = Path(d) / "audio" / "takes.json"
     if not f.exists():
         return None
     book = read_json(f)
-    return [{**s, "takes": [{**t, "audio": _take_file(d, t).exists()} for t in s["takes"]]} for s in book["slices"]]
+    return [{**s, "takes": [{**t, "audio": take_file(d, t, s.get("kind")).exists()} for t in s["takes"]]} for s in book["slices"]]
 
 
 def draft_of(d, content):

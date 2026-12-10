@@ -6,7 +6,10 @@
 作法分兩趟：第一趟照時間軸列出要念的每一段；接著照模型分批合成（一次只載入一個模型），
 每段念完用 Whisper 聽，不合格就換亂數種子重念；第二趟用合成好的音訊排出整份錄音。
 一句一片（#291）：每一句是一片（拼字前、拼字、拼字後各自一片），有固定編號（t4-1、t4-2…；旁白 intro-1），
-每片的版本記在 out_dir/takes.json，手動重錄的版本存在 out_dir/takes/<片段編號>/<n>.wav（見 docs/291-…/designs/design.md）。"""
+每片的版本記在 out_dir/takes.json（見 docs/291-…/designs/design.md）。
+錄音放哪（#330，見 docs/330-…/designs/design-slice-per-set.md）：對話、演講、拼字的每一版都在題組資料夾 out_dir/takes/<片段編號>/<n>.npy
+（#330 之前手動重錄的是 <n>.wav），不跨題組共用；只有旁白（播報員念的固定句子）共用，放 announce_cache/<key>.npy。
+舊的共用池 slice_cache/ 只讀（搬移前的題組還在用），由 python -m src move-slices 搬進題組資料夾後清掉。"""
 import argparse, hashlib, json, os, re, sys, time, wave
 from datetime import datetime, timezone
 from pathlib import Path
@@ -22,7 +25,8 @@ ANNOUNCER = {"id": "bm_george", "engine": "kokoro", "accent": "en-GB", "role": "
 MAX_CHARS = 230            # 舊做法（chunk）：一次念太長容易漏字，照句子切開再併到這個長度；一句一片時只用來標出過長的句子
 RETAKE_SEEDS = 3           # Breeze、Higgs 一次錄音最多換幾個種子（和一般錄音一樣）
 CHUNK_GAP, SPELL_BEFORE, SPELL_AFTER = 0.18, 0.35, 0.45
-CACHE = HERE / "slice_cache"
+ANNOUNCE = HERE / "announce_cache"     # 旁白共用（只有播報員念的句子）
+LEGACY = HERE / "slice_cache"          # #330 之前的共用池：只讀，搬移後刪掉
 DEFAULT_SCENARIO = "You will hear a conversation."
 
 
@@ -59,7 +63,8 @@ def level(a, target=0.08):
 class Segment:
     """要念的一段：誰念（voice）、說話或拼字（kind）、念的文字（text）、檢查用的稿子（want）。
     read_as：稿子寫明的號碼念法（#310），只改送進引擎的文字，want 仍是逐字稿原文。"""
-    slice = turn = None    # 片段編號（t4-1）、屬於哪一輪；不算進 key，同一句話在不同片段共用快取
+    slice = turn = None    # 片段編號（t4-1）、屬於哪一輪（旁白是 None）；不算進 key
+    book = None            # 這一片屬於哪套題組的片段紀錄（Takes）；旁白不看它
 
     def __init__(self, voice, kind, raw, read_as=None):
         self.voice, self.kind = voice, kind
@@ -160,17 +165,36 @@ def take_one(eng, name, s, hear, start=0):
     return audio, info
 
 
+def shared(s):
+    """旁白（播報員念的句子）才共用；對話、演講、拼字屬於題組自己。"""
+    return s.turn is None
+
+
+def stored(s):
+    """這一段已經有的錄音：(音訊, 檢查紀錄) 或 None。旁白看共用的 announce_cache；其他看它題組的片段紀錄。
+    兩邊都沒有時看舊的共用池 slice_cache（#330 搬移前的題組；搬完刪掉就不會再命中）。"""
+    if not shared(s) and s.book is not None:
+        hit = s.book.find(s.key)
+        if hit is not None:
+            return hit
+    for pool in ((ANNOUNCE, LEGACY) if shared(s) else (LEGACY,)):
+        f = pool / f"{s.key}.npy"
+        if f.exists():
+            info = json.loads(f.with_suffix(".json").read_text()) if f.with_suffix(".json").exists() else {}
+            return np.load(f), info
+    return None
+
+
 def synthesize(segments, hear, engines, log):
-    """照模型分批合成。回傳 {key: 音訊}。hear 為 None 時不檢查、不重念。"""
-    CACHE.mkdir(exist_ok=True)
+    """照模型分批合成。回傳 {key: 音訊}。hear 為 None 時不檢查、不重念。
+    已經有錄音的（stored）不念。新念的旁白存進 announce_cache；對話等題組自己的片段由 Takes.update 存進題組資料夾。"""
     got = {}
     todo = {}
     for s in segments:
-        f = CACHE / f"{s.key}.npy"
-        if f.exists():
-            got[s.key] = np.load(f)
-            info = json.loads(f.with_suffix(".json").read_text()) if f.with_suffix(".json").exists() else {}
-            log.append(dict(info, key=s.key, cached=True))
+        hit = stored(s)
+        if hit is not None:
+            got[s.key] = hit[0]
+            log.append(dict(hit[1], key=s.key, cached=True))
         else:
             todo.setdefault(s.voice["engine"], {})[s.key] = s
     for name in [e for e in engines if e in todo]:
@@ -180,8 +204,10 @@ def synthesize(segments, hear, engines, log):
             for i, s in enumerate(todo[name].values(), 1):
                 t0 = time.time()
                 audio, info = take_one(eng, name, s, hear)
-                np.save(CACHE / f"{s.key}.npy", audio)
-                (CACHE / f"{s.key}.json").write_text(json.dumps(info, ensure_ascii=False))
+                if shared(s):
+                    ANNOUNCE.mkdir(parents=True, exist_ok=True)
+                    np.save(ANNOUNCE / f"{s.key}.npy", audio)
+                    (ANNOUNCE / f"{s.key}.json").write_text(json.dumps(info, ensure_ascii=False))
                 got[s.key] = audio
                 log.append(info)
                 print(f"  {name} {i}/{len(todo[name])} {'OK' if info['ok'] else '沒過'} 念了 {info['tries']} 次 {time.time() - t0:.0f}s | {s.text[:50]}", flush=True)
@@ -228,15 +254,6 @@ def now():
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def save_wav(path, audio):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with wave.open(str(path), "wb") as w:
-        w.setnchannels(1)
-        w.setsampwidth(2)
-        w.setframerate(SR)
-        w.writeframes((np.clip(audio, -1, 1) * 32767).astype("<i2").tobytes())
-
-
 def load_wav(path):
     with wave.open(str(path), "rb") as w:
         return np.frombuffer(w.readframes(w.getnframes()), dtype="<i2").astype(np.float32) / 32767
@@ -246,10 +263,15 @@ class Stop(Exception):
     """指令用錯或做不到（片段不存在、旁白不能重錄、缺快取…）：說明原因，什麼都不改。"""
 
 
+def load_audio(path):
+    path = Path(path)
+    return np.load(path) if path.suffix == ".npy" else load_wav(path)
+
+
 class Takes:
     """一套題組的片段紀錄 out_dir/takes.json：每片有哪些版本、選哪一版、每版的種子與錄音檢查結果。
-    第 1 版就是一般錄音念的那次，音訊在 slice_cache/<key>.npy；手動重錄的版本存在 out_dir/takes/<片段編號>/<n>.wav，
-    第一次重錄時把第 1 版也複製一份 1.wav（之後快取被清掉也還聽得到）。"""
+    每一版的音訊在 out_dir/takes/<片段編號>/<n>.npy（#330；之前手動重錄的是 <n>.wav），記在那一版的 file。
+    旁白不存在題組裡（共用 announce_cache）。#330 搬移前的版本 file 是空的（或第 1 版是重錄時複製的 1.wav），音訊在舊共用池 slice_cache。"""
     def __init__(self, folder):
         self.dir = Path(folder)
         f = self.dir / "takes.json"
@@ -265,41 +287,73 @@ class Takes:
         return next((t for t in sl["takes"] if t["n"] == sl["selected"]), None)
 
     def audio_of(self, take):
-        """這一版的音訊；檔案不見了回傳 None。第 1 版優先用快取（和一般錄音一模一樣）。"""
-        cache = CACHE / f"{take['key']}.npy"
-        if take["n"] == 1 and cache.exists():
-            return np.load(cache)
-        if take.get("file") and (self.dir / take["file"]).exists():
-            return load_wav(self.dir / take["file"])
+        """這一版的音訊；檔案不見了回傳 None。
+        題組資料夾的 .npy 最優先；搬移前的版本（沒有 file，或第 1 版只有重錄時複製的 1.wav）看舊共用池，和以前一模一樣；最後才用 wav。"""
+        f = self.dir / take["file"] if take.get("file") else None
+        if f is not None and f.suffix == ".npy" and f.exists():
+            return np.load(f)
+        legacy = LEGACY / f"{take['key']}.npy"
+        if (f is None or take["n"] == 1) and legacy.exists():
+            return np.load(legacy)
+        if f is not None and f.exists():
+            return load_audio(f)
         return None
 
+    def find(self, key):
+        """這套題組裡念過這段話（同一個 key）的錄音：(音訊, 檢查紀錄) 或 None。旁白不算（共用）。
+        同一句話換了片段編號（逐字稿前面多一句、少一句）也找得到，不用重念。"""
+        for sl in (self.data or {}).get("slices", []):
+            if sl.get("kind") == "announce":
+                continue
+            for t in sorted(sl["takes"], key=lambda t: t["n"] != sl.get("selected")):
+                if t["key"] == key and (audio := self.audio_of(t)) is not None:
+                    info = {"engine": t.get("engine"), "voice": sl.get("voice"), "kind": sl.get("kind"), "text": sl.get("text"),
+                            **{k: t.get(k) for k in ("seed", "heard", "score", "why", "tries", "ok", "seconds")}}
+                    return audio, info
+        return None
+
+    def has(self, seg):
+        """組得起來嗎：旁白看共用池，其他看這套題組（或舊共用池）。"""
+        return stored(seg) is not None
+
     def override(self, seg):
-        """選定的版本文字和聲音沒變（Segment.key 一樣）→ 回傳那一版的音訊；交給快取就回傳 None。
-        第 1 版有快取就用快取（和一般錄音一模一樣），快取被清掉了用題組資料夾裡的 1.wav；都沒有回傳 None，照缺快取的規則處理。"""
+        """選定的版本文字和聲音沒變（Segment.key 一樣）→ 回傳那一版的音訊；交給一般的 fetch 就回傳 None。
+        旁白不看選定的版本（共用池）。音訊不見了回傳 None，照缺錄音的規則處理。"""
         sl = self.slices.get(seg.slice)
         take = sl and self.chosen(sl)
-        if not take:
+        if not take or shared(seg):
             return None
         if take["key"] != seg.key:
             if take["n"] != 1 and seg.slice not in self.warned:
                 self.warned.add(seg.slice)
                 print(f"警告：{seg.slice} 的文字或聲音變了，不用選定的第 {take['n']} 版（那是「{sl['text'][:40]}」錄的）", flush=True)
             return None
-        if take["n"] == 1 and (CACHE / f"{seg.key}.npy").exists():
-            return None
         audio = self.audio_of(take)
         if audio is None and take["n"] != 1 and seg.slice not in self.warned:
             self.warned.add(seg.slice)
-            print(f"警告：{seg.slice} 選定的第 {take['n']} 版錄音檔不見了（{take.get('file')}），改用快取裡的第 1 版", flush=True)
+            print(f"警告：{seg.slice} 選定的第 {take['n']} 版錄音檔不見了（{take.get('file')}），改用這套題組裡同一句的其他版本", flush=True)
         return audio
 
     def fetch(self, fetch):
-        """包住 fetch：選了手動重錄版本的片段用那一版，其他照原本的 fetch。"""
-        return lambda seg: (a if (a := self.override(seg)) is not None else fetch(seg))
+        """包住 fetch：選定的版本拿得到就用它，其他照原本的 fetch（片段標上屬於這套題組）。"""
+        def get(seg):
+            seg.book = self
+            a = self.override(seg)
+            return a if a is not None else fetch(seg)
+        return get
 
-    def update(self, places, infos, layout, set_id):
-        """組合完：照這次的片段重寫紀錄。版本一律保留；文字或聲音變了的片段多一版（快取裡那次），並選它。
-        這次沒出現的舊片段（句數變了）留著、標 gone，不刪。"""
+    def save(self, slice_id, n, audio):
+        """把一版存進題組資料夾，回傳記在 file 的相對路徑。"""
+        rel = f"takes/{slice_id}/{n}.npy"
+        (self.dir / rel).parent.mkdir(parents=True, exist_ok=True)
+        np.save(self.dir / rel, audio)
+        return rel
+
+    def update(self, places, infos, layout, set_id, got=None):
+        """組合完：照這次的片段重寫紀錄。版本一律保留；文字或聲音變了的片段多一版並選它，音訊存進題組資料夾。
+        選定的版本還在舊共用池（#330 搬移前）的，順便複製一份進題組資料夾（位元組一模一樣）。
+        這次沒出現的舊片段（句數變了）留著、標 gone，不刪。got：這次念的、從別處拿到的音訊 {key: 音訊}。"""
+        got = got or {}
         old, out, seen = self.slices, [], set()
         for p in places:
             if p["id"] in seen:
@@ -316,6 +370,15 @@ class Takes:
                 take["engine"] = take["engine"] or p["engine"]
                 sl["takes"] = sl["takes"] + [take]
                 sl["selected"] = take["n"]
+            if p["kind"] != "announce":
+                src, f = LEGACY / f"{take['key']}.npy", take.get("file")
+                if f is None:
+                    audio = np.load(src) if src.exists() else got.get(p["key"])
+                else:
+                    audio = np.load(src) if take["n"] == 1 and f.endswith(".wav") and src.exists() else None
+                if audio is not None:
+                    take = dict(take, file=self.save(p["id"], take["n"], audio))
+                    sl["takes"] = [take if t["n"] == take["n"] else t for t in sl["takes"]]
             out.append(sl)
         out += [dict(x, gone=True) for i, x in old.items() if i not in seen]
         self.data = {"version": 1, "set_id": set_id, "slicing": "sentence", "layout": layout, "slices": out}
@@ -334,13 +397,13 @@ def compose(set_dir, out_dir, a, book, hear, engines, allow_resynth=True, keep=(
 
     def collect(s):
         segs.setdefault(s.key, s)
-        if s.slice not in keep and not (CACHE / f"{s.key}.npy").exists():
+        if s.slice not in keep and not book.has(s):
             need.append(s.slice or s.text[:30])
         return silence(0.01)
     lay_out(script, groups, a, voices, book.fetch(collect), slicing="sentence")
     if need and not allow_resynth:
         raise Stop(f"這些片段沒有快取、也沒有選定的版本，要重念才組得起來：{'、'.join(need[:12])}{' …' if len(need) > 12 else ''}\n"
-                   "（多半是在別的工作目錄錄的；確定要重念加 --allow-resynth）")
+                   "（多半是在別的工作目錄錄的，或錄音檔被刪了；確定要重念加 --allow-resynth）")
     log = []
     got = synthesize(list(segs.values()), hear, engines, log)
     infos = {x["key"]: x for x in log}
@@ -348,7 +411,7 @@ def compose(set_dir, out_dir, a, book, hear, engines, allow_resynth=True, keep=(
     os.makedirs(out_dir, exist_ok=True)
     audio, events = lay_out(script, groups, a, voices, book.fetch(lambda s: got[s.key]), progress=True, slicing="sentence", places=places)
     write(out_dir, script["set_id"], audio, events)
-    book.update(places, infos, layout_of(a), script["set_id"])
+    book.update(places, infos, layout_of(a), script["set_id"], got)
     for p in places:
         if p["kind"] != "spell" and len(p["text"]) > MAX_CHARS:
             print(f"警告：{p['id']} 一句超過 {MAX_CHARS} 字，照樣整句念（漏字的機會比較高）：{p['text'][:60]}…")
@@ -402,7 +465,7 @@ def retake(set_dir, out_dir, a, slice_id, hear, engines, allow_resynth=False):
     missing = []
 
     def probe(s):
-        if s.slice not in keep and not (CACHE / f"{s.key}.npy").exists():
+        if s.slice not in keep and not book.has(s):
             missing.append(s.slice)
         return silence(0.01)
     lay_out(script, groups, a, voices, book.fetch(probe), slicing="sentence")
@@ -414,15 +477,12 @@ def retake(set_dir, out_dir, a, slice_id, hear, engines, allow_resynth=False):
         audio, info = take_one(eng, p["engine"], seg, hear, start=(n - 1) * RETAKE_SEEDS)
     finally:
         eng.close()
-    folder = Path(out_dir) / "takes" / slice_id
     takes = []
     for t in sl["takes"]:
-        if not t.get("file") and (old := book.audio_of(t)) is not None:          # 第一次重錄：舊版也存一份到題組資料夾
-            save_wav(folder / f"{t['n']}.wav", old)
-            t = dict(t, file=f"takes/{slice_id}/{t['n']}.wav")
+        if not t.get("file") and (old := book.audio_of(t)) is not None:          # 搬移前的舊版：也存一份到題組資料夾
+            t = dict(t, file=book.save(slice_id, t["n"], old))
         takes.append(t)
-    save_wav(folder / f"{n}.wav", audio)
-    takes.append({"n": n, "file": f"takes/{slice_id}/{n}.wav", "at": now(), **{k: info[k] for k in ("key", "engine", "seed", "heard", "score", "why", "tries", "ok", "seconds")}})
+    takes.append({"n": n, "file": book.save(slice_id, n, audio), "at": now(), **{k: info[k] for k in ("key", "engine", "seed", "heard", "score", "why", "tries", "ok", "seconds")}})
     book.data["slices"] = [dict(x, takes=takes, selected=n) if x["id"] == slice_id else x for x in book.data["slices"]]
     print(f"{slice_id} 第 {n} 版：{'通過' if info['ok'] else '檢查沒過（用分數最好的一次）'}，種子 {info['seed']}，念了 {info['tries']} 次" + (f"，{info['why']}" if info["why"] else ""))
     return compose(set_dir, out_dir, a, book, hear, engines, allow_resynth, keep=keep)
@@ -439,7 +499,7 @@ def pick(set_dir, out_dir, a, slice_id, n, hear, engines, allow_resynth=False):
     if take["key"] != p["key"]:
         raise Stop(f"{slice_id} 第 {n} 版是文字或聲音改之前錄的，不能選")
     if book.audio_of(take) is None:
-        raise Stop(f"{slice_id} 第 {n} 版的錄音檔不見了（{take.get('file') or 'slice_cache/' + take['key'] + '.npy'}）")
+        raise Stop(f"{slice_id} 第 {n} 版的錄音檔不見了（{take.get('file') or 'takes/' + slice_id + '/' + str(n) + '.npy'}）")
     book.data["slices"] = [dict(x, selected=n) if x["id"] == slice_id else x for x in book.data["slices"]]
     return compose(set_dir, out_dir, a, book, hear, engines, allow_resynth)       # 選的那一版上面確認過拿得到，其他片照缺快取的規則
 

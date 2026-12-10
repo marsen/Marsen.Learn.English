@@ -22,6 +22,7 @@ const takesSchema = z.object({
     z
       .object({
         id: z.string(),
+        kind: z.string().nullish(),
         takes: z.array(
           z
             .object({ n: z.number(), key: z.string(), file: z.string().nullish() })
@@ -183,30 +184,37 @@ export class QgCliWorkspace implements QgWorkspace {
     const book = path.join(/*turbopackIgnore: true*/ audioDir, "takes.json");
     if (!(await exists(book))) return null;
     const parsed = takesSchema.safeParse(JSON.parse(await readFile(book, "utf8")));
-    const take = parsed.success
-      ? parsed.data.slices.find((s) => s.id === slice)?.takes.find((t) => t.n === n)
+    const sl = parsed.success
+      ? parsed.data.slices.find((s) => s.id === slice)
       : undefined;
-    if (!take) return null;
-    // 重錄過的版本在題組資料夾 audio/takes/ 底下（wav）；第 1 版在錄音快取（npy）。兩處以外一律不讀
-    if (take.file) {
-      const f = path.join(/*turbopackIgnore: true*/ audioDir, take.file);
-      if (
-        !isInside(path.join(/*turbopackIgnore: true*/ audioDir, "takes"), f) ||
-        !(await exists(f))
-      )
-        return null;
-      return { bytes: new Uint8Array(await readFile(f)), contentType: "audio/wav" };
+    const take = sl?.takes.find((t) => t.n === n);
+    if (!sl || !take) return null;
+    // 找法和出題工具一樣（generator/src/takes.py 的 take_file，#330）：
+    // 題組資料夾 audio/takes/ 底下的 .npy → 搬移前的版本看舊共用池 slice_cache（旁白另看共用的 announce_cache）→ 題組資料夾的 wav。
+    // 這幾處以外一律不讀
+    const f = take.file ? path.join(/*turbopackIgnore: true*/ audioDir, take.file) : null;
+    if (f && !isInside(path.join(/*turbopackIgnore: true*/ audioDir, "takes"), f))
+      return null;
+    if (f && f.endsWith(".npy")) return (await exists(f)) ? npyAsWav(f) : null;
+    if ((!f || take.n === 1) && CACHE_KEY.test(take.key)) {
+      const mixed = path.join(
+        /*turbopackIgnore: true*/ this.generatorDir,
+        "speech",
+        "mixed",
+      );
+      const pools =
+        sl.kind === "announce" ? ["announce_cache", "slice_cache"] : ["slice_cache"];
+      for (const pool of pools) {
+        const c = path.join(/*turbopackIgnore: true*/ mixed, pool, `${take.key}.npy`);
+        if (await exists(c)) return npyAsWav(c);
+      }
     }
-    if (!CACHE_KEY.test(take.key)) return null;
-    const cache = path.join(
-      /*turbopackIgnore: true*/ this.generatorDir,
-      "speech",
-      "mixed",
-      "slice_cache",
-    );
-    const f = path.join(/*turbopackIgnore: true*/ cache, `${take.key}.npy`);
-    if (!(await exists(f))) return null;
-    const samples = readNpyFloat32(new Uint8Array(await readFile(f)));
-    return { bytes: wavFromFloat32(samples), contentType: "audio/wav" };
+    if (!f || !(await exists(f))) return null;
+    return { bytes: new Uint8Array(await readFile(f)), contentType: "audio/wav" };
   }
+}
+
+async function npyAsWav(f: string): Promise<TakeAudio> {
+  const samples = readNpyFloat32(new Uint8Array(await readFile(f)));
+  return { bytes: wavFromFloat32(samples), contentType: "audio/wav" };
 }

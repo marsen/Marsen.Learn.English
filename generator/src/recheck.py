@@ -13,7 +13,8 @@
 - 題組的 audio/takes.json：那一版的 score、why、ok 換成重算的結果，另記 rechecked（什麼時候、原本的 score、why），網站工作室的 ⚠ 就消失
 - 題組的 audio/speech_check.json：同一個 key 的紀錄（selected、log）一起改，not_ok 重算
 - 完整考卷的 audio/speech_check.json（results/exams/*）：同一個 key 的紀錄一起改，not_ok 重算
-- 錄音快取 speech/mixed/slice_cache/<key>.json：同一個 key 的檢查紀錄一起改，之後重組、組完整考卷才不會把舊標記帶回來
+- 共用的錄音 speech/mixed/announce_cache/<key>.json（旁白）、#330 搬移前的舊共用池 slice_cache/<key>.json：同一個 key 的檢查紀錄一起改，
+  之後重組、組完整考卷才不會把舊標記帶回來（題組自己的片段，檢查紀錄就是 takes.json）
 這些檔的修改時間保持原樣：錄音沒變，完整考卷不該因此被判成「題組比成品新、要重組」（studio.exam_bundle_state 看 takes.json 的時間）。
 
 要處理哪些題組：
@@ -35,7 +36,7 @@ from .providers.speech.mixed import MIXED_DIR
 from .steps.base import Step
 from .studio import exam_sections
 
-CACHE = MIXED_DIR / "slice_cache"
+POOLS = (MIXED_DIR / "announce_cache", MIXED_DIR / "slice_cache")      # 旁白共用池（#330）、搬移前的舊共用池
 USAGE = "用法：recheck [<題組或完整考卷（資料夾或編號）>…] [--dry-run]"
 
 
@@ -132,9 +133,8 @@ def apply_set(p, at):
     return fixes
 
 
-def apply_elsewhere(fixes, cache=None):
-    """同一個 key 的紀錄在完整考卷的 speech_check.json、錄音快取的 .json 裡也改。回傳 (改了幾份考卷, 幾個快取檔)。"""
-    cache = Path(cache or CACHE)
+def apply_elsewhere(fixes, pools=None):
+    """同一個 key 的紀錄在完整考卷的 speech_check.json、共用池的 .json 裡也改。回傳 (改了幾份考卷, 幾個快取檔)。"""
     exams = 0
     if exams_dir().is_dir():
         for f in sorted(exams_dir().glob("*/audio/speech_check.json")):
@@ -145,8 +145,9 @@ def apply_elsewhere(fixes, cache=None):
                 exams += 1
     cached = 0
     for key in sorted({k for k, _, _ in fixes}):
-        f = cache / f"{key}.json"
-        if f.exists():
+        for f in [Path(p) / f"{key}.json" for p in (pools or POOLS)]:
+            if not f.exists():
+                continue
             info = read_json(f)
             if fix_entries([info], fixes):
                 _write_keep_mtime(f, info, None)
