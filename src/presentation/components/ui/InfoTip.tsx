@@ -15,6 +15,7 @@ import {
  * - 手機：點一下打開，再點一下（或點旁邊）收起；按 Esc 也會收
  * - 報讀軟體：按鈕有 aria-label，說明文字用 aria-describedby 連到按鈕，收起時也讀得到
  * - 泡泡會自己往左右挪，不超出畫面（手機窄螢幕也一樣）
+ * - 泡泡用 fixed 定位，不會被外層的 overflow（表格捲動框、圓角按鈕組）切掉；捲動時收起
  *
  * label 是按鈕的名稱（例如「說明」），children 是說明文字；文字都從翻譯檔來。
  * className 只放排版（間距、對齊）。
@@ -34,7 +35,7 @@ export function InfoTip({
   const id = useId();
   const wrapRef = useRef<HTMLSpanElement>(null);
   const tipRef = useRef<HTMLSpanElement>(null);
-  const [left, setLeft] = useState(0);
+  const [pos, setPos] = useState({ left: 0, top: 0 });
 
   // 點旁邊、按 Esc 收起
   useEffect(() => {
@@ -45,11 +46,15 @@ export function InfoTip({
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") send("dismiss");
     };
+    // 泡泡是 fixed，捲動後會跟 ⓘ 錯開，所以捲動就收（capture：表格自己的捲動框也算）
+    const onScroll = () => send("dismiss");
     document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("scroll", onScroll, true);
     return () => {
       document.removeEventListener("pointerdown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("scroll", onScroll, true);
     };
   }, [open]);
 
@@ -58,7 +63,8 @@ export function InfoTip({
     if (!open || !wrapRef.current || !tipRef.current) return;
     const wrap = wrapRef.current.getBoundingClientRect();
     const tipWidth = tipRef.current.offsetWidth;
-    setLeft(tipLeft(wrap, tipWidth, document.documentElement.clientWidth));
+    const left = tipLeft(wrap, tipWidth, document.documentElement.clientWidth);
+    setPos({ left: wrap.left + left, top: wrap.bottom + 4 });
   }, [open]);
 
   // 聚焦只在鍵盤（:focus-visible）時打開；手機點一下也會聚焦，開關交給 click
@@ -82,8 +88,8 @@ export function InfoTip({
         ref={tipRef}
         id={id}
         role="tooltip"
-        style={{ left }}
-        className={`absolute top-full z-50 mt-1 w-max max-w-[min(16rem,calc(100vw-1rem))] rounded-md bg-foreground px-2.5 py-1.5 text-xs leading-relaxed font-medium text-background shadow-lg ${open ? "" : "hidden"}`}
+        style={pos}
+        className={`fixed z-50 w-max max-w-[min(16rem,calc(100vw-1rem))] rounded-md bg-foreground px-2.5 py-1.5 text-xs leading-relaxed font-medium text-background shadow-lg ${open ? "" : "hidden"}`}
       >
         {children}
       </span>

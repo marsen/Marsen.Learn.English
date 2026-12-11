@@ -164,11 +164,18 @@ export function ExamSetTable({
               {setAccessAction ? (
                 <form
                   action={setAccessAction}
-                  className="inline-flex overflow-hidden rounded-full ring-1 ring-border ring-inset"
+                  // 不用 overflow-hidden 切圓角：會把「下架」ⓘ 的說明泡泡切掉（#364）；圓角改給頭尾兩顆
+                  className="inline-flex rounded-full ring-1 ring-border ring-inset"
                 >
                   <input type="hidden" name="setId" value={s.setId} />
-                  {ACCESS_ORDER.map((a) => {
+                  {ACCESS_ORDER.map((a, i) => {
                     const current = a === s.access;
+                    const round =
+                      i === 0
+                        ? "rounded-l-full"
+                        : i === ACCESS_ORDER.length - 1
+                          ? "rounded-r-full"
+                          : "";
                     const button = (
                       <button
                         key={a}
@@ -193,7 +200,7 @@ export function ExamSetTable({
                           current
                             ? ACCESS_ACTIVE[a]
                             : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                        } ${a === "unlisted" ? "pr-1 pl-3" : "px-3"}`}
+                        } ${a === "unlisted" ? "pr-1 pl-3" : `px-3 ${round}`}`}
                       >
                         {t(`examSet.access.${a}`)}
                       </button>
@@ -204,7 +211,7 @@ export function ExamSetTable({
                     return (
                       <span
                         key={a}
-                        className={`inline-flex items-center pr-2 ${current ? ACCESS_ACTIVE[a] : ""}`}
+                        className={`inline-flex items-center pr-2 ${round} ${current ? ACCESS_ACTIVE[a] : ""}`}
                       >
                         {button}
                         <UnlistingTip />
