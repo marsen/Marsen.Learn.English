@@ -122,7 +122,7 @@ class FakeWorkspace implements QgWorkspace {
   async takeAudio() {
     return { bytes: new Uint8Array([1]), contentType: "audio/wav" as const };
   }
-  async bundleFiles() {
+  async bundleDir() {
     return null;
   }
 }

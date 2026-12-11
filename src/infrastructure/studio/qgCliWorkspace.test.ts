@@ -150,3 +150,28 @@ describe("QgCliWorkspace 讀錄音（#330 片段放在題組資料夾）", () =>
     expect(await ws.takeAudio("s1-x-0001", "t2-1", 1)).toBeNull();
   });
 });
+
+describe("QgCliWorkspace 打包成品資料夾（#328）", () => {
+  const root = mkdtempSync(path.join(tmpdir(), "bundle328-"));
+  const results = path.join(root, "results");
+  for (const d of ["sets/s1-x-0001", "sets/s1-y-0001", "exams/12345678"])
+    mkdirSync(path.join(results, d), { recursive: true });
+  for (const d of ["out/s1-x-0001", "out/exams/12345678"]) {
+    mkdirSync(path.join(results, d), { recursive: true });
+    writeFileSync(path.join(results, d, "set.json"), "{}");
+    writeFileSync(path.join(results, d, "audio.mp3"), "mp3");
+  }
+  // 只有 set.json、沒有 audio.mp3
+  mkdirSync(path.join(results, "out", "s1-y-0001"), { recursive: true });
+  writeFileSync(path.join(results, "out", "s1-y-0001", "set.json"), "{}");
+  const ws = new QgCliWorkspace(results, path.join(root, "generator"));
+
+  it("應該給題組 out/<編號>、完整考卷 out/exams/<編號>；檔案不齊、不在出題資料夾的是 null", async () => {
+    expect(await ws.bundleDir("s1-x-0001")).toBe(path.join(results, "out", "s1-x-0001"));
+    expect(await ws.bundleDir("12345678")).toBe(
+      path.join(results, "out", "exams", "12345678"),
+    );
+    expect(await ws.bundleDir("s1-y-0001")).toBeNull();
+    expect(await ws.bundleDir("s1-none-0001")).toBeNull();
+  });
+});

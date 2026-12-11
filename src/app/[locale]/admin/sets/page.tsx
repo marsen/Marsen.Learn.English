@@ -20,7 +20,7 @@ import {
 } from "@/infrastructure/di/examSetContainer";
 import { studioEnabled } from "@/infrastructure/di/studioContainer";
 import { deleteExamSetsAction, setExamAccessAction } from "@/app/actions/examSet";
-import { exportSetsAction } from "@/app/actions/studio";
+import { bundlePathsAction } from "@/app/actions/studio";
 import { LocaleAnchor } from "@/presentation/components/LocaleLink";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -121,7 +121,7 @@ export default async function ExamSetsPage({
         deleteAction={attemptCounts ? deleteExamSetsAction : undefined}
         attemptCounts={attemptCounts ?? undefined}
         editable={editable}
-        exportAction={editable ? exportSetsAction : undefined}
+        bundlePathsAction={editable ? bundlePathsAction : undefined}
       />
     </Page>
   );

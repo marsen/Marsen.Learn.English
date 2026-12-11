@@ -268,22 +268,20 @@
     "backToList": "Back to sets",
     "unlisting": "Unlisting",
     "unlistingHint": "After unlisting, a set can be overwritten with the same ID only after a waiting period (so anyone mid-exam can finish).",
-    "export": {
-      "button": "Export to folder ({count})",
-      "running": "Exporting…",
-      "hint": "Copy the bundled set.json + audio.mp3 of the selected sets into a new folder, then pick that folder on the production upload page",
-      "done": "Exported {count} sets to {folder}. Pick this folder on the production upload page.",
-      "notOpened": "Finder didn't open automatically; open the folder yourself.",
-      "notReady": "{count} sets can't be exported, so nothing was exported:",
+    "copyPaths": {
+      "button": "Copy paths ({count})",
+      "running": "Checking bundles…",
+      "hint": "When uploading, press ⌘⇧G in the file picker and paste",
+      "done": "Copied the bundle folder paths of {count} sets.",
+      "clipboardFailed": "Couldn't write to the clipboard; copy these yourself:",
+      "notReady": "{count} sets aren't ready, so nothing was copied:",
       "block": {
         "stale": "{id}: lines changed, bundle it again",
         "none": "{id}: not bundled yet",
         "exam_only": "{id}: multiple-choice and matching sets are only bundled as part of a full exam",
         "missing": "{id}: no bundle found in the generator folder"
       },
-      "notConfigured": "No export folder set: set STUDIO_EXPORT_DIR in .env.local (e.g. /Users/you/Downloads), restart the site and try again.",
-      "folderMissing": "Export folder not found: {location}",
-      "denied": "Only an admin on the local machine can export.",
+      "denied": "Only an admin on the local machine can copy paths.",
       "badRequest": "The selected sets are invalid. Reload and try again."
     }
   },

@@ -28,23 +28,6 @@ export interface QgWorkspace {
   setAudio(id: string): Promise<Uint8Array | null>;
   /** 一片的某一版錄音；沒有、或檔案不在出題資料夾和錄音快取裡，都是 null */
   takeAudio(id: string, slice: string, take: number): Promise<TakeAudio | null>;
-  /** 打包成品（out/<編號>/ 或 out/exams/<編號>/ 的 set.json、audio.mp3）的位置；不齊是 null（#328） */
-  bundleFiles(id: string): Promise<string[] | null>;
-}
-
-/**
- * 匯出的目的地（#328）：設定裡指定的資料夾，每次匯出在底下開一個新資料夾，一套一個子資料夾。
- * 位置字串只在這裡和 QgWorkspace 之間傳，用例不拼路徑。
- */
-export interface SetExporter {
-  /** 設定的目的資料夾，找不到時顯示給管理員看 */
-  readonly location: string;
-  /** 目的資料夾存在 */
-  isReady(): Promise<boolean>;
-  /** 在目的資料夾底下開一個新資料夾，回傳它的位置 */
-  makeFolder(name: string): Promise<string>;
-  /** 把檔案複製到 folder/sub/ */
-  copy(files: string[], folder: string, sub: string): Promise<void>;
-  /** 在 Finder 打開；不是 macOS、或打不開時回傳 false（檔案已經在了，只是沒開視窗） */
-  reveal(folder: string): Promise<boolean>;
+  /** 打包成品資料夾（out/<編號>/ 或 out/exams/<編號>/，set.json、audio.mp3 都在）；不齊是 null（#328） */
+  bundleDir(id: string): Promise<string | null>;
 }

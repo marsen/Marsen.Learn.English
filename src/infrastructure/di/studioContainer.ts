@@ -1,3 +1,4 @@
+import { GetBundlePaths } from "@/application/studio/bundlePaths";
 import {
   GetStudioAudio,
   GetStudioSet,
@@ -8,9 +9,6 @@ import { checkStudio } from "@/application/studio/studioGate";
 import type { Account } from "@/domain/account/account";
 import { env } from "@/infrastructure/config/env";
 import { QgCliWorkspace } from "@/infrastructure/studio/qgCliWorkspace";
-import { FolderSetExporter } from "@/infrastructure/studio/folderSetExporter";
-import { ExportStudioSets } from "@/application/studio/exportSets";
-import type { SetExporter } from "@/application/studio/ports";
 
 /**
  * Composition Root（工作室，#291）。
@@ -18,11 +16,6 @@ import type { SetExporter } from "@/application/studio/ports";
  */
 const workspace: QgWorkspace | null = env.studio
   ? new QgCliWorkspace(env.studio.resultsDir, env.studio.generatorDir)
-  : null;
-
-/** 匯出到資料夾（#328）的目的地：工作室開著、而且設了 STUDIO_EXPORT_DIR 才有 */
-const exporter: SetExporter | null = env.studio?.exportDir
-  ? new FolderSetExporter(env.studio.exportDir, process.platform)
   : null;
 
 /** 同一個物件才擋得住「同一套題組同時跑兩個指令」 */
@@ -34,8 +27,7 @@ export const studioEnabled = workspace !== null;
 export const getStudioSet = () => new GetStudioSet(workspace);
 export const runStudioCommand = () => runner;
 export const getStudioAudio = () => new GetStudioAudio(workspace);
-export const exportStudioSets = () =>
-  new ExportStudioSets(workspace, exporter, () => new Date());
+export const getBundlePaths = () => new GetBundlePaths(workspace);
 
 /** 只過兩道關卡（工作室底下每一頁的外框用；各頁、伺服器端動作、錄音的用例自己還會再檢查一次） */
 export const checkStudioAccess = (actor: Account | null) => checkStudio(workspace, actor);

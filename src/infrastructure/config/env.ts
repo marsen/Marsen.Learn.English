@@ -37,9 +37,6 @@ const schema = z.object({
   // 工作室（#291，/studio）：出題工具的 results 資料夾（絕對路徑，或相對專案根目錄）。
   // 只在本機用：正式環境（NODE_ENV=production）就算設了也不開；沒設＝沒有工作室
   STUDIO_QG_RESULTS: z.string().min(1).optional(),
-  // 匯出到資料夾（#328）：Sets 頁勾選的題組複製到這裡（絕對路徑，例如 /Users/you/Downloads）。
-  // 跟著工作室開關；沒設＝按匯出時提示要設定
-  STUDIO_EXPORT_DIR: z.string().min(1).optional(),
   // 考生頁面的「意見回饋」連結（Google 表單網址）；沒設＝不顯示連結
   FEEDBACK_FORM_URL: z.string().url().optional(),
   // 登入碼寄送上限（#349）；必填，正式環境 60／5／20（見 docs/deploy-cloud-run.md）
@@ -120,9 +117,6 @@ export const env = {
       ? {
           resultsDir: path.resolve(/*turbopackIgnore: true*/ _env.STUDIO_QG_RESULTS),
           generatorDir: path.resolve(/*turbopackIgnore: true*/ "generator"),
-          exportDir: _env.STUDIO_EXPORT_DIR
-            ? path.resolve(/*turbopackIgnore: true*/ _env.STUDIO_EXPORT_DIR)
-            : undefined,
         }
       : undefined,
 } as const;

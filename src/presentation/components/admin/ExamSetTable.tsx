@@ -2,7 +2,7 @@
 
 import type { ExamSet } from "@/domain/examSet/examSet";
 import type { ExamSetListRow } from "@/application/examSet/listExamSets";
-import type { ExportResult } from "@/application/studio/exportSets";
+import type { BundlePathsResult } from "@/application/studio/bundlePaths";
 import { statusTagsOf } from "@/domain/examSet/statusTags";
 import { useState, useTransition } from "react";
 import { Alert } from "@/presentation/components/ui/Alert";
@@ -33,8 +33,8 @@ type Props = {
   attemptCounts?: Record<string, number>;
   /** 本機工作室開著、而且是管理員才是 true：每行多一個「修改」（#291） */
   editable?: boolean;
-  /** 本機工作室開著、而且是管理員才給：勾選的題組匯出到資料夾（#328） */
-  exportAction?: (setIds: string[]) => Promise<ExportResult>;
+  /** 本機工作室開著、而且是管理員才給：複製勾選題組的打包成品資料夾路徑（#328） */
+  bundlePathsAction?: (setIds: string[]) => Promise<BundlePathsResult>;
 };
 
 const DELETE_FORM = "delete-sets";
@@ -54,13 +54,13 @@ export function ExamSetTable({
   deleteAction,
   attemptCounts = {},
   editable = false,
-  exportAction,
+  bundlePathsAction,
 }: Props) {
   const t = useTranslations();
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
-  const [exported, setExported] = useState<ExportResult | null>(null);
-  const [exporting, startExport] = useTransition();
-  const selectable = Boolean(deleteAction || exportAction);
+  const [copied, setCopied] = useState<CopyOutcome | null>(null);
+  const [copying, startCopy] = useTransition();
+  const selectable = Boolean(deleteAction || bundlePathsAction);
   if (sets.length === 0)
     return <EmptyState>{t(filtered ? "sets.noMatch" : "sets.empty")}</EmptyState>;
 
@@ -75,29 +75,41 @@ export function ExamSetTable({
       return next;
     });
 
-  const runExport = () =>
-    startExport(async () => {
-      setExported(null);
-      setExported(await exportAction!(chosen));
+  // 剪貼簿在瀏覽器端寫：伺服器端只回路徑，多套一行一個
+  const copyPaths = (action: NonNullable<Props["bundlePathsAction"]>) =>
+    startCopy(async () => {
+      setCopied(null);
+      const result = await action(chosen);
+      const written =
+        result.ok &&
+        (await navigator.clipboard.writeText(result.paths.join("\n")).then(
+          () => true,
+          () => false,
+        ));
+      setCopied({ result, written });
     });
 
   return (
     <>
       {selectable && (
         <div className="mb-3 flex justify-end gap-2">
-          {exportAction && (
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              disabled={chosen.length === 0 || exporting}
-              title={t("sets.export.hint")}
-              onClick={runExport}
-            >
-              {exporting
-                ? t("sets.export.running")
-                : t("sets.export.button", { count: chosen.length })}
-            </Button>
+          {bundlePathsAction && (
+            <>
+              <span className="self-center text-xs text-muted-foreground">
+                {t("sets.copyPaths.hint")}
+              </span>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                disabled={chosen.length === 0 || copying}
+                onClick={() => copyPaths(bundlePathsAction)}
+              >
+                {copying
+                  ? t("sets.copyPaths.running")
+                  : t("sets.copyPaths.button", { count: chosen.length })}
+              </Button>
+            </>
           )}
           {deleteAction && (
             <form
@@ -125,7 +137,7 @@ export function ExamSetTable({
           )}
         </div>
       )}
-      {exported && <ExportMessage result={exported} />}
+      {copied && <CopyMessage {...copied} />}
       <Table
         head={
           <>
@@ -308,15 +320,20 @@ function UnlistingTip() {
   return <InfoTip label={t("common.moreInfo")}>{t("sets.unlistingHint")}</InfoTip>;
 }
 
-/** 匯出到資料夾的結果（#328）：成功說放在哪裡；不能匯出時列出哪幾套、為什麼（整批都沒匯出） */
-function ExportMessage({ result }: { result: ExportResult }) {
-  const t = useTranslations("sets.export");
+type CopyOutcome = { result: BundlePathsResult; written: boolean };
+
+/** 複製路徑的結果（#328）：成功說複製了幾個；剪貼簿寫不進去就把路徑列出來；不行時列出哪幾套、為什麼（整批都沒複製） */
+function CopyMessage({ result, written }: CopyOutcome) {
+  const t = useTranslations("sets.copyPaths");
   if (result.ok)
-    return (
-      <Alert className="mb-3">
-        {t("done", { count: result.count, folder: result.folder })}
-        {!result.opened && ` ${t("notOpened")}`}
-      </Alert>
+    return written ? (
+      <Alert className="mb-3">{t("done", { count: result.paths.length })}</Alert>
+    ) : (
+      <Alert
+        tone="error"
+        className="mb-3"
+        items={[t("clipboardFailed"), ...result.paths]}
+      />
     );
   if (result.reason === "notReady")
     return (
@@ -331,9 +348,7 @@ function ExportMessage({ result }: { result: ExportResult }) {
     );
   return (
     <Alert tone="error" className="mb-3">
-      {result.reason === "exportFolderMissing"
-        ? t("folderMissing", { location: result.location })
-        : t(result.reason)}
+      {t(result.reason)}
     </Alert>
   );
 }
