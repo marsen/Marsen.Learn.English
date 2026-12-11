@@ -47,7 +47,7 @@ async function addListedSet(setId: string) {
   b.set_id = setId;
   b.title = `Title ${setId}`;
   b.audio = { ...b.audio, bytes: audio.byteLength, sha256: sha256.hex(audio) };
-  await new UploadExamSet(sets, new InMemoryAudioStorage(), sha256).execute({
+  await new UploadExamSet(sets, attempts, new InMemoryAudioStorage(), sha256).execute({
     actor: admin,
     setJsonText: JSON.stringify(b),
     audio,

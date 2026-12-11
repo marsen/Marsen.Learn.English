@@ -5,6 +5,7 @@ import { ListExamSets } from "./listExamSets";
 import type { Account } from "@/domain/account/account";
 import type { Role } from "@/domain/account/role";
 import { InMemoryExamSetRepository } from "@/infrastructure/persistence/inMemoryExamSetRepository";
+import { InMemoryAttemptRepository } from "@/infrastructure/persistence/inMemoryAttemptRepository";
 import { InMemoryAudioStorage } from "@/infrastructure/storage/inMemoryAudioStorage";
 import { NodeSha256 } from "@/infrastructure/crypto/nodeSha256";
 
@@ -36,7 +37,10 @@ const admin = account(["admin"]);
 let sets: InMemoryExamSetRepository;
 let storage: InMemoryAudioStorage;
 const upload = (actor: Account, input: ReturnType<typeof bundle>) =>
-  new UploadExamSet(sets, storage, sha256).execute({ actor, ...input });
+  new UploadExamSet(sets, new InMemoryAttemptRepository(), storage, sha256).execute({
+    actor,
+    ...input,
+  });
 
 beforeEach(() => {
   sets = new InMemoryExamSetRepository();
@@ -51,6 +55,7 @@ describe("UploadExamSet", () => {
       setId: "s1-sample-0001",
       title: fixture.title,
       aiVerdict: "needs_human",
+      replaced: false,
     });
     const [saved] = await sets.list();
     expect(saved.status).toBe("pending_review");
@@ -78,15 +83,23 @@ describe("UploadExamSet", () => {
     expect(await sets.list()).toHaveLength(0);
   });
 
-  it("應該擋下用過的編號（setIdTaken），不覆蓋也不存錄音（#345 D1、D2）", async () => {
+  it("應該讓剛上傳、還沒上架過的同編號直接覆蓋（#364：沒記下架時間＝已下架）", async () => {
     await upload(admin, bundle());
+    const r = await upload(admin, bundle(withTranscript));
+    expect(r).toMatchObject({ ok: true, replaced: true });
+    expect(await sets.list()).toHaveLength(1);
+    expect(sets.privateOf("s1-sample-0001")?.transcript).not.toBeNull();
+  });
+
+  it("應該擋下上架中的同編號（setListed），不覆蓋也不存錄音（#364）", async () => {
+    await upload(admin, bundle());
+    await sets.setAccess("s1-sample-0001", "members", null);
     const files = storage.files.size;
     const r = await upload(admin, bundle(withTranscript));
     expect(r).toEqual({
       ok: false,
-      problems: [{ code: "setIdTaken", setId: "s1-sample-0001" }],
+      problems: [{ code: "setListed", setId: "s1-sample-0001" }],
     });
-    expect(await sets.list()).toHaveLength(1);
     expect(sets.privateOf("s1-sample-0001")?.transcript).toBeNull();
     expect(storage.files.size).toBe(files);
   });

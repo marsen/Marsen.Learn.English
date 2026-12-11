@@ -21,6 +21,8 @@ type Row = {
   pair: BundlePair;
   state: RowState;
   problems: string[];
+  /** 同編號覆蓋成功（#364） */
+  replaced?: boolean;
 };
 
 /** 同一套題組的識別：最後一層資料夾名稱（通常就是 set_id） */
@@ -36,7 +38,7 @@ const BADGE: Record<RowState, string> = {
 
 /**
  * 批次上傳：選 Question.Generator 的 results/out 資料夾（或其中幾套），一套一套依序上傳。
- * 編號用過的（含已刪除的）一律上傳失敗，不覆蓋（#345）：改版要在出題工具給新編號。
+ * 同編號（#364）：已下架滿 1 小時的會覆蓋（標「已覆蓋」）；上架中、下架中、有人在考、已刪除的上傳失敗，顯示原因。
  */
 export function BatchUploadForm({ action }: Props) {
   const t = useTranslations();
@@ -73,13 +75,13 @@ export function BatchUploadForm({ action }: Props) {
 
   const send = async (row: Row, i: number) => {
     if (!row.pair.ok) return;
-    update(i, { state: "uploading", problems: [] });
+    update(i, { state: "uploading", problems: [], replaced: false });
     const fd = new FormData();
     fd.set("setJson", row.pair.setJson);
     fd.set("audio", row.pair.audio);
     try {
       const r = await action({}, fd);
-      if (r.uploaded) update(i, { state: "done" });
+      if (r.uploaded) update(i, { state: "done", replaced: r.uploaded.replaced });
       else
         update(i, {
           state: "failed",
@@ -171,6 +173,9 @@ export function BatchUploadForm({ action }: Props) {
                   )}
                 </span>
               </div>
+              {r.state === "done" && r.replaced && (
+                <p className="mt-1 text-sm text-muted-foreground">{tu("replaced")}</p>
+              )}
               {r.state === "failed" && (
                 <ul className="mt-1 list-disc pl-5 text-sm text-destructive">
                   {r.problems.map((p, i) => (

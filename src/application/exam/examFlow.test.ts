@@ -51,7 +51,7 @@ async function addSet(setId: string, decision?: "approved" | "rejected") {
   const b = structuredClone(fixture);
   b.set_id = setId;
   b.audio = { ...b.audio, bytes: audio.byteLength, sha256: sha256.hex(audio) };
-  await new UploadExamSet(sets, storage, sha256).execute({
+  await new UploadExamSet(sets, attempts, storage, sha256).execute({
     actor: admin,
     setJsonText: JSON.stringify(b),
     audio,

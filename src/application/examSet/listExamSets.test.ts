@@ -29,6 +29,7 @@ function examSet(setId: string, over: Partial<ExamSet> = {}): ExamSet {
     uploadedBy: admin.id,
     uploadedAt: new Date("2026-10-01T00:00:00Z"),
     deletedAt: null,
+    unlistedAt: null,
     ...over,
   };
 }
@@ -94,6 +95,31 @@ describe("ListExamSets 過濾", () => {
 
   it("應該擋下學生", async () => {
     expect(await list({}, account(["student"]))).toBeNull();
+  });
+});
+
+describe("ListExamSets 上下架狀態（#364）", () => {
+  it("應該帶上架、下架中（還要幾分鐘）、已下架", async () => {
+    const now = new Date("2026-12-11T10:00:00Z");
+    await sets.setAccess(
+      "s1-gym-0001",
+      "unlisted",
+      new Date(now.getTime() - 20 * 60_000),
+    );
+    const r = await new ListExamSets(sets, () => now).execute({ actor: admin });
+    const row = (id: string) => r?.sets.find((s) => s.setId === id);
+    expect(row("s1-car-0001")).toMatchObject({
+      listing: "listed",
+      overwriteInMinutes: null,
+    });
+    expect(row("s1-gym-0001")).toMatchObject({
+      listing: "unlisting",
+      overwriteInMinutes: 40,
+    });
+    expect(row("s1-library-0001")).toMatchObject({
+      listing: "unlisted",
+      overwriteInMinutes: null,
+    });
   });
 });
 

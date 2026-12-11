@@ -78,6 +78,12 @@ export class InMemoryAttemptRepository implements AttemptRepository {
       .map((a) => structuredClone(a));
   }
 
+  async listUnsubmittedBySet(setId: string): Promise<Attempt[]> {
+    return [...this.attempts.values()]
+      .filter((a) => a.setId === setId && a.submittedAt === null)
+      .map((a) => structuredClone(a));
+  }
+
   async countBySet(setId: string): Promise<number> {
     return [...this.attempts.values()].filter((a) => a.setId === setId).length;
   }

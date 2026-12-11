@@ -8,6 +8,7 @@ import { parseAnswerKey } from "./answerKey";
 import { buildReviewView } from "./reviewView";
 import { narratorVoicesOf } from "./narratorVoices";
 import { InMemoryExamSetRepository } from "@/infrastructure/persistence/inMemoryExamSetRepository";
+import { InMemoryAttemptRepository } from "@/infrastructure/persistence/inMemoryAttemptRepository";
 import { InMemoryAudioStorage } from "@/infrastructure/storage/inMemoryAudioStorage";
 import { NodeSha256 } from "@/infrastructure/crypto/nodeSha256";
 
@@ -37,7 +38,12 @@ const admin: Account = {
 
 let sets: InMemoryExamSetRepository;
 const upload = (input: ReturnType<typeof exam>) =>
-  new UploadExamSet(sets, new InMemoryAudioStorage(), sha256).execute({
+  new UploadExamSet(
+    sets,
+    new InMemoryAttemptRepository(),
+    new InMemoryAudioStorage(),
+    sha256,
+  ).execute({
     actor: admin,
     ...input,
   });

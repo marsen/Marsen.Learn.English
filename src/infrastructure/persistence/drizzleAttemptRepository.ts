@@ -113,6 +113,14 @@ export class DrizzleAttemptRepository implements AttemptRepository {
     return rows.map(toDomain);
   }
 
+  async listUnsubmittedBySet(setId: string): Promise<Attempt[]> {
+    const rows = await this.db
+      .select()
+      .from(examAttempts)
+      .where(and(eq(examAttempts.setId, setId), isNull(examAttempts.submittedAt)));
+    return rows.map(toDomain);
+  }
+
   async countBySet(setId: string): Promise<number> {
     const [row] = await this.db
       .select({ n: count() })

@@ -56,7 +56,12 @@ beforeEach(async () => {
   const audio = new Uint8Array(20_000).map((_, i) => i % 251);
   const b = structuredClone(fixture);
   b.audio = { ...b.audio, bytes: audio.byteLength, sha256: sha256.hex(audio) };
-  const up = await new UploadExamSet(sets, new InMemoryAudioStorage(), sha256).execute({
+  const up = await new UploadExamSet(
+    sets,
+    attempts,
+    new InMemoryAudioStorage(),
+    sha256,
+  ).execute({
     actor: admin,
     setJsonText: JSON.stringify(b),
     audio,
@@ -412,6 +417,7 @@ describe("完整考卷：考試與成績", () => {
       };
       const up = await new UploadExamSet(
         sets,
+        attempts,
         new InMemoryAudioStorage(),
         sha256,
       ).execute({ actor: admin, setJsonText: JSON.stringify(single), audio });

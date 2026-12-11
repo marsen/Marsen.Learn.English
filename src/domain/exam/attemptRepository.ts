@@ -22,6 +22,8 @@ export interface AttemptRepository {
     accountId: string | null;
     guestId: string | null;
   }): Promise<Attempt[]>;
+  /** 這套題還沒交卷的作答（所有人的；同編號覆蓋前檢查用，#364） */
+  listUnsubmittedBySet(setId: string): Promise<Attempt[]>;
   /** 這套題被寫過幾次（含還沒交卷的） */
   countBySet(setId: string): Promise<number>;
   /** 每套題被寫過幾次（含還沒交卷的）；沒人寫過的 setId 也會有，值是 0 */

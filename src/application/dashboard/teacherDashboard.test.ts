@@ -7,6 +7,7 @@ import { ReviewExamSet } from "@/application/examSet/reviewExamSet";
 import type { Account } from "@/domain/account/account";
 import type { Role } from "@/domain/account/role";
 import { InMemoryExamSetRepository } from "@/infrastructure/persistence/inMemoryExamSetRepository";
+import { InMemoryAttemptRepository } from "@/infrastructure/persistence/inMemoryAttemptRepository";
 import { InMemoryAudioStorage } from "@/infrastructure/storage/inMemoryAudioStorage";
 import { NodeSha256 } from "@/infrastructure/crypto/nodeSha256";
 
@@ -37,7 +38,12 @@ beforeEach(async () => {
   const audio = new Uint8Array(20_000).map((_, i) => i % 251);
   const b = structuredClone(fixture);
   b.audio = { ...b.audio, bytes: audio.byteLength, sha256: sha256.hex(audio) };
-  await new UploadExamSet(sets, new InMemoryAudioStorage(), sha256).execute({
+  await new UploadExamSet(
+    sets,
+    new InMemoryAttemptRepository(),
+    new InMemoryAudioStorage(),
+    sha256,
+  ).execute({
     actor: admin,
     setJsonText: JSON.stringify(b),
     audio,

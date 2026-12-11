@@ -1,12 +1,13 @@
 "use client";
 
 import type { ExamSet } from "@/domain/examSet/examSet";
-import type { ExamSetSummary } from "@/domain/examSet/examSetFilter";
+import type { ExamSetListRow } from "@/application/examSet/listExamSets";
 import { statusTagsOf } from "@/domain/examSet/statusTags";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button, ButtonLink } from "@/presentation/components/ui/Button";
 import { ACCESS_ORDER } from "@/presentation/lib/examSetLabels";
+import { InfoTip } from "@/presentation/components/ui/InfoTip";
 import { StatusTags } from "./StatusTags";
 import { FullExamBadge } from "./FullExamBadge";
 import { EmptyState } from "@/presentation/components/ui/EmptyState";
@@ -15,7 +16,7 @@ import { LocalTime } from "@/presentation/components/ui/LocalTime";
 import { versionHintOf, versionLabel } from "@/presentation/lib/examSetVersion";
 
 type Props = {
-  sets: ExamSetSummary[];
+  sets: ExamSetListRow[];
   /** 有套用過濾條件：沒資料時顯示「沒有符合條件」而不是「還沒有題組」 */
   filtered?: boolean;
   /** 有「設定考卷開放對象」權限才給，沒給就只顯示不能改 */
@@ -201,6 +202,17 @@ export function ExamSetTable({
                   title={t(`examSet.accessHint.${s.access}`)}
                 >
                   {t(`examSet.access.${s.access}`)}
+                </span>
+              )}
+              {s.listing !== "listed" && (
+                // 下架中／已下架（#364）：滿 1 小時才能同編號覆蓋
+                <span className="mt-1 flex items-center gap-1 text-xs whitespace-nowrap text-muted-foreground">
+                  {t(`sets.listing.${s.listing}`)}
+                  <InfoTip label={t("common.moreInfo")}>
+                    {t(`sets.listingHint.${s.listing}`, {
+                      minutes: s.overwriteInMinutes ?? 0,
+                    })}
+                  </InfoTip>
                 </span>
               )}
             </Td>

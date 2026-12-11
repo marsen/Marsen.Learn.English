@@ -24,6 +24,8 @@ export type UploadSetFormState = {
     setId: string;
     title: string;
     aiVerdict: "pass" | "needs_human";
+    /** 同編號覆蓋（#364） */
+    replaced: boolean;
   };
 };
 
