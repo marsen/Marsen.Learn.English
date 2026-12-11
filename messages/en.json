@@ -19,7 +19,8 @@
     "delete": "Delete",
     "copied": "Copied ✓",
     "problemSeparator": "; ",
-    "feedback": "Feedback"
+    "feedback": "Feedback",
+    "moreInfo": "More info"
   },
   "roles": {
     "admin": "Admin",
@@ -544,7 +545,8 @@
   "examList": {
     "metaTitle": "Tests",
     "title": "IELTS Listening tests",
-    "guestHint": "You're seeing the public tests. <login>Log in</login> to take more.",
+    "guestHint": "<login>Sign up</login> for more tests",
+    "guestHintInfo": "These tests are free. Sign up or log in to take more tests and see the answers.",
     "empty": "There are no tests to take right now.",
     "fullExam": "Full test ({sections} sections · {count} questions)",
     "singleSection": "Section 1 · {count, plural, one {# question} other {# questions}}",
