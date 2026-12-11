@@ -38,6 +38,19 @@ export function minutesUntilOverwritable(
   return Math.max(1, Math.ceil(left / 60_000));
 }
 
+/** 下架中的倒數進度（#364，題組清單「下架中」按鈕的動畫用）：已經過多久、總共要等多久 */
+export type UnlistingProgress = { elapsedMs: number; waitMs: number };
+
+/** 不是下架中回 null（上架、已下架、沒記到下架時間的） */
+export function unlistingProgressOf(
+  set: Listing,
+  now: Date,
+  waitMs: number,
+): UnlistingProgress | null {
+  if (listingStateOf(set, now, waitMs) !== "unlisting" || !set.unlistedAt) return null;
+  return { elapsedMs: now.getTime() - set.unlistedAt.getTime(), waitMs };
+}
+
 /**
  * 設開放對象後的下架時間：
  * - 改成上架、公開 → null

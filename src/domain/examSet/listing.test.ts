@@ -4,6 +4,7 @@ import {
   minutesUntilOverwritable,
   overwriteBlockOf,
   unlistedAtAfter,
+  unlistingProgressOf,
 } from "./listing";
 
 /** 下架後多久才能覆蓋：測試用 60 分（正式環境的值，由 SET_UNLIST_WAIT_SECONDS 設定） */
@@ -124,5 +125,22 @@ describe("等待時間由呼叫端決定（SET_UNLIST_WAIT_SECONDS）", () => {
     expect(minutesUntilOverwritable(set, after(MIN - 1), MIN)).toBe(1);
     expect(listingStateOf(set, after(MIN), MIN)).toBe("unlisted");
     expect(overwriteBlockOf(set, after(MIN), MIN)).toBeNull();
+  });
+});
+
+describe("unlistingProgressOf", () => {
+  it("應該在下架中帶已經過多久、總共要等多久，其他狀態回 null", () => {
+    const set = { access: "unlisted" as const, unlistedAt: T0 };
+    expect(unlistingProgressOf(set, after(20 * MIN), UNLISTING_MS)).toEqual({
+      elapsedMs: 20 * MIN,
+      waitMs: UNLISTING_MS,
+    });
+    expect(unlistingProgressOf(set, after(UNLISTING_MS), UNLISTING_MS)).toBeNull();
+    expect(
+      unlistingProgressOf({ access: "unlisted", unlistedAt: null }, T0, UNLISTING_MS),
+    ).toBeNull();
+    expect(
+      unlistingProgressOf({ access: "public", unlistedAt: null }, T0, UNLISTING_MS),
+    ).toBeNull();
   });
 });

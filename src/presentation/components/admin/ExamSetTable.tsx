@@ -1,13 +1,14 @@
 "use client";
 
 import type { ExamSet } from "@/domain/examSet/examSet";
-import type { ExamSetSummary } from "@/domain/examSet/examSetFilter";
+import type { ExamSetListRow } from "@/application/examSet/listExamSets";
 import { statusTagsOf } from "@/domain/examSet/statusTags";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button, ButtonLink } from "@/presentation/components/ui/Button";
 import { ACCESS_ORDER } from "@/presentation/lib/examSetLabels";
 import { InfoTip } from "@/presentation/components/ui/InfoTip";
+import { UnlistFuse } from "./UnlistFuse";
 import { StatusTags } from "./StatusTags";
 import { FullExamBadge } from "./FullExamBadge";
 import { EmptyState } from "@/presentation/components/ui/EmptyState";
@@ -17,7 +18,7 @@ import { versionHintOf, versionLabel } from "@/presentation/lib/examSetVersion";
 import { LocaleAnchor } from "@/presentation/components/LocaleLink";
 
 type Props = {
-  sets: ExamSetSummary[];
+  sets: ExamSetListRow[];
   /** 有套用過濾條件：沒資料時顯示「沒有符合條件」而不是「還沒有題組」 */
   filtered?: boolean;
   /** 有「設定考卷開放對象」權限才給，沒給就只顯示不能改 */
@@ -176,7 +177,7 @@ export function ExamSetTable({
                         : i === ACCESS_ORDER.length - 1
                           ? "rounded-r-full"
                           : "";
-                    const button = (
+                    const button = (label: string) => (
                       <button
                         key={a}
                         type="submit"
@@ -196,26 +197,44 @@ export function ExamSetTable({
                             e.preventDefault();
                         }}
                         title={t(`examSet.accessHint.${a}`)}
-                        className={`py-1 text-xs whitespace-nowrap transition-colors ${
-                          current
-                            ? ACCESS_ACTIVE[a]
-                            : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                        } ${a === "unlisted" ? "pr-1 pl-3" : `px-3 ${round}`}`}
+                        className={
+                          a === "unlisted"
+                            ? // 底色交給外框（火藥線），按鈕只管文字
+                              `py-1 pr-1 pl-3 text-xs whitespace-nowrap ${
+                                current
+                                  ? "font-semibold text-foreground"
+                                  : "text-muted-foreground hover:text-foreground"
+                              }`
+                            : `px-3 py-1 text-xs whitespace-nowrap transition-colors ${round} ${
+                                current
+                                  ? ACCESS_ACTIVE[a]
+                                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                              }`
+                        }
                       >
-                        {t(`examSet.access.${a}`)}
+                        {label}
                       </button>
                     );
-                    if (a !== "unlisted") return button;
+                    if (a !== "unlisted") return button(t(`examSet.access.${a}`));
                     // 「下架」一直帶 ⓘ（#364）：說明下架後要等一段時間才能同編號覆蓋。
-                    // ⓘ 本身是按鈕，不能包在按鈕裡，所以用同底色的外框把兩個並排，看起來是同一顆
+                    // ⓘ 本身是按鈕，不能包在按鈕裡，所以用外框把兩個並排，看起來是同一顆；
+                    // 外框也是火藥線：下架中淡藍底、灰色漸漸吃掉，燒完文字換回「下架」
                     return (
-                      <span
+                      <UnlistFuse
                         key={a}
-                        className={`inline-flex items-center pr-2 ${round} ${current ? ACCESS_ACTIVE[a] : ""}`}
+                        progress={current ? s.unlisting : null}
+                        idleClassName={current ? ACCESS_ACTIVE[a] : "hover:bg-muted"}
+                        className={`pr-2 ${round}`}
                       >
-                        {button}
-                        <UnlistingTip />
-                      </span>
+                        {(fusing) => (
+                          <>
+                            {button(
+                              fusing ? t("sets.unlisting") : t(`examSet.access.${a}`),
+                            )}
+                            <UnlistingTip />
+                          </>
+                        )}
+                      </UnlistFuse>
                     );
                   })}
                 </form>

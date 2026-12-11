@@ -209,7 +209,7 @@ describe("刪除＝刪除標記（AC-3）", () => {
         (x) => x.setId,
       ),
     ).toEqual(["s1-public"]);
-    const view = await new ListExamSets(sets).execute({ actor: admin });
+    const view = await new ListExamSets(sets, UNLIST_WAIT_MS).execute({ actor: admin });
     expect(view?.sets.map((s) => s.setId)).toEqual(["s1-public"]);
     await expect(start(student, "s1-members")).rejects.toThrow("not_available");
     expect(await storage.get(key)).not.toBeNull();

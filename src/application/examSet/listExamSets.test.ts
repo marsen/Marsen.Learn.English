@@ -12,6 +12,8 @@ const account = (roles: Role[]): Account => ({
   createdAt: new Date(),
 });
 const admin = account(["admin"]);
+/** 下架後多久才能覆蓋（#364；正式環境由 SET_UNLIST_WAIT_SECONDS 設定） */
+const UNLIST_WAIT_MS = 60 * 60 * 1000;
 
 function examSet(setId: string, over: Partial<ExamSet> = {}): ExamSet {
   return {
@@ -36,7 +38,7 @@ function examSet(setId: string, over: Partial<ExamSet> = {}): ExamSet {
 
 let sets: InMemoryExamSetRepository;
 const list = (query = {}, actor = admin) =>
-  new ListExamSets(sets).execute({ actor, query });
+  new ListExamSets(sets, UNLIST_WAIT_MS).execute({ actor, query });
 
 beforeEach(async () => {
   sets = new InMemoryExamSetRepository();
@@ -119,5 +121,28 @@ describe("parseExamSetFilter", () => {
       access: "members",
       keyword: "gym",
     });
+  });
+});
+
+describe("ListExamSets 下架中的倒數進度（#364）", () => {
+  it("應該只有下架中的帶已經過多久、總共要等多久；上架、已下架是 null", async () => {
+    const now = new Date("2026-12-11T10:00:00Z");
+    const repo = new InMemoryExamSetRepository();
+    const save = (x: ExamSet) =>
+      repo.save(x, { setId: x.setId, answers: {}, provenance: {}, transcript: null });
+    await save(examSet("listed", { access: "public" }));
+    await save(examSet("unlisting"));
+    await repo.setAccess("unlisting", "unlisted", new Date(now.getTime() - 20 * 60_000));
+    await save(examSet("unlisted"));
+    const r = await new ListExamSets(repo, UNLIST_WAIT_MS, () => now).execute({
+      actor: admin,
+    });
+    const row = (id: string) => r?.sets.find((s) => s.setId === id);
+    expect(row("listed")?.unlisting).toBeNull();
+    expect(row("unlisting")?.unlisting).toEqual({
+      elapsedMs: 20 * 60_000,
+      waitMs: UNLIST_WAIT_MS,
+    });
+    expect(row("unlisted")?.unlisting).toBeNull();
   });
 });

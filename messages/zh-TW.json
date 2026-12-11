@@ -266,6 +266,7 @@
     "deletedEmpty": "沒有已刪除的題組。",
     "colDeletedAt": "刪除時間",
     "backToList": "回題組清單",
+    "unlisting": "下架中",
     "unlistingHint": "下架後要等一段時間才能用同一個編號覆蓋上傳（讓正在考的人考完）。"
   },
   "review": {

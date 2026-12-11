@@ -243,7 +243,7 @@ describe("UploadExamSet 逐字稿（set.json 2.1）", () => {
 describe("ListExamSets", () => {
   it("應該讓管理員與老師看清單，學生看不到", async () => {
     await upload(admin, bundle());
-    const list = new ListExamSets(sets);
+    const list = new ListExamSets(sets, UNLIST_WAIT_MS);
     expect((await list.execute({ actor: admin }))?.sets).toHaveLength(1);
     expect((await list.execute({ actor: account(["teacher"]) }))?.sets).toHaveLength(1);
     expect(await list.execute({ actor: account(["student"]) })).toBeNull();

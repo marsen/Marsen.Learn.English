@@ -22,6 +22,7 @@
   --accent-hover: #047857; /* emerald-700 */
   --accent-soft: #d1fae5; /* emerald-100 */
   --accent-foreground: #ffffff;
+  --info-soft: #e0f2fe; /* sky-100：進行中（例：下架倒數的火藥線） */
   --destructive: #dc2626;
   --destructive-foreground: #ffffff;
   --font-sans:
@@ -46,6 +47,7 @@
   --color-accent-hover: var(--accent-hover);
   --color-accent-soft: var(--accent-soft);
   --color-accent-foreground: var(--accent-foreground);
+  --color-info-soft: var(--info-soft);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --font-sans: var(--font-sans);
