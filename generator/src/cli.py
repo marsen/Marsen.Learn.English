@@ -55,7 +55,7 @@ USAGE = """用法：
   python -m src recheck [<題組或完整考卷>…] [--dry-run]   照現在的錄音檢查規則重新判（#329 語速上限、#331 英美拼法）：清掉舊規則判的「沒過」；錄音不動、不呼叫 AI；不給就是 results/sets 全部（舊名 recheck-pace）
   python -m src move-slices [--dry-run] [--clean]   #330：錄音片段從共用池搬進各題組資料夾（旁白搬進 announce_cache），驗證錄音不變；--clean 驗證全過才刪舊池子
   python -m src studio <題組或考卷編號>     給網站「修改」頁（/admin/sets/<編號>/edit）讀的 JSON：草稿、片段、錄音檢查、聽錄音作答、打包狀態（只讀）
-  python -m src exam <題組資料夾> [<題組資料夾>…] [--id 考卷編號] [--open]   把幾個 section 的題組合成一份完整考卷（格式 3.0）；--open 打開預覽頁
+  python -m src exam <題組資料夾> [<題組資料夾>…] [--id 考卷編號 | --new-id] [--open]   把幾個 section 的題組合成一份完整考卷（格式 3.0）；--open 打開預覽頁；--new-id：網站說編號已被刪除的題組用過（setIdTaken）時另給新編號
   python -m src listen <題組或完整考卷資料夾> [--text claude|manual] [--asr-only] [--force]   聽錄音作答：Whisper 把錄音轉回文字，AI 只聽這個作答，列出念錯、聽不清楚的地方
   python -m src blind <set 資料夾>   盲答與標準答案比對
   python -m src validate <set 資料夾>

@@ -569,12 +569,23 @@ def test_exam_with_computed_id_does_not_add_id(tmp_path):
     assert "--id" not in e["commands"][-1]
 
 
-def test_exam_with_a_redrawn_section_gets_a_placeholder_and_new_id(tmp_path):
+def test_exam_with_a_redrawn_section_gets_a_placeholder_and_keeps_its_id(tmp_path):
+    """#355：改版一律同編號覆蓋，重抽一段也沿用原本的考卷編號"""
     _, b, s1, _ = two_roots(tmp_path)
     topics = edited("volunteer-programme", lambda t: t["variants"].remove(variant_of(t, "welcome-evening")))
     e = next(e for e in usage("volunteer-programme", [b / "results"], topics)["roots"][0]["exams"] if e["exam_id"] == "exam-x")
-    assert e["commands"][-1].endswith(f"exam {shlex.quote(str(s1))} <新的 S2 題組>")
-    assert any("考卷編號會變" in n for n in e["notes"])
+    assert e["commands"][-1].endswith(f"exam {shlex.quote(str(s1))} <新的 S2 題組> --id exam-x")
+    assert any("沿用原本的考卷編號" in n for n in e["notes"]) and any("下架" in n for n in e["notes"])
+
+
+def test_exam_with_computed_id_and_a_redrawn_section_still_keeps_its_id(tmp_path):
+    _, b, s1, s2 = two_roots(tmp_path)
+    eid = exam_id_of([s1.name, s2.name])
+    shutil.move(b / "results" / "exams" / "exam-x", b / "results" / "exams" / eid)
+    shutil.move(b / "results" / "out" / "exams" / "exam-x", b / "results" / "out" / "exams" / eid)
+    topics = edited("volunteer-programme", lambda t: t["variants"].remove(variant_of(t, "welcome-evening")))
+    e = next(e for e in usage("volunteer-programme", [b / "results"], topics)["roots"][0]["exams"] if e["exam_id"] == eid)
+    assert e["commands"][-1].endswith(f"<新的 S2 題組> --id {eid}")
 
 
 # snapshot --refresh-topic
