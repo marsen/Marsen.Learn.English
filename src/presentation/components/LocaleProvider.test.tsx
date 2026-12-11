@@ -17,7 +17,7 @@ function StartLabel() {
 describe("FixedLocale", () => {
   it("應該在介面是中文時，包在裡面的文字固定用英文，外面照常中文", () => {
     const html = renderToString(
-      <LocaleProvider initialLocale="zh-TW" messages={messages} timeZone="Asia/Taipei">
+      <LocaleProvider initialLocale="zh-TW" messages={messages} timeZone="UTC">
         <StartLabel />
         <FixedLocale locale={EXAM_LOCALE}>
           <StartLabel />

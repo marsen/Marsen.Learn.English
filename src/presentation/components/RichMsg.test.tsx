@@ -6,7 +6,7 @@ import { RichMsg } from "./RichMsg";
 
 function render(id: string) {
   return renderToString(
-    <NextIntlClientProvider locale="zh-TW" messages={messages} timeZone="Asia/Taipei">
+    <NextIntlClientProvider locale="zh-TW" messages={messages} timeZone="UTC">
       <RichMsg id={id} />
     </NextIntlClientProvider>,
   );
