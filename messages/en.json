@@ -267,7 +267,7 @@
     "colDeletedAt": "Deleted",
     "backToList": "Back to sets",
     "unlisting": "Unlisting",
-    "unlistingHint": "After unlisting, a set can be overwritten with the same ID only after a waiting period (so anyone mid-exam can finish). About {minutes} min to go."
+    "unlistingHint": "After unlisting, a set can be overwritten with the same ID only after a waiting period (so anyone mid-exam can finish)."
   },
   "review": {
     "metaTitle": "Review",

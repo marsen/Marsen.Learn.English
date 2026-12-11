@@ -207,7 +207,7 @@ export function ExamSetTable({
                         className={`inline-flex items-center pr-2 ${ACCESS_ACTIVE[a]}`}
                       >
                         {button}
-                        <UnlistingTip s={s} />
+                        <UnlistingTip />
                       </span>
                     );
                   })}
@@ -218,7 +218,7 @@ export function ExamSetTable({
                   title={t(`examSet.accessHint.${s.access}`)}
                 >
                   {t(`examSet.access.${s.access}`)}
-                  {unlisting(s) && <UnlistingTip s={s} />}
+                  {unlisting(s) && <UnlistingTip />}
                 </span>
               )}
               {unlisting(s) && (
@@ -253,12 +253,8 @@ function unlisting(s: ExamSetListRow): boolean {
   return s.listing === "unlisting";
 }
 
-/** 下架中的 ⓘ：說明為什麼還不能覆蓋、還要幾分鐘（分鐘數伺服器算好） */
-function UnlistingTip({ s }: { s: ExamSetListRow }) {
+/** 下架中的 ⓘ：說明為什麼還不能覆蓋（不寫剩幾分鐘，上傳被擋時的訊息才寫） */
+function UnlistingTip() {
   const t = useTranslations();
-  return (
-    <InfoTip label={t("common.moreInfo")}>
-      {t("sets.unlistingHint", { minutes: s.overwriteInMinutes ?? 0 })}
-    </InfoTip>
-  );
+  return <InfoTip label={t("common.moreInfo")}>{t("sets.unlistingHint")}</InfoTip>;
 }
