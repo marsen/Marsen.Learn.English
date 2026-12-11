@@ -47,8 +47,21 @@ export function UnlistFuse({
   return (
     <span
       className={`relative inline-flex items-center overflow-hidden ${className ?? ""} ${
-        fusing ? "fuse-wave" : idleClassName
+        fusing ? "fuse-wave ease-linear" : idleClassName
       }`}
+      // 火藥繩的顏色：剛下架是橘色，跟燒的速度一樣慢慢變成紫色（--info），燒完剛好全紫。
+      // 中途打開頁面時，從目前進度對應的顏色接著變
+      style={
+        fusing
+          ? {
+              backgroundColor: burning
+                ? "var(--info)"
+                : `color-mix(in oklab, var(--info) ${startPct}%, var(--fuse-start))`,
+              transitionProperty: "background-color",
+              transitionDuration: burning ? `${remainingMs}ms` : "0ms",
+            }
+          : undefined
+      }
     >
       {fusing && (
         // 同心圓漣漪：從燃燒端一圈圈往外擴散。跟灰色同步移動（灰色左緣＝燃燒端），畫在灰色底下，只露在藍色上

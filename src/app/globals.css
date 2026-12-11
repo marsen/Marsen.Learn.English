@@ -23,6 +23,7 @@
   --accent-soft: #d1fae5; /* emerald-100 */
   --accent-foreground: #ffffff;
   --info: #818cf8; /* indigo-400：進行中（例：下架倒數的火藥線） */
+  --fuse-start: #fb923c; /* orange-400：火藥線剛點燃的顏色，燒的過程漸漸變成 --info */
   --info-glow: #2dd4bf; /* teal-400：火藥線的漣漪（藍綠色，要比底色深才看得出來） */
   --fire: #22d3ee; /* cyan-400：火藥線燃燒端的火光（藍綠色冷火） */
   --fire-core: #ecfeff; /* cyan-50：火藥線燃燒端的亮點中心（接近白） */
