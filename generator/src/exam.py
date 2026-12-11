@@ -226,11 +226,25 @@ def _refuse_collision(old, sources):
                         f"這次是 {'、'.join(sources)}。用 --id 另外指定編號", 1)
 
 
+def _new_exam_id(sources, out_root):
+    """--new-id：網站上已刪除的考卷用過這個編號（上傳被擋 setIdTaken）時另給一個。
+    由各段編號加流水號雜湊，跳過本機輸出資料夾已有的編號；同樣的本機狀態結果固定。"""
+    n = 1
+    while (out_root / exam_id_of([*sources, f"new-{n}"])).exists():
+        n += 1
+    return exam_id_of([*sources, f"new-{n}"])
+
+
 def _run(ctx):
     args, flags = ctx["args"], ctx["flags"]
     if not args:
-        raise StepError("用法：exam <題組資料夾> [<題組資料夾>…] [--id <考卷編號>] [--title 標題] [--open]\n"
-                        "  每個 section 給一個已經打包過的題組；考卷編號預設由各段題組的編號算出來（8 位數字）", 2)
+        raise StepError("用法：exam <題組資料夾> [<題組資料夾>…] [--id <考卷編號> | --new-id] [--title 標題] [--open]\n"
+                        "  每個 section 給一個已經打包過的題組；考卷編號預設由各段題組的編號算出來（8 位數字）\n"
+                        "  --new-id：網站說這個編號是已刪除的題組用過的（setIdTaken）時，另給一個沒用過的編號", 2)
+    if isinstance(flags.get("new-id"), str):
+        raise StepError("--new-id 不帶值：放在題組資料夾後面", 2)
+    if isinstance(flags.get("id"), str) and flags.get("new-id") is True:
+        raise StepError("--id 和 --new-id 只能給一個", 2)
     base = load_content()                 # 每個題組各用自己的快照，不沿用第一個題組的
     per_section = base["profile"]["question_count"]["value"]
     picked = {}
@@ -250,8 +264,11 @@ def _run(ctx):
     order = sorted(picked)
     sources = [picked[n]["set_json"]["set_id"] for n in order]
     given = isinstance(flags.get("id"), str)
-    exam_id = flags["id"] if given else exam_id_of(sources)
     out_root = Path(flags["out"]).resolve() if isinstance(flags.get("out"), str) else out_dir() / "exams"
+    if flags.get("new-id") is True:
+        exam_id, given = _new_exam_id(sources, out_root), True
+    else:
+        exam_id = flags["id"] if given else exam_id_of(sources)
     if not given:
         _refuse_collision(out_root / exam_id / "set.json", sources)
     work = exams_dir() / exam_id
@@ -280,7 +297,8 @@ def _run(ctx):
         webbrowser.open(page.as_uri())
     return {"stdout": f"{exam_id}「{exam['title']}」{len(order)} 段、{exam['question_count']} 題，錄音 {exam['audio']['seconds'] / 60:.1f} 分鐘，AI 審稿結論 {exam['ai_review_verdict']}\n"
                       f"  {out / 'set.json'}\n  {out / 'audio.mp3'}\n  預覽頁 {page}\n"
-                      "  上傳到網站前，先打開預覽頁聽一遍、看過題目卷和答案"}
+                      "  上傳到網站前，先打開預覽頁聽一遍、看過題目卷和答案"
+                      + (f"\n  這是 --new-id 給的新編號：之後改版重組要帶 --id {exam_id}，網站上才會同編號覆蓋" if flags.get("new-id") is True else "")}
 
 
 exam = Step(name="exam", kind="command", needs=[], produces=["<out>/exams/<exam-id>/set.json", "<out>/exams/<exam-id>/audio.mp3"], run=_run)

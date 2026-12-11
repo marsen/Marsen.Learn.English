@@ -447,6 +447,33 @@ def test_exam_id_collision_is_refused_not_overwritten(tmp_path, monkeypatch, cap
     assert json.loads(out.read_text())["sections"][0]["source_set_id"] == "s1-someone-else"  # 沒被蓋掉
 
 
+
+def test_new_id_gives_an_unused_id_when_the_site_says_the_computed_one_is_taken(tmp_path, monkeypatch, capsys):
+    """#355：網站上已刪除的考卷用過算出來的編號（setIdTaken）：--new-id 另給一個，本機已有的跳過，原本的不動"""
+    monkeypatch.setenv("QG_RESULTS", str(tmp_path / "results"))
+    _fake_speech(monkeypatch, [])
+    s1, s4 = stamped_fixture(tmp_path), section4_set(tmp_path)
+    exams = tmp_path / "results" / "out" / "exams"
+    computed = exam_id_of(["s1-fix-0001", "s4-coral-0001"])
+    assert main(["exam", str(s1), str(s4)]) == 0
+    capsys.readouterr()
+    assert main(["exam", str(s1), str(s4), "--new-id"]) == 0
+    first = exam_id_of(["s1-fix-0001", "s4-coral-0001", "new-1"])
+    assert first != computed and json.loads((exams / first / "set.json").read_text())["set_id"] == first
+    assert f"--id {first}" in capsys.readouterr().out                                  # 提醒之後改版要帶 --id
+    assert main(["exam", str(s1), str(s4), "--new-id"]) == 0                           # 再要一次：本機用過的跳過
+    assert (exams / exam_id_of(["s1-fix-0001", "s4-coral-0001", "new-2"]) / "set.json").exists()
+    assert (exams / computed / "set.json").exists()
+
+
+def test_new_id_refuses_misuse(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("QG_RESULTS", str(tmp_path / "results"))
+    _fake_speech(monkeypatch, [])
+    s1, s4 = stamped_fixture(tmp_path), section4_set(tmp_path)
+    assert main(["exam", str(s1), str(s4), "--id", "x1", "--new-id"]) == 2 and "只能給一個" in capsys.readouterr().err
+    assert main(["exam", "--new-id", str(s1), str(s4)]) == 2 and "不帶值" in capsys.readouterr().err
+    assert not (tmp_path / "results" / "out" / "exams").exists()
+
 # ---- #300：寫檔前先用 schema/exam.schema.json 檢查 ----
 
 def test_schema_problems_lists_where_the_exam_breaks_the_schema(tmp_path):
