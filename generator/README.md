@@ -135,7 +135,7 @@ uv run python -m src exam results/sets/s1-tour-0002 results/sets/s4-roman-0002 -
 ```
 
 - **給什麼**：每個 section 一個已經錄音、能打包的題組資料夾，順序隨便；section 由題組自己決定，不能重複。不滿四段也能合，之後有了 Section 2、3 把資料夾加進同一行重跑就好。換另一個 Section 1 題組：把第一個資料夾換掉。
-- **產出**：`results/out/exams/<考卷編號>/set.json` ＋ `audio.mp3`（一段連續的錄音）。考卷編號預設是 8 位數字，由各段題組的編號（照段序）算出來：同樣幾段永遠同一個編號，換掉任何一段就是新編號；`--id` 可以另外指定。算出來的編號已經被另一個組合用掉（雜湊碰撞，機會極小）時不會覆蓋，會請你用 `--id` 另給。標題預設是流水號 `Test NNN`（#322）：NNN ＝ `results/out/exams/` 裡現有最大 Test 編號 +1，三位數補零（已有 Test 001–003 時下一套是 `Test 004`，刪掉一套也不重號），原地重產沿用原標題（原標題不是 Test NNN 就給下一號）；`--title` 指定的照用。考卷編號只當內部編號（`set_id`）。工作檔和預覽頁在 `results/exams/<考卷編號>/`。原本的題組資料夾只讀不寫。
+- **產出**：`results/out/exams/<考卷編號>/set.json` ＋ `audio.mp3`（一段連續的錄音）。考卷編號預設是 8 位數字，由各段題組的編號（照段序）算出來：同樣幾段永遠同一個編號，換掉任何一段算出來的就是新編號；`--id` 可以另外指定（改版沿用原本的編號就用它，見下面〈換掉完整考卷其中幾段〉）。算出來的編號已經被另一個組合用掉（雜湊碰撞，機會極小）時不會覆蓋，會請你用 `--id` 另給。上傳時網站說編號是已刪除的題組用過的（`setIdTaken`，出題工具不連網站，事先不知道）：加 `--new-id` 重新合成，會給一個本機沒用過的編號，之後這份改版就帶 `--id <新編號>`（#355，見 `docs/set-overwrite.md`〈撞到已刪除的編號〉）。標題預設是流水號 `Test NNN`（#322）：NNN ＝ `results/out/exams/` 裡現有最大 Test 編號 +1，三位數補零（已有 Test 001–003 時下一套是 `Test 004`，刪掉一套也不重號），原地重產沿用原標題（原標題不是 Test NNN 就給下一號）；`--title` 指定的照用。考卷編號只當內部編號（`set_id`）。工作檔和預覽頁在 `results/exams/<考卷編號>/`。原本的題組資料夾只讀不寫。
 - **看結果**：加 `--open` 會打開預覽頁：整段錄音的播放器，各段的題目卷、答案、逐字稿。
 - **題號**：全卷唯一，每段照它在完整考卷的位置編號（Section 4 一定是 31–40，就算前面缺段）。時間軸和逐字稿的 id 加段落前綴（`s1-intro`、`s4-t5`）。AI 審稿意見和自動警告裡的句子編號也補段號：`t10` → `s1-t10`，範圍 `t19-20`、`t19–t20`、`t19 – t20` → `s1-t19–s1-t20`（破折號前後有空白時後面要接 `t` 才算範圍，`t5 - 10 seconds` 只補 `s1-t5`），已經有段號的不動。
 - **播報**：每段開頭播報、「First you have some time to look at questions X to Y.」、看題（Section 1 是 20 秒，其他照那個 section 的設定）；全卷最後一句「That is the end of the listening test.」。
@@ -153,12 +153,12 @@ uv run python -m src exam results/sets/s1-tour-0002 results/sets/s4-roman-0002 -
    uv run python -m src preview results/sets/s2-volunteer-0002 --open   # 先單獨聽、看
    ```
    只想改一兩句（不換整段）：照〈被 AI 審稿擋下時怎麼辦〉第 3 步手改再重跑，錄音只重念改到的片段。
-2. **重組**：同一行列出四段，換掉的那段給新資料夾，其他照舊；不給 `--id` 就是新的考卷編號（換了一段，編號就換）；要沿用原本的編號才給 `--id <原本的編號>`，會覆蓋原本的輸出：
+2. **重組**：同一行列出四段，換掉的那段給新資料夾，其他照舊；**帶 `--id <原本的編號>`**：改版一律沿用原本的考卷編號（#355），不給 `--id` 會算出新的編號（換了一段，算出來的就換）。會覆蓋原本的輸出，標題沿用原本的：
    ```bash
-   uv run python -m src exam results/sets/s1-car-0002 results/sets/s2-volunteer-0002 results/sets/s3-study-0001 results/sets/s4-coral-0001 --open
+   uv run python -m src exam results/sets/s1-car-0002 results/sets/s2-volunteer-0002 results/sets/s3-study-0001 results/sets/s4-coral-0001 --id <原本的編號> --open
    ```
 3. 沒換的段落錄音全部命中快取，只有題號變了的播報句會重念；跑完看 `cached segments: N / M`。全卷結論 `ai_review_verdict` 會照新的組合重算。
-4. 上傳新的 `results/out/exams/<考卷編號>/set.json`、`audio.mp3`。編號換了，網站上會是另一份考卷，舊的那份要另外下架。
+4. 網站上同編號覆蓋：先下架，滿 1 小時（「已下架」）再上傳 `results/out/exams/<考卷編號>/set.json`、`audio.mp3`，覆蓋後老師重審、再上架（`docs/set-overwrite.md`〈改版流程〉）。
 
 **注意**：講話的片段跟著題組資料夾走（#330）：在另一個 git worktree 重組時，用 `QG_RESULTS` 指到同一個 results 就好，不用再搬錄音快取。
 
@@ -471,8 +471,8 @@ uv run python -m src topic-usage volunteer-programme --json                     
 | 骨架不合、情境已刪 | 重抽一套新的：`run --new --section <n> --topic <id> --variant <情境> --seed <原本的種子> --text claude`（情境刪了就從目前的情境挑一個） | 整套，新編號 |
 
 - 為什麼要 `--force`：`accept skeleton` 只換 `meta.json` 的輸入指紋，骨架檔案沒變，下游不會自己過期。
-- 骨架不合不在原資料夾重抽：`run --from draw --force` 不會重抽；在原資料夾重抽會留著舊的 AI 回覆，下次 `run` 可能套錯。新題組編號不同，用到它的完整考卷重組後編號也會變，網站上的舊考卷要另外下架。
-- 完整考卷：任一段要重產，最後印一行 `exam <各段，照段序>`。原地重做的段落編號不變，考卷編號也不變，覆蓋原本的成品；原本的編號不是算出來的（例如當時用 `--id` 給的）就帶 `--id <原編號>`；標題當初是另外給的會提醒自己補 `--title`。網站上同編號覆蓋（#364）：先在網站下架，滿 1 小時（「已下架」）再上傳就會覆蓋，覆蓋後要老師重審；上架中、下架未滿 1 小時、已刪除的編號會被擋下（見 `docs/set-overwrite.md`）。
+- 骨架不合不在原資料夾重抽：`run --from draw --force` 不會重抽；在原資料夾重抽會留著舊的 AI 回覆，下次 `run` 可能套錯。新題組編號不同，用到它的完整考卷重組時帶 `--id <原本的考卷編號>` 沿用原本的編號（印出來的 `exam` 指令會帶），網站上同編號覆蓋。
+- 完整考卷：任一段要重產，最後印一行 `exam <各段，照段序>`。原地重做的段落編號不變，考卷編號也不變，覆蓋原本的成品；原本的編號不是算出來的（例如當時用 `--id` 給的），或有段落重抽成新題組，就帶 `--id <原編號>`（改版一律沿用原本的編號，#355）；標題當初是另外給的會提醒自己補 `--title`。網站上同編號覆蓋（#364）：先在網站下架，滿 1 小時（「已下架」）再上傳就會覆蓋，覆蓋後要老師重審；上架中、下架未滿 1 小時、已刪除的編號會被擋下（見 `docs/set-overwrite.md`〈改版流程〉）。
 
 主題檔每個欄位目前是誰在讀（給改主題的人看；判斷不靠這張表）：
 
