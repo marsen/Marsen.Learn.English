@@ -92,6 +92,7 @@ Marsen 自己的目錄（`~/Repo/Marsen/Marsen.Learn.English`）跑的 3100 和�
 
 - `.env.local` 設 `STUDIO_QG_RESULTS=<results 資料夾>` 才有；正式環境（`NODE_ENV=production`）設了也不開
 - 要能執行 `uv`；重錄要 `generator/speech/mixed/.venv`（worktree 裡 symlink 回 Marsen 目錄的 `generator/`）；錄好的片段在題組資料夾（#330），跟著 `STUDIO_QG_RESULTS` 走
+- Sets 頁勾選題組可「匯出到資料夾」（#328）：已打包、是最新的才匯出（有一套不是就整批不匯出），複製到 `STUDIO_EXPORT_DIR/qg-upload-<時間>/<編號>/`，macOS 會打開 Finder，再到正式站上傳頁選這個資料夾。沒設 `STUDIO_EXPORT_DIR` 按了會提示；團隊測試時指到 scratchpad，不要指到 Marsen 的 Downloads
 - 只有管理員（`useStudio`）；工作室的按鈕會改出題資料夾：在團隊的 worktree 測試時，指到複製出來的資料夾，不要指到 Marsen 的正式資料夾
 
 ## 舊版

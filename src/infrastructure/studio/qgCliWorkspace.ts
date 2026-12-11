@@ -162,6 +162,21 @@ export class QgCliWorkspace implements QgWorkspace {
       .sort((a, b) => a.section - b.section);
   }
 
+  /** 打包成品：題組在 out/<編號>/，完整考卷在 out/exams/<編號>/（出題工具 bundle、exam 指令寫的位置） */
+  async bundleFiles(id: string): Promise<string[] | null> {
+    const d = await this.dirOf(id);
+    if (!d) return null;
+    const out = path.join(/*turbopackIgnore: true*/ this.location, "out");
+    const dir = this.isExam(d)
+      ? path.join(/*turbopackIgnore: true*/ out, "exams", id)
+      : path.join(/*turbopackIgnore: true*/ out, id);
+    if (!isInside(out, dir)) return null;
+    const files = ["set.json", "audio.mp3"].map((f) =>
+      path.join(/*turbopackIgnore: true*/ dir, f),
+    );
+    return (await Promise.all(files.map(exists))).every(Boolean) ? files : null;
+  }
+
   async setAudio(id: string): Promise<Uint8Array | null> {
     const d = await this.dirOf(id);
     if (!d) return null;

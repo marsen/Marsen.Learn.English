@@ -267,7 +267,25 @@
     "colDeletedAt": "刪除時間",
     "backToList": "回題組清單",
     "unlisting": "下架中",
-    "unlistingHint": "下架後要等一段時間才能用同一個編號覆蓋上傳（讓正在考的人考完）。"
+    "unlistingHint": "下架後要等一段時間才能用同一個編號覆蓋上傳（讓正在考的人考完）。",
+    "export": {
+      "button": "匯出到資料夾（{count}）",
+      "running": "匯出中…",
+      "hint": "把勾選題組打包好的 set.json＋audio.mp3 複製到一個新資料夾，再到正式站的上傳頁選這個資料夾",
+      "done": "已匯出 {count} 套到 {folder}，到正式站的上傳頁選這個資料夾。",
+      "notOpened": "Finder 沒有自動打開，請自己打開這個資料夾。",
+      "notReady": "有 {count} 套不能匯出，這次全部都沒有匯出：",
+      "block": {
+        "stale": "{id}：有句子換過，要重新打包",
+        "none": "{id}：還沒打包",
+        "exam_only": "{id}：單選、配對的題組不單獨打包，要組成完整考卷",
+        "missing": "{id}：出題資料夾裡找不到這一套的打包成品"
+      },
+      "notConfigured": "沒有設定匯出的資料夾：在 .env.local 設 STUDIO_EXPORT_DIR（例如 /Users/you/Downloads），重開網站後再試。",
+      "folderMissing": "找不到匯出的資料夾：{location}",
+      "denied": "只有本機的管理員能匯出。",
+      "badRequest": "選取的題組不對，重新整理後再試。"
+    }
   },
   "review": {
     "metaTitle": "審稿",
