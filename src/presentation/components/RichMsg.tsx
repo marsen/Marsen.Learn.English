@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { LocaleAnchor } from "@/presentation/components/LocaleLink";
 
 /**
  * 在伺服器端元件（頁面）裡放一句「含連結或粗體」的翻譯文字。
@@ -15,17 +16,17 @@ export function RichMsg({ id }: { id: string }) {
     <>
       {t.rich(id, {
         login: (chunks) => (
-          <a
+          <LocaleAnchor
             href="/login"
             className="text-primary underline max-md:-mx-2 max-md:inline-flex max-md:min-h-11 max-md:items-center max-md:px-2"
           >
             {chunks}
-          </a>
+          </LocaleAnchor>
         ),
         sets: (chunks) => (
-          <a href="/admin/sets" className="underline">
+          <LocaleAnchor href="/admin/sets" className="underline">
             {chunks}
-          </a>
+          </LocaleAnchor>
         ),
         b: (chunks) => <b>{chunks}</b>,
       })}

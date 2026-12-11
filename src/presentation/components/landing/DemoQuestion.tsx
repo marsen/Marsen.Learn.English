@@ -6,6 +6,7 @@ import type { LandingDemoView } from "@/application/exam/landingDemo";
 import { matchesAnswer } from "@/domain/exam/grading";
 import { ExamPaper } from "@/presentation/components/exam/ExamPaper";
 import { Wave } from "./icons";
+import { LocaleAnchor } from "@/presentation/components/LocaleLink";
 
 type Stage = "idle" | "playing" | "ended";
 
@@ -150,9 +151,9 @@ export function DemoQuestion({
               })}
             </ol>
           </details>
-          <a href={examHref} className="font-medium text-primary underline">
+          <LocaleAnchor href={examHref} className="font-medium text-primary underline">
             {td("fullTest")}
-          </a>
+          </LocaleAnchor>
         </div>
       )}
     </div>

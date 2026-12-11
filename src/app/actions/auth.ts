@@ -24,6 +24,7 @@ import {
 import { getAccountRepository } from "@/infrastructure/di/authContainer";
 import { can } from "@/domain/account/permission";
 import { loginRequestState } from "@/app/lib/loginRequestState";
+import { localePath } from "@/infrastructure/i18n/localePath";
 
 const SEVEN_DAYS = 60 * 60 * 24 * 7;
 
@@ -75,11 +76,12 @@ export async function verifyLoginCodeAction(
   // 登入是結算時機（#344，規則同 #293）：認領過來的作答過期沒交的，結算成白卷
   if (claimed.length > 0)
     await settleOverdueAttempts().execute({ accountId: result.accountId, guestId: null });
-  // 有原本要去的頁面（站內路徑、伺服器端驗過）就回去，優先於認領後的結果頁；認領、結算照做
+  // 有原本要去的頁面（站內路徑、伺服器端驗過）就回去，優先於認領後的結果頁；認領、結算照做。
+  // 先驗再加語言（登入頁的語言；路徑本來帶別的語言也換掉，#360）
   const back = safeRedirectPath(formData.get("redirect"));
-  if (back) redirect(back);
+  if (back) redirect(await localePath(back));
   // 最近一次認領的作答：成績頁會處理還沒交卷的（期限內回考試頁用暫存交卷）
-  if (claimed.length > 0) redirect(`/exam/result/${claimed[0]}`);
+  if (claimed.length > 0) redirect(await localePath(`/exam/result/${claimed[0]}`));
 
   const account = await getAccountRepository().findById(result.accountId);
   const backOffice =
@@ -87,10 +89,10 @@ export async function verifyLoginCodeAction(
     (can(account.roles, "uploadSets") ||
       can(account.roles, "reviewSets") ||
       can(account.roles, "manageRoles"));
-  redirect(backOffice ? "/admin" : "/exam");
+  redirect(await localePath(backOffice ? "/admin" : "/exam"));
 }
 
 export async function logoutAction() {
   (await cookies()).delete(SESSION_COOKIE);
-  redirect("/login");
+  redirect(await localePath("/login"));
 }

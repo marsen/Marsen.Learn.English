@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { LocaleLink } from "@/presentation/components/LocaleLink";
 import { useTranslations } from "next-intl";
 import type {
   AdminDashboardView,
@@ -110,12 +110,12 @@ export function AdminDashboard({ view, setAccessAction, deleteAction }: Props) {
           {view.readyToList.map((r) => (
             <Tr key={r.set.setId}>
               <Td className="font-mono whitespace-nowrap">
-                <Link
+                <LocaleLink
                   href={`/admin/sets/${r.set.setId}`}
                   className="text-primary underline"
                 >
                   {r.set.setId}
-                </Link>
+                </LocaleLink>
                 {isFullExamPaper(r.set.paper) && <FullExamBadge />}
               </Td>
               <Td>{r.set.title}</Td>
@@ -162,12 +162,12 @@ export function AdminDashboard({ view, setAccessAction, deleteAction }: Props) {
               className="rounded-2xl border border-destructive/30 bg-surface p-5"
             >
               <div className="flex flex-wrap items-center gap-2">
-                <Link
+                <LocaleLink
                   href={`/admin/sets/${r.set.setId}`}
                   className="font-mono text-primary underline"
                 >
                   {r.set.setId}
-                </Link>
+                </LocaleLink>
                 {isFullExamPaper(r.set.paper) && <FullExamBadge />}
                 <span>{r.set.title}</span>
                 <StatusTags tags={statusTagsOf(r.set)} />

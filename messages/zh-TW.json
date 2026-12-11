@@ -1,6 +1,6 @@
 {
   "common": {
-    "brand": "多練雅思聽力",
+    "brand": "多練",
     "language": "語言",
     "languageNames": {
       "zh-TW": "中文",
@@ -556,7 +556,8 @@
   },
   "examList": {
     "metaTitle": "考卷",
-    "title": "雅思聽力考卷",
+    "metaDescription": "免費英文聽力模擬測試，線上作答：錄音只播一次，交卷立刻批改並給預估級分。",
+    "title": "聽力考卷",
     "guestHint": "<login>註冊</login>考更多",
     "guestHintInfo": "這些是免費考卷。註冊或登入後可以考更多，並看正解。",
     "empty": "目前沒有可以寫的考卷。",
@@ -568,6 +569,8 @@
   },
   "exam": {
     "metaTitle": "考試",
+    "metaTitleOf": "{title}｜免費英文聽力測驗",
+    "metaDescription": "線上考「{title}」：錄音只播一次、邊聽邊作答，交卷立刻批改並給預估級分。",
     "rules": {
       "start": "按下開始後錄音直接播放",
       "once": "<b>只播一次，不能暫停或倒轉</b>",
@@ -666,7 +669,7 @@
     "sendSignupCode": "寄登入碼給我",
     "blank": "（空白）",
     "accepted": "（也算對：{list}）",
-    "band": "雅思聽力級分（估算）：{band}",
+    "band": "預估級分：{band}",
     "sectionScore": "Section {n}：答對 {correct} / {total} 題",
     "questionNumber": "第 {n} 題",
     "correct": "答對",
@@ -689,7 +692,8 @@
     "backToExamList": "回考卷清單"
   },
   "landing": {
-    "metaTitle": "無限雅思聽力模擬測試",
+    "metaTitle": "多練｜免費英文聽力模擬測試，適合雅思聽力練習",
+    "metaDescription": "免費英文聽力模擬測試：4 段 40 題，錄音只播一次，交卷立刻批改並給預估級分。適合準備雅思聽力的考生練習。",
     "nav": {
       "features": "特色",
       "how": "怎麼練",
@@ -702,7 +706,7 @@
     "navCtaMember": "開始練習",
     "hero": {
       "badge": "Section 1・表格填空",
-      "titleLine1": "模擬雅思聽力測試",
+      "titleLine1": "英文聽力模擬測試",
       "titleLine2": "大量題組，持續練習",
       "lead": "仿照正式考試：看題時間、播放節奏。即時反饋，看見自己的常犯錯誤。",
       "cta": "免費試寫一回",
@@ -773,10 +777,10 @@
         },
         "author": {
           "q": "題目是誰出的？",
-          "a": "依雅思 Section 1 的格式產生，並由老師審過才會開放練習。"
+          "a": "依 4 段 40 題的聽力考試格式產生，並由老師審過才會開放練習。"
         },
         "score": {
-          "q": "分數代表我的雅思成績嗎？",
+          "q": "預估級分代表正式成績嗎？",
           "a": "不代表。這是練習用的模擬，跟正式考試的評分無關。"
         }
       }
@@ -787,7 +791,7 @@
       "cta": "開始免費試寫"
     },
     "footer": {
-      "disclaimer": "本網站與 IELTS 官方無關，模擬成績不代表正式分數。"
+      "disclaimer": "與 IELTS 官方無關，預估級分僅供參考。"
     }
   },
   "studio": {

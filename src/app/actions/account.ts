@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidateLocalized } from "@/app/lib/revalidate";
 import type { ManageFormState } from "@/presentation/components/formStates";
 import { getCurrentAccount } from "@/infrastructure/auth/currentAccount";
 import { addAccount, setAccountRoles } from "@/infrastructure/di/authContainer";
@@ -19,7 +19,7 @@ export async function setAccountRolesAction(
     roles: roles(formData),
   });
   if (!r.ok) return { problems: r.problems };
-  revalidatePath("/admin/accounts");
+  revalidateLocalized("/admin/accounts");
   return { saved: true };
 }
 
@@ -35,6 +35,6 @@ export async function addAccountAction(
     roles: roles(formData),
   });
   if (!r.ok) return { problems: r.problems };
-  revalidatePath("/admin/accounts");
+  revalidateLocalized("/admin/accounts");
   return { saved: true };
 }

@@ -20,6 +20,7 @@ import {
 } from "@/infrastructure/di/examSetContainer";
 import { studioEnabled } from "@/infrastructure/di/studioContainer";
 import { deleteExamSetsAction, setExamAccessAction } from "@/app/actions/examSet";
+import { LocaleAnchor } from "@/presentation/components/LocaleLink";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("sets");
@@ -98,12 +99,12 @@ export default async function ExamSetsPage({
         (trial ? (
           <p className="mb-4 text-sm text-muted-foreground">
             <Msg id="sets.trialLabel" />{" "}
-            <a
+            <LocaleAnchor
               href={`/admin/sets/${trial.setId}`}
               className="font-mono text-primary underline"
             >
               {trial.setId}
-            </a>
+            </LocaleAnchor>
           </p>
         ) : (
           <Alert tone="error" className="mb-4">

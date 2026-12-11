@@ -48,10 +48,16 @@ app（路由／Server Action，薄）→ presentation → application → domain
 
 ## 多語系
 
-- 套件 next-intl，網址不帶語言：第一次由伺服器決定 cookie（使用者手動切換過）→ 瀏覽器語言 → 英文（`src/domain/i18n/locale.ts`），不會閃
-- **切換在瀏覽器完成**（`presentation/components/LocaleProvider.tsx`）：不回伺服器、不重新產生頁面。所有語言的翻譯檔一開始就一起送到瀏覽器
+- 套件 next-intl，**網址帶語言**（#360，設計：`docs/360-…/designs/design-seo-locale-routing.md`）：每一頁都是 `/zh-TW/…`、`/en/…`，頁面放在 `src/app/[locale]/`
+  - 沒帶語言的網址（`/`、舊書籤）由 `src/proxy.ts` 依 cookie（使用者手動切換過）→ 瀏覽器語言 → 英文，307 導到帶語言的網址（規則在 `app/lib/localeProxy.ts`）
+  - 不帶語言的只有 route handler（錄音、工作室錄音片段）、`robots.txt`、`sitemap.xml`、`public/`；新增 `route.ts` 放在 `[locale]` 外面，並加進 `localeProxy.ts` 的 `UNLOCALIZED_PATHS`（測試會擋）
+  - 站內連結：瀏覽器端用 `LocaleLink`（client 換頁）或 `LocaleAnchor`（整頁換頁，網站頂列、側邊欄用，考試中的離開提醒才擋得到），`ButtonLink` 已經包好；寫 `href="/exam"` 不帶語言，元件會補。伺服器端導向用 `redirect(await localePath("/exam"))`，`revalidatePath` 改用 `revalidateLocalized`
+  - 語言從網址來；cookie 只記手動選的語言，只在切換時寫
+- **切換在瀏覽器完成**（`presentation/components/LocaleProvider.tsx`）：`history.replaceState` 把網址換成另一種語言、寫 cookie，不回伺服器、不重新產生頁面（考到一半切換也不會丟作答）。所有語言的翻譯檔一開始就一起送到瀏覽器
+- 加語言（日、韓）：`domain/i18n/locale.ts` 的 `LOCALES` 加一個、`messages/` 加一份翻譯檔；網址、hreflang、sitemap 自動跟著有
 - **有翻譯文字的元件一律是瀏覽器端元件（`"use client"`）**，資料由頁面（伺服器端）查好用 props 傳進去；頁面裡要放一句翻譯就用 `<Msg id="…" />`。伺服器端只有 `generateMetadata` 可以用 `getTranslations`，其他地方用了測試會擋（`presentation/lib/i18nRules.test.ts`）
 - 頁籤標題：`generateMetadata` 給第一次載入，頁面再放 `<DocumentTitle id="…" />` 讓切換時跟著變
+- 搜尋引擎（#360）：可收錄的只有首頁、考卷清單、考卷頁（`app/lib/seo.ts` 的 `INDEXABLE_PAGES`），用 `seoMetadata()` 給 canonical、hreflang、Open Graph；其他頁面一律在 `generateMetadata` 寫 `robots: { index: false }`（測試會掃）。`robots.txt`、`sitemap.xml` 在 `src/app/robots.ts`、`sitemap.ts`，網址用 `SITE_URL`
 - 翻譯檔 `messages/<語言>.json`，每種語言的 key 要一樣（有測試檢查）
 - 所有文字一律放翻譯檔，管理員才看得到的也一樣（Marsen 自己切換語言使用）
 - 後端只回錯誤代碼，文字在翻譯檔 `errors.*`

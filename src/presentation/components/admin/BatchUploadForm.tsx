@@ -10,6 +10,7 @@ import {
 } from "@/presentation/lib/bundlePairs";
 import { Button, buttonClass } from "@/presentation/components/ui/Button";
 import { uploadErrorText } from "@/presentation/lib/errorMessages";
+import { LocaleAnchor } from "@/presentation/components/LocaleLink";
 
 type Props = {
   action: (prev: UploadSetFormState, formData: FormData) => Promise<UploadSetFormState>;
@@ -196,9 +197,9 @@ export function BatchUploadForm({ action }: Props) {
             </Button>
           )}
           {!busy && done > 0 && (
-            <a href="/admin/sets" className="text-sm text-primary underline">
+            <LocaleAnchor href="/admin/sets" className="text-sm text-primary underline">
               {tu("done", { count: done })}
-            </a>
+            </LocaleAnchor>
           )}
         </div>
       )}

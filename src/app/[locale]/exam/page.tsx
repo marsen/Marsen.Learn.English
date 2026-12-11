@@ -7,10 +7,25 @@ import { ExamList } from "@/presentation/components/exam/ExamList";
 import { GuestHint } from "@/presentation/components/exam/GuestHint";
 import { getCurrentAccount } from "@/infrastructure/auth/currentAccount";
 import { listAvailableExams } from "@/infrastructure/di/examSetContainer";
+import { env } from "@/infrastructure/config/env";
+import { asLocale, seoMetadata } from "@/app/lib/seo";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("examList");
-  return { title: t("metaTitle"), robots: { index: false } };
+/** 可收錄（#360）：路人看到的是公開考卷清單 */
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const locale = asLocale((await params).locale);
+  const t = await getTranslations({ locale });
+  return seoMetadata({
+    siteUrl: env.siteUrl,
+    locale,
+    path: "/exam",
+    title: t("examList.metaTitle"),
+    description: t("examList.metaDescription"),
+    siteName: t("common.brand"),
+  });
 }
 
 export default async function ExamListPage() {

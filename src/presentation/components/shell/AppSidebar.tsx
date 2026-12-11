@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { usePathname } from "next/navigation";
+import { stripLocale } from "@/domain/i18n/localePath";
 import { activeHref, type NavItem } from "@/presentation/lib/navigation";
 import { useTranslations } from "next-intl";
 import { NavIconSvg } from "./NavIcons";
@@ -9,6 +10,7 @@ import { Brand, MenuButton } from "./TopBar";
 import { MOBILE_BAR } from "@/presentation/components/ui/Page";
 import { LanguageSwitcher } from "@/presentation/components/LanguageSwitcher";
 import type { Role } from "@/domain/account/role";
+import { LocaleAnchor } from "@/presentation/components/LocaleLink";
 
 type Props = {
   items: NavItem[];
@@ -22,7 +24,8 @@ export function AppSidebar({ items, email, roles, logout }: Props) {
   const t = useTranslations();
   const roleLabel =
     roles.map((r) => t(`roles.${r}`)).join(t("roles.separator")) || t("roles.none");
-  const pathname = usePathname();
+  // 網址帶語言（/en/admin/sets）：比對側邊欄的路徑前先拿掉語言
+  const pathname = stripLocale(usePathname());
   const active = activeHref(items, pathname);
   const [open, setOpen] = useState(false);
 
@@ -37,7 +40,7 @@ export function AppSidebar({ items, email, roles, logout }: Props) {
         <ul className="grid gap-1">
           {group.map((i) => (
             <li key={i.href}>
-              <a
+              <LocaleAnchor
                 href={i.href}
                 aria-current={active === i.href ? "page" : undefined}
                 className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm transition md:py-2 ${
@@ -48,7 +51,7 @@ export function AppSidebar({ items, email, roles, logout }: Props) {
               >
                 <NavIconSvg name={i.icon} />
                 {t(`nav.items.${i.icon}`)}
-              </a>
+              </LocaleAnchor>
             </li>
           ))}
         </ul>

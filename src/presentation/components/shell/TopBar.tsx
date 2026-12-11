@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { NavIconSvg } from "./NavIcons";
+import { LocaleAnchor } from "@/presentation/components/LocaleLink";
 
 const MARK = {
   /** 電腦也是 32px（登入後側邊欄） */
@@ -27,7 +28,7 @@ export function Brand({
 }) {
   const t = useTranslations("common");
   return (
-    <a
+    <LocaleAnchor
       href={href}
       className={`flex min-w-0 max-md:min-h-11 items-center gap-2 font-semibold text-heading ${className ?? ""}`}
     >
@@ -37,7 +38,7 @@ export function Brand({
         <NavIconSvg name="exam" />
       </span>
       <span className="truncate">{t("brand")}</span>
-    </a>
+    </LocaleAnchor>
   );
 }
 

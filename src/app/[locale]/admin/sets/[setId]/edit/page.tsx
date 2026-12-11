@@ -26,7 +26,7 @@ export default async function StudioSetPage({
   const { setId: id } = await params;
   const account = await getCurrentAccount();
   const result = await getStudioSet().execute({ actor: account, id });
-  leaveIfDenied(result, `/admin/sets/${id}/edit`);
+  await leaveIfDenied(result, `/admin/sets/${id}/edit`);
   const back = { href: "/admin/sets", label: <Msg id="studio.back" /> };
   if (!result.ok)
     return (
