@@ -1,7 +1,7 @@
 "use client";
 
 import type { ExamSet } from "@/domain/examSet/examSet";
-import type { ExamSetListRow } from "@/application/examSet/listExamSets";
+import type { ExamSetSummary } from "@/domain/examSet/examSetFilter";
 import { statusTagsOf } from "@/domain/examSet/statusTags";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
@@ -17,7 +17,7 @@ import { versionHintOf, versionLabel } from "@/presentation/lib/examSetVersion";
 import { LocaleAnchor } from "@/presentation/components/LocaleLink";
 
 type Props = {
-  sets: ExamSetListRow[];
+  sets: ExamSetSummary[];
   /** 有套用過濾條件：沒資料時顯示「沒有符合條件」而不是「還沒有題組」 */
   filtered?: boolean;
   /** 有「設定考卷開放對象」權限才給，沒給就只顯示不能改 */
@@ -193,18 +193,18 @@ export function ExamSetTable({
                           current
                             ? ACCESS_ACTIVE[a]
                             : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                        } ${current && unlisting(s) ? "pr-1 pl-3" : "px-3"}`}
+                        } ${a === "unlisted" ? "pr-1 pl-3" : "px-3"}`}
                       >
                         {t(`examSet.access.${a}`)}
                       </button>
                     );
-                    if (!(current && unlisting(s))) return button;
-                    // 下架中（#364）：ⓘ 放在「下架」按鈕裡、文字後面。ⓘ 本身是按鈕，不能包在按鈕裡，
-                    // 所以用同底色的外框把兩個並排，看起來是同一顆
+                    if (a !== "unlisted") return button;
+                    // 「下架」一直帶 ⓘ（#364）：說明下架後要等一段時間才能同編號覆蓋。
+                    // ⓘ 本身是按鈕，不能包在按鈕裡，所以用同底色的外框把兩個並排，看起來是同一顆
                     return (
                       <span
                         key={a}
-                        className={`inline-flex items-center pr-2 ${ACCESS_ACTIVE[a]}`}
+                        className={`inline-flex items-center pr-2 ${current ? ACCESS_ACTIVE[a] : ""}`}
                       >
                         {button}
                         <UnlistingTip />
@@ -218,12 +218,7 @@ export function ExamSetTable({
                   title={t(`examSet.accessHint.${s.access}`)}
                 >
                   {t(`examSet.access.${s.access}`)}
-                  {unlisting(s) && <UnlistingTip />}
-                </span>
-              )}
-              {unlisting(s) && (
-                <span className="mt-1 block text-xs whitespace-nowrap text-muted-foreground">
-                  {t("sets.unlisting")}
+                  {s.access === "unlisted" && <UnlistingTip />}
                 </span>
               )}
             </Td>
@@ -248,12 +243,7 @@ export function ExamSetTable({
   );
 }
 
-/** 下架中（#364）：下架未滿等待時間，還不能同編號覆蓋。已下架不另外標示 */
-function unlisting(s: ExamSetListRow): boolean {
-  return s.listing === "unlisting";
-}
-
-/** 下架中的 ⓘ：說明為什麼還不能覆蓋（不寫剩幾分鐘，上傳被擋時的訊息才寫） */
+/** 「下架」的 ⓘ（#364）：下架後要等一段時間才能同編號覆蓋（不寫剩幾分鐘，上傳被擋時的訊息才寫） */
 function UnlistingTip() {
   const t = useTranslations();
   return <InfoTip label={t("common.moreInfo")}>{t("sets.unlistingHint")}</InfoTip>;

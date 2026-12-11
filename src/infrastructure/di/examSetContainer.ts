@@ -83,7 +83,7 @@ export function uploadExamSet(): UploadExamSet {
 }
 
 export function listExamSets(): ListExamSets {
-  return new ListExamSets(container().sets, env.setUnlistWaitMs);
+  return new ListExamSets(container().sets);
 }
 
 export function listDeletedExamSets(): ListDeletedExamSets {
