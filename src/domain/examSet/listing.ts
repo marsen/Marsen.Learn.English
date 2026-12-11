@@ -1,7 +1,7 @@
 import type { ExamAccess, ExamSet } from "./examSet";
 
 /*
- * 下架後多久才能用同一個編號覆蓋上傳（#364）：由呼叫端傳入 waitMs（環境變數 SET_UNLIST_WAIT_MINUTES）。
+ * 下架後多久才能用同一個編號覆蓋上傳（#364）：由呼叫端傳入 waitMs（環境變數 SET_UNLIST_WAIT_SECONDS）。
  * 正式環境 60 分，不照錄音長度算。理由：下架後不能開始新考試，進行中的作答最晚「錄音長度＋10 分」結束（一份約 30–40 分）。
  * 本機可以設短一點，驗收不用等。
  */

@@ -5,7 +5,7 @@ import type { Role } from "@/domain/account/role";
 import type { ExamSet } from "@/domain/examSet/examSet";
 import { InMemoryExamSetRepository } from "@/infrastructure/persistence/inMemoryExamSetRepository";
 
-/** 下架後多久才能覆蓋（#364；正式環境由 SET_UNLIST_WAIT_MINUTES 設定） */
+/** 下架後多久才能覆蓋（#364；正式環境由 SET_UNLIST_WAIT_SECONDS 設定） */
 const UNLIST_WAIT_MS = 60 * 60 * 1000;
 
 const account = (roles: Role[]): Account => ({

@@ -18,7 +18,7 @@ import { InMemoryAudioStorage } from "@/infrastructure/storage/inMemoryAudioStor
 import { NodeSha256 } from "@/infrastructure/crypto/nodeSha256";
 import { verdictsFor } from "../../../tests/reviewVerdicts";
 
-/** 下架後多久才能覆蓋（#364；正式環境由 SET_UNLIST_WAIT_MINUTES 設定） */
+/** 下架後多久才能覆蓋（#364；正式環境由 SET_UNLIST_WAIT_SECONDS 設定） */
 const UNLIST_WAIT_MS = 60 * 60 * 1000;
 
 // 完整考卷（出題工具實際產出的 s1-tour-0002，四段 40 題）走完：上傳 → 審稿 → 考試 → 批改 → 成績

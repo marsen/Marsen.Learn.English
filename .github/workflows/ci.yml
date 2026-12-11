@@ -30,7 +30,7 @@ jobs:
       # 佔位值：建置和測試不會真的連線
       DATABASE_URL: postgresql://ci:ci@db.invalid/ci
       LOGIN_EMAIL_COOLDOWN_SECONDS: "60"
-      SET_UNLIST_WAIT_MINUTES: "60"
+      SET_UNLIST_WAIT_SECONDS: "3600"
       LOGIN_EMAIL_MAX_PER_HOUR: "5"
       LOGIN_IP_MAX_PER_HOUR: "20"
 

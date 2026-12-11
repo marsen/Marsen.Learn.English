@@ -22,7 +22,7 @@ import { InMemoryAudioStorage } from "@/infrastructure/storage/inMemoryAudioStor
 import { InMemoryRateLimiter } from "@/infrastructure/limits/inMemoryRateLimiter";
 import { NodeSha256 } from "@/infrastructure/crypto/nodeSha256";
 
-/** 下架後多久才能覆蓋（#364；正式環境由 SET_UNLIST_WAIT_MINUTES 設定） */
+/** 下架後多久才能覆蓋（#364；正式環境由 SET_UNLIST_WAIT_SECONDS 設定） */
 const UNLIST_WAIT_MS = 60 * 60 * 1000;
 
 // 副本模型（#345）：開始考了就一定考得完。母本下架、刪除都不影響考完、交卷、看成績

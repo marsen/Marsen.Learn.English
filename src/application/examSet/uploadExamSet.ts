@@ -37,7 +37,7 @@ export class UploadExamSet {
     private readonly attempts: AttemptRepository,
     private readonly storage: AudioStorage,
     private readonly sha256: Sha256,
-    /** 下架後多久才能同編號覆蓋（#364，SET_UNLIST_WAIT_MINUTES） */
+    /** 下架後多久才能同編號覆蓋（#364，SET_UNLIST_WAIT_SECONDS） */
     private readonly unlistWaitMs: number,
     private readonly now: () => Date = () => new Date(),
   ) {}

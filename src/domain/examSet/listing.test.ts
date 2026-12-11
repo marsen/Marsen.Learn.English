@@ -6,7 +6,7 @@ import {
   unlistedAtAfter,
 } from "./listing";
 
-/** 下架後多久才能覆蓋：測試用 60 分（正式環境的值，由 SET_UNLIST_WAIT_MINUTES 設定） */
+/** 下架後多久才能覆蓋：測試用 60 分（正式環境的值，由 SET_UNLIST_WAIT_SECONDS 設定） */
 const UNLISTING_MS = 60 * 60 * 1000;
 const listingStateOfW = (...a: [Parameters<typeof listingStateOf>[0], Date]) =>
   listingStateOf(...a, UNLISTING_MS);
@@ -117,8 +117,8 @@ describe("overwriteBlockOf", () => {
   });
 });
 
-describe("等待時間由呼叫端決定（SET_UNLIST_WAIT_MINUTES）", () => {
-  it("應該照傳入的等待時間判斷：設 1 分鐘時，下架滿 1 分鐘就是已下架、可以覆蓋", () => {
+describe("等待時間由呼叫端決定（SET_UNLIST_WAIT_SECONDS）", () => {
+  it("應該照傳入的等待時間判斷：設很短（1 分鐘）時，下架滿了就是已下架、可以覆蓋", () => {
     const set = { access: "unlisted" as const, unlistedAt: T0, deletedAt: null };
     expect(listingStateOf(set, after(MIN - 1), MIN)).toBe("unlisting");
     expect(minutesUntilOverwritable(set, after(MIN - 1), MIN)).toBe(1);

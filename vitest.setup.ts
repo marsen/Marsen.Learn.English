@@ -7,6 +7,6 @@ process.env.AUTH_SECRET ??= "test-secret-please-ignore";
 process.env.AUTH_TOKEN_TTL ??= "7d";
 process.env.DATABASE_URL ??= "postgresql://test:test@db.invalid/test";
 process.env.LOGIN_EMAIL_COOLDOWN_SECONDS ??= "60";
-process.env.SET_UNLIST_WAIT_MINUTES ??= "60";
+process.env.SET_UNLIST_WAIT_SECONDS ??= "3600";
 process.env.LOGIN_EMAIL_MAX_PER_HOUR ??= "5";
 process.env.LOGIN_IP_MAX_PER_HOUR ??= "20";

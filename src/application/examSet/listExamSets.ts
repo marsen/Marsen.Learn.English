@@ -50,7 +50,7 @@ export type ExamSetListView = { filter: ExamSetFilter; sets: ExamSetListRow[] };
 export class ListExamSets {
   constructor(
     private readonly sets: ExamSetRepository,
-    /** 下架後多久才能同編號覆蓋（#364，SET_UNLIST_WAIT_MINUTES） */
+    /** 下架後多久才能同編號覆蓋（#364，SET_UNLIST_WAIT_SECONDS） */
     private readonly unlistWaitMs: number,
     private readonly now: () => Date = () => new Date(),
   ) {}
