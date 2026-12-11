@@ -488,13 +488,14 @@ def exam_commands(e, redo, compared):
         else:
             paths.append(_q(s["set_path"]) if s["set_path"] else f"<S{s['section']} {s['set_id']} 找不到>")
     ids = [s["set_id"] for s in sorted(e["sections"], key=lambda s: s["section"] or 0)]
-    extra = [] if fresh or e["exam_id"] == exam_id_of(ids) else ["--id", e["exam_id"]]
+    # 改版一律沿用原本的考卷編號（#355）：重抽的段落換了題組，算出來的編號會變，所以帶 --id
+    extra = [] if not fresh and e["exam_id"] == exam_id_of(ids) else ["--id", e["exam_id"]]
     cmds.append(command(e["root"], "exam", *paths, *extra))
     if fresh:
-        notes.append("重抽的段落是新題組，考卷編號會變；網站上的舊考卷要另外下架（#316）")
+        notes.append("重抽的段落是新題組，帶 --id 沿用原本的考卷編號（#355）")
     if e["title"] and e["section_titles"] and e["title"] not in default_titles(e) and not TEST_TITLE.fullmatch(e["title"]):
         notes.append(f"原本的標題是另外給的（{e['title']}），要沿用就自己補 --title")
-    notes.append("網站上的考卷覆蓋上傳後會回到待審")
+    notes.append("網站上先下架，滿 1 小時再上傳同編號覆蓋，覆蓋後回到待審（docs/set-overwrite.md）")
     return cmds, notes
 
 

@@ -7,6 +7,8 @@ import { DocumentTitle } from "@/presentation/components/DocumentTitle";
 import { ReviewLog } from "@/presentation/components/admin/ReviewLog";
 import { requirePermission } from "@/infrastructure/auth/currentAccount";
 import { getReviewLog } from "@/infrastructure/di/examSetContainer";
+import { userTimeZone } from "@/infrastructure/i18n/timeZone";
+import { TimeZoneCookie } from "@/presentation/components/TimeZoneCookie";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("reviewLog");
@@ -20,16 +22,19 @@ export default async function ReviewLogPage({
 }) {
   const actor = await requirePermission("viewReviewLog", "/admin/reviews");
   const { month } = await searchParams;
-  const view = await getReviewLog().execute({ actor, month, now: new Date() });
+  const view = await getReviewLog().execute({
+    actor,
+    month,
+    now: new Date(),
+    timeZone: await userTimeZone(),
+  });
   if (!view) notFound();
 
   return (
     <Page width="lg">
       <DocumentTitle id="reviewLog.title" />
-      <PageHeader
-        title={<Msg id="reviewLog.title" />}
-        description={<Msg id="reviewLog.description" />}
-      />
+      <TimeZoneCookie />
+      <PageHeader title={<Msg id="reviewLog.title" />} />
       <ReviewLog view={view} />
     </Page>
   );

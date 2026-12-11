@@ -112,7 +112,7 @@
       "evidenceUnknownQuestion": "transcript.evidence 有答案卡沒有的題目：{questionId}",
       "evidenceUnknownTurn": "transcript.evidence 的 {questionId} 指到不存在的句子：{turn}",
       "evidenceMissing": "transcript.evidence 缺少 {questionId} 的出處",
-      "setIdTaken": "編號 {setId} 是已刪除的題組用過的，不能再用：請在出題工具換新編號再上傳",
+      "setIdTaken": "編號 {setId} 是已刪除的題組用過的，不能再用：完整考卷在出題工具的 exam 指令加 --new-id 重新合成（換新編號）再上傳",
       "setListed": "編號 {setId} 的題組上架中，不能覆蓋：先在題組清單下架，等「下架中」結束再上傳",
       "setUnlisting": "編號 {setId} 的題組下架中，還要約 {minutes} 分鐘才能覆蓋（讓正在考的人考完）",
       "setInUse": "編號 {setId} 的題組還有人在考，不能覆蓋：等考完再上傳"
@@ -450,7 +450,6 @@
   },
   "reviewLog": {
     "title": "審稿紀錄",
-    "description": "每送出一次審稿就記一筆，改判或刪掉題組都不會不見。月份照台灣時間算。",
     "monthNav": "切換月份",
     "prev": "← 上個月",
     "next": "下個月 →",

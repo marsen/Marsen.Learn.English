@@ -3,7 +3,7 @@ import type { AccountRepository } from "@/domain/account/accountRepository";
 import { can } from "@/domain/account/permission";
 import type { ExamSetRepository } from "@/domain/examSet/examSetRepository";
 import type { ReviewDecision } from "@/domain/examSet/review";
-import { monthOf, monthRange, shiftMonth } from "@/application/shared/taipeiMonth";
+import { monthOf, monthRange, shiftMonth } from "@/application/shared/month";
 
 export type TeacherTally = {
   reviewerId: string;
@@ -44,13 +44,16 @@ export class GetReviewLog {
     actor: Account;
     month?: string;
     now: Date;
+    /** 使用者的時區（IANA 名稱），「本月」和月份範圍照它切（#363） */
+    timeZone: string;
   }): Promise<ReviewLogView | null> {
     if (!can(input.actor.roles, "viewReviewLog")) return null;
 
-    const thisMonth = monthOf(input.now);
-    const wanted = input.month && monthRange(input.month) ? input.month : thisMonth;
+    const thisMonth = monthOf(input.now, input.timeZone);
+    const wanted =
+      input.month && monthRange(input.month, input.timeZone) ? input.month : thisMonth;
     const month = wanted > thisMonth ? thisMonth : wanted;
-    const range = monthRange(month)!;
+    const range = monthRange(month, input.timeZone)!;
     const records = await this.sets.listReviewRecords(range.from, range.to);
 
     const emails = new Map<string, string | null>();
