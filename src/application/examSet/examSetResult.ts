@@ -11,20 +11,10 @@ export type UploadProblem =
   | { code: "forbidden" }
   | { code: "missingFiles" }
   | { code: "invalidJson" }
+  /** 這個編號用過了（含已刪除的題組）：編號就是 id，不覆蓋（#345） */
+  | { code: "setIdTaken"; setId: string }
   | { code: "schemaField"; path: string; message: string };
 
-/** 上傳成功的結果：新上傳、覆蓋（當成新上傳：待審、下架） */
-export type UploadOutcome = "created" | "replaced";
-
-/** 同一個 set_id 已經有了（還沒說要覆蓋） */
-export type ExistingSet = { setId: string; title: string };
-
 export type UploadExamSetResult =
-  | {
-      ok: true;
-      setId: string;
-      title: string;
-      aiVerdict: AiVerdict;
-      outcome: UploadOutcome;
-    }
-  | { ok: false; problems: UploadProblem[]; existing?: ExistingSet };
+  | { ok: true; setId: string; title: string; aiVerdict: AiVerdict }
+  | { ok: false; problems: UploadProblem[] };

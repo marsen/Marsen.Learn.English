@@ -3,8 +3,8 @@ import { getTranslations } from "next-intl/server";
 import { Page, PageHeader } from "@/presentation/components/ui/Page";
 import { Msg } from "@/presentation/components/Msg";
 import { DocumentTitle } from "@/presentation/components/DocumentTitle";
-import { RichMsg } from "@/presentation/components/RichMsg";
 import { ExamList } from "@/presentation/components/exam/ExamList";
+import { GuestHint } from "@/presentation/components/exam/GuestHint";
 import { getCurrentAccount } from "@/infrastructure/auth/currentAccount";
 import { listAvailableExams } from "@/infrastructure/di/examSetContainer";
 
@@ -22,11 +22,7 @@ export default async function ExamListPage() {
       <DocumentTitle id="examList.metaTitle" />
       <PageHeader title={<Msg id="examList.title" />} />
       <ExamList exams={exams} />
-      {!actor && (
-        <p className="mt-6 text-sm text-muted-foreground">
-          <RichMsg id="examList.guestHint" />
-        </p>
-      )}
+      {!actor && <GuestHint />}
     </Page>
   );
 }

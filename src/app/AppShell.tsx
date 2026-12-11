@@ -5,20 +5,25 @@ import { navItemsFor } from "@/presentation/lib/navigation";
 import { getCurrentAccount } from "@/infrastructure/auth/currentAccount";
 import { logoutAction } from "@/app/actions/auth";
 
-/** 登入後的版面：左邊側邊欄＋右邊內容；路人只有上方列。 */
+/**
+ * 登入後的版面：左邊側邊欄＋右邊內容；路人只有上方列。
+ * --shell-top：黏在頂端的元件要讓出多高。手機的頂列（路人、登入後）和電腦登入後的 DesktopTopBar 都是 h-14 且黏頂；
+ * 手機考試中（專注模式）頂列藏起來、電腦路人的上方列不黏，都是 0。
+ */
 export async function AppShell({ children }: { children: React.ReactNode }) {
   const account = await getCurrentAccount();
   if (!account) {
     return (
       <>
         <GuestBar />
-        <div className="flex flex-1 flex-col">{children}</div>
+        <div className="flex flex-1 flex-col max-md:[--shell-top:--spacing(14)] max-md:exam-focus:[--shell-top:0px]">
+          {children}
+        </div>
       </>
     );
   }
-  // --shell-top：黏在頂端的元件要讓出多高（電腦的 DesktopTopBar h-14；手機考試中頂列藏起來、路人頂列不黏，都是 0）
   return (
-    <div className="flex min-h-screen flex-1 flex-col md:flex-row md:[--shell-top:--spacing(14)]">
+    <div className="flex min-h-screen flex-1 flex-col md:flex-row [--shell-top:--spacing(14)] max-md:exam-focus:[--shell-top:0px]">
       <AppSidebar
         items={navItemsFor(account.roles)}
         email={account.email}

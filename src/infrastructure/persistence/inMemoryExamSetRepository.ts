@@ -1,6 +1,11 @@
 import { schemaVersionOf } from "@/domain/examSet/bundle";
 import { isFullExamPaper } from "@/domain/examSet/fullExam";
-import type { ExamAccess, ExamSet, ExamSetPrivate } from "@/domain/examSet/examSet";
+import type {
+  DeletedExamSet,
+  ExamAccess,
+  ExamSet,
+  ExamSetPrivate,
+} from "@/domain/examSet/examSet";
 import type { ExamSetRepository } from "@/domain/examSet/examSetRepository";
 import {
   matchesFilter,
@@ -20,7 +25,17 @@ export class InMemoryExamSetRepository implements ExamSetRepository {
   private readonly reviews = new Map<string, TeacherReview>();
   private readonly records: ReviewRecord[] = [];
 
+  /** 沒有刪除標記的（一般查詢都要過這一關） */
+  private live(setId: string): ExamSet | undefined {
+    const s = this.sets.get(setId);
+    return s && !s.deletedAt ? s : undefined;
+  }
+
   async exists(setId: string): Promise<boolean> {
+    return this.live(setId) !== undefined;
+  }
+
+  async idTaken(setId: string): Promise<boolean> {
     return this.sets.has(setId);
   }
 
@@ -29,15 +44,9 @@ export class InMemoryExamSetRepository implements ExamSetRepository {
     this.privates.set(secret.setId, structuredClone(secret));
   }
 
-  async replace(set: ExamSet, secret: ExamSetPrivate): Promise<void> {
-    if (!this.sets.has(set.setId)) throw new Error(`沒有題組 ${set.setId}`);
-    this.sets.set(set.setId, structuredClone(set));
-    this.privates.set(secret.setId, structuredClone(secret));
-    this.reviews.delete(set.setId);
-  }
-
   async list(): Promise<ExamSet[]> {
     return [...this.sets.values()]
+      .filter((s) => !s.deletedAt)
       .sort((a, b) => b.uploadedAt.getTime() - a.uploadedAt.getTime())
       .map((s) => structuredClone(s));
   }
@@ -72,9 +81,29 @@ export class InMemoryExamSetRepository implements ExamSetRepository {
       );
   }
 
+  async listDeleted(): Promise<DeletedExamSet[]> {
+    return [...this.sets.values()]
+      .flatMap(({ setId, title, topic, deletedAt }) =>
+        deletedAt ? [{ setId, title, topic, deletedAt: new Date(deletedAt) }] : [],
+      )
+      .sort((a, b) => b.deletedAt.getTime() - a.deletedAt.getTime());
+  }
+
   async findById(setId: string): Promise<ExamSet | null> {
+    const s = this.live(setId);
+    return s ? structuredClone(s) : null;
+  }
+
+  async findForAttempt(setId: string): Promise<ExamSet | null> {
     const s = this.sets.get(setId);
     return s ? structuredClone(s) : null;
+  }
+
+  async findManyForAttempts(setIds: string[]): Promise<ExamSet[]> {
+    return [...new Set(setIds)].flatMap((id) => {
+      const s = this.sets.get(id);
+      return s ? [structuredClone(s)] : [];
+    });
   }
 
   async findPrivate(setId: string): Promise<ExamSetPrivate | null> {
@@ -102,7 +131,7 @@ export class InMemoryExamSetRepository implements ExamSetRepository {
   }
 
   async setAccess(setId: string, access: ExamAccess): Promise<void> {
-    const set = this.sets.get(setId);
+    const set = this.live(setId);
     if (!set) return;
     if (access === "public")
       for (const other of this.sets.values())
@@ -112,6 +141,19 @@ export class InMemoryExamSetRepository implements ExamSetRepository {
 
   async findPublic(): Promise<ExamSet | null> {
     return (await this.list()).find((s) => s.access === "public") ?? null;
+  }
+
+  /** 測試用：直接換掉資料（模擬舊資料、壞掉的答案卡） */
+  putForTest(set: ExamSet, secret: ExamSetPrivate): void {
+    this.sets.set(set.setId, structuredClone(set));
+    this.privates.set(secret.setId, structuredClone(secret));
+  }
+
+  /** 測試用：整列真的刪掉（模擬舊版程式刪除的題組） */
+  removeForTest(setId: string): void {
+    this.sets.delete(setId);
+    this.privates.delete(setId);
+    this.reviews.delete(setId);
   }
 
   /** 測試用：取私密部分 */
@@ -135,9 +177,10 @@ export class InMemoryExamSetRepository implements ExamSetRepository {
       .map((r) => structuredClone(r));
   }
 
-  async delete(setId: string): Promise<void> {
-    this.sets.delete(setId);
-    this.privates.delete(setId);
-    this.reviews.delete(setId);
+  async markDeleted(setId: string, at: Date): Promise<void> {
+    const set = this.live(setId);
+    if (!set) return;
+    set.deletedAt = new Date(at);
+    set.access = "unlisted";
   }
 }

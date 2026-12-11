@@ -19,8 +19,8 @@ import type { UploadExamSetResult, UploadProblem } from "./examSetResult";
  * 管理員上傳一套題組（set.json + 錄音）。
  * - 只有「上傳題目」權限的帳號能用
  * - AI 審稿有疑慮（needs_human）的照樣收下，狀態是「待老師審稿」
- * - 同一個 set_id 已經有了：沒說要覆蓋就回報「已存在」（不寫入）；說要覆蓋就當成新上傳
- *   整套換掉、待審、下架，目前的審稿意見清掉（審稿紀錄保留）；已交卷的作答紀錄不受影響
+ * - 編號（set_id）就是 id：用過的（含已刪除的）一律擋下回 setIdTaken，不覆蓋、網站也不改編號（#345）。
+ *   覆蓋會換掉考過、正在考的人的那一份；改版＝出題工具給新編號重新上傳，舊的由管理員刪除
  * - 逐字稿（2.1 起的 transcript）只存在私密部分，考生拿不到
  * 寫入順序：先存錄音、再存資料；資料存失敗時錄音只是多一個沒人用的檔案，不會出現「有題目沒錄音」。
  */
@@ -36,8 +36,6 @@ export class UploadExamSet {
     actor: Account;
     setJsonText: string;
     audio: Uint8Array;
-    /** 同一個 set_id 已經有了時，確定要覆蓋 */
-    overwrite?: boolean;
   }): Promise<UploadExamSetResult> {
     if (!can(input.actor.roles, "uploadSets")) {
       return { ok: false, problems: [{ code: "forbidden" }] };
@@ -97,6 +95,7 @@ export class UploadExamSet {
       access: "unlisted", // 新上傳先下架，老師通過後由管理員上架
       uploadedBy: input.actor.id,
       uploadedAt: this.now(),
+      deletedAt: null,
     };
     const nextSecret: ExamSetPrivate = {
       setId: b.set_id,
@@ -104,26 +103,11 @@ export class UploadExamSet {
       provenance: b.provenance,
       transcript,
     };
-    const done = { ok: true as const, setId: b.set_id, title: b.title, aiVerdict };
+    if (await this.sets.idTaken(b.set_id))
+      return { ok: false, problems: [{ code: "setIdTaken", setId: b.set_id }] };
 
-    const current = await this.sets.findById(b.set_id);
-    if (!current) {
-      await this.storage.put(audioKey, input.audio, "audio/mpeg");
-      await this.sets.save(next, nextSecret);
-      return { ...done, outcome: "created" };
-    }
-    if (!input.overwrite) {
-      return {
-        ok: false,
-        problems: [],
-        existing: { setId: b.set_id, title: current.title },
-      };
-    }
-    // 覆蓋＝當成新上傳：待審、下架。錄音換了就另存新檔（舊檔留著，正在考的人不會被抽掉）
-    if (audioKey !== current.audioKey) {
-      await this.storage.put(audioKey, input.audio, "audio/mpeg");
-    }
-    await this.sets.replace(next, nextSecret);
-    return { ...done, outcome: "replaced" };
+    await this.storage.put(audioKey, input.audio, "audio/mpeg");
+    await this.sets.save(next, nextSecret);
+    return { ok: true, setId: b.set_id, title: b.title, aiVerdict };
   }
 }

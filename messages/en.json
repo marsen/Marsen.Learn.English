@@ -19,7 +19,8 @@
     "delete": "Delete",
     "copied": "Copied ✓",
     "problemSeparator": "; ",
-    "feedback": "Feedback"
+    "feedback": "Feedback",
+    "moreInfo": "More info"
   },
   "roles": {
     "admin": "Admin",
@@ -110,7 +111,8 @@
       "transcriptTimingMismatch": "The transcript doesn't line up with the timeline (different number or order of lines)",
       "evidenceUnknownQuestion": "transcript.evidence has a question that isn't in the answer key: {questionId}",
       "evidenceUnknownTurn": "transcript.evidence for {questionId} points to a line that doesn't exist: {turn}",
-      "evidenceMissing": "transcript.evidence is missing the source for {questionId}"
+      "evidenceMissing": "transcript.evidence is missing the source for {questionId}",
+      "setIdTaken": "Set ID {setId} is already used (including deleted sets) and can't be overwritten. Give it a new ID in the generator and upload again."
     }
   },
   "errorPage": {
@@ -254,7 +256,13 @@
     "deleteSelected": "Delete {count} selected",
     "deleteSelectedConfirm": "Delete {count} sets? {taken} of them have been taken (scores are kept). This can't be undone.",
     "colEdit": "Edit",
-    "edit": "Edit"
+    "edit": "Edit",
+    "deletedLink": "Deleted sets",
+    "deletedHeading": "Deleted sets",
+    "deletedHint": "Read-only: can't be restored or taken. Attempts started before deletion can still be finished and their results viewed.",
+    "deletedEmpty": "No deleted sets.",
+    "colDeletedAt": "Deleted",
+    "backToList": "Back to sets"
   },
   "review": {
     "metaTitle": "Review",
@@ -453,16 +461,9 @@
       "waiting": "Ready",
       "uploading": "Uploading",
       "done": "Done",
-      "exists": "Already exists",
       "failed": "Failed"
     },
-    "outcome": {
-      "created": "Uploaded",
-      "replaced": "Overwritten"
-    },
     "retry": "Upload again",
-    "overwrite": "Overwrite",
-    "overwriteAll": "Overwrite all ({count, plural, one {# set} other {# sets}})",
     "remove": "Remove"
   },
   "adminDashboard": {
@@ -544,7 +545,8 @@
   "examList": {
     "metaTitle": "Tests",
     "title": "IELTS Listening tests",
-    "guestHint": "You're seeing the public tests. <login>Log in</login> to take more.",
+    "guestHint": "<login>Sign up</login> for more tests",
+    "guestHintInfo": "These tests are free. Sign up or log in to take more tests and see the answers.",
     "empty": "There are no tests to take right now.",
     "fullExam": "Full test ({sections} sections · {count} questions)",
     "singleSection": "Section 1 · {count, plural, one {# question} other {# questions}}",
@@ -660,7 +662,19 @@
     "yourAnswer": "Your answer",
     "correctAnswer": "Correct answer",
     "transcript": "Transcript (the answer is highlighted)",
-    "evidence": "Evidence:"
+    "evidence": "Evidence:",
+    "signupWrongTitle": "Sign up free to see the answers to the {n} you missed",
+    "jumpToSection": "Jump to section",
+    "sectionChip": "S{n} {correct}/{total}",
+    "filter": "Which questions to show",
+    "showAll": "All",
+    "showWrong": "Wrong only ({n})",
+    "sectionWrong": "{n} wrong",
+    "sectionAllCorrect": "All correct",
+    "nextSteps": "What's next",
+    "retake": "Take it again",
+    "examList": "All tests",
+    "backToExamList": "Back to tests"
   },
   "landing": {
     "metaTitle": "ListenMore — Free Listening Mock Tests for IELTS Practice",

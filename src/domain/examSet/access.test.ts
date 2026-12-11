@@ -24,6 +24,14 @@ describe("canTake", () => {
     expect(canTake(["admin", "teacher"], { ...approved, access: "members" })).toBe(true);
   });
 
+  it("應該不讓任何人寫已刪除的考卷（就算開放對象還是公開）", () => {
+    const deleted = { ...approved, access: "public" as const, deletedAt: new Date() };
+    for (const roles of [[], ["student"], ["teacher"]] as const) {
+      expect(canTake(roles, deleted)).toBe(false);
+      expect(canTake(roles, { ...deleted, deletedAt: null })).toBe(true);
+    }
+  });
+
   it("應該不讓任何人寫下架的考卷", () => {
     for (const roles of [[], ["student"], ["teacher"], ["admin", "teacher"]] as const) {
       expect(canTake(roles, { ...approved, access: "unlisted" })).toBe(false);
