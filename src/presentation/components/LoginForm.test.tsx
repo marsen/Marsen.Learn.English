@@ -9,7 +9,7 @@ const noop = async () => ({});
 describe("LoginForm", () => {
   it("同一頁兩個表單（成績頁上下的註冊框）：email 欄位 id 不重複，label 各自對到自己的欄位", () => {
     const html = renderToString(
-      <NextIntlClientProvider locale="zh-TW" messages={messages} timeZone="Asia/Taipei">
+      <NextIntlClientProvider locale="zh-TW" messages={messages} timeZone="UTC">
         <LoginForm requestCode={noop} verifyCode={noop} />
         <LoginForm requestCode={noop} verifyCode={noop} />
       </NextIntlClientProvider>,

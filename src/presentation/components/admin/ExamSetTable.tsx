@@ -4,14 +4,14 @@ import type { ExamSet } from "@/domain/examSet/examSet";
 import type { ExamSetSummary } from "@/domain/examSet/examSetFilter";
 import { statusTagsOf } from "@/domain/examSet/statusTags";
 import { useState } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { Button, ButtonLink } from "@/presentation/components/ui/Button";
 import { ACCESS_ORDER } from "@/presentation/lib/examSetLabels";
 import { StatusTags } from "./StatusTags";
 import { FullExamBadge } from "./FullExamBadge";
 import { EmptyState } from "@/presentation/components/ui/EmptyState";
 import { Table, Td, Th, Tr } from "@/presentation/components/ui/Table";
-import { formatDateTime } from "@/presentation/lib/format";
+import { LocalTime } from "@/presentation/components/ui/LocalTime";
 import { versionHintOf, versionLabel } from "@/presentation/lib/examSetVersion";
 
 type Props = {
@@ -49,7 +49,6 @@ export function ExamSetTable({
   editable = false,
 }: Props) {
   const t = useTranslations();
-  const locale = useLocale();
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   if (sets.length === 0)
     return <EmptyState>{t(filtered ? "sets.noMatch" : "sets.empty")}</EmptyState>;
@@ -206,7 +205,7 @@ export function ExamSetTable({
               )}
             </Td>
             <Td className="whitespace-nowrap text-muted-foreground">
-              {formatDateTime(s.uploadedAt, locale)}
+              <LocalTime value={s.uploadedAt} />
             </Td>
             {editable && (
               <Td>

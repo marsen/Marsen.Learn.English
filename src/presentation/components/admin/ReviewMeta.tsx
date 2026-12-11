@@ -1,7 +1,7 @@
 "use client";
 
-import { useLocale, useTranslations } from "next-intl";
-import { formatFullDateTime } from "@/presentation/lib/format";
+import { useTranslations } from "next-intl";
+import { LocalTime } from "@/presentation/components/ui/LocalTime";
 import { FullExamBadge } from "./FullExamBadge";
 
 /** 審稿頁標題下面那一行：題組編號 · 幾題 · 上次審稿時間 */
@@ -18,13 +18,16 @@ export function ReviewMeta({
   reviewedAt: Date | null;
 }) {
   const t = useTranslations("review");
-  const locale = useLocale();
   return (
     <>
       <span className="font-mono">{setId}</span>
       {fullExam && <FullExamBadge />} · {t("questionCount", { count: questionCount })}
-      {reviewedAt &&
-        ` · ${t("lastReviewed", { time: formatFullDateTime(reviewedAt, locale) })}`}
+      {reviewedAt && (
+        <>
+          {" · "}
+          {t.rich("lastReviewed", { time: () => <LocalTime value={reviewedAt} /> })}
+        </>
+      )}
     </>
   );
 }

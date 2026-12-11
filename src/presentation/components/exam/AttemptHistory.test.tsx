@@ -10,7 +10,6 @@ const record: AttemptRecord = {
   attemptId: "a1",
   setId: "s1",
   title: "Cambridge 18 Test 1",
-  // 台灣時間 2026/10/23 14:05:09
   submittedAt: new Date("2026-10-23T06:05:09Z"),
   score: 38,
   total: 40,
@@ -22,7 +21,7 @@ function render(records: AttemptRecord[], locale: "zh-TW" | "en" = "zh-TW") {
     <NextIntlClientProvider
       locale={locale}
       messages={locale === "en" ? enMessages : messages}
-      timeZone="Asia/Taipei"
+      timeZone="UTC"
     >
       <AttemptHistory records={records} />
     </NextIntlClientProvider>,
@@ -45,12 +44,10 @@ describe("AttemptHistory 手機版", () => {
     expect(card).toContain("8.5 級分");
   });
 
-  it("應該用短日期（月/日 時:分），不含年份和秒", () => {
+  it("伺服器畫面不應該顯示時間，日期位置先放骨架（等瀏覽器時區）", () => {
     const mobile = mobileOf(render([record]));
-    // 日期和時間中間的空白，各版 Node（ICU）不一樣：一般空白、不換行空白（U+00A0、U+202F）都算
-    expect(mobile).toMatch(/10\/23\s14:05/);
-    expect(mobile).not.toContain("2026");
-    expect(mobile).not.toContain(":09");
+    expect(mobile).toContain("skeleton");
+    expect(mobile).not.toContain("10/23");
   });
 
   it("應該在電腦維持表格，表格在手機藏起來", () => {
@@ -69,15 +66,12 @@ describe("AttemptHistory 手機版", () => {
 });
 
 describe("AttemptHistory 電腦版日期", () => {
-  // 日期各段之間的空白，各版 Node（ICU）不一樣，一律用 \s 比對
-  it("應該在中文介面用中文格式（含年份與秒）", () => {
-    const desktop = desktopOf(render([record]));
-    expect(desktop).toMatch(/2026\/10\/23\s?下午\s?2:05:09/);
-  });
-
-  it("應該在英文介面用英文格式，不出現中文的上午／下午", () => {
-    const desktop = desktopOf(render([record], "en"));
-    expect(desktop).toMatch(/10\/23\/2026,\s2:05:09\sPM/);
-    expect(desktop).not.toContain("下午");
+  it("伺服器畫面不應該顯示時間，中英文都先放骨架", () => {
+    for (const locale of ["zh-TW", "en"] as const) {
+      const desktop = desktopOf(render([record], locale));
+      expect(desktop).toContain("skeleton");
+      expect(desktop).not.toContain("2026");
+      expect(desktop).not.toContain("下午");
+    }
   });
 });

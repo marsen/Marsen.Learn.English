@@ -123,6 +123,33 @@ h3 {
   }
 }
 
+/* 載入中的閃光骨架（例如 ui/LocalTime 等瀏覽器時區時）；減少動態時不閃 */
+.skeleton {
+  border-radius: 0.25rem;
+  background: linear-gradient(
+    90deg,
+    var(--muted) 25%,
+    var(--border) 50%,
+    var(--muted) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.2s ease-in-out infinite;
+}
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+    background: var(--border);
+  }
+}
+
 /* 輸入錯誤時輕輕左右晃（登入碼方格） */
 .shake {
   animation: shake 0.4s ease-in-out;

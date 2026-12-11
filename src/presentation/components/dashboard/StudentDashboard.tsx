@@ -3,11 +3,11 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import type { StudentDashboardView } from "@/application/dashboard/studentDashboard";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { examSetLabel } from "@/presentation/lib/examSetLabels";
 import { ButtonLink } from "@/presentation/components/ui/Button";
 import { EmptyState } from "@/presentation/components/ui/EmptyState";
-import { formatDay } from "@/presentation/lib/format";
+import { LocalTime } from "@/presentation/components/ui/LocalTime";
 
 /**
  * 成績卡：上面一行說明，下面大字。
@@ -53,7 +53,6 @@ const pct = (score: number, total: number) =>
 export function StudentDashboard({ view }: { view: StudentDashboardView }) {
   const t = useTranslations();
   const ts = useTranslations("studentDashboard");
-  const locale = useLocale();
   const rec = view.recommendation;
 
   return (
@@ -188,7 +187,7 @@ export function StudentDashboard({ view }: { view: StudentDashboardView }) {
                           style={{ height: `${Math.max(p, 3)}%` }}
                         />
                         <span className="mt-1 text-center text-xs text-muted-foreground">
-                          {formatDay(r.submittedAt, locale)}
+                          <LocalTime value={r.submittedAt} format="day" />
                         </span>
                       </Link>
                     </li>

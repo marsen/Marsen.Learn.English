@@ -6,7 +6,7 @@ import { StatusTags } from "./StatusTags";
 import { ButtonLink, buttonClass } from "@/presentation/components/ui/Button";
 import { EmptyState } from "@/presentation/components/ui/EmptyState";
 import { Table, Td, Th, Tr } from "@/presentation/components/ui/Table";
-import { formatDateTime } from "@/presentation/lib/format";
+import { LocalTime } from "@/presentation/components/ui/LocalTime";
 
 /** 審稿紀錄：每位老師這個月審了幾套，以及每一筆審稿。 */
 export function ReviewLog({ view }: { view: ReviewLogView }) {
@@ -92,7 +92,7 @@ export function ReviewLog({ view }: { view: ReviewLogView }) {
             {view.entries.map((e, i) => (
               <Tr key={i}>
                 <Td className="whitespace-nowrap text-muted-foreground">
-                  {formatDateTime(e.reviewedAt)}
+                  <LocalTime value={e.reviewedAt} />
                 </Td>
                 <Td>{e.email ?? t("deletedAccount")}</Td>
                 <Td>
