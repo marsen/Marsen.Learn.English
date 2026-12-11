@@ -12,13 +12,14 @@ describe("fusePercent", () => {
 });
 
 describe("UnlistFuse", () => {
-  it("應該在下架中時用淡藍底、灰色從目前進度開始，按鈕拿到 fusing=true", () => {
+  it("應該在下架中時用藍色火藥線、灰色從目前進度開始，按鈕拿到 fusing=true", () => {
     const html = renderToString(
       <UnlistFuse progress={{ elapsedMs: 1000, waitMs: 4000 }} idleClassName="bg-muted">
         {(fusing) => (fusing ? "下架中" : "下架")}
       </UnlistFuse>,
     );
-    expect(html).toContain("bg-info-soft");
+    expect(html).toContain("fuse-wave");
+    expect(html).toContain("fuse-spark");
     expect(html).toContain("width:25%");
     expect(html).toContain("下架中");
   });
@@ -30,7 +31,7 @@ describe("UnlistFuse", () => {
       </UnlistFuse>,
     );
     expect(html).toContain("bg-muted");
-    expect(html).not.toContain("bg-info-soft");
+    expect(html).not.toContain("fuse-wave");
     expect(html).toContain("下架");
     expect(html).not.toContain("下架中");
   });

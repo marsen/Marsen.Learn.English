@@ -4,7 +4,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { UnlistingProgress } from "@/domain/examSet/listing";
 
 /**
- * 「下架」按鈕的火藥線（#364）：下架中時底色是淡藍，灰色從左往右吃掉淡藍，燒完就能同編號覆蓋。
+ * 「下架」按鈕的火藥線（#364）：下架中時底色是藍色（帶波光），灰色從右往左吃掉藍色，
+ * 燃燒端（灰色的左緣）有閃爍的亮點；燒完就能同編號覆蓋。樣式在 globals.css 的 fuse-wave、fuse-spark。
  * - 總長是 SET_UNLIST_WAIT_SECONDS，從伺服器算好的「已經過多久」接著燒（重新整理不會從頭開始）
  * - 初始寬度只看伺服器給的進度，伺服器和瀏覽器畫出來一樣（不會 hydration 不一致）；載入後才開始動
  * - 燒完把 fusing 改回 false，按鈕文字由呼叫端換回「下架」
@@ -45,19 +46,21 @@ export function UnlistFuse({
   return (
     <span
       className={`relative inline-flex items-center overflow-hidden ${className ?? ""} ${
-        fusing ? "bg-info-soft" : idleClassName
+        fusing ? "fuse-wave" : idleClassName
       }`}
     >
       {fusing && (
         <span
           aria-hidden="true"
-          className="absolute inset-y-0 left-0 bg-muted ease-linear"
+          className="absolute inset-y-0 right-0 bg-muted ease-linear"
           style={{
             width: `${burning ? 100 : startPct}%`,
             transitionProperty: "width",
             transitionDuration: burning ? `${remainingMs}ms` : "0ms",
           }}
-        />
+        >
+          <span className="fuse-spark absolute inset-y-0 -left-0.5 w-1 rounded-full" />
+        </span>
       )}
       <span className="relative inline-flex items-center">{children(fusing)}</span>
     </span>

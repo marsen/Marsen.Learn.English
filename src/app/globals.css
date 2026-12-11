@@ -22,7 +22,9 @@
   --accent-hover: #047857; /* emerald-700 */
   --accent-soft: #d1fae5; /* emerald-100 */
   --accent-foreground: #ffffff;
-  --info-soft: #e0f2fe; /* sky-100：進行中（例：下架倒數的火藥線） */
+  --info: #38bdf8; /* sky-400：進行中（例：下架倒數的火藥線） */
+  --info-glow: #bae6fd; /* sky-200：火藥線的波光 */
+  --info-spark: #fffbeb; /* amber-50：火藥線燃燒端的亮點 */
   --destructive: #dc2626;
   --destructive-foreground: #ffffff;
   --font-sans:
@@ -47,7 +49,7 @@
   --color-accent-hover: var(--accent-hover);
   --color-accent-soft: var(--accent-soft);
   --color-accent-foreground: var(--accent-foreground);
-  --color-info-soft: var(--info-soft);
+  --color-info: var(--info);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --font-sans: var(--font-sans);
@@ -184,6 +186,52 @@ h3 {
     transition: none;
   }
   .wave span {
+    animation: none;
+  }
+}
+
+/*
+ * 下架倒數的火藥線（#364，UnlistFuse）：藍色帶波光往左流，燃燒端（灰色的左緣）閃爍發亮。
+ * 系統設定減少動態時不動（倒數本身照跑）。
+ */
+.fuse-wave {
+  background: linear-gradient(
+    90deg,
+    var(--info) 0%,
+    var(--info-glow) 50%,
+    var(--info) 100%
+  );
+  background-size: 200% 100%;
+  animation: fuse-wave 1.6s linear infinite;
+}
+@keyframes fuse-wave {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+.fuse-spark {
+  background: var(--info-spark);
+  box-shadow:
+    0 0 4px 2px var(--info-spark),
+    0 0 10px 4px var(--info-glow);
+  animation: fuse-flicker 0.25s ease-in-out infinite alternate;
+}
+@keyframes fuse-flicker {
+  from {
+    opacity: 0.6;
+    transform: scaleY(0.75);
+  }
+  to {
+    opacity: 1;
+    transform: scaleY(1.1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fuse-wave,
+  .fuse-spark {
     animation: none;
   }
 }

@@ -127,4 +127,4 @@ null＝「沒有記到下架時間」：新上傳（一上傳就是下架，從�
 - proxy（#360）的上傳上限跟 Server Action 共用 `UPLOAD_BODY_LIMIT`，完整考卷不被截斷（6540986）
 - 等待時間參數化：環境變數 `SET_UNLIST_WAIT_SECONDS`（秒，必填，正式 3600、本機可設幾秒），由 DI 傳進 `UploadExamSet`、`ListExamSets`，domain 函式收 `waitMs`
 - 題組清單：不標「下架中／已下架」；「下架」按鈕一直帶 ⓘ（按鈕裡、文字後面），說明下架後要等一段時間才能覆蓋，不寫剩幾分鐘（上傳被擋時才寫）。`ListExamSets` 因此不再帶上下架狀態
-- 下架中的火藥線（Marsen 提議）：「下架」按鈕外框下架中是淡藍底（新 token `info-soft`），灰色從左往右吃掉，總長 `SET_UNLIST_WAIT_SECONDS`，從伺服器算的已經過時間接著燒（`ListExamSets` 帶 `unlisting: { elapsedMs, waitMs }`，domain `unlistingProgressOf`）；燒完文字從「下架中」換回「下架」。沒記到下架時間的不燒
+- 下架中的火藥線（Marsen 提議）：「下架」按鈕外框下架中是藍底帶波光（新 token `info`、`info-glow`、`info-spark`；樣式 `fuse-wave`、`fuse-spark`），灰色從右往左吃掉、燃燒端閃爍發亮，總長 `SET_UNLIST_WAIT_SECONDS`，從伺服器算的已經過時間接著燒（`ListExamSets` 帶 `unlisting: { elapsedMs, waitMs }`，domain `unlistingProgressOf`）；燒完文字從「下架中」換回「下架」。沒記到下架時間的不燒
