@@ -50,6 +50,8 @@ export type ExamSetListView = { filter: ExamSetFilter; sets: ExamSetListRow[] };
 export class ListExamSets {
   constructor(
     private readonly sets: ExamSetRepository,
+    /** 下架後多久才能同編號覆蓋（#364，SET_UNLIST_WAIT_MINUTES） */
+    private readonly unlistWaitMs: number,
     private readonly now: () => Date = () => new Date(),
   ) {}
 
@@ -67,8 +69,8 @@ export class ListExamSets {
       filter,
       sets: rows.map((s) => ({
         ...s,
-        listing: listingStateOf(s, now),
-        overwriteInMinutes: minutesUntilOverwritable(s, now),
+        listing: listingStateOf(s, now, this.unlistWaitMs),
+        overwriteInMinutes: minutesUntilOverwritable(s, now, this.unlistWaitMs),
       })),
     };
   }

@@ -73,11 +73,17 @@ function container(): Container {
 
 export function uploadExamSet(): UploadExamSet {
   const c = container();
-  return new UploadExamSet(c.sets, c.attempts, c.storage, new NodeSha256());
+  return new UploadExamSet(
+    c.sets,
+    c.attempts,
+    c.storage,
+    new NodeSha256(),
+    env.setUnlistWaitMs,
+  );
 }
 
 export function listExamSets(): ListExamSets {
-  return new ListExamSets(container().sets);
+  return new ListExamSets(container().sets, env.setUnlistWaitMs);
 }
 
 export function listDeletedExamSets(): ListDeletedExamSets {

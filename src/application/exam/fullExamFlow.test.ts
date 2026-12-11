@@ -18,6 +18,9 @@ import { InMemoryAudioStorage } from "@/infrastructure/storage/inMemoryAudioStor
 import { NodeSha256 } from "@/infrastructure/crypto/nodeSha256";
 import { verdictsFor } from "../../../tests/reviewVerdicts";
 
+/** 下架後多久才能覆蓋（#364；正式環境由 SET_UNLIST_WAIT_MINUTES 設定） */
+const UNLIST_WAIT_MS = 60 * 60 * 1000;
+
 // 完整考卷（出題工具實際產出的 s1-tour-0002，四段 40 題）走完：上傳 → 審稿 → 考試 → 批改 → 成績
 const sha256 = new NodeSha256();
 const fixture = JSON.parse(
@@ -61,6 +64,7 @@ beforeEach(async () => {
     attempts,
     new InMemoryAudioStorage(),
     sha256,
+    UNLIST_WAIT_MS,
   ).execute({
     actor: admin,
     setJsonText: JSON.stringify(b),
@@ -420,6 +424,7 @@ describe("完整考卷：考試與成績", () => {
         attempts,
         new InMemoryAudioStorage(),
         sha256,
+        UNLIST_WAIT_MS,
       ).execute({ actor: admin, setJsonText: JSON.stringify(single), audio });
       if (!up.ok) throw new Error(JSON.stringify(up.problems));
       await new ReviewExamSet(sets).execute({

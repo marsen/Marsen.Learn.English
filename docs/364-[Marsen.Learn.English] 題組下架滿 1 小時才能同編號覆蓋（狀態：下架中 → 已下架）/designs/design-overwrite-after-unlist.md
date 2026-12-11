@@ -121,3 +121,9 @@ null＝「沒有記到下架時間」：新上傳（一上傳就是下架，從�
 
 ## 待釐清
 - （無；決定都記在上面）
+
+## 驗收時的調整（2026-12-11，Marsen 同意）
+
+- proxy（#360）的上傳上限跟 Server Action 共用 `UPLOAD_BODY_LIMIT`，完整考卷不被截斷（6540986）
+- 等待時間參數化：環境變數 `SET_UNLIST_WAIT_MINUTES`（必填，正式 60、本機可設 1），由 DI 傳進 `UploadExamSet`、`ListExamSets`，domain 函式收 `waitMs`
+- 題組清單：只標「下架中」，ⓘ 放在「下架」按鈕裡、文字後面；「已下架」不另外標示

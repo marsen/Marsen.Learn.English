@@ -37,6 +37,8 @@ export class UploadExamSet {
     private readonly attempts: AttemptRepository,
     private readonly storage: AudioStorage,
     private readonly sha256: Sha256,
+    /** 下架後多久才能同編號覆蓋（#364，SET_UNLIST_WAIT_MINUTES） */
+    private readonly unlistWaitMs: number,
     private readonly now: () => Date = () => new Date(),
   ) {}
 
@@ -123,13 +125,15 @@ export class UploadExamSet {
     const setId = b.set_id;
     const now = next.uploadedAt;
     const current = await this.sets.findForAttempt(setId);
-    const block = current ? overwriteBlockOf(current, now) : "setDeleted";
+    const block = current
+      ? overwriteBlockOf(current, now, this.unlistWaitMs)
+      : "setDeleted";
     if (!current || block === "setDeleted")
       return { ok: false, problems: [{ code: "setIdTaken", setId }] };
     if (block === "setListed")
       return { ok: false, problems: [{ code: "setListed", setId }] };
     if (block === "setUnlisting") {
-      const minutes = minutesUntilOverwritable(current, now) ?? 1;
+      const minutes = minutesUntilOverwritable(current, now, this.unlistWaitMs) ?? 1;
       return { ok: false, problems: [{ code: "setUnlisting", setId, minutes }] };
     }
     if (await this.stillInUse(current, now))

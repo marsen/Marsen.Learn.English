@@ -21,6 +21,9 @@ import { InMemoryAudioStorage } from "@/infrastructure/storage/inMemoryAudioStor
 import { InMemoryRateLimiter } from "@/infrastructure/limits/inMemoryRateLimiter";
 import { NodeSha256 } from "@/infrastructure/crypto/nodeSha256";
 
+/** 下架後多久才能覆蓋（#364；正式環境由 SET_UNLIST_WAIT_MINUTES 設定） */
+const UNLIST_WAIT_MS = 60 * 60 * 1000;
+
 const sha256 = new NodeSha256();
 const fixture = JSON.parse(
   readFileSync(
@@ -51,7 +54,7 @@ async function addSet(setId: string, decision?: "approved" | "rejected") {
   const b = structuredClone(fixture);
   b.set_id = setId;
   b.audio = { ...b.audio, bytes: audio.byteLength, sha256: sha256.hex(audio) };
-  await new UploadExamSet(sets, attempts, storage, sha256).execute({
+  await new UploadExamSet(sets, attempts, storage, sha256, UNLIST_WAIT_MS).execute({
     actor: admin,
     setJsonText: JSON.stringify(b),
     audio,

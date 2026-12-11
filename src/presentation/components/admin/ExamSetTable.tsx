@@ -161,66 +161,69 @@ export function ExamSetTable({
               <StatusTags tags={statusTagsOf(s)} />
             </Td>
             <Td>
-              <div className="flex items-center gap-1">
-                {setAccessAction ? (
-                  <form
-                    action={setAccessAction}
-                    className="inline-flex overflow-hidden rounded-full ring-1 ring-border ring-inset"
-                  >
-                    <input type="hidden" name="setId" value={s.setId} />
-                    {ACCESS_ORDER.map((a) => {
-                      const current = a === s.access;
-                      return (
-                        <button
-                          key={a}
-                          type="submit"
-                          name="access"
-                          value={a}
-                          disabled={current}
-                          aria-pressed={current}
-                          onClick={(e) => {
-                            if (
-                              a === "public" &&
-                              publicSetId &&
-                              publicSetId !== s.setId &&
-                              !window.confirm(
-                                t("sets.confirmReplacePublic", { setId: publicSetId }),
-                              )
+              {setAccessAction ? (
+                <form
+                  action={setAccessAction}
+                  className="inline-flex overflow-hidden rounded-full ring-1 ring-border ring-inset"
+                >
+                  <input type="hidden" name="setId" value={s.setId} />
+                  {ACCESS_ORDER.map((a) => {
+                    const current = a === s.access;
+                    const button = (
+                      <button
+                        key={a}
+                        type="submit"
+                        name="access"
+                        value={a}
+                        disabled={current}
+                        aria-pressed={current}
+                        onClick={(e) => {
+                          if (
+                            a === "public" &&
+                            publicSetId &&
+                            publicSetId !== s.setId &&
+                            !window.confirm(
+                              t("sets.confirmReplacePublic", { setId: publicSetId }),
                             )
-                              e.preventDefault();
-                          }}
-                          title={t(`examSet.accessHint.${a}`)}
-                          className={`px-3 py-1 text-xs whitespace-nowrap transition-colors ${
-                            current
-                              ? ACCESS_ACTIVE[a]
-                              : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                          }`}
-                        >
-                          {t(`examSet.access.${a}`)}
-                        </button>
-                      );
-                    })}
-                  </form>
-                ) : (
-                  <span
-                    className="whitespace-nowrap"
-                    title={t(`examSet.accessHint.${s.access}`)}
-                  >
-                    {t(`examSet.access.${s.access}`)}
-                  </span>
-                )}
-                {s.listing !== "listed" && (
-                  // 下架中／已下架（#364）：滿 1 小時才能同編號覆蓋；ⓘ 放在按鈕後面
-                  <InfoTip label={t("common.moreInfo")}>
-                    {t(`sets.listingHint.${s.listing}`, {
-                      minutes: s.overwriteInMinutes ?? 0,
-                    })}
-                  </InfoTip>
-                )}
-              </div>
-              {s.listing !== "listed" && (
+                          )
+                            e.preventDefault();
+                        }}
+                        title={t(`examSet.accessHint.${a}`)}
+                        className={`py-1 text-xs whitespace-nowrap transition-colors ${
+                          current
+                            ? ACCESS_ACTIVE[a]
+                            : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                        } ${current && unlisting(s) ? "pr-1 pl-3" : "px-3"}`}
+                      >
+                        {t(`examSet.access.${a}`)}
+                      </button>
+                    );
+                    if (!(current && unlisting(s))) return button;
+                    // 下架中（#364）：ⓘ 放在「下架」按鈕裡、文字後面。ⓘ 本身是按鈕，不能包在按鈕裡，
+                    // 所以用同底色的外框把兩個並排，看起來是同一顆
+                    return (
+                      <span
+                        key={a}
+                        className={`inline-flex items-center pr-2 ${ACCESS_ACTIVE[a]}`}
+                      >
+                        {button}
+                        <UnlistingTip s={s} />
+                      </span>
+                    );
+                  })}
+                </form>
+              ) : (
+                <span
+                  className="inline-flex items-center gap-1 whitespace-nowrap"
+                  title={t(`examSet.accessHint.${s.access}`)}
+                >
+                  {t(`examSet.access.${s.access}`)}
+                  {unlisting(s) && <UnlistingTip s={s} />}
+                </span>
+              )}
+              {unlisting(s) && (
                 <span className="mt-1 block text-xs whitespace-nowrap text-muted-foreground">
-                  {t(`sets.listing.${s.listing}`)}
+                  {t("sets.unlisting")}
                 </span>
               )}
             </Td>
@@ -242,5 +245,20 @@ export function ExamSetTable({
         ))}
       </Table>
     </>
+  );
+}
+
+/** 下架中（#364）：下架未滿等待時間，還不能同編號覆蓋。已下架不另外標示 */
+function unlisting(s: ExamSetListRow): boolean {
+  return s.listing === "unlisting";
+}
+
+/** 下架中的 ⓘ：說明為什麼還不能覆蓋、還要幾分鐘（分鐘數伺服器算好） */
+function UnlistingTip({ s }: { s: ExamSetListRow }) {
+  const t = useTranslations();
+  return (
+    <InfoTip label={t("common.moreInfo")}>
+      {t("sets.unlistingHint", { minutes: s.overwriteInMinutes ?? 0 })}
+    </InfoTip>
   );
 }

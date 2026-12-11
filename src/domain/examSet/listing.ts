@@ -1,16 +1,16 @@
 import type { ExamAccess, ExamSet } from "./examSet";
 
-/**
- * 下架後多久才能用同一個編號覆蓋上傳（#364，Marsen 定案寫死 1 小時，不照錄音長度算）。
- * 理由：下架後不能開始新考試，進行中的作答最晚「錄音長度＋10 分」結束（一份約 30–40 分）。
+/*
+ * 下架後多久才能用同一個編號覆蓋上傳（#364）：由呼叫端傳入 waitMs（環境變數 SET_UNLIST_WAIT_MINUTES）。
+ * 正式環境 60 分，不照錄音長度算。理由：下架後不能開始新考試，進行中的作答最晚「錄音長度＋10 分」結束（一份約 30–40 分）。
+ * 本機可以設短一點，驗收不用等。
  */
-export const UNLISTING_MS = 60 * 60 * 1000;
 
 /**
  * 上下架狀態（#364）：
  * - listed：上架（公開或會員）
- * - unlisting：下架中，下架未滿 1 小時，可能還有人在考，不能覆蓋
- * - unlisted：已下架，滿 1 小時（或沒記到下架時間），可以同編號覆蓋
+ * - unlisting：下架中，下架未滿 waitMs，可能還有人在考，不能覆蓋
+ * - unlisted：已下架，滿 waitMs（或沒記到下架時間），可以同編號覆蓋
  */
 export type ListingState = "listed" | "unlisting" | "unlisted";
 
@@ -20,17 +20,21 @@ type Listing = Pick<ExamSet, "access" | "unlistedAt">;
  * 下架時間是 null（新上傳的、#364 之前就下架的）當作已下架：
  * 新上傳的從沒開放過；舊資料有人還在考的，由覆蓋前檢查作答擋下（UploadExamSet）。
  */
-export function listingStateOf(set: Listing, now: Date): ListingState {
+export function listingStateOf(set: Listing, now: Date, waitMs: number): ListingState {
   if (set.access !== "unlisted") return "listed";
-  if (set.unlistedAt && now.getTime() - set.unlistedAt.getTime() < UNLISTING_MS)
+  if (set.unlistedAt && now.getTime() - set.unlistedAt.getTime() < waitMs)
     return "unlisting";
   return "unlisted";
 }
 
 /** 下架中還要幾分鐘才能覆蓋（無條件進位，至少 1）；不是下架中回 null */
-export function minutesUntilOverwritable(set: Listing, now: Date): number | null {
-  if (listingStateOf(set, now) !== "unlisting" || !set.unlistedAt) return null;
-  const left = set.unlistedAt.getTime() + UNLISTING_MS - now.getTime();
+export function minutesUntilOverwritable(
+  set: Listing,
+  now: Date,
+  waitMs: number,
+): number | null {
+  if (listingStateOf(set, now, waitMs) !== "unlisting" || !set.unlistedAt) return null;
+  const left = set.unlistedAt.getTime() + waitMs - now.getTime();
   return Math.max(1, Math.ceil(left / 60_000));
 }
 
@@ -60,9 +64,10 @@ export type OverwriteBlock = "setDeleted" | "setListed" | "setUnlisting";
 export function overwriteBlockOf(
   set: Listing & Pick<ExamSet, "deletedAt">,
   now: Date,
+  waitMs: number,
 ): OverwriteBlock | null {
   if (set.deletedAt) return "setDeleted";
-  const state = listingStateOf(set, now);
+  const state = listingStateOf(set, now, waitMs);
   if (state === "listed") return "setListed";
   if (state === "unlisting") return "setUnlisting";
   return null;

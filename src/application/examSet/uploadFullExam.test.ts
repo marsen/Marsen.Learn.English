@@ -12,6 +12,9 @@ import { InMemoryAttemptRepository } from "@/infrastructure/persistence/inMemory
 import { InMemoryAudioStorage } from "@/infrastructure/storage/inMemoryAudioStorage";
 import { NodeSha256 } from "@/infrastructure/crypto/nodeSha256";
 
+/** 下架後多久才能覆蓋（#364；正式環境由 SET_UNLIST_WAIT_MINUTES 設定） */
+const UNLIST_WAIT_MS = 60 * 60 * 1000;
+
 // 出題工具實際產出的完整考卷（s1-tour-0002，四段 40 題）；錄音換成假的，雜湊和大小改成對得上
 const sha256 = new NodeSha256();
 const fixture = JSON.parse(
@@ -43,6 +46,7 @@ const upload = (input: ReturnType<typeof exam>) =>
     new InMemoryAttemptRepository(),
     new InMemoryAudioStorage(),
     sha256,
+    UNLIST_WAIT_MS,
   ).execute({
     actor: admin,
     ...input,

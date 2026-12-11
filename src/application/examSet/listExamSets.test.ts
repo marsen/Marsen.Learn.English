@@ -5,6 +5,9 @@ import type { Role } from "@/domain/account/role";
 import type { ExamSet } from "@/domain/examSet/examSet";
 import { InMemoryExamSetRepository } from "@/infrastructure/persistence/inMemoryExamSetRepository";
 
+/** 下架後多久才能覆蓋（#364；正式環境由 SET_UNLIST_WAIT_MINUTES 設定） */
+const UNLIST_WAIT_MS = 60 * 60 * 1000;
+
 const account = (roles: Role[]): Account => ({
   id: "00000000-0000-0000-0000-000000000001",
   email: "a@marsen.me",
@@ -36,7 +39,7 @@ function examSet(setId: string, over: Partial<ExamSet> = {}): ExamSet {
 
 let sets: InMemoryExamSetRepository;
 const list = (query = {}, actor = admin) =>
-  new ListExamSets(sets).execute({ actor, query });
+  new ListExamSets(sets, UNLIST_WAIT_MS).execute({ actor, query });
 
 beforeEach(async () => {
   sets = new InMemoryExamSetRepository();
@@ -106,7 +109,9 @@ describe("ListExamSets 上下架狀態（#364）", () => {
       "unlisted",
       new Date(now.getTime() - 20 * 60_000),
     );
-    const r = await new ListExamSets(sets, () => now).execute({ actor: admin });
+    const r = await new ListExamSets(sets, UNLIST_WAIT_MS, () => now).execute({
+      actor: admin,
+    });
     const row = (id: string) => r?.sets.find((s) => s.setId === id);
     expect(row("s1-car-0001")).toMatchObject({
       listing: "listed",

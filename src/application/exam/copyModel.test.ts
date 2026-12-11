@@ -22,6 +22,9 @@ import { InMemoryAudioStorage } from "@/infrastructure/storage/inMemoryAudioStor
 import { InMemoryRateLimiter } from "@/infrastructure/limits/inMemoryRateLimiter";
 import { NodeSha256 } from "@/infrastructure/crypto/nodeSha256";
 
+/** 下架後多久才能覆蓋（#364；正式環境由 SET_UNLIST_WAIT_MINUTES 設定） */
+const UNLIST_WAIT_MS = 60 * 60 * 1000;
+
 // 副本模型（#345）：開始考了就一定考得完。母本下架、刪除都不影響考完、交卷、看成績
 const sha256 = new NodeSha256();
 const fixture = JSON.parse(
@@ -73,7 +76,14 @@ function bundle(setId: string) {
 /** 上傳在開始考試之前（開始後才上傳的會被當成舊版程式的覆蓋上傳，成績卡不配題目） */
 const UPLOADED_AT = new Date(T0.getTime() - 60_000);
 const upload = (setId: string) =>
-  new UploadExamSet(sets, attempts, storage, sha256, () => UPLOADED_AT).execute({
+  new UploadExamSet(
+    sets,
+    attempts,
+    storage,
+    sha256,
+    UNLIST_WAIT_MS,
+    () => UPLOADED_AT,
+  ).execute({
     actor: admin,
     ...bundle(setId),
   });
@@ -199,7 +209,7 @@ describe("刪除＝刪除標記（AC-3）", () => {
         (x) => x.setId,
       ),
     ).toEqual(["s1-public"]);
-    const view = await new ListExamSets(sets).execute({ actor: admin });
+    const view = await new ListExamSets(sets, UNLIST_WAIT_MS).execute({ actor: admin });
     expect(view?.sets.map((s) => s.setId)).toEqual(["s1-public"]);
     await expect(start(student, "s1-members")).rejects.toThrow("not_available");
     expect(await storage.get(key)).not.toBeNull();
@@ -252,7 +262,14 @@ describe("下架滿 1 小時才能同編號覆蓋（#364）", () => {
     b.title = title;
     const audio = new Uint8Array(20_000).map((_, i) => (i * 7 + 3) % 251);
     b.audio = { ...b.audio, bytes: audio.byteLength, sha256: sha256.hex(audio) };
-    return new UploadExamSet(sets, attempts, storage, sha256, now).execute({
+    return new UploadExamSet(
+      sets,
+      attempts,
+      storage,
+      sha256,
+      UNLIST_WAIT_MS,
+      now,
+    ).execute({
       actor: admin,
       setJsonText: JSON.stringify(b),
       audio,

@@ -23,7 +23,8 @@ ENV NEXT_TELEMETRY_DISABLED=1 \
     DATABASE_URL=postgresql://build:build@db.invalid/build \
     LOGIN_EMAIL_COOLDOWN_SECONDS=60 \
     LOGIN_EMAIL_MAX_PER_HOUR=5 \
-    LOGIN_IP_MAX_PER_HOUR=20
+    LOGIN_IP_MAX_PER_HOUR=20 \
+    SET_UNLIST_WAIT_MINUTES=60
 RUN pnpm exec next build
 
 # 3. 執行：只帶 standalone 伺服器和靜態檔

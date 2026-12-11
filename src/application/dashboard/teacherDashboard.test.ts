@@ -11,6 +11,9 @@ import { InMemoryAttemptRepository } from "@/infrastructure/persistence/inMemory
 import { InMemoryAudioStorage } from "@/infrastructure/storage/inMemoryAudioStorage";
 import { NodeSha256 } from "@/infrastructure/crypto/nodeSha256";
 
+/** 下架後多久才能覆蓋（#364；正式環境由 SET_UNLIST_WAIT_MINUTES 設定） */
+const UNLIST_WAIT_MS = 60 * 60 * 1000;
+
 const sha256 = new NodeSha256();
 const fixture = JSON.parse(
   readFileSync(
@@ -43,6 +46,7 @@ beforeEach(async () => {
     new InMemoryAttemptRepository(),
     new InMemoryAudioStorage(),
     sha256,
+    UNLIST_WAIT_MS,
   ).execute({
     actor: admin,
     setJsonText: JSON.stringify(b),
