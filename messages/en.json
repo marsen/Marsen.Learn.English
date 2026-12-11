@@ -267,7 +267,23 @@
     "colDeletedAt": "Deleted",
     "backToList": "Back to sets",
     "unlisting": "Unlisting",
-    "unlistingHint": "After unlisting, a set can be overwritten with the same ID only after a waiting period (so anyone mid-exam can finish)."
+    "unlistingHint": "After unlisting, a set can be overwritten with the same ID only after a waiting period (so anyone mid-exam can finish).",
+    "copyPaths": {
+      "button": "Copy paths ({count})",
+      "running": "Checking bundles…",
+      "hint": "When uploading, press ⌘⇧G in the file picker and paste",
+      "done": "Copied the bundle folder paths of {count} sets.",
+      "clipboardFailed": "Couldn't write to the clipboard; copy these yourself:",
+      "notReady": "{count} sets aren't ready, so nothing was copied:",
+      "block": {
+        "stale": "{id}: lines changed, bundle it again",
+        "none": "{id}: not bundled yet",
+        "exam_only": "{id}: multiple-choice and matching sets are only bundled as part of a full exam",
+        "missing": "{id}: no bundle found in the generator folder"
+      },
+      "denied": "Only an admin on the local machine can copy paths.",
+      "badRequest": "The selected sets are invalid. Reload and try again."
+    }
   },
   "review": {
     "metaTitle": "Review",

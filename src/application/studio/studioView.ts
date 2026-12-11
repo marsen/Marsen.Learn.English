@@ -21,7 +21,7 @@ const str = z.string();
 const num = z.number();
 const nullable = <T extends z.ZodType>(t: T) => t.nullish().transform((v) => v ?? null);
 
-const bundleState = z.enum(["none", "fresh", "stale", "exam_only"]);
+export const bundleState = z.enum(["none", "fresh", "stale", "exam_only"]);
 export type BundleState = z.infer<typeof bundleState>;
 
 export type StudioFormatProblem = { code: "studioFormat"; path: string; message: string };

@@ -1,3 +1,4 @@
+import { GetBundlePaths } from "@/application/studio/bundlePaths";
 import {
   GetStudioAudio,
   GetStudioSet,
@@ -26,6 +27,7 @@ export const studioEnabled = workspace !== null;
 export const getStudioSet = () => new GetStudioSet(workspace);
 export const runStudioCommand = () => runner;
 export const getStudioAudio = () => new GetStudioAudio(workspace);
+export const getBundlePaths = () => new GetBundlePaths(workspace);
 
 /** 只過兩道關卡（工作室底下每一頁的外框用；各頁、伺服器端動作、錄音的用例自己還會再檢查一次） */
 export const checkStudioAccess = (actor: Account | null) => checkStudio(workspace, actor);

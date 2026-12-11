@@ -267,7 +267,23 @@
     "colDeletedAt": "刪除時間",
     "backToList": "回題組清單",
     "unlisting": "下架中",
-    "unlistingHint": "下架後要等一段時間才能用同一個編號覆蓋上傳（讓正在考的人考完）。"
+    "unlistingHint": "下架後要等一段時間才能用同一個編號覆蓋上傳（讓正在考的人考完）。",
+    "copyPaths": {
+      "button": "複製路徑（{count}）",
+      "running": "檢查打包狀態…",
+      "hint": "上傳時在選擇視窗按 ⌘⇧G 貼上",
+      "done": "已複製 {count} 個打包成品資料夾的路徑。",
+      "clipboardFailed": "沒能放進剪貼簿，請自己複製：",
+      "notReady": "有 {count} 套不能複製，這次全部都沒有複製：",
+      "block": {
+        "stale": "{id}：有句子換過，要重新打包",
+        "none": "{id}：還沒打包",
+        "exam_only": "{id}：單選、配對的題組不單獨打包，要組成完整考卷",
+        "missing": "{id}：出題資料夾裡找不到這一套的打包成品"
+      },
+      "denied": "只有本機的管理員能複製路徑。",
+      "badRequest": "選取的題組不對，重新整理後再試。"
+    }
   },
   "review": {
     "metaTitle": "審稿",

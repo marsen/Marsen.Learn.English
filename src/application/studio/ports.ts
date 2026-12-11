@@ -28,4 +28,6 @@ export interface QgWorkspace {
   setAudio(id: string): Promise<Uint8Array | null>;
   /** 一片的某一版錄音；沒有、或檔案不在出題資料夾和錄音快取裡，都是 null */
   takeAudio(id: string, slice: string, take: number): Promise<TakeAudio | null>;
+  /** 打包成品資料夾（out/<編號>/ 或 out/exams/<編號>/，set.json、audio.mp3 都在）；不齊是 null（#328） */
+  bundleDir(id: string): Promise<string | null>;
 }

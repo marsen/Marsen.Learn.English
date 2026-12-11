@@ -2,8 +2,10 @@
 
 import type { ExamSet } from "@/domain/examSet/examSet";
 import type { ExamSetListRow } from "@/application/examSet/listExamSets";
+import type { BundlePathsResult } from "@/application/studio/bundlePaths";
 import { statusTagsOf } from "@/domain/examSet/statusTags";
-import { useState } from "react";
+import { useState, useTransition } from "react";
+import { Alert } from "@/presentation/components/ui/Alert";
 import { useTranslations } from "next-intl";
 import { Button, ButtonLink } from "@/presentation/components/ui/Button";
 import { ACCESS_ORDER } from "@/presentation/lib/examSetLabels";
@@ -31,6 +33,8 @@ type Props = {
   attemptCounts?: Record<string, number>;
   /** 本機工作室開著、而且是管理員才是 true：每行多一個「修改」（#291） */
   editable?: boolean;
+  /** 本機工作室開著、而且是管理員才給：複製勾選題組的打包成品資料夾路徑（#328） */
+  bundlePathsAction?: (setIds: string[]) => Promise<BundlePathsResult>;
 };
 
 const DELETE_FORM = "delete-sets";
@@ -50,9 +54,13 @@ export function ExamSetTable({
   deleteAction,
   attemptCounts = {},
   editable = false,
+  bundlePathsAction,
 }: Props) {
   const t = useTranslations();
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const [copied, setCopied] = useState<CopyOutcome | null>(null);
+  const [copying, startCopy] = useTransition();
+  const selectable = Boolean(deleteAction || bundlePathsAction);
   if (sets.length === 0)
     return <EmptyState>{t(filtered ? "sets.noMatch" : "sets.empty")}</EmptyState>;
 
@@ -67,37 +75,73 @@ export function ExamSetTable({
       return next;
     });
 
+  // 剪貼簿在瀏覽器端寫：伺服器端只回路徑，多套一行一個
+  const copyPaths = (action: NonNullable<Props["bundlePathsAction"]>) =>
+    startCopy(async () => {
+      setCopied(null);
+      const result = await action(chosen);
+      const written =
+        result.ok &&
+        (await navigator.clipboard.writeText(result.paths.join("\n")).then(
+          () => true,
+          () => false,
+        ));
+      setCopied({ result, written });
+    });
+
   return (
     <>
-      {deleteAction && (
-        <form
-          id={DELETE_FORM}
-          action={deleteAction}
-          className="mb-3 flex justify-end"
-          onSubmit={(e) => {
-            const taken = chosen.filter((id) => (attemptCounts[id] ?? 0) > 0).length;
-            if (
-              !window.confirm(
-                t("sets.deleteSelectedConfirm", { count: chosen.length, taken }),
-              )
-            )
-              e.preventDefault();
-          }}
-        >
-          <Button
-            type="submit"
-            variant="dangerSecondary"
-            size="sm"
-            disabled={chosen.length === 0}
-          >
-            {t("sets.deleteSelected", { count: chosen.length })}
-          </Button>
-        </form>
+      {selectable && (
+        <div className="mb-3 flex justify-end gap-2">
+          {bundlePathsAction && (
+            <>
+              <span className="self-center text-xs text-muted-foreground">
+                {t("sets.copyPaths.hint")}
+              </span>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                disabled={chosen.length === 0 || copying}
+                onClick={() => copyPaths(bundlePathsAction)}
+              >
+                {copying
+                  ? t("sets.copyPaths.running")
+                  : t("sets.copyPaths.button", { count: chosen.length })}
+              </Button>
+            </>
+          )}
+          {deleteAction && (
+            <form
+              id={DELETE_FORM}
+              action={deleteAction}
+              onSubmit={(e) => {
+                const taken = chosen.filter((id) => (attemptCounts[id] ?? 0) > 0).length;
+                if (
+                  !window.confirm(
+                    t("sets.deleteSelectedConfirm", { count: chosen.length, taken }),
+                  )
+                )
+                  e.preventDefault();
+              }}
+            >
+              <Button
+                type="submit"
+                variant="dangerSecondary"
+                size="sm"
+                disabled={chosen.length === 0}
+              >
+                {t("sets.deleteSelected", { count: chosen.length })}
+              </Button>
+            </form>
+          )}
+        </div>
       )}
+      {copied && <CopyMessage {...copied} />}
       <Table
         head={
           <>
-            {deleteAction && (
+            {selectable && (
               <Th>
                 <input
                   type="checkbox"
@@ -122,11 +166,11 @@ export function ExamSetTable({
       >
         {sets.map((s) => (
           <Tr key={s.setId}>
-            {deleteAction && (
+            {selectable && (
               <Td>
                 <input
                   type="checkbox"
-                  form={DELETE_FORM}
+                  form={deleteAction ? DELETE_FORM : undefined}
                   name="setId"
                   value={s.setId}
                   aria-label={t("sets.select", { setId: s.setId })}
@@ -274,4 +318,37 @@ export function ExamSetTable({
 function UnlistingTip() {
   const t = useTranslations();
   return <InfoTip label={t("common.moreInfo")}>{t("sets.unlistingHint")}</InfoTip>;
+}
+
+type CopyOutcome = { result: BundlePathsResult; written: boolean };
+
+/** 複製路徑的結果（#328）：成功說複製了幾個；剪貼簿寫不進去就把路徑列出來；不行時列出哪幾套、為什麼（整批都沒複製） */
+function CopyMessage({ result, written }: CopyOutcome) {
+  const t = useTranslations("sets.copyPaths");
+  if (result.ok)
+    return written ? (
+      <Alert className="mb-3">{t("done", { count: result.paths.length })}</Alert>
+    ) : (
+      <Alert
+        tone="error"
+        className="mb-3"
+        items={[t("clipboardFailed"), ...result.paths]}
+      />
+    );
+  if (result.reason === "notReady")
+    return (
+      <Alert
+        tone="error"
+        className="mb-3"
+        items={[
+          t("notReady", { count: result.sets.length }),
+          ...result.sets.map((s) => t(`block.${s.block}`, { id: s.id })),
+        ]}
+      />
+    );
+  return (
+    <Alert tone="error" className="mb-3">
+      {t(result.reason)}
+    </Alert>
+  );
 }

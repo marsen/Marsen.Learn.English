@@ -3,8 +3,9 @@
 import { revalidateLocalized } from "@/app/lib/revalidate";
 import { z } from "zod";
 import type { CommandResult } from "@/application/studio/studio";
+import type { BundlePathsResult } from "@/application/studio/bundlePaths";
 import { getCurrentAccount } from "@/infrastructure/auth/currentAccount";
-import { runStudioCommand } from "@/infrastructure/di/studioContainer";
+import { getBundlePaths, runStudioCommand } from "@/infrastructure/di/studioContainer";
 
 const commandSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("retake"), id: z.string(), slice: z.string() }),
@@ -33,4 +34,11 @@ export async function studioCommandAction(input: unknown): Promise<CommandResult
     revalidateLocalized(`/admin/sets/${parsed.data.id}/edit`);
   }
   return result;
+}
+
+/** 複製路徑（#328）：Sets 頁勾選題組的打包成品資料夾路徑，瀏覽器端放進剪貼簿。關卡在用例裡檢查（本機、管理員） */
+export async function bundlePathsAction(input: unknown): Promise<BundlePathsResult> {
+  const parsed = z.array(z.string()).safeParse(input);
+  if (!parsed.success) return { ok: false, reason: "badRequest" };
+  return getBundlePaths().execute({ actor: await getCurrentAccount(), ids: parsed.data });
 }
