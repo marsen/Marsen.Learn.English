@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import Link from "next/link";
+import { LocaleLink } from "@/presentation/components/LocaleLink";
 import type { StudentDashboardView } from "@/application/dashboard/studentDashboard";
 import { useTranslations } from "next-intl";
 import { examSetLabel } from "@/presentation/lib/examSetLabels";
@@ -81,7 +81,7 @@ export function StudentDashboard({ view }: { view: StudentDashboardView }) {
             <p className="text-muted-foreground">{ts("noExams")}</p>
           )}
         </div>
-        <Link
+        <LocaleLink
           href="/exam"
           className="flex min-h-11 flex-wrap items-baseline gap-x-2 rounded-2xl border border-border bg-surface px-4 py-3 transition-colors hover:bg-muted sm:block sm:p-6"
         >
@@ -95,7 +95,7 @@ export function StudentDashboard({ view }: { view: StudentDashboardView }) {
           <p className="ml-auto text-sm text-primary sm:mt-2">
             {view.notTakenCount > 0 ? ts("challenge") : ts("viewAll")}
           </p>
-        </Link>
+        </LocaleLink>
       </div>
 
       {/* 我的成績 */}
@@ -161,7 +161,7 @@ export function StudentDashboard({ view }: { view: StudentDashboardView }) {
                       key={r.attemptId}
                       className="flex h-full max-w-20 flex-1 flex-col justify-end"
                     >
-                      <Link
+                      <LocaleLink
                         href={`/exam/result/${r.attemptId}`}
                         title={
                           r.band !== null
@@ -189,7 +189,7 @@ export function StudentDashboard({ view }: { view: StudentDashboardView }) {
                         <span className="mt-1 text-center text-xs text-muted-foreground">
                           {formatDay(r.submittedAt)}
                         </span>
-                      </Link>
+                      </LocaleLink>
                     </li>
                   );
                 })}

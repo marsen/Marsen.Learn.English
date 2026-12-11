@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LocaleLink } from "@/presentation/components/LocaleLink";
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes } from "react";
 
 /**
@@ -82,7 +82,7 @@ export function ButtonLink({
   ...props
 }: Style & { href: string } & AnchorHTMLAttributes<HTMLAnchorElement>) {
   return (
-    <Link
+    <LocaleLink
       href={href}
       className={buttonClass({ variant, size, touch, className })}
       {...props}

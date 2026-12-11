@@ -13,6 +13,7 @@ import { EmptyState } from "@/presentation/components/ui/EmptyState";
 import { Table, Td, Th, Tr } from "@/presentation/components/ui/Table";
 import { formatDateTime } from "@/presentation/lib/format";
 import { versionHintOf, versionLabel } from "@/presentation/lib/examSetVersion";
+import { LocaleAnchor } from "@/presentation/components/LocaleLink";
 
 type Props = {
   sets: ExamSetSummary[];
@@ -134,9 +135,12 @@ export function ExamSetTable({
               </Td>
             )}
             <Td className="font-mono whitespace-nowrap">
-              <a href={`/admin/sets/${s.setId}`} className="text-primary underline">
+              <LocaleAnchor
+                href={`/admin/sets/${s.setId}`}
+                className="text-primary underline"
+              >
                 {s.setId}
-              </a>
+              </LocaleAnchor>
               {s.schemaVersion === 3 && <FullExamBadge />}
             </Td>
             <Td>{s.title}</Td>

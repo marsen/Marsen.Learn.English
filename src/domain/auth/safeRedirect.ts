@@ -1,3 +1,5 @@
+import { stripLocale } from "@/domain/i18n/localePath";
+
 /** 登入後要回去的路徑最長多少字（再長就當成不合格） */
 const MAX_LENGTH = 2048;
 
@@ -19,7 +21,9 @@ function isSafeLayer(path: string): boolean {
 /**
  * 登入後要回去的站內路徑（防 open redirect）。
  * 只收以單一 "/" 開頭的站內路徑；"//"、"/\"、任何 scheme、編碼繞道（%2F%2F、%5C…）、
- * 控制字元、登入頁自己都不收。不合格回傳 null，由呼叫端退回預設去處。
+ * 控制字元、登入頁自己（含 /en/login 這種帶語言的）都不收。
+ * 回傳的路徑可能帶語言、也可能不帶；導向前由呼叫端換成目前的語言（withLocale）。
+ * 不合格回傳 null，由呼叫端退回預設去處。
  */
 export function safeRedirectPath(input: unknown): string | null {
   if (typeof input !== "string") return null;
@@ -39,8 +43,8 @@ export function safeRedirectPath(input: unknown): string | null {
     layer = decoded;
   }
 
-  // 回登入頁會繞圈，直接走預設去處
-  const pathname = input.split(/[?#]/)[0];
+  // 回登入頁會繞圈，直接走預設去處（網址帶語言也一樣，#360）
+  const pathname = stripLocale(input.split(/[?#]/)[0]);
   if (pathname === "/login" || pathname.startsWith("/login/")) return null;
   return input;
 }

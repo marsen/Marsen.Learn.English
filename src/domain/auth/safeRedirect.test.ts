@@ -57,6 +57,13 @@ describe("safeRedirectPath", () => {
   it("登入頁自己應該不收（避免繞圈）", () => {
     expect(safeRedirectPath("/login")).toBeNull();
     expect(safeRedirectPath("/login?redirect=/admin")).toBeNull();
+    expect(safeRedirectPath("/en/login")).toBeNull();
+    expect(safeRedirectPath("/zh-TW/login?redirect=/admin")).toBeNull();
+  });
+
+  it("帶語言的站內路徑應該照收（#360）", () => {
+    expect(safeRedirectPath("/en/admin/sets")).toBe("/en/admin/sets");
+    expect(safeRedirectPath("/zh-TW/exam/abc")).toBe("/zh-TW/exam/abc");
   });
 
   it("太長應該不收", () => {

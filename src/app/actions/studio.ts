@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidateLocalized } from "@/app/lib/revalidate";
 import { z } from "zod";
 import type { CommandResult } from "@/application/studio/studio";
 import { getCurrentAccount } from "@/infrastructure/auth/currentAccount";
@@ -30,7 +30,7 @@ export async function studioCommandAction(input: unknown): Promise<CommandResult
     command: parsed.data,
   });
   if (result.ok || result.reason === "failed") {
-    revalidatePath(`/admin/sets/${parsed.data.id}/edit`);
+    revalidateLocalized(`/admin/sets/${parsed.data.id}/edit`);
   }
   return result;
 }

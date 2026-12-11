@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidateLocalized } from "@/app/lib/revalidate";
 import { redirect } from "next/navigation";
 import type {
   ReviewFormState,
@@ -14,6 +14,7 @@ import {
   deleteExamSets,
   uploadExamSet,
 } from "@/infrastructure/di/examSetContainer";
+import { localePath } from "@/infrastructure/i18n/localePath";
 
 export async function uploadExamSetAction(
   _prev: UploadSetFormState,
@@ -40,8 +41,8 @@ export async function uploadExamSetAction(
   });
   if (!result.ok) return { problems: result.problems };
 
-  revalidatePath("/admin/sets");
-  revalidatePath(`/admin/sets/${result.setId}`);
+  revalidateLocalized("/admin/sets");
+  revalidateLocalized(`/admin/sets/${result.setId}`);
   return {
     uploaded: {
       setId: result.setId,
@@ -75,8 +76,8 @@ export async function reviewExamSetAction(
   });
   if (!result.ok) return { problems: result.problems };
 
-  revalidatePath("/admin/sets");
-  revalidatePath(`/admin/sets/${setId}`);
+  revalidateLocalized("/admin/sets");
+  revalidateLocalized(`/admin/sets/${setId}`);
   return { saved: true };
 }
 
@@ -88,8 +89,8 @@ export async function setExamAccessAction(formData: FormData): Promise<void> {
     setId: String(formData.get("setId") ?? ""),
     access: formData.get("access"),
   });
-  revalidatePath("/admin/sets");
-  revalidatePath("/admin");
+  revalidateLocalized("/admin/sets");
+  revalidateLocalized("/admin");
 }
 
 async function deleteSets(formData: FormData): Promise<void> {
@@ -99,8 +100,8 @@ async function deleteSets(formData: FormData): Promise<void> {
     actor,
     setIds: formData.getAll("setId").map(String),
   });
-  revalidatePath("/admin");
-  revalidatePath("/admin/sets");
+  revalidateLocalized("/admin");
+  revalidateLocalized("/admin/sets");
 }
 
 /** 在總覽刪：留在原頁 */
@@ -111,5 +112,5 @@ export async function deleteExamSetAction(formData: FormData): Promise<void> {
 /** 在題組頁、題組清單刪（一套或多套）：刪完回題組清單 */
 export async function deleteExamSetsAction(formData: FormData): Promise<void> {
   await deleteSets(formData);
-  redirect("/admin/sets");
+  redirect(await localePath("/admin/sets"));
 }

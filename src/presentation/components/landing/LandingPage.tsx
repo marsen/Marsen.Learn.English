@@ -8,6 +8,7 @@ import { FeedbackLink } from "@/presentation/components/FeedbackLink";
 import { DemoQuestion } from "./DemoQuestion";
 import { FeatureIcon } from "./icons";
 import { LandingNav } from "./LandingNav";
+import { LocaleAnchor } from "@/presentation/components/LocaleLink";
 
 const cta =
   "rounded-full px-7 py-3.5 text-center font-medium transition hover:scale-105 shadow-sm";
@@ -62,18 +63,18 @@ export function LandingPage({
             </p>
             {/* 手機兩個按鈕直排、整寬；電腦並排 */}
             <div className="mt-6 flex flex-col gap-3 md:mt-10 md:flex-row md:flex-wrap md:items-center md:gap-4">
-              <a
+              <LocaleAnchor
                 href={examHref}
                 className={`${cta} bg-primary text-primary-foreground hover:bg-primary-hover`}
               >
                 {t("hero.cta")}
-              </a>
-              <a
+              </LocaleAnchor>
+              <LocaleAnchor
                 href="#demo"
                 className="rounded-full px-5 py-3.5 text-center font-medium text-heading ring-1 ring-border transition ring-inset hover:bg-primary-soft/60 md:ring-0"
               >
                 {t("hero.secondary")}
-              </a>
+              </LocaleAnchor>
             </div>
             <p className="mt-4 text-sm text-muted-foreground md:mt-6">{t("hero.note")}</p>
           </Reveal>
@@ -239,12 +240,12 @@ export function LandingPage({
             <p className="mx-auto mt-4 max-w-md text-muted-foreground">
               {t("finalCta.lead")}
             </p>
-            <a
+            <LocaleAnchor
               href={examHref}
               className={`mt-8 inline-block md:mt-10 ${cta} bg-accent text-accent-foreground hover:bg-accent-hover`}
             >
               {t("finalCta.cta")}
-            </a>
+            </LocaleAnchor>
           </Reveal>
         </section>
       </main>

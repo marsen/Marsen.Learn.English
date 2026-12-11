@@ -35,6 +35,7 @@ import {
 } from "@/presentation/lib/examDraft";
 import { installLeaveGuard } from "@/presentation/lib/leaveGuard";
 import { ErrorContent } from "@/presentation/components/ErrorPage";
+import { useLocalePath } from "@/presentation/components/LocaleLink";
 
 type Props = {
   setId: string;
@@ -90,6 +91,8 @@ export function ExamRunner({
   submit,
 }: Props) {
   const volumeTestRef = useRef<HTMLAudioElement | null>(null);
+  // 跳成績頁要留在使用者的語言（考試介面固定英文，但網址的語言照舊，#360）
+  const localize = useLocalePath();
   const [stage, setStage] = useState<Stage>("intro");
   const [sheet, setSheet] = useState<ExamSheet | null>(null);
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -152,7 +155,9 @@ export function ExamRunner({
         // 超過期限才回來：暫存的答案沒用上，記成白卷（#293）
         if (r.ok || r.reason === "already_submitted")
           window.location.assign(
-            `/exam/result/${r.ok ? r.attemptId : draft.attemptId}?left=${r.ok && r.overdue ? "late" : "1"}`,
+            localize(
+              `/exam/result/${r.ok ? r.attemptId : draft.attemptId}?left=${r.ok && r.overdue ? "late" : "1"}`,
+            ),
           );
         else setResumeFailed(true);
       })
@@ -163,7 +168,7 @@ export function ExamRunner({
     return () => {
       cancelled = true;
     };
-  }, [leftAttempt, resumeFailed, stage, setId, submit]);
+  }, [leftAttempt, resumeFailed, stage, setId, submit, localize]);
 
   useEffect(() => {
     if (stage !== "running" || releaseGuardRef.current) return;
@@ -202,7 +207,7 @@ export function ExamRunner({
     releaseGuardRef.current?.();
     releaseGuardRef.current = null;
     setStage("submitted");
-    window.location.assign(url);
+    window.location.assign(localize(url));
   };
 
   /**

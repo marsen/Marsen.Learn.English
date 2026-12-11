@@ -544,6 +544,7 @@
   },
   "examList": {
     "metaTitle": "Tests",
+    "metaDescription": "Free English listening mock tests you can take online. Audio is played once, and marking is instant with an estimated band.",
     "title": "Listening tests",
     "guestHint": "<login>Sign up</login> for more tests",
     "guestHintInfo": "These tests are free. Sign up or log in to take more tests and see the answers.",
@@ -556,6 +557,8 @@
   },
   "exam": {
     "metaTitle": "Test",
+    "metaTitleOf": "{title} — Free English listening test",
+    "metaDescription": "Take “{title}” online: the audio plays once, you answer as you listen, and marking is instant with an estimated band.",
     "rules": {
       "start": "The recording starts as soon as you press start",
       "once": "<b>It plays only once and can't be paused or rewound</b>",

@@ -544,6 +544,7 @@
   },
   "examList": {
     "metaTitle": "考卷",
+    "metaDescription": "免費英文聽力模擬測試，線上作答：錄音只播一次，交卷立刻批改並給預估級分。",
     "title": "聽力考卷",
     "guestHint": "<login>註冊</login>考更多",
     "guestHintInfo": "這些是免費考卷。註冊或登入後可以考更多，並看正解。",
@@ -556,6 +557,8 @@
   },
   "exam": {
     "metaTitle": "考試",
+    "metaTitleOf": "{title}｜免費英文聽力測驗",
+    "metaDescription": "線上考「{title}」：錄音只播一次、邊聽邊作答，交卷立刻批改並給預估級分。",
     "rules": {
       "start": "按下開始後錄音直接播放",
       "once": "<b>只播一次，不能暫停或倒轉</b>",
