@@ -161,62 +161,66 @@ export function ExamSetTable({
               <StatusTags tags={statusTagsOf(s)} />
             </Td>
             <Td>
-              {setAccessAction ? (
-                <form
-                  action={setAccessAction}
-                  className="inline-flex overflow-hidden rounded-full ring-1 ring-border ring-inset"
-                >
-                  <input type="hidden" name="setId" value={s.setId} />
-                  {ACCESS_ORDER.map((a) => {
-                    const current = a === s.access;
-                    return (
-                      <button
-                        key={a}
-                        type="submit"
-                        name="access"
-                        value={a}
-                        disabled={current}
-                        aria-pressed={current}
-                        onClick={(e) => {
-                          if (
-                            a === "public" &&
-                            publicSetId &&
-                            publicSetId !== s.setId &&
-                            !window.confirm(
-                              t("sets.confirmReplacePublic", { setId: publicSetId }),
+              <div className="flex items-center gap-1">
+                {setAccessAction ? (
+                  <form
+                    action={setAccessAction}
+                    className="inline-flex overflow-hidden rounded-full ring-1 ring-border ring-inset"
+                  >
+                    <input type="hidden" name="setId" value={s.setId} />
+                    {ACCESS_ORDER.map((a) => {
+                      const current = a === s.access;
+                      return (
+                        <button
+                          key={a}
+                          type="submit"
+                          name="access"
+                          value={a}
+                          disabled={current}
+                          aria-pressed={current}
+                          onClick={(e) => {
+                            if (
+                              a === "public" &&
+                              publicSetId &&
+                              publicSetId !== s.setId &&
+                              !window.confirm(
+                                t("sets.confirmReplacePublic", { setId: publicSetId }),
+                              )
                             )
-                          )
-                            e.preventDefault();
-                        }}
-                        title={t(`examSet.accessHint.${a}`)}
-                        className={`px-3 py-1 text-xs whitespace-nowrap transition-colors ${
-                          current
-                            ? ACCESS_ACTIVE[a]
-                            : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                        }`}
-                      >
-                        {t(`examSet.access.${a}`)}
-                      </button>
-                    );
-                  })}
-                </form>
-              ) : (
-                <span
-                  className="whitespace-nowrap"
-                  title={t(`examSet.accessHint.${s.access}`)}
-                >
-                  {t(`examSet.access.${s.access}`)}
-                </span>
-              )}
-              {s.listing !== "listed" && (
-                // 下架中／已下架（#364）：滿 1 小時才能同編號覆蓋
-                <span className="mt-1 flex items-center gap-1 text-xs whitespace-nowrap text-muted-foreground">
-                  {t(`sets.listing.${s.listing}`)}
+                              e.preventDefault();
+                          }}
+                          title={t(`examSet.accessHint.${a}`)}
+                          className={`px-3 py-1 text-xs whitespace-nowrap transition-colors ${
+                            current
+                              ? ACCESS_ACTIVE[a]
+                              : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                          }`}
+                        >
+                          {t(`examSet.access.${a}`)}
+                        </button>
+                      );
+                    })}
+                  </form>
+                ) : (
+                  <span
+                    className="whitespace-nowrap"
+                    title={t(`examSet.accessHint.${s.access}`)}
+                  >
+                    {t(`examSet.access.${s.access}`)}
+                  </span>
+                )}
+                {s.listing !== "listed" && (
+                  // 下架中／已下架（#364）：滿 1 小時才能同編號覆蓋；ⓘ 放在按鈕後面
                   <InfoTip label={t("common.moreInfo")}>
                     {t(`sets.listingHint.${s.listing}`, {
                       minutes: s.overwriteInMinutes ?? 0,
                     })}
                   </InfoTip>
+                )}
+              </div>
+              {s.listing !== "listed" && (
+                <span className="mt-1 block text-xs whitespace-nowrap text-muted-foreground">
+                  {t(`sets.listing.${s.listing}`)}
                 </span>
               )}
             </Td>
