@@ -24,7 +24,8 @@
   --accent-foreground: #ffffff;
   --info: #38bdf8; /* sky-400：進行中（例：下架倒數的火藥線） */
   --info-glow: #bae6fd; /* sky-200：火藥線的波光 */
-  --info-spark: #fffbeb; /* amber-50：火藥線燃燒端的亮點 */
+  --fire: #facc15; /* yellow-400：火藥線燃燒端的火光 */
+  --fire-core: #fef9c3; /* yellow-100：火藥線燃燒端的亮點中心 */
   --destructive: #dc2626;
   --destructive-foreground: #ffffff;
   --font-sans:
@@ -191,48 +192,32 @@ h3 {
 }
 
 /*
- * 下架倒數的火藥線（#364，UnlistFuse）：藍色帶水波紋往左流，燃燒端（灰色的左緣）閃爍發亮。
+ * 下架倒數的火藥線（#364，UnlistFuse）：藍色帶菱形網往左流，燃燒端（灰色的左緣）亮黃色閃爍。
  * 系統設定減少動態時不動（倒數本身照跑）。
  */
 .fuse-wave {
-  /* 水波紋：上下交錯的弧線鋪成一片（像魚鱗、漁網），往左流 */
+  /* 菱形網：45 度和 -45 度兩組細線交叉，往左流 */
   background-color: var(--info);
   background-image:
-    radial-gradient(
-      circle at 50% 0,
-      transparent 5px,
-      var(--info-glow) 6px,
-      transparent 7.5px
-    ),
-    radial-gradient(
-      circle at 50% 100%,
-      transparent 5px,
-      var(--info-glow) 6px,
-      transparent 7.5px
-    );
-  background-size: 14px 10px;
-  background-position:
-    0 0,
-    7px 5px;
+    repeating-linear-gradient(45deg, transparent 0 6px, var(--info-glow) 6px 7px),
+    repeating-linear-gradient(-45deg, transparent 0 6px, var(--info-glow) 6px 7px);
+  background-size: 9.9px 9.9px;
   animation: fuse-wave 1.2s linear infinite;
 }
 @keyframes fuse-wave {
   from {
-    background-position:
-      0 0,
-      7px 5px;
+    background-position: 0 0;
   }
   to {
-    background-position:
-      -14px 0,
-      -7px 5px;
+    background-position: -9.9px 0;
   }
 }
 .fuse-spark {
-  background: var(--info-spark);
+  /* 燃燒端：亮黃色、帶火光，比藍色亮很多才有「在燒」的感覺 */
+  background: var(--fire-core);
   box-shadow:
-    0 0 4px 2px var(--info-spark),
-    0 0 10px 4px var(--info-glow);
+    0 0 4px 2px var(--fire),
+    0 0 10px 4px var(--fire);
   animation: fuse-flicker 0.25s ease-in-out infinite alternate;
 }
 @keyframes fuse-flicker {

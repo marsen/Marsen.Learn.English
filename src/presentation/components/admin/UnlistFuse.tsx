@@ -4,11 +4,12 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { UnlistingProgress } from "@/domain/examSet/listing";
 
 /**
- * 「下架」按鈕的火藥線（#364）：下架中時底色是藍色（帶波光），灰色從右往左吃掉藍色，
+ * 「下架」按鈕的火藥線（#364）：下架中時底色是藍色（帶菱形網），灰色從右往左吃掉藍色，
  * 燃燒端（灰色的左緣）有閃爍的亮點；燒完就能同編號覆蓋。樣式在 globals.css 的 fuse-wave、fuse-spark。
  * - 總長是 SET_UNLIST_WAIT_SECONDS，從伺服器算好的「已經過多久」接著燒（重新整理不會從頭開始）
  * - 初始寬度只看伺服器給的進度，伺服器和瀏覽器畫出來一樣（不會 hydration 不一致）；載入後才開始動
  * - 燒完把 fusing 改回 false，按鈕文字由呼叫端換回「下架」
+ * - 狀態不會自己重設：呼叫端要用下架時間當 key，每次下架重新掛上
  * - progress 是 null（上架、已下架、沒記到下架時間）就不燒，底色照 idleClassName
  * className 只放排版（圓角、間距）。
  */

@@ -218,10 +218,11 @@ export function ExamSetTable({
                     if (a !== "unlisted") return button(t(`examSet.access.${a}`));
                     // 「下架」一直帶 ⓘ（#364）：說明下架後要等一段時間才能同編號覆蓋。
                     // ⓘ 本身是按鈕，不能包在按鈕裡，所以用外框把兩個並排，看起來是同一顆；
-                    // 外框也是火藥線：下架中淡藍底、灰色漸漸吃掉，燒完文字換回「下架」
+                    // 外框也是火藥線：下架中藍底、灰色從右往左吃掉，燒完文字換回「下架」
                     return (
                       <UnlistFuse
-                        key={a}
+                        // 每次下架（下架時間不同）都重新掛上，火藥線從頭燒；不然上架再下架會沿用上一次燒完的狀態
+                        key={`${a}-${s.unlistedAt ? new Date(s.unlistedAt).getTime() : "none"}`}
                         progress={current ? s.unlisting : null}
                         idleClassName={current ? ACCESS_ACTIVE[a] : "hover:bg-muted"}
                         className={`pr-2 ${round}`}
