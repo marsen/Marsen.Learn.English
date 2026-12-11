@@ -28,17 +28,20 @@ function examSet(setId: string, over: Partial<ExamSet> = {}): ExamSet {
     uploadedBy: admin.id,
     uploadedAt: new Date("2026-10-01T00:00:00Z"),
     deletedAt: null,
+    unlistedAt: null,
     ...over,
   };
 }
 
 let sets: InMemoryExamSetRepository;
+let clock: Date;
 const setAccess = (setId: string, access: string) =>
-  new SetExamAccess(sets).execute({ actor: admin, setId, access });
+  new SetExamAccess(sets, () => clock).execute({ actor: admin, setId, access });
 const trial = () => new GetTrialExam(sets).execute();
 const accessOf = async (setId: string) => (await sets.findById(setId))?.access;
 
 beforeEach(async () => {
+  clock = new Date("2026-12-11T10:00:00Z");
   sets = new InMemoryExamSetRepository();
   for (const s of [examSet("A"), examSet("B"), examSet("C", { access: "members" })])
     await sets.save(s, { setId: s.setId, answers: {}, provenance: {}, transcript: null });
@@ -67,5 +70,36 @@ describe("公開考卷全站只有一張", () => {
     await setAccess("A", "public");
     await setAccess("A", "unlisted");
     expect(await trial()).toBeNull();
+  });
+});
+
+describe("下架時間（#364）", () => {
+  const unlistedAtOf = async (setId: string) => (await sets.findById(setId))?.unlistedAt;
+
+  it("應該在從上架改成下架時記下現在", async () => {
+    await setAccess("C", "unlisted");
+    expect(await unlistedAtOf("C")).toEqual(clock);
+  });
+
+  it("應該在已經是下架時重送下架，不重新計時", async () => {
+    await setAccess("C", "unlisted");
+    const first = clock;
+    clock = new Date(first.getTime() + 30 * 60_000);
+    await setAccess("C", "unlisted");
+    expect(await unlistedAtOf("C")).toEqual(first);
+  });
+
+  it("應該在改回上架、公開時清掉下架時間，再下架重新計時", async () => {
+    await setAccess("C", "unlisted");
+    await setAccess("C", "members");
+    expect(await unlistedAtOf("C")).toBeNull();
+    clock = new Date(clock.getTime() + 60_000);
+    await setAccess("C", "unlisted");
+    expect(await unlistedAtOf("C")).toEqual(clock);
+  });
+
+  it("應該讓新上傳的下架題組（沒記到下架時間）設成下架時仍是 null", async () => {
+    await setAccess("A", "unlisted");
+    expect(await unlistedAtOf("A")).toBeNull();
   });
 });

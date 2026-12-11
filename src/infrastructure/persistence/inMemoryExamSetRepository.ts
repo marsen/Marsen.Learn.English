@@ -64,6 +64,7 @@ export class InMemoryExamSetRepository implements ExamSetRepository {
           schemaMinor,
           status,
           access,
+          unlistedAt,
           uploadedAt,
           paper,
         }) => ({
@@ -76,6 +77,7 @@ export class InMemoryExamSetRepository implements ExamSetRepository {
           schemaMinor,
           status,
           access,
+          unlistedAt,
           uploadedAt,
         }),
       );
@@ -130,13 +132,39 @@ export class InMemoryExamSetRepository implements ExamSetRepository {
     set.status = statusAfter(review.decision);
   }
 
-  async setAccess(setId: string, access: ExamAccess): Promise<void> {
+  async setAccess(
+    setId: string,
+    access: ExamAccess,
+    unlistedAt: Date | null,
+  ): Promise<void> {
     const set = this.live(setId);
     if (!set) return;
     if (access === "public")
       for (const other of this.sets.values())
-        if (other.access === "public") other.access = "members";
+        if (other.access === "public") {
+          other.access = "members";
+          other.unlistedAt = null;
+        }
     set.access = access;
+    set.unlistedAt = unlistedAt ? new Date(unlistedAt) : null;
+  }
+
+  async replace(
+    set: ExamSet,
+    secret: ExamSetPrivate,
+    expectedUnlistedAt: Date | null,
+  ): Promise<boolean> {
+    const current = this.live(set.setId);
+    if (
+      !current ||
+      current.access !== "unlisted" ||
+      (current.unlistedAt?.getTime() ?? null) !== (expectedUnlistedAt?.getTime() ?? null)
+    )
+      return false;
+    this.sets.set(set.setId, structuredClone(set));
+    this.privates.set(secret.setId, structuredClone(secret));
+    this.reviews.delete(set.setId);
+    return true;
   }
 
   async findPublic(): Promise<ExamSet | null> {

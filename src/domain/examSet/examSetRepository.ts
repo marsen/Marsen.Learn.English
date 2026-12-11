@@ -31,8 +31,21 @@ export interface ExamSetRepository {
   findReview(setId: string): Promise<TeacherReview | null>;
   /** 存審稿、記一筆審稿紀錄，並同步更新題組狀態（同一個交易） */
   saveReview(review: TeacherReview): Promise<void>;
-  /** 設定開放對象；設成 public 時，原本 public 的全部改成 members（同一個交易），全站只留一張公開 */
-  setAccess(setId: string, access: ExamAccess): Promise<void>;
+  /**
+   * 設定開放對象和下架時間（#364，由 listing.ts 的 unlistedAtAfter 算好）；
+   * 設成 public 時，原本 public 的全部改成 members（同一個交易），全站只留一張公開
+   */
+  setAccess(setId: string, access: ExamAccess, unlistedAt: Date | null): Promise<void>;
+  /**
+   * 同編號覆蓋（#364）：題組、私密部分整套換掉，目前的審稿意見清掉（審稿紀錄保留）。
+   * 只有在「還是下架、下架時間跟 expectedUnlistedAt 一樣、沒有刪除」時才寫入（檢查完到寫入之間被上架又下架就不寫）；
+   * 有寫入回 true
+   */
+  replace(
+    set: ExamSet,
+    secret: ExamSetPrivate,
+    expectedUnlistedAt: Date | null,
+  ): Promise<boolean>;
   /** 目前公開的那張（免費試卷，不含已刪除的）；資料裡若有多張，取最新上傳的 */
   findPublic(): Promise<ExamSet | null>;
   /**

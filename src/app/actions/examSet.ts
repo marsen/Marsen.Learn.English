@@ -48,6 +48,7 @@ export async function uploadExamSetAction(
       setId: result.setId,
       title: result.title,
       aiVerdict: result.aiVerdict,
+      replaced: result.replaced,
     },
   };
 }

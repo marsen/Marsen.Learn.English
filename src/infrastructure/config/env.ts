@@ -43,6 +43,8 @@ const schema = z.object({
   LOGIN_EMAIL_COOLDOWN_SECONDS: positiveInt,
   LOGIN_EMAIL_MAX_PER_HOUR: positiveInt,
   LOGIN_IP_MAX_PER_HOUR: positiveInt,
+  // 題組下架後幾秒才能同編號覆蓋（#364）；必填，正式環境 3600，本機可設幾秒
+  SET_UNLIST_WAIT_SECONDS: positiveInt,
   NODE_ENV: z.enum(["development", "production", "test"]).optional(),
 });
 
@@ -108,6 +110,7 @@ export const env = {
     ipMaxPerHour: _env.LOGIN_IP_MAX_PER_HOUR,
   },
   feedbackFormUrl: _env.FEEDBACK_FORM_URL,
+  setUnlistWaitMs: _env.SET_UNLIST_WAIT_SECONDS * 1000,
   /** 工作室：不是正式環境、而且設了出題資料夾才有（兩個條件都在這裡判斷，正式環境不可能打開） */
   studio:
     !isProduction && _env.STUDIO_QG_RESULTS

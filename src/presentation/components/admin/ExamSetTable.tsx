@@ -1,12 +1,14 @@
 "use client";
 
 import type { ExamSet } from "@/domain/examSet/examSet";
-import type { ExamSetSummary } from "@/domain/examSet/examSetFilter";
+import type { ExamSetListRow } from "@/application/examSet/listExamSets";
 import { statusTagsOf } from "@/domain/examSet/statusTags";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button, ButtonLink } from "@/presentation/components/ui/Button";
 import { ACCESS_ORDER } from "@/presentation/lib/examSetLabels";
+import { InfoTip } from "@/presentation/components/ui/InfoTip";
+import { UnlistFuse } from "./UnlistFuse";
 import { StatusTags } from "./StatusTags";
 import { FullExamBadge } from "./FullExamBadge";
 import { EmptyState } from "@/presentation/components/ui/EmptyState";
@@ -16,7 +18,7 @@ import { versionHintOf, versionLabel } from "@/presentation/lib/examSetVersion";
 import { LocaleAnchor } from "@/presentation/components/LocaleLink";
 
 type Props = {
-  sets: ExamSetSummary[];
+  sets: ExamSetListRow[];
   /** 有套用過濾條件：沒資料時顯示「沒有符合條件」而不是「還沒有題組」 */
   filtered?: boolean;
   /** 有「設定考卷開放對象」權限才給，沒給就只顯示不能改 */
@@ -163,12 +165,19 @@ export function ExamSetTable({
               {setAccessAction ? (
                 <form
                   action={setAccessAction}
-                  className="inline-flex overflow-hidden rounded-full ring-1 ring-border ring-inset"
+                  // 不用 overflow-hidden 切圓角：會把「下架」ⓘ 的說明泡泡切掉（#364）；圓角改給頭尾兩顆
+                  className="inline-flex rounded-full ring-1 ring-border ring-inset"
                 >
                   <input type="hidden" name="setId" value={s.setId} />
-                  {ACCESS_ORDER.map((a) => {
+                  {ACCESS_ORDER.map((a, i) => {
                     const current = a === s.access;
-                    return (
+                    const round =
+                      i === 0
+                        ? "rounded-l-full"
+                        : i === ACCESS_ORDER.length - 1
+                          ? "rounded-r-full"
+                          : "";
+                    const button = (label: string) => (
                       <button
                         key={a}
                         type="submit"
@@ -188,23 +197,55 @@ export function ExamSetTable({
                             e.preventDefault();
                         }}
                         title={t(`examSet.accessHint.${a}`)}
-                        className={`px-3 py-1 text-xs whitespace-nowrap transition-colors ${
-                          current
-                            ? ACCESS_ACTIVE[a]
-                            : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                        }`}
+                        className={
+                          a === "unlisted"
+                            ? // 底色交給外框（火藥線），按鈕只管文字
+                              `py-1 pr-1 pl-3 text-xs whitespace-nowrap ${
+                                current
+                                  ? "font-semibold text-foreground"
+                                  : "text-muted-foreground hover:text-foreground"
+                              }`
+                            : `px-3 py-1 text-xs whitespace-nowrap transition-colors ${round} ${
+                                current
+                                  ? ACCESS_ACTIVE[a]
+                                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                              }`
+                        }
                       >
-                        {t(`examSet.access.${a}`)}
+                        {label}
                       </button>
+                    );
+                    if (a !== "unlisted") return button(t(`examSet.access.${a}`));
+                    // 「下架」一直帶 ⓘ（#364）：說明下架後要等一段時間才能同編號覆蓋。
+                    // ⓘ 本身是按鈕，不能包在按鈕裡，所以用外框把兩個並排，看起來是同一顆；
+                    // 外框也是火藥線：下架中藍底、灰色從右往左吃掉，燒完文字換回「下架」
+                    return (
+                      <UnlistFuse
+                        // 每次下架（下架時間不同）都重新掛上，火藥線從頭燒；不然上架再下架會沿用上一次燒完的狀態
+                        key={`${a}-${s.unlistedAt ? new Date(s.unlistedAt).getTime() : "none"}`}
+                        progress={current ? s.unlisting : null}
+                        idleClassName={current ? ACCESS_ACTIVE[a] : "hover:bg-muted"}
+                        className={`pr-2 ${round}`}
+                      >
+                        {(fusing) => (
+                          <>
+                            {button(
+                              fusing ? t("sets.unlisting") : t(`examSet.access.${a}`),
+                            )}
+                            <UnlistingTip />
+                          </>
+                        )}
+                      </UnlistFuse>
                     );
                   })}
                 </form>
               ) : (
                 <span
-                  className="whitespace-nowrap"
+                  className="inline-flex items-center gap-1 whitespace-nowrap"
                   title={t(`examSet.accessHint.${s.access}`)}
                 >
                   {t(`examSet.access.${s.access}`)}
+                  {s.access === "unlisted" && <UnlistingTip />}
                 </span>
               )}
             </Td>
@@ -227,4 +268,10 @@ export function ExamSetTable({
       </Table>
     </>
   );
+}
+
+/** 「下架」的 ⓘ（#364）：下架後要等一段時間才能同編號覆蓋（不寫剩幾分鐘，上傳被擋時的訊息才寫） */
+function UnlistingTip() {
+  const t = useTranslations();
+  return <InfoTip label={t("common.moreInfo")}>{t("sets.unlistingHint")}</InfoTip>;
 }

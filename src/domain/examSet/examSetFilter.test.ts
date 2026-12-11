@@ -11,6 +11,7 @@ const set: ExamSetSummary = {
   schemaMinor: 0,
   status: "pending_review",
   access: "unlisted",
+  unlistedAt: null,
   uploadedAt: new Date("2026-10-20T00:00:00Z"),
 };
 

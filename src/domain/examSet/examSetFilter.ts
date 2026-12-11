@@ -11,6 +11,7 @@ export type ExamSetSummary = Pick<
   | "schemaMinor"
   | "status"
   | "access"
+  | "unlistedAt"
   | "uploadedAt"
 > & {
   /** 大版號（2＝單一 section、3＝完整考卷）；由內容判斷，見 schemaVersionOf */

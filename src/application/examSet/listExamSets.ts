@@ -8,6 +8,7 @@ import {
 import { isAiVerdict } from "@/domain/examSet/bundle";
 import type { ExamSetFilter, ExamSetSummary } from "@/domain/examSet/examSetFilter";
 import type { ExamSetRepository } from "@/domain/examSet/examSetRepository";
+import { unlistingProgressOf, type UnlistingProgress } from "@/domain/examSet/listing";
 
 /** 網址上的過濾參數（?status=&ai=&access=&q=），原樣傳進來 */
 export type ExamSetFilterQuery = {
@@ -30,11 +31,19 @@ export function parseExamSetFilter(query: ExamSetFilterQuery): ExamSetFilter {
   };
 }
 
-export type ExamSetListView = { filter: ExamSetFilter; sets: ExamSetSummary[] };
+/** 清單的一列：多帶下架中的倒數進度（#364），在伺服器用現在時間算好；不是下架中是 null */
+export type ExamSetListRow = ExamSetSummary & { unlisting: UnlistingProgress | null };
+
+export type ExamSetListView = { filter: ExamSetFilter; sets: ExamSetListRow[] };
 
 /** 後台題組清單：上傳題目或審稿的人才看得到。 */
 export class ListExamSets {
-  constructor(private readonly sets: ExamSetRepository) {}
+  constructor(
+    private readonly sets: ExamSetRepository,
+    /** 下架後多久才能同編號覆蓋（#364，SET_UNLIST_WAIT_SECONDS） */
+    private readonly unlistWaitMs: number,
+    private readonly now: () => Date = () => new Date(),
+  ) {}
 
   async execute(input: {
     actor: Account;
@@ -44,7 +53,15 @@ export class ListExamSets {
       can(input.actor.roles, "uploadSets") || can(input.actor.roles, "reviewSets");
     if (!allowed) return null;
     const filter = parseExamSetFilter(input.query ?? {});
-    return { filter, sets: await this.sets.listSummaries(filter) };
+    const now = this.now();
+    const rows = await this.sets.listSummaries(filter);
+    return {
+      filter,
+      sets: rows.map((s) => ({
+        ...s,
+        unlisting: unlistingProgressOf(s, now, this.unlistWaitMs),
+      })),
+    };
   }
 }
 

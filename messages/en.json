@@ -112,7 +112,10 @@
       "evidenceUnknownQuestion": "transcript.evidence has a question that isn't in the answer key: {questionId}",
       "evidenceUnknownTurn": "transcript.evidence for {questionId} points to a line that doesn't exist: {turn}",
       "evidenceMissing": "transcript.evidence is missing the source for {questionId}",
-      "setIdTaken": "Set ID {setId} is already used (including deleted sets) and can't be overwritten. Give it a new ID in the generator and upload again."
+      "setIdTaken": "Set ID {setId} belongs to a deleted set and can't be reused. Give it a new ID in the generator and upload again.",
+      "setListed": "Set {setId} is listed and can't be overwritten. Unlist it in the set list first, then upload again once it's no longer Unlisting.",
+      "setUnlisting": "Set {setId} is being unlisted. You can overwrite it in about {minutes} min (so anyone mid-exam can finish).",
+      "setInUse": "Someone is still taking set {setId}, so it can't be overwritten yet. Upload again after they finish."
     }
   },
   "errorPage": {
@@ -262,7 +265,9 @@
     "deletedHint": "Read-only: can't be restored or taken. Attempts started before deletion can still be finished and their results viewed.",
     "deletedEmpty": "No deleted sets.",
     "colDeletedAt": "Deleted",
-    "backToList": "Back to sets"
+    "backToList": "Back to sets",
+    "unlisting": "Unlisting",
+    "unlistingHint": "After unlisting, a set can be overwritten with the same ID only after a waiting period (so anyone mid-exam can finish)."
   },
   "review": {
     "metaTitle": "Review",
@@ -464,7 +469,8 @@
       "failed": "Failed"
     },
     "retry": "Upload again",
-    "remove": "Remove"
+    "remove": "Remove",
+    "replaced": "Replaced the set with the same ID. It needs a teacher's review again."
   },
   "adminDashboard": {
     "kpiPending": "Waiting for review",

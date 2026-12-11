@@ -27,6 +27,7 @@ const set: ExamSet = {
   uploadedBy: "u",
   uploadedAt: new Date(),
   deletedAt: null,
+  unlistedAt: null,
 };
 const turnIds: string[] = b.timing.events
   .filter((e: { type: string }) => e.type === "turn")

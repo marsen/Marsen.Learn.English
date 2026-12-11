@@ -8,8 +8,12 @@ import { parseAnswerKey } from "./answerKey";
 import { buildReviewView } from "./reviewView";
 import { narratorVoicesOf } from "./narratorVoices";
 import { InMemoryExamSetRepository } from "@/infrastructure/persistence/inMemoryExamSetRepository";
+import { InMemoryAttemptRepository } from "@/infrastructure/persistence/inMemoryAttemptRepository";
 import { InMemoryAudioStorage } from "@/infrastructure/storage/inMemoryAudioStorage";
 import { NodeSha256 } from "@/infrastructure/crypto/nodeSha256";
+
+/** 下架後多久才能覆蓋（#364；正式環境由 SET_UNLIST_WAIT_SECONDS 設定） */
+const UNLIST_WAIT_MS = 60 * 60 * 1000;
 
 // 出題工具實際產出的完整考卷（s1-tour-0002，四段 40 題）；錄音換成假的，雜湊和大小改成對得上
 const sha256 = new NodeSha256();
@@ -37,7 +41,13 @@ const admin: Account = {
 
 let sets: InMemoryExamSetRepository;
 const upload = (input: ReturnType<typeof exam>) =>
-  new UploadExamSet(sets, new InMemoryAudioStorage(), sha256).execute({
+  new UploadExamSet(
+    sets,
+    new InMemoryAttemptRepository(),
+    new InMemoryAudioStorage(),
+    sha256,
+    UNLIST_WAIT_MS,
+  ).execute({
     actor: admin,
     ...input,
   });

@@ -3,6 +3,7 @@ import {
   countDistinct,
   desc,
   eq,
+  exists,
   gte,
   ilike,
   inArray,
@@ -135,6 +136,7 @@ export class DrizzleExamSetRepository implements ExamSetRepository {
         schemaMinor: examSets.schemaMinor,
         status: examSets.status,
         access: examSets.access,
+        unlistedAt: examSets.unlistedAt,
         uploadedAt: examSets.uploadedAt,
         // 完整考卷（3.0）的題目卷有 sections；只取判斷結果，不撈整份題目卷
         isFullExam: sql<boolean>`jsonb_typeof(${examSets.paper} -> 'sections') = 'array'`,
@@ -146,6 +148,51 @@ export class DrizzleExamSetRepository implements ExamSetRepository {
       ...withCodes(row),
       schemaVersion: schemaVersionOf(isFullExam === true),
     }));
+  }
+
+  async replace(
+    set: ExamSet,
+    secret: ExamSetPrivate,
+    expectedUnlistedAt: Date | null,
+  ): Promise<boolean> {
+    const { setId, ...rest } = set;
+    const secretRest = {
+      answers: secret.answers,
+      provenance: secret.provenance,
+      transcript: secret.transcript,
+    };
+    // 檢查完到寫入之間被上架（又下架）就不寫：還是下架、下架時間沒變、沒有刪除
+    const sameUnlisting = and(
+      eq(examSets.setId, setId),
+      eq(examSets.access, "unlisted"),
+      expectedUnlistedAt
+        ? eq(examSets.unlistedAt, expectedUnlistedAt)
+        : isNull(examSets.unlistedAt),
+      notDeleted,
+    );
+    // batch 在 Neon 上是同一個交易，一句一句照順序跑：題組改成功（上傳時間變成這次的）才換私密部分、
+    // 清審稿意見（審稿紀錄 exam_review_log 保留）；題組沒改到，後面兩句也不會動
+    const replaced = exists(
+      this.db
+        .select({ setId: examSets.setId })
+        .from(examSets)
+        .where(and(eq(examSets.setId, setId), eq(examSets.uploadedAt, set.uploadedAt))),
+    );
+    const [updated] = await this.db.batch([
+      this.db
+        .update(examSets)
+        .set(rest)
+        .where(sameUnlisting)
+        .returning({ setId: examSets.setId }),
+      this.db
+        .update(examSetPrivates)
+        .set(secretRest)
+        .where(and(eq(examSetPrivates.setId, setId), replaced)),
+      this.db
+        .delete(examSetReviews)
+        .where(and(eq(examSetReviews.setId, setId), replaced)),
+    ]);
+    return updated.length > 0;
   }
 
   async findById(setId: string): Promise<ExamSet | null> {
@@ -232,10 +279,14 @@ export class DrizzleExamSetRepository implements ExamSetRepository {
     ]);
   }
 
-  async setAccess(setId: string, access: ExamAccess): Promise<void> {
+  async setAccess(
+    setId: string,
+    access: ExamAccess,
+    unlistedAt: Date | null,
+  ): Promise<void> {
     const update = this.db
       .update(examSets)
-      .set({ access })
+      .set({ access, unlistedAt })
       .where(eq(examSets.setId, setId));
     if (access !== "public") {
       await update;
@@ -245,7 +296,7 @@ export class DrizzleExamSetRepository implements ExamSetRepository {
     await this.db.batch([
       this.db
         .update(examSets)
-        .set({ access: "members" })
+        .set({ access: "members", unlistedAt: null })
         .where(and(eq(examSets.access, "public"), ne(examSets.setId, setId))),
       update,
     ]);

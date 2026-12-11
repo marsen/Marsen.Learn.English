@@ -22,6 +22,9 @@ import { InMemoryAudioStorage } from "@/infrastructure/storage/inMemoryAudioStor
 import { InMemoryRateLimiter } from "@/infrastructure/limits/inMemoryRateLimiter";
 import { NodeSha256 } from "@/infrastructure/crypto/nodeSha256";
 
+/** 下架後多久才能覆蓋（#364；正式環境由 SET_UNLIST_WAIT_SECONDS 設定） */
+const UNLIST_WAIT_MS = 60 * 60 * 1000;
+
 // 副本模型（#345）：開始考了就一定考得完。母本下架、刪除都不影響考完、交卷、看成績
 const sha256 = new NodeSha256();
 const fixture = JSON.parse(
@@ -73,7 +76,14 @@ function bundle(setId: string) {
 /** 上傳在開始考試之前（開始後才上傳的會被當成舊版程式的覆蓋上傳，成績卡不配題目） */
 const UPLOADED_AT = new Date(T0.getTime() - 60_000);
 const upload = (setId: string) =>
-  new UploadExamSet(sets, storage, sha256, () => UPLOADED_AT).execute({
+  new UploadExamSet(
+    sets,
+    attempts,
+    storage,
+    sha256,
+    UNLIST_WAIT_MS,
+    () => UPLOADED_AT,
+  ).execute({
     actor: admin,
     ...bundle(setId),
   });
@@ -133,7 +143,7 @@ const open = (actor: Account | null, setId: string, guestId?: string) =>
 const remove = (setId: string) =>
   new DeleteExamSets(sets, now).execute({ actor: admin, setIds: [setId] });
 const unlist = (setId: string) =>
-  new SetExamAccess(sets).execute({ actor: admin, setId, access: "unlisted" });
+  new SetExamAccess(sets, now).execute({ actor: admin, setId, access: "unlisted" });
 
 beforeEach(async () => {
   sets = new InMemoryExamSetRepository();
@@ -199,7 +209,7 @@ describe("刪除＝刪除標記（AC-3）", () => {
         (x) => x.setId,
       ),
     ).toEqual(["s1-public"]);
-    const view = await new ListExamSets(sets).execute({ actor: admin });
+    const view = await new ListExamSets(sets, UNLIST_WAIT_MS).execute({ actor: admin });
     expect(view?.sets.map((s) => s.setId)).toEqual(["s1-public"]);
     await expect(start(student, "s1-members")).rejects.toThrow("not_available");
     expect(await storage.get(key)).not.toBeNull();
@@ -243,23 +253,125 @@ describe("已刪除的題組清單（D6）", () => {
   });
 });
 
-describe("拿掉覆蓋上傳（D1、D2）", () => {
-  it("應該擋下已經用過的編號，回 setIdTaken，原本的不動", async () => {
+describe("下架滿 1 小時才能同編號覆蓋（#364）", () => {
+  const HOUR = 60 * 60_000;
+  const at = (ms: number) => new Date(T0.getTime() + ms);
+  /** 改過的版本：標題、錄音都不一樣（錄音另存新檔） */
+  const overwrite = (setId: string, title = "Revised") => {
+    const b = JSON.parse(bundle(setId).setJsonText);
+    b.title = title;
+    const audio = new Uint8Array(20_000).map((_, i) => (i * 7 + 3) % 251);
+    b.audio = { ...b.audio, bytes: audio.byteLength, sha256: sha256.hex(audio) };
+    return new UploadExamSet(
+      sets,
+      attempts,
+      storage,
+      sha256,
+      UNLIST_WAIT_MS,
+      now,
+    ).execute({
+      actor: admin,
+      setJsonText: JSON.stringify(b),
+      audio,
+    });
+  };
+  const result = (attemptId: string) =>
+    new GetAttemptResult(sets, attempts).execute({
+      actor: student,
+      guestId: null,
+      attemptId,
+    });
+
+  it("應該擋下上架中的，原本的不動、錄音不多存", async () => {
     const before = await sets.findById("s1-members");
-    expect(await upload("s1-members")).toEqual({
+    const files = storage.files.size;
+    expect(await overwrite("s1-members")).toEqual({
       ok: false,
-      problems: [{ code: "setIdTaken", setId: "s1-members" }],
+      problems: [{ code: "setListed", setId: "s1-members" }],
     });
     expect(await sets.findById("s1-members")).toEqual(before);
+    expect(storage.files.size).toBe(files);
   });
 
-  it("應該連已刪除的編號也擋下", async () => {
+  it("應該擋下下架中的，告訴還要幾分鐘", async () => {
+    await unlist("s1-members");
+    expect(await overwrite("s1-members")).toEqual({
+      ok: false,
+      problems: [{ code: "setUnlisting", setId: "s1-members", minutes: 60 }],
+    });
+    clock = at(30 * 60_000);
+    expect(await overwrite("s1-members")).toEqual({
+      ok: false,
+      problems: [{ code: "setUnlisting", setId: "s1-members", minutes: 30 }],
+    });
+    expect((await sets.findById("s1-members"))?.title).toBe(fixture.title);
+  });
+
+  it("應該在下架滿 1 小時後覆蓋：待審、下架、審稿意見清掉、錄音另存", async () => {
+    await unlist("s1-members");
+    const old = await sets.findById("s1-members");
+    clock = at(HOUR);
+    const r = await overwrite("s1-members");
+    expect(r).toMatchObject({ ok: true, setId: "s1-members", replaced: true });
+    const now2 = await sets.findById("s1-members");
+    expect(now2).toMatchObject({
+      title: "Revised",
+      status: "pending_review",
+      access: "unlisted",
+      uploadedAt: clock,
+      unlistedAt: T0,
+    });
+    expect(await sets.findReview("s1-members")).toBeNull();
+    expect(now2?.audioKey).not.toBe(old?.audioKey);
+    expect(storage.files.has(old!.audioKey)).toBe(true);
+    expect(storage.files.has(now2!.audioKey)).toBe(true);
+    // 覆蓋後還是已下架：傳錯可以馬上再覆蓋
+    expect(await overwrite("s1-members", "Revised again")).toMatchObject({ ok: true });
+  });
+
+  it("應該照 #345 擋下已刪除的，就算刪除前已下架很久", async () => {
+    await unlist("s1-members");
+    clock = at(HOUR);
     await remove("s1-members");
-    expect(await upload("s1-members")).toEqual({
+    clock = at(HOUR * 5);
+    expect(await overwrite("s1-members")).toEqual({
       ok: false,
       problems: [{ code: "setIdTaken", setId: "s1-members" }],
     });
-    expect(await sets.findById("s1-members")).toBeNull();
+  });
+
+  it("應該擋下還有人在考的（沒記下架時間的舊資料）", async () => {
+    await start(student, "s1-members");
+    // #364 之前下架的：沒有下架時間，狀態是已下架
+    await sets.setAccess("s1-members", "unlisted", null);
+    clock = at(60_000);
+    expect(await overwrite("s1-members")).toEqual({
+      ok: false,
+      problems: [{ code: "setInUse", setId: "s1-members" }],
+    });
+    expect((await sets.findById("s1-members"))?.title).toBe(fixture.title);
+  });
+
+  it("應該在覆蓋前，用舊的答案卡把過期沒交的作答結算成白卷", async () => {
+    const id = await start(student, "s1-members");
+    await unlist("s1-members");
+    clock = at(HOUR);
+    expect(await overwrite("s1-members")).toMatchObject({ ok: true });
+    const a = await attempts.findById(id);
+    expect(a?.submittedAt).toEqual(new Date(DEADLINE_MS));
+    expect(a?.result).toMatchObject({ score: 0, total: fixture.question_count });
+  });
+
+  it("應該讓覆蓋前交卷的作答照樣看得到分數，但不配新的題目卷", async () => {
+    const id = await start(student, "s1-members");
+    clock = at(60_000);
+    await submit(student, id);
+    await unlist("s1-members");
+    clock = at(HOUR * 2);
+    expect(await overwrite("s1-members")).toMatchObject({ ok: true });
+    const v = await result(id);
+    expect(v?.score).toBe(fixture.question_count);
+    expect(v?.results.every((x) => x.prompt === null && x.evidence === null)).toBe(true);
   });
 });
 
