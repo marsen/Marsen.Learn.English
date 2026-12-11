@@ -83,7 +83,6 @@ Marsen 自己的目錄（`~/Repo/Marsen/Marsen.Learn.English`）跑的 3100 和�
 
 - 指令一律 `cd generator && uv run …`
 - 驗收：`cd generator && uv run ruff check . && uv run pytest -q`；husky 只跑 vitest，pytest 靠 GitHub Actions（`.github/workflows/python.yml`）
-- 併入 generator 的 PR 和之後含 generator 歷史的 PR **只能用 merge commit 合併，不可 squash／rebase**
 - `pnpm format` 不碰 generator
 - 本機大檔（results、kokoro models、mixed 的 .venv；錄音片段 #330 起在 results 的題組資料夾裡）不進 git，放在 Marsen 目錄的 `generator/` 底下；worktree 用 `QG_RESULTS`、`QG_MIXED_PYTHON` 或 symlink 指回那裡。原本的 Question.Generator 資料夾已不再使用
 
