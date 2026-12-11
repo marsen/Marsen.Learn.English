@@ -5,6 +5,8 @@ import { useEffect, useRef, useState } from "react";
 type Props = {
   /** 送出表單時用的欄位名稱（值是 6 位數字串） */
   name: string;
+  /** 第一格的 id（給 label 用）；沒給是「name-0」 */
+  id?: string;
   length: number;
   /** 上一次輸入錯了：方格變紅、晃一下 */
   invalid?: boolean;
@@ -22,7 +24,7 @@ const onlyDigits = (s: string) => s.replace(/\D/g, "");
  * - 填滿最後一格就自動送出表單
  * 要清空重來時，由外層換 key 重新掛載。
  */
-export function CodeInput({ name, length, invalid, disabled, label }: Props) {
+export function CodeInput({ name, id, length, invalid, disabled, label }: Props) {
   const [digits, setDigits] = useState<string[]>(() => Array(length).fill(""));
   const boxes = useRef<(HTMLInputElement | null)[]>([]);
   const value = digits.join("");
@@ -64,7 +66,7 @@ export function CodeInput({ name, length, invalid, disabled, label }: Props) {
           ref={(el) => {
             boxes.current[i] = el;
           }}
-          id={i === 0 ? `${name}-0` : undefined}
+          id={i === 0 ? (id ?? `${name}-0`) : undefined}
           aria-label={`${label} ${i + 1}`}
           aria-invalid={invalid || undefined}
           value={digit}

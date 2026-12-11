@@ -97,7 +97,13 @@ export class GetStudentDashboard {
       this.attempts.listSubmittedByAccount(input.actor.id),
     ]);
     const done = submitted.filter((a) => a.result !== null);
-    const byId = new Map(allSets.map((s) => [s.setId, s]));
+    // 考過的題組（含已刪除的，#345）：標題、級分照樣算
+    const byId = new Map(
+      (await this.sets.findManyForAttempts(done.map((a) => a.setId))).map((s) => [
+        s.setId,
+        s,
+      ]),
+    );
     const available = allSets.filter((s) => canTake(input.actor.roles, s));
     const taken = new Set(done.map((a) => a.setId));
     const notTaken = available.filter((s) => !taken.has(s.setId));

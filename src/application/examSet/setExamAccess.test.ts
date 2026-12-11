@@ -27,6 +27,7 @@ function examSet(setId: string, over: Partial<ExamSet> = {}): ExamSet {
     access: "unlisted",
     uploadedBy: admin.id,
     uploadedAt: new Date("2026-10-01T00:00:00Z"),
+    deletedAt: null,
     ...over,
   };
 }

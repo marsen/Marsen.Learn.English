@@ -18,7 +18,8 @@ export class AnswerKeyUnusableError extends Error {}
  * - 期限內：用送來的答案，交卷時間是現在
  * - 超過期限：不管送來什麼都當白卷（0 分），交卷時間記期限時間（#293）
  * 錄音長度用題組時間軸的 totalSeconds（上傳時從 set.json 的 total_seconds 存下）。
- * 題組已經不見了回 null；已經交過回 already_submitted。
+ * 題組下架、刪除（刪除標記）都照樣交得了：讀的是這次作答的那套題（findForAttempt，#345）。
+ * 資料庫裡真的沒有這套題（舊版程式真刪的）回 null；已經交過回 already_submitted。
  */
 export async function handIn(
   sets: ExamSetRepository,
@@ -28,7 +29,7 @@ export async function handIn(
   now: Date,
 ): Promise<"submitted" | "submitted_blank" | "already_submitted" | null> {
   const [set, secret] = await Promise.all([
-    sets.findById(attempt.setId),
+    sets.findForAttempt(attempt.setId),
     sets.findPrivate(attempt.setId),
   ]);
   if (!set || !secret) return null;

@@ -8,12 +8,14 @@ import { Msg } from "@/presentation/components/Msg";
 import { DocumentTitle } from "@/presentation/components/DocumentTitle";
 import { ExamSetTable } from "@/presentation/components/admin/ExamSetTable";
 import { ExamSetFilterBar } from "@/presentation/components/admin/ExamSetFilterBar";
+import { DeletedSetTable } from "@/presentation/components/admin/DeletedSetTable";
 import { can } from "@/domain/account/permission";
 import { isFilterEmpty } from "@/domain/examSet/examSetFilter";
 import { requireAccount } from "@/infrastructure/auth/currentAccount";
 import {
   countSetAttempts,
   getTrialExam,
+  listDeletedExamSets,
   listExamSets,
 } from "@/infrastructure/di/examSetContainer";
 import { studioEnabled } from "@/infrastructure/di/studioContainer";
@@ -36,6 +38,22 @@ export default async function ExamSetsPage({
 }) {
   const account = await requireAccount("/admin/sets");
   const sp = await searchParams;
+  // ?deleted=1：已刪除的題組（管理員唯讀，#345）
+  if (first(sp.deleted) === "1") {
+    const deleted = await listDeletedExamSets().execute({ actor: account });
+    if (!deleted) notFound();
+    return (
+      <Page width="lg">
+        <DocumentTitle id="sets.deletedHeading" />
+        <PageHeader
+          back={{ href: "/admin/sets", label: <Msg id="sets.backToList" /> }}
+          title={<Msg id="sets.deletedHeading" />}
+          description={<Msg id="sets.deletedHint" />}
+        />
+        <DeletedSetTable sets={deleted} />
+      </Page>
+    );
+  }
   const view = await listExamSets().execute({
     actor: account,
     query: {
@@ -65,9 +83,14 @@ export default async function ExamSetsPage({
         title={<Msg id="sets.title" />}
         actions={
           can(account.roles, "uploadSets") && (
-            <ButtonLink href="/admin/sets/upload" size="sm">
-              <Msg id="sets.upload" />
-            </ButtonLink>
+            <div className="flex gap-2">
+              <ButtonLink href="/admin/sets?deleted=1" size="sm" variant="secondary">
+                <Msg id="sets.deletedLink" />
+              </ButtonLink>
+              <ButtonLink href="/admin/sets/upload" size="sm">
+                <Msg id="sets.upload" />
+              </ButtonLink>
+            </div>
           )
         }
       />

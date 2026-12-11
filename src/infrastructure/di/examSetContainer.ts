@@ -10,6 +10,7 @@ import { getAccountRepository } from "@/infrastructure/di/authContainer";
 import { GetReviewLog } from "@/application/dashboard/reviewLog";
 import { GetStudentDashboard } from "@/application/dashboard/studentDashboard";
 import { ClaimGuestAttempts } from "@/application/exam/claimGuestAttempts";
+import { GetAttemptAudio } from "@/application/exam/getAttemptAudio";
 import { GetAttemptResult } from "@/application/exam/getAttemptResult";
 import { SettleAttemptOnView } from "@/application/exam/settleAttemptOnView";
 import { SettleOverdueAttempts } from "@/application/exam/settleOverdueAttempts";
@@ -22,7 +23,7 @@ import { SubmitExam } from "@/application/exam/submitExam";
 import { SetExamAccess } from "@/application/examSet/setExamAccess";
 import { GetExamSetAudio } from "@/application/examSet/getExamSetAudio";
 import { GetExamSetForReview } from "@/application/examSet/getExamSetForReview";
-import { ListExamSets } from "@/application/examSet/listExamSets";
+import { ListDeletedExamSets, ListExamSets } from "@/application/examSet/listExamSets";
 import { ReviewExamSet } from "@/application/examSet/reviewExamSet";
 import { UploadExamSet } from "@/application/examSet/uploadExamSet";
 import { env } from "@/infrastructure/config/env";
@@ -79,6 +80,10 @@ export function listExamSets(): ListExamSets {
   return new ListExamSets(container().sets);
 }
 
+export function listDeletedExamSets(): ListDeletedExamSets {
+  return new ListDeletedExamSets(container().sets);
+}
+
 export function getExamSetForReview(): GetExamSetForReview {
   return new GetExamSetForReview(container().sets);
 }
@@ -92,6 +97,11 @@ export function getExamSetAudio(): GetExamSetAudio {
   return new GetExamSetAudio(c.sets, c.storage, c.limiter);
 }
 
+export function getAttemptAudio(): GetAttemptAudio {
+  const c = container();
+  return new GetAttemptAudio(c.sets, c.attempts, c.storage, c.limiter);
+}
+
 export function setExamAccess(): SetExamAccess {
   return new SetExamAccess(container().sets);
 }
@@ -102,7 +112,8 @@ export function listAvailableExams(): ListAvailableExams {
 }
 
 export function openExam(): OpenExam {
-  return new OpenExam(container().sets);
+  const c = container();
+  return new OpenExam(c.sets, c.attempts);
 }
 
 export function getTrialExam(): GetTrialExam {
@@ -153,8 +164,7 @@ export function getAdminDashboard(): GetAdminDashboard {
 }
 
 export function deleteExamSets(): DeleteExamSets {
-  const c = container();
-  return new DeleteExamSets(c.sets, c.storage);
+  return new DeleteExamSets(container().sets);
 }
 
 export function countSetAttempts(): CountSetAttempts {

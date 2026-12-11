@@ -42,6 +42,12 @@ type Props = {
   title: string;
   /** 開始前給考生看的：大約幾分鐘、幾題、幾段 */
   overview: { minutes: number; questions: number; sections: number };
+  /**
+   * 能不能開始新的一場。false＝題組在開始後被下架或刪除，只剩自己一場還在考（#345）：
+   * 只用瀏覽器暫存的答案續交，沒有暫存就顯示共用錯誤頁
+   */
+  canStart: boolean;
+  /** 考試錄音的網址（不含作答 id；開始後加上 ?attempt=，憑作答拿錄音） */
   audioUrl: string;
   start: () => Promise<StartExamResult>;
   submit: (
@@ -70,7 +76,19 @@ const VOLUME_TEST_AUDIO = "/landing-demo/audio.mp3";
 /** 暫存不會在這頁以外被改，不用訂閱變化 */
 const noSubscribe = () => () => {};
 
-export function ExamRunner({ setId, title, overview, audioUrl, start, submit }: Props) {
+/** 已經在瀏覽器上（伺服器端是 false）：暫存只在瀏覽器，還沒到瀏覽器前不能判斷有沒有暫存 */
+const onClient = () => true;
+const onServer = () => false;
+
+export function ExamRunner({
+  setId,
+  title,
+  overview,
+  canStart,
+  audioUrl,
+  start,
+  submit,
+}: Props) {
   const volumeTestRef = useRef<HTMLAudioElement | null>(null);
   const [stage, setStage] = useState<Stage>("intro");
   const [sheet, setSheet] = useState<ExamSheet | null>(null);
@@ -120,6 +138,7 @@ export function ExamRunner({ setId, title, overview, audioUrl, start, submit }: 
   // 交不出去（網站找不到那次作答，例如換了帳號；或網路斷掉）：照常顯示考試說明
   const [resumeFailed, setResumeFailed] = useState(false);
   const resuming = leftAttempt !== null && !resumeFailed && stage === "intro";
+  const mounted = useSyncExternalStore(noSubscribe, onClient, onServer);
   useEffect(() => {
     // 只在考試說明頁：開始考試後這次的暫存也會被找到，不能拿去交
     if (!leftAttempt || resumeFailed || stage !== "intro") return;
@@ -264,7 +283,9 @@ export function ExamRunner({ setId, title, overview, audioUrl, start, submit }: 
     setSheet(r.sheet);
     if (r.sheet.fullPaper) setPage(r.sheet.fullPaper.sections[0]?.ielts ?? "submit");
     setStage("running");
-    const audio = new Audio(audioUrl);
+    // 憑這次作答拿錄音：開始後題組下架或刪除也聽得完（#345）
+    const src = `${audioUrl}?attempt=${encodeURIComponent(r.sheet.attemptId)}`;
+    const audio = new Audio(src);
     audioRef.current = audio;
     audio.addEventListener("timeupdate", () => {
       const total = r.sheet.timing.totalSeconds || audio.duration;
@@ -285,7 +306,7 @@ export function ExamRunner({ setId, title, overview, audioUrl, start, submit }: 
       }
       retries += 1;
       const at = audio.currentTime;
-      audio.src = audioUrl;
+      audio.src = src;
       audio.addEventListener(
         "loadedmetadata",
         () => {
@@ -313,6 +334,18 @@ export function ExamRunner({ setId, title, overview, audioUrl, start, submit }: 
     t(`errors.${error.code}`, "message" in error ? { message: error.message } : {});
 
   if (unavailable) return <ErrorContent />;
+
+  // 用暫存的答案交卷中（#285 續交）：不顯示開始
+  if (resuming) {
+    return (
+      <div className="grid gap-2">
+        <Alert>{t("resuming")}</Alert>
+      </div>
+    );
+  }
+
+  // 不能開始新的一場（#345）：到瀏覽器上才知道有沒有暫存；有就在上面續交，沒有（換了瀏覽器、交不出去）就是錯誤頁
+  if (!canStart && stage === "intro") return mounted ? <ErrorContent /> : null;
 
   if (stage === "intro") {
     return (
@@ -347,14 +380,6 @@ export function ExamRunner({ setId, title, overview, audioUrl, start, submit }: 
             {starting ? t("starting") : t("start")}
           </Button>
         </div>
-      </div>
-    );
-  }
-
-  if (resuming) {
-    return (
-      <div className="grid gap-2">
-        <Alert>{t("resuming")}</Alert>
       </div>
     );
   }

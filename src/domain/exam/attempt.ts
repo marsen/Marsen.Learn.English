@@ -43,6 +43,20 @@ export function isPastDeadline(
   return now.getTime() > examDeadline(startedAt, audioSeconds).getTime();
 }
 
+/**
+ * 這次作答還在考（還沒交卷、也還沒過期限）：考試中要用的東西（錄音、續考）只在這段時間給（#345）。
+ * 錄音長度不是正數時沒有期限，跟 isPastDeadline 一致。
+ */
+export function isInProgress(
+  attempt: Pick<Attempt, "startedAt" | "submittedAt">,
+  audioSeconds: number,
+  now: Date,
+): boolean {
+  return (
+    attempt.submittedAt === null && !isPastDeadline(attempt.startedAt, audioSeconds, now)
+  );
+}
+
 /** 每格答案最多幾個字（擋掉亂塞的資料） */
 export const MAX_ANSWER_LENGTH = 100;
 

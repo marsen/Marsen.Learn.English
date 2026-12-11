@@ -175,7 +175,7 @@ describe("StartExam", () => {
 
 describe("OpenExam（考卷頁）", () => {
   const open = (actor: Account | null, setId: string) =>
-    new OpenExam(sets).execute({ actor, setId });
+    new OpenExam(sets, attempts).execute({ actor, guestId: gid(actor), setId });
 
   it("應該讓路人打開唯一的公開考卷", async () => {
     const r = await open(guest, "s1-public");
@@ -249,24 +249,25 @@ describe("SubmitExam", () => {
   });
 });
 
-describe("GetExamSetAudio（考生）", () => {
-  it("應該讓考生聽能考的考卷，聽不到不能考的", async () => {
+describe("GetExamSetAudio（審稿路由）", () => {
+  it("應該只給審稿的人，考生（就算考卷能考）拿不到（#345 D5）", async () => {
     const get = new GetExamSetAudio(sets, storage, new InMemoryRateLimiter());
-    expect(
-      await get.execute({ actor: guest, setId: "s1-public", requester: null }),
-    ).not.toBeNull();
-    expect(
-      await get.execute({ actor: guest, setId: "s1-members", requester: null }),
-    ).toBeNull();
-    expect(
-      await get.execute({ actor: student, setId: "s1-members", requester: null }),
-    ).not.toBeNull();
-    expect(
-      await get.execute({ actor: student, setId: "s1-pending", requester: null }),
-    ).toBeNull();
+    for (const actor of [guest, student])
+      expect(
+        await get.execute({ actor, setId: "s1-public", requester: null }),
+      ).toBeNull();
     expect(
       await get.execute({ actor: teacher, setId: "s1-pending", requester: null }),
     ).not.toBeNull();
+  });
+
+  it("應該不給已刪除的題組", async () => {
+    await new DeleteExamSets(sets).execute({ actor: admin, setIds: ["s1-pending"] });
+    // 同一個 storage：刪除不刪錄音檔（D4），拿不到只能是因為題組已刪除
+    const get = new GetExamSetAudio(sets, storage, new InMemoryRateLimiter());
+    expect(
+      await get.execute({ actor: teacher, setId: "s1-pending", requester: null }),
+    ).toBeNull();
   });
 });
 
@@ -278,22 +279,22 @@ describe("批改與結果", () => {
       attemptId,
     });
 
-  it("應該在題組刪掉後，成績頁照樣看得到分數與每題對錯，標題改用題組代號", async () => {
+  it("應該在題組刪掉後，成績頁照樣看得到原標題、分數、題目與依據（#345 D3）", async () => {
     const r = await start(student, "s1-members");
     if (!r.ok) throw new Error(r.reason);
     const id = r.sheet.attemptId;
     await submit(student, id, { q01: "37" });
-    await new DeleteExamSets(sets, storage).execute({
+    await new DeleteExamSets(sets).execute({
       actor: admin,
       setIds: ["s1-members"],
     });
     const v = await result(student, id);
-    expect(v?.title).toBe("s1-members");
+    expect(v?.title).toBe(fixture.title);
     expect(v?.score).toBe(1);
     expect(v?.results).toHaveLength(10);
-    // 題目卷跟著題組刪掉了：卡片沒有題目
-    expect(v?.results.every((x) => x.prompt === null && x.section === null)).toBe(true);
-    expect(v?.results.every((x) => x.evidence === null)).toBe(true);
+    // 刪除只是標記：題目卷、答案卡都還在
+    expect(v?.results.every((x) => x.prompt !== null)).toBe(true);
+    expect(v?.answerKeyVisible).toBe(true);
   });
 
   it("應該在交卷時批改，結果頁看得到分數、每題對錯與正解", async () => {
