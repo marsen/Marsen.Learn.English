@@ -22,10 +22,10 @@
   --accent-hover: #047857; /* emerald-700 */
   --accent-soft: #d1fae5; /* emerald-100 */
   --accent-foreground: #ffffff;
-  --info: #38bdf8; /* sky-400：進行中（例：下架倒數的火藥線） */
-  --info-glow: #bae6fd; /* sky-200：火藥線的波光 */
-  --fire: #facc15; /* yellow-400：火藥線燃燒端的火光 */
-  --fire-core: #fef9c3; /* yellow-100：火藥線燃燒端的亮點中心 */
+  --info: #818cf8; /* indigo-400：進行中（例：下架倒數的火藥線） */
+  --info-glow: #67e8f9; /* cyan-300：火藥線的漣漪 */
+  --fire: #22d3ee; /* cyan-400：火藥線燃燒端的火光（藍綠色冷火） */
+  --fire-core: #ecfeff; /* cyan-50：火藥線燃燒端的亮點中心（接近白） */
   --destructive: #dc2626;
   --destructive-foreground: #ffffff;
   --font-sans:
@@ -192,7 +192,7 @@ h3 {
 }
 
 /*
- * 下架倒數的火藥線（#364，UnlistFuse）：藍色上有從燃燒端擴散的同心圓漣漪，燃燒端（灰色的左緣）亮黃色閃爍。
+ * 下架倒數的火藥線（#364，UnlistFuse）：藍色上有從燃燒端擴散的同心圓漣漪，燃燒端（灰色的左緣）藍綠色火光閃爍。
  * 系統設定減少動態時不動（倒數本身照跑）。
  */
 .fuse-wave {
@@ -222,7 +222,7 @@ h3 {
   }
 }
 .fuse-spark {
-  /* 燃燒端：亮黃色、帶火光，比藍色亮很多才有「在燒」的感覺 */
+  /* 燃燒端：中心接近白、外圈藍綠色火光；底色是靛藍，藍綠色才跳得出來 */
   background: var(--fire-core);
   box-shadow:
     0 0 4px 2px var(--fire),
