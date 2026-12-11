@@ -110,7 +110,8 @@
       "transcriptTimingMismatch": "transcript 的句子和時間軸對不上（句數或順序不同）",
       "evidenceUnknownQuestion": "transcript.evidence 有答案卡沒有的題目：{questionId}",
       "evidenceUnknownTurn": "transcript.evidence 的 {questionId} 指到不存在的句子：{turn}",
-      "evidenceMissing": "transcript.evidence 缺少 {questionId} 的出處"
+      "evidenceMissing": "transcript.evidence 缺少 {questionId} 的出處",
+      "setIdTaken": "編號 {setId} 已經用過了（含已刪除的題組），不能覆蓋：請在出題工具換新編號再上傳"
     }
   },
   "errorPage": {
@@ -254,7 +255,13 @@
     "deleteSelected": "刪除選取的 {count} 套",
     "deleteSelectedConfirm": "刪除 {count} 套題組，其中 {taken} 套有人寫過（成績會保留）。刪了就救不回來，確定嗎？",
     "colEdit": "修改",
-    "edit": "修改"
+    "edit": "修改",
+    "deletedLink": "已刪除的題組",
+    "deletedHeading": "已刪除的題組",
+    "deletedHint": "只能看：不能復原、不能考。刪除前已開始的作答照樣考得完、看得到成績。",
+    "deletedEmpty": "沒有已刪除的題組。",
+    "colDeletedAt": "刪除時間",
+    "backToList": "回題組清單"
   },
   "review": {
     "metaTitle": "審稿",
@@ -453,16 +460,9 @@
       "waiting": "待上傳",
       "uploading": "上傳中",
       "done": "完成",
-      "exists": "已存在",
       "failed": "失敗"
     },
-    "outcome": {
-      "created": "已上傳",
-      "replaced": "已覆蓋"
-    },
     "retry": "重新上傳",
-    "overwrite": "覆蓋",
-    "overwriteAll": "全部覆蓋（{count} 套）",
     "remove": "移除"
   },
   "adminDashboard": {
@@ -660,7 +660,19 @@
     "yourAnswer": "你的答案",
     "correctAnswer": "正解",
     "transcript": "逐字稿（答案依據標亮）",
-    "evidence": "依據："
+    "evidence": "依據：",
+    "signupWrongTitle": "免費註冊，看錯的 {n} 題正解",
+    "jumpToSection": "跳到 Section",
+    "sectionChip": "S{n} {correct}/{total}",
+    "filter": "顯示哪些題",
+    "showAll": "全部",
+    "showWrong": "只看錯題（{n}）",
+    "sectionWrong": "錯 {n} 題",
+    "sectionAllCorrect": "這段全對",
+    "nextSteps": "接下來",
+    "retake": "再考一次",
+    "examList": "考卷清單",
+    "backToExamList": "回考卷清單"
   },
   "landing": {
     "metaTitle": "無限雅思聽力模擬測試",

@@ -6,7 +6,10 @@ import { fullExamGradeOf } from "@/domain/examSet/fullExam";
 import type { AttemptRecord } from "./examResult";
 import { SettleOverdueAttempts } from "./settleOverdueAttempts";
 
-/** 我的考試紀錄：要有「考試紀錄」權限（學生、老師）。只列交過卷的（過期沒交的先結算成白卷），新的在前。 */
+/**
+ * 我的考試紀錄：要有「考試紀錄」權限（學生、老師）。只列交過卷的（過期沒交的先結算成白卷），新的在前。
+ * 題組刪除（刪除標記）後照樣用原標題、照樣有級分（#345）。
+ */
 export class ListMyAttempts {
   constructor(
     private readonly sets: ExamSetRepository,
@@ -21,10 +24,8 @@ export class ListMyAttempts {
       accountId: input.actor.id,
       guestId: null,
     });
-    const [mine, sets] = await Promise.all([
-      this.attempts.listSubmittedByAccount(input.actor.id),
-      this.sets.list(),
-    ]);
+    const mine = await this.attempts.listSubmittedByAccount(input.actor.id);
+    const sets = await this.sets.findManyForAttempts(mine.map((a) => a.setId));
     const byId = new Map(sets.map((s) => [s.setId, s]));
     return mine.flatMap((a) =>
       a.submittedAt && a.result

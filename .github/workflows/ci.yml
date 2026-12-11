@@ -1,19 +1,22 @@
 name: CI
 
+# 觸發時機：
+# - PR（pull_request）：每個 PR 都一定有 ci 結果（main 的保護規則要求 ci 必過）。
+#   整個 PR 只改文件（docs/、Markdown）或出題工具（generator/）時，ci 幾秒內直接回報通過，
+#   不跑 lint／test／build。判斷依據是 PR 和 base 的差異（不是單一 push），所以 PR 裡只要有一筆改到程式，每次都整套跑。
+# - push 到 main：照舊用 paths-ignore，只改文件／generator/ 的 push 不跑 CI，Deploy 也就不會觸發。
+#   main 上只要 CI 有跑，一定是整套跑（不會有「跳過」的通過），Deploy 只看 push 觸發的 CI（見 deploy.yml）。
+# - 功能分支的 push 不另外跑（PR 已經會跑），避免同一個 commit 出現兩個 ci 結果。
+# 出題工具（Python）由 python.yml 檢查。
 on:
   push:
     branches:
       - main
-      - "feat/**"
-      - "fix/**"
-      - "chore/**"
-      - "refactor/**"
-    # 只改文件（docs/、Markdown）不跑 CI；main 上 CI 沒跑，Deploy 也不會觸發
     paths-ignore:
       - "docs/**"
       - "**/*.md"
-      # 出題工具（Python）由 python.yml 檢查
       - "generator/**"
+  pull_request:
   workflow_dispatch:
 
 jobs:
@@ -33,30 +36,70 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          # PR 要比對 base 的差異，需要完整歷史
+          fetch-depth: ${{ github.event_name == 'pull_request' && '0' || '1' }}
+
+      # 只有 PR 會判斷；push 到 main、手動執行一律整套跑。
+      # 這裡的規則要跟上面 push 的 paths-ignore 一致，改一邊就要改另一邊。
+      # 判斷不了（拿不到差異、差異是空的）也整套跑。
+      - name: Detect app changes
+        id: changes
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          app=true
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            if files=$(git diff --name-only "$BASE_SHA...$HEAD_SHA") && [ -n "$files" ]; then
+              app=false
+              while IFS= read -r f; do
+                case "$f" in
+                  docs/*|*.md|generator/*) ;;
+                  *) app=true; echo "改到程式：$f"; break ;;
+                esac
+              done <<< "$files"
+            else
+              echo "拿不到差異或差異是空的，整套跑"
+            fi
+          fi
+          echo "app=$app" >> "$GITHUB_OUTPUT"
+          if [ "$app" = "false" ]; then
+            echo "::notice::只改了文件或 generator/，跳過 lint／test／build"
+          fi
 
       - name: Setup pnpm
+        if: steps.changes.outputs.app == 'true'
         uses: pnpm/action-setup@v6
 
       - name: Setup Node.js
+        if: steps.changes.outputs.app == 'true'
         uses: actions/setup-node@v6
         with:
           node-version: "24"
           cache: "pnpm"
 
       - name: Install dependencies
+        if: steps.changes.outputs.app == 'true'
         run: pnpm install --frozen-lockfile
 
       - name: Lint
+        if: steps.changes.outputs.app == 'true'
         run: pnpm lint
 
       - name: Format
+        if: steps.changes.outputs.app == 'true'
         run: pnpm format:check
 
       - name: Type check
+        if: steps.changes.outputs.app == 'true'
         run: pnpm type-check
 
       - name: Test
+        if: steps.changes.outputs.app == 'true'
         run: pnpm test
 
       - name: Build
+        if: steps.changes.outputs.app == 'true'
         run: pnpm build

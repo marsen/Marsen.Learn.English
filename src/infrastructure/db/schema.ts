@@ -67,6 +67,8 @@ export const examSets = pgTable("exam_sets", {
     .notNull()
     .references(() => accounts.id),
   uploadedAt: timestamp("uploaded_at", { withTimezone: true }).notNull(),
+  // 刪除標記（#345）：有值＝已刪除，清單看不到、不能再開始考；已開始的作答照樣讀得到題目、答案卡、錄音
+  deletedAt: timestamp("deleted_at", { withTimezone: true }),
 });
 
 /** 題組私密部分：標準答案與製作紀錄。只由伺服器讀取。 */

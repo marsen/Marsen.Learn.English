@@ -25,7 +25,7 @@
 
 ## 每次更新
 
-推上 main、CI 通過後，GitHub Actions 自動執行（`.github/workflows/deploy.yml`）：
+推上 main、CI 通過後，GitHub Actions 自動執行（`.github/workflows/deploy.yml`）。只改文件（`docs/`、Markdown）或出題工具（`generator/`）的 push，main 上的 CI 不跑，也就不部署；PR 上的 ci 只改這些時會跳過檢查直接通過，這種結果不會拿來部署（Deploy 只認 push 觸發的 CI）：
 
 1. 檢查 GitHub Secret `DATABASE_URL` 有設定
 2. `pnpm db:migrate`（正式資料庫）；失敗就停在這裡，不部署
@@ -39,6 +39,8 @@ migration 跑完到新版上線之間，舊版程式還在服務；新版部署�
 
 - 加欄位、加資料表：一次上線
 - 刪欄位、改名：分兩次。第一次上線先讓程式不再用它，第二次再刪掉
+
+回滾注意（#345 `exam_sets.deleted_at`）：新版刪題組只是標記刪除，同時改成下架。回到 #345 之前的版本時，已刪除的題組會重新出現在題組清單（下架狀態，沒人考得到）；要再刪一次就是舊版的真刪。
 
 ## 第一次建立服務（服務已經存在就不用做）
 
