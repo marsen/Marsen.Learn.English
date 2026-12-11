@@ -34,10 +34,7 @@ export default async function ReviewLogPage({
     <Page width="lg">
       <DocumentTitle id="reviewLog.title" />
       <TimeZoneCookie />
-      <PageHeader
-        title={<Msg id="reviewLog.title" />}
-        description={<Msg id="reviewLog.description" />}
-      />
+      <PageHeader title={<Msg id="reviewLog.title" />} />
       <ReviewLog view={view} />
     </Page>
   );
