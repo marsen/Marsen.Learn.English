@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 import { examSetLabel } from "@/presentation/lib/examSetLabels";
 import { ButtonLink } from "@/presentation/components/ui/Button";
 import { EmptyState } from "@/presentation/components/ui/EmptyState";
-import { formatDay } from "@/presentation/lib/format";
+import { LocalTime } from "@/presentation/components/ui/LocalTime";
 
 /**
  * 成績卡：上面一行說明，下面大字。
@@ -187,7 +187,7 @@ export function StudentDashboard({ view }: { view: StudentDashboardView }) {
                           style={{ height: `${Math.max(p, 3)}%` }}
                         />
                         <span className="mt-1 text-center text-xs text-muted-foreground">
-                          {formatDay(r.submittedAt)}
+                          <LocalTime value={r.submittedAt} format="day" />
                         </span>
                       </Link>
                     </li>

@@ -6,7 +6,7 @@ import { ExamRunner } from "./ExamRunner";
 
 function render() {
   return renderToString(
-    <NextIntlClientProvider locale="en" messages={messages} timeZone="Asia/Taipei">
+    <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
       <ExamRunner
         setId="s1"
         title="Cambridge 18 Test 1"

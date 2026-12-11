@@ -10,7 +10,7 @@ function render(locale: "zh-TW" | "en") {
     <NextIntlClientProvider
       locale={locale}
       messages={locale === "en" ? en : zh}
-      timeZone="Asia/Taipei"
+      timeZone="UTC"
     >
       <GuestHint />
     </NextIntlClientProvider>,

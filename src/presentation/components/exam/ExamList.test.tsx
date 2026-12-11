@@ -20,7 +20,7 @@ const full: AvailableExam = {
 
 function render(exams: AvailableExam[]) {
   return renderToString(
-    <NextIntlClientProvider locale="zh-TW" messages={messages} timeZone="Asia/Taipei">
+    <NextIntlClientProvider locale="zh-TW" messages={messages} timeZone="UTC">
       <ExamList exams={exams} />
     </NextIntlClientProvider>,
   );

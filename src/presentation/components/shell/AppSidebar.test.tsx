@@ -10,7 +10,7 @@ vi.mock("next/navigation", () => ({ usePathname: () => "/exam" }));
 /** 登入後的外框要登入才看得到，手機版的排法用伺服器端畫出來的 HTML 驗 */
 function render() {
   const html = renderToString(
-    <NextIntlClientProvider locale="zh-TW" messages={messages} timeZone="Asia/Taipei">
+    <NextIntlClientProvider locale="zh-TW" messages={messages} timeZone="UTC">
       <AppSidebar
         items={navItemsFor(["student"])}
         email="student@example.com"

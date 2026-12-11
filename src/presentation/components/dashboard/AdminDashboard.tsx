@@ -17,7 +17,7 @@ import { TopicChart } from "./TopicChart";
 import { Button, ButtonLink, buttonClass } from "@/presentation/components/ui/Button";
 import { EmptyState } from "@/presentation/components/ui/EmptyState";
 import { Table, Td, Tr } from "@/presentation/components/ui/Table";
-import { formatDay } from "@/presentation/lib/format";
+import { LocalTime } from "@/presentation/components/ui/LocalTime";
 
 type Props = {
   view: AdminDashboardView;
@@ -25,7 +25,8 @@ type Props = {
   deleteAction: (formData: FormData) => Promise<void>;
 };
 
-const day = (d: Date | null) => (d ? formatDay(d) : "");
+/** 翻譯字串裡的 <day></day>：用瀏覽器時區的日期 */
+const day = (d: Date | null) => (d ? <LocalTime value={d} format="day" /> : null);
 
 type Translate = (key: string, values?: Record<string, string | number>) => string;
 
@@ -122,7 +123,7 @@ export function AdminDashboard({ view, setAccessAction, deleteAction }: Props) {
                 <StatusTags tags={statusTagsOf(r.set)} />
               </Td>
               <Td className="text-xs whitespace-nowrap text-muted-foreground">
-                {t("approvedBy", { who: who(t, r), day: day(r.reviewedAt) })}
+                {t.rich("approvedBy", { who: who(t, r), day: () => day(r.reviewedAt) })}
               </Td>
               <Td align="right" className="whitespace-nowrap">
                 <form action={setAccessAction} className="inline-flex gap-2">
@@ -171,7 +172,7 @@ export function AdminDashboard({ view, setAccessAction, deleteAction }: Props) {
                 <span>{r.set.title}</span>
                 <StatusTags tags={statusTagsOf(r.set)} />
                 <span className="ml-auto text-xs text-muted-foreground">
-                  {t("rejectedBy", { who: who(t, r), day: day(r.reviewedAt) })}
+                  {t.rich("rejectedBy", { who: who(t, r), day: () => day(r.reviewedAt) })}
                 </span>
               </div>
               <pre className="mt-3 rounded-lg bg-muted px-4 py-3 font-sans text-sm whitespace-pre-wrap">

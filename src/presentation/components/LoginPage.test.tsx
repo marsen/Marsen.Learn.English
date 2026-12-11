@@ -6,7 +6,7 @@ import { LoginPage } from "./LoginPage";
 
 function render() {
   return renderToString(
-    <NextIntlClientProvider locale="zh-TW" messages={messages} timeZone="Asia/Taipei">
+    <NextIntlClientProvider locale="zh-TW" messages={messages} timeZone="UTC">
       <LoginPage requestCode={async () => ({})} verifyCode={async () => ({})} />
     </NextIntlClientProvider>,
   );

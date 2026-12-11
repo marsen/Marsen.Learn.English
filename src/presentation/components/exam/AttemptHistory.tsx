@@ -1,10 +1,10 @@
 "use client";
 
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import type { AttemptRecord } from "@/application/exam/examResult";
 import { EmptyState } from "@/presentation/components/ui/EmptyState";
 import { Table, Td, Th, Tr } from "@/presentation/components/ui/Table";
-import { formatDateTime, formatFullDateTime } from "@/presentation/lib/format";
+import { LocalTime } from "@/presentation/components/ui/LocalTime";
 
 /** 分數，完整考卷另附級分 */
 function Score({ record: r }: { record: AttemptRecord }) {
@@ -26,10 +26,10 @@ function Score({ record: r }: { record: AttemptRecord }) {
 /**
  * 我的考試紀錄：日期、考卷、分數（完整考卷另附級分），點進去看完整結果。
  * 電腦是表格；手機（md 以下）一筆一張卡、整張可點，日期用短格式（月/日 時:分），不在表格裡橫捲（#352）。
+ * 兩種日期都跟著介面語言（#358）。
  */
 export function AttemptHistory({ records }: { records: AttemptRecord[] }) {
   const t = useTranslations("history");
-  const locale = useLocale();
   if (records.length === 0) {
     return (
       <EmptyState>
@@ -55,7 +55,7 @@ export function AttemptHistory({ records }: { records: AttemptRecord[] }) {
               <span className="block break-words">{r.title}</span>
               <span className="mt-1 flex items-baseline justify-between gap-3 text-sm">
                 <span className="text-muted-foreground">
-                  {formatDateTime(r.submittedAt, locale)}
+                  <LocalTime value={r.submittedAt} />
                 </span>
                 <span className="whitespace-nowrap">
                   <Score record={r} />
@@ -82,7 +82,7 @@ export function AttemptHistory({ records }: { records: AttemptRecord[] }) {
           {records.map((r) => (
             <Tr key={r.attemptId}>
               <Td className="whitespace-nowrap text-muted-foreground">
-                {formatFullDateTime(r.submittedAt)}
+                <LocalTime value={r.submittedAt} />
               </Td>
               <Td>{r.title}</Td>
               <Td className="whitespace-nowrap">
