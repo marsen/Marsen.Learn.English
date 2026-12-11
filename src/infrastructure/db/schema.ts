@@ -7,7 +7,9 @@ import {
   integer,
   jsonb,
   index,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import type { JsonObject, PublicTiming, Transcript } from "@/domain/examSet/examSet";
 import type { AiNoteAction, ItemVerdict, ReviewNote } from "@/domain/examSet/review";
 import type { QuestionResult } from "@/domain/exam/grading";
@@ -139,3 +141,34 @@ export const examAttempts = pgTable("exam_attempts", {
   startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
   submittedAt: timestamp("submitted_at", { withTimezone: true }),
 });
+
+/**
+ * 擁有（#368）：某帳號在一段時間內擁有某題組（整份或其中一段）。
+ * 放掉只填 released_at，不刪資料列；同一 (帳號, 題組, 範圍) 只能有一筆有效（released_at 是 null）。
+ * set_id 不設外鍵：題組刪掉、覆蓋後資料列還在（跟作答一樣）。
+ */
+export const examSetHoldings = pgTable(
+  "exam_set_holdings",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    accountId: uuid("account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    setId: text("set_id").notNull(),
+    scope: text("scope").notNull(), // 'full' | 's1' | 's2' | 's3' | 's4'
+    // 'legacy' | 'trial'；之後一條發放規則一個值（規則 id）
+    source: text("source").notNull(),
+    // 這次發放的冪等鍵（事件鍵＋第幾份）；legacy、trial 是 null
+    sourceRef: text("source_ref"),
+    acquiredAt: timestamp("acquired_at", { withTimezone: true }).notNull(),
+    // 放掉的時間（送出、交換掉…）；null＝有效
+    releasedAt: timestamp("released_at", { withTimezone: true }),
+    // 可用次數；null＝不限
+    maxUses: integer("max_uses"),
+  },
+  (t) => [
+    uniqueIndex("exam_set_holdings_active_uq")
+      .on(t.accountId, t.setId, t.scope)
+      .where(sql`${t.releasedAt} IS NULL`),
+  ],
+);

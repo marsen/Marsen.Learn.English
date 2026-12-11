@@ -1,0 +1,29 @@
+/**
+ * 擁有（#354、#368）：某帳號在一段時間內擁有某題組（整份或其中一段）。
+ * 一筆＝一段擁有期間；放掉只記放掉的時間，不刪資料（名鑑、統計、交換歷史靠它）。
+ * 同一個帳號、題組、範圍同時只能有一筆有效（還沒放掉）的。
+ */
+
+/** 擁有的範圍：整份，或完整考卷的某一段（碎片、局部考用；#368 只寫整份） */
+export type HoldingScope = "full" | "s1" | "s2" | "s3" | "s4";
+
+/**
+ * 從哪裡來：
+ * - legacy：擁有表之前、或「要擁有才能考」之前，會員考得到、開考就算擁有
+ * - trial：路人考過、登入後作答認領到帳號下
+ * 之後一條發放規則加一個（記規則 id）。
+ */
+export type HoldingSource = "legacy" | "trial";
+
+/** 要寫入的一筆擁有 */
+export type NewHolding = {
+  accountId: string;
+  setId: string;
+  scope: HoldingScope;
+  source: HoldingSource;
+  /** 這次發放的冪等鍵（事件鍵＋第幾份）；legacy、trial 沒有 */
+  sourceRef: string | null;
+  acquiredAt: Date;
+  /** 可用次數；null＝不限 */
+  maxUses: number | null;
+};
