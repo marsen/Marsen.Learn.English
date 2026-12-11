@@ -4,8 +4,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { UnlistingProgress } from "@/domain/examSet/listing";
 
 /**
- * 「下架」按鈕的火藥線（#364）：下架中時底色是藍色（帶菱形網），灰色從右往左吃掉藍色，
- * 燃燒端（灰色的左緣）有閃爍的亮點；燒完就能同編號覆蓋。樣式在 globals.css 的 fuse-wave、fuse-spark。
+ * 「下架」按鈕的火藥線（#364）：下架中時底色是藍色，燃燒端有同心圓漣漪往外擴散，灰色從右往左吃掉藍色，
+ * 燃燒端（灰色的左緣）有閃爍的亮點；燒完就能同編號覆蓋。樣式在 globals.css 的 fuse-wave、fuse-ripple、fuse-spark。
  * - 總長是 SET_UNLIST_WAIT_SECONDS，從伺服器算好的「已經過多久」接著燒（重新整理不會從頭開始）
  * - 初始寬度只看伺服器給的進度，伺服器和瀏覽器畫出來一樣（不會 hydration 不一致）；載入後才開始動
  * - 燒完把 fusing 改回 false，按鈕文字由呼叫端換回「下架」
@@ -51,6 +51,22 @@ export function UnlistFuse({
       }`}
     >
       {fusing && (
+        // 同心圓漣漪：從燃燒端一圈圈往外擴散。跟灰色同步移動（灰色左緣＝燃燒端），畫在灰色底下，只露在藍色上
+        <span
+          aria-hidden="true"
+          className="absolute inset-y-0 ease-linear"
+          style={{
+            left: `${burning ? 0 : 100 - startPct}%`,
+            transitionProperty: "left",
+            transitionDuration: burning ? `${remainingMs}ms` : "0ms",
+          }}
+        >
+          {RIPPLE_DELAYS.map((d) => (
+            <span key={d} className="fuse-ripple" style={{ animationDelay: d }} />
+          ))}
+        </span>
+      )}
+      {fusing && (
         <span
           aria-hidden="true"
           className="absolute inset-y-0 right-0 bg-muted ease-linear"
@@ -67,6 +83,9 @@ export function UnlistFuse({
     </span>
   );
 }
+
+/** 三圈漣漪錯開出發，看起來是連續一圈接一圈 */
+const RIPPLE_DELAYS = ["0s", "0.5s", "1s"];
 
 /** 已經燒掉幾 %（0–100） */
 export function fusePercent(p: UnlistingProgress): number {

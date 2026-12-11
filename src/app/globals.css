@@ -192,24 +192,33 @@ h3 {
 }
 
 /*
- * 下架倒數的火藥線（#364，UnlistFuse）：藍色帶菱形網往左流，燃燒端（灰色的左緣）亮黃色閃爍。
+ * 下架倒數的火藥線（#364，UnlistFuse）：藍色上有從燃燒端擴散的同心圓漣漪，燃燒端（灰色的左緣）亮黃色閃爍。
  * 系統設定減少動態時不動（倒數本身照跑）。
  */
 .fuse-wave {
-  /* 菱形網：45 度和 -45 度兩組細線交叉，往左流 */
   background-color: var(--info);
-  background-image:
-    repeating-linear-gradient(45deg, transparent 0 6px, var(--info-glow) 6px 7px),
-    repeating-linear-gradient(-45deg, transparent 0 6px, var(--info-glow) 6px 7px);
-  background-size: 9.9px 9.9px;
-  animation: fuse-wave 1.2s linear infinite;
 }
-@keyframes fuse-wave {
+/* 同心圓漣漪：以燃燒端為圓心，從小圈放大、變淡 */
+.fuse-ripple {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 56px;
+  height: 56px;
+  margin: -28px 0 0 -28px;
+  border: 2px solid var(--info-glow);
+  border-radius: 9999px;
+  opacity: 0;
+  animation: fuse-ripple 1.5s ease-out infinite;
+}
+@keyframes fuse-ripple {
   from {
-    background-position: 0 0;
+    transform: scale(0.1);
+    opacity: 1;
   }
   to {
-    background-position: -9.9px 0;
+    transform: scale(1);
+    opacity: 0;
   }
 }
 .fuse-spark {
@@ -231,7 +240,7 @@ h3 {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .fuse-wave,
+  .fuse-ripple,
   .fuse-spark {
     animation: none;
   }
