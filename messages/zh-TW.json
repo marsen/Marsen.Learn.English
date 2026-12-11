@@ -19,7 +19,8 @@
     "delete": "刪除",
     "copied": "已複製 ✓",
     "problemSeparator": "；",
-    "feedback": "意見回饋"
+    "feedback": "意見回饋",
+    "moreInfo": "說明"
   },
   "roles": {
     "admin": "管理員",
@@ -544,7 +545,8 @@
   "examList": {
     "metaTitle": "考卷",
     "title": "雅思聽力考卷",
-    "guestHint": "你現在看到的是公開考卷。<login>登入</login>後可以寫更多。",
+    "guestHint": "<login>註冊</login>考更多",
+    "guestHintInfo": "這些是免費考卷。註冊或登入後可以考更多，並看正解。",
     "empty": "目前沒有可以寫的考卷。",
     "fullExam": "完整考卷（{sections} 段・{count} 題）",
     "singleSection": "Section 1・{count} 題",
