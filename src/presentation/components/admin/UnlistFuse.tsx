@@ -76,7 +76,9 @@ export function UnlistFuse({
             transitionDuration: burning ? `${remainingMs}ms` : "0ms",
           }}
         >
-          <span className="fuse-spark absolute inset-y-0 -left-0.5 w-1 rounded-full" />
+          {/* 燃燒頭：一條細亮線＋一個小圓點 */}
+          <span className="fuse-spark absolute inset-y-0 -left-px w-0.5" />
+          <span className="fuse-spark absolute top-1/2 -left-1 -mt-1 h-2 w-2 rounded-full" />
         </span>
       )}
       <span className="relative inline-flex items-center">{children(fusing)}</span>
