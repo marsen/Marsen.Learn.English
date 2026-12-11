@@ -18,7 +18,7 @@ export type ResultLanding =
  * 打開成績頁是一個結算時機（#344，規則同 #293）：自己的作答還沒交卷時，
  * - 超過期限：當場結算成白卷 0 分，照樣看成績
  * - 期限內：暫存的答案只在瀏覽器，伺服器拿不到，所以帶回考試頁用現有的續交流程交卷
- * 題組刪了或答案卡壞了結算不了：維持原狀，回 result 由成績頁照「看不到」處理。
+ * 題組下架、刪除（刪除標記）照樣處理（#345）；資料庫裡真的沒有這套題或答案卡壞了結算不了：維持原狀，回 result 由成績頁照「看不到」處理。
  */
 export class SettleAttemptOnView {
   constructor(
@@ -33,7 +33,7 @@ export class SettleAttemptOnView {
     if (!attempt || !ownsAttempt(attempt, ownerOf(input))) return { kind: "notFound" };
     if (attempt.submittedAt) return { kind: "result", late: false };
 
-    const set = await this.sets.findById(attempt.setId);
+    const set = await this.sets.findForAttempt(attempt.setId);
     if (!set) return { kind: "result", late: false };
     const now = this.now();
     if (!isPastDeadline(attempt.startedAt, set.timing.totalSeconds, now))

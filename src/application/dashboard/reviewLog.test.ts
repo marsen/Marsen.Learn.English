@@ -80,7 +80,7 @@ describe("GetReviewLog", () => {
   });
 
   it("應該在題組刪掉後還留著紀錄", async () => {
-    await new DeleteExamSets(sets, storage).execute({ actor: admin, setIds: ["s1-c"] });
+    await new DeleteExamSets(sets).execute({ actor: admin, setIds: ["s1-c"] });
     const view = await log(admin);
     expect(view?.teachers.find((t) => t.email === "lee@marsen.me")?.sets).toBe(1);
     expect(view?.entries.find((e) => e.setId === "s1-c")?.setTitle).toBe(fixture.title);

@@ -35,10 +35,8 @@ const admin = account(["admin"]);
 
 let sets: InMemoryExamSetRepository;
 let storage: InMemoryAudioStorage;
-const upload = (
-  actor: Account,
-  input: ReturnType<typeof bundle> & { overwrite?: boolean },
-) => new UploadExamSet(sets, storage, sha256).execute({ actor, ...input });
+const upload = (actor: Account, input: ReturnType<typeof bundle>) =>
+  new UploadExamSet(sets, storage, sha256).execute({ actor, ...input });
 
 beforeEach(() => {
   sets = new InMemoryExamSetRepository();
@@ -53,7 +51,6 @@ describe("UploadExamSet", () => {
       setId: "s1-sample-0001",
       title: fixture.title,
       aiVerdict: "needs_human",
-      outcome: "created",
     });
     const [saved] = await sets.list();
     expect(saved.status).toBe("pending_review");
@@ -81,15 +78,17 @@ describe("UploadExamSet", () => {
     expect(await sets.list()).toHaveLength(0);
   });
 
-  it("應該在同一套題再上傳、沒說要覆蓋時回報已存在，而且不寫入", async () => {
+  it("應該擋下用過的編號（setIdTaken），不覆蓋也不存錄音（#345 D1、D2）", async () => {
     await upload(admin, bundle());
-    const r = await upload(admin, bundle());
-    expect(r).toMatchObject({
+    const files = storage.files.size;
+    const r = await upload(admin, bundle(withTranscript));
+    expect(r).toEqual({
       ok: false,
-      problems: [],
-      existing: { setId: "s1-sample-0001" },
+      problems: [{ code: "setIdTaken", setId: "s1-sample-0001" }],
     });
     expect(await sets.list()).toHaveLength(1);
+    expect(sets.privateOf("s1-sample-0001")?.transcript).toBeNull();
+    expect(storage.files.size).toBe(files);
   });
 
   it("應該擋下錄音和 set.json 對不上的情況，而且不存任何東西", async () => {
@@ -226,75 +225,5 @@ describe("ListExamSets", () => {
     expect((await list.execute({ actor: admin }))?.sets).toHaveLength(1);
     expect((await list.execute({ actor: account(["teacher"]) }))?.sets).toHaveLength(1);
     expect(await list.execute({ actor: account(["student"]) })).toBeNull();
-  });
-});
-
-describe("UploadExamSet 覆蓋（當成新上傳）", () => {
-  const reviewer = account(["teacher"]);
-  /** 先上傳一套 2.0（沒有逐字稿），老師通過、管理員設成公開 */
-  async function approvedPublicSet() {
-    await upload(admin, bundle());
-    await sets.saveReview({
-      setId: "s1-sample-0001",
-      reviewerId: reviewer.id,
-      decision: "approved",
-      verdicts: [],
-      comment: "OK",
-      notes: [],
-      aiActions: [],
-      reviewedAt: new Date(),
-    });
-    await sets.setAccess("s1-sample-0001", "public");
-  }
-
-  it("應該在只補上逐字稿、確定覆蓋時，也當成新上傳：待審、下架、清掉審稿意見、保留紀錄", async () => {
-    await approvedPublicSet();
-    const r = await upload(admin, { ...bundle(withTranscript), overwrite: true });
-    expect(r).toMatchObject({ ok: true, outcome: "replaced" });
-    const [saved] = await sets.list();
-    expect(saved).toMatchObject({
-      status: "pending_review",
-      access: "unlisted",
-      schemaMinor: 1,
-    });
-    expect(sets.privateOf("s1-sample-0001")?.transcript?.turns.length).toBeGreaterThan(0);
-    expect(await sets.findReview("s1-sample-0001")).toBeNull();
-    expect(
-      await sets.listReviewRecords(new Date(0), new Date(Date.now() + 1000)),
-    ).toHaveLength(1);
-  });
-
-  it("應該在答案改了、確定覆蓋時換成新的答案", async () => {
-    await approvedPublicSet();
-    const changed = bundle((b) => {
-      b.answers.answers[0].answer = "something else";
-    });
-    expect(await upload(admin, { ...changed, overwrite: true })).toMatchObject({
-      ok: true,
-      outcome: "replaced",
-    });
-    expect(sets.privateOf("s1-sample-0001")?.answers).toMatchObject({
-      answers: expect.arrayContaining([
-        expect.objectContaining({ answer: "something else" }),
-      ]),
-    });
-  });
-
-  it("應該在錄音換了時存新的錄音檔，舊的留著；錄音沒換就不重存", async () => {
-    await upload(admin, bundle());
-    const before = storage.files.size;
-    await upload(admin, { ...bundle(withTranscript), overwrite: true });
-    expect(storage.files.size).toBe(before);
-
-    const audio = new Uint8Array(20_000).map((_, i) => (i * 7) % 251);
-    const b = JSON.parse(bundle().setJsonText);
-    b.audio = { ...b.audio, bytes: audio.byteLength, sha256: sha256.hex(audio) };
-    const r = await upload(admin, {
-      setJsonText: JSON.stringify(b),
-      audio,
-      overwrite: true,
-    });
-    expect(r).toMatchObject({ ok: true, outcome: "replaced" });
-    expect(storage.files.size).toBe(before + 1);
   });
 });

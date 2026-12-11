@@ -5,6 +5,7 @@ import {
   MAX_ANSWER_LENGTH,
   EXAM_GRACE_SECONDS,
   examDeadline,
+  isInProgress,
   isPastDeadline,
   setReplacedSince,
   type Attempt,
@@ -78,6 +79,24 @@ describe("examDeadline", () => {
     expect(isPastDeadline(start, 0, muchLater)).toBe(false);
     expect(isPastDeadline(start, -5, muchLater)).toBe(false);
     expect(isPastDeadline(start, Number.NaN, muchLater)).toBe(false);
+  });
+});
+
+describe("isInProgress", () => {
+  const start = new Date("2026-12-01T10:00:00Z");
+  const deadline = examDeadline(start, 300);
+  const open = { startedAt: start, submittedAt: null };
+
+  it("應該在還沒交卷、期限內（含剛好到期限）算還在考", () => {
+    expect(isInProgress(open, 300, new Date(start.getTime() + 60_000))).toBe(true);
+    expect(isInProgress(open, 300, deadline)).toBe(true);
+  });
+
+  it("應該在過了期限或已交卷時不算還在考", () => {
+    expect(isInProgress(open, 300, new Date(deadline.getTime() + 1))).toBe(false);
+    expect(isInProgress({ startedAt: start, submittedAt: start }, 300, start)).toBe(
+      false,
+    );
   });
 });
 

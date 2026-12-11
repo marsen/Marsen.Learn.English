@@ -122,15 +122,18 @@ describe("GetAdminDashboard", () => {
 
 describe("DeleteExamSets", () => {
   const del = (actor: Account, ...setIds: string[]) =>
-    new DeleteExamSets(sets, storage).execute({ actor, setIds });
+    new DeleteExamSets(sets).execute({ actor, setIds });
 
-  it("應該刪掉任何狀態的題組與音檔", async () => {
+  it("應該刪掉任何狀態的題組（刪除標記），錄音檔留著（#345）", async () => {
     const keys = await Promise.all(
       ["s1-a", "s1-c", "s1-d"].map(async (id) => (await sets.findById(id))!.audioKey),
     );
     expect(await del(admin, "s1-a", "s1-c", "s1-d")).toEqual({ ok: true, deleted: 3 });
-    for (const id of ["s1-a", "s1-c", "s1-d"]) expect(await sets.findById(id)).toBeNull();
-    for (const key of keys) expect(await storage.get(key)).toBeNull();
+    for (const id of ["s1-a", "s1-c", "s1-d"]) {
+      expect(await sets.findById(id)).toBeNull();
+      expect((await sets.findForAttempt(id))?.deletedAt).toBeInstanceOf(Date);
+    }
+    for (const key of keys) expect(await storage.get(key)).not.toBeNull();
     expect(await sets.findById("s1-b")).not.toBeNull();
   });
 

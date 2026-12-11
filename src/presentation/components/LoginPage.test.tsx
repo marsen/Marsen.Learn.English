@@ -30,7 +30,7 @@ describe("登入頁", () => {
 
   it("手機輸入框和送出鈕至少 44px 高", () => {
     const html = render();
-    expect(html).toMatch(/<input[^>]*id="email"[^>]*class="[^"]*py-3 [^"]*md:py-2/);
+    expect(html).toMatch(/<input[^>]*id="[^"]*email"[^>]*class="[^"]*py-3 [^"]*md:py-2/);
     expect(html).toMatch(/<button type="submit"[^>]*class="[^"]*max-md:min-h-11/);
   });
 });

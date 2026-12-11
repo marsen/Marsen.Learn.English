@@ -1,6 +1,10 @@
 import type { Account } from "@/domain/account/account";
 import { can } from "@/domain/account/permission";
-import { isExamAccess, isExamSetStatus } from "@/domain/examSet/examSet";
+import {
+  isExamAccess,
+  isExamSetStatus,
+  type DeletedExamSet,
+} from "@/domain/examSet/examSet";
 import { isAiVerdict } from "@/domain/examSet/bundle";
 import type { ExamSetFilter, ExamSetSummary } from "@/domain/examSet/examSetFilter";
 import type { ExamSetRepository } from "@/domain/examSet/examSetRepository";
@@ -41,5 +45,18 @@ export class ListExamSets {
     if (!allowed) return null;
     const filter = parseExamSetFilter(input.query ?? {});
     return { filter, sets: await this.sets.listSummaries(filter) };
+  }
+}
+
+/**
+ * 已刪除的題組（#345）：只有管理員（上傳題目的權限）看得到，唯讀，不能復原、不能考。
+ * 沒有權限回 null。
+ */
+export class ListDeletedExamSets {
+  constructor(private readonly sets: ExamSetRepository) {}
+
+  async execute(input: { actor: Account }): Promise<DeletedExamSet[] | null> {
+    if (!can(input.actor.roles, "uploadSets")) return null;
+    return this.sets.listDeleted();
   }
 }

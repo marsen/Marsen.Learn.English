@@ -88,6 +88,7 @@ function setup(start: Props["start"]): Props {
   return {
     setId: "s1",
     title: "Test",
+    canStart: true,
     overview: { minutes: 1, questions: 1, sections: 1 },
     audioUrl: "/audio/s1",
     start,

@@ -238,6 +238,43 @@ describe("完整考卷：考試與成績", () => {
     ).toBeNull();
   });
 
+  it("題組刪除後（#345 D3）：成績頁照樣有題目、依據、級分；考試紀錄用原標題、有級分", async () => {
+    const started = await new StartExam(sets, attempts).execute({
+      actor: student,
+      guestId: null,
+      setId: SET_ID,
+    });
+    if (!started.ok) throw new Error(started.reason);
+    const answers = Object.fromEntries(ids.slice(0, 16).map((q) => [q, key[q]]));
+    await new SubmitExam(sets, attempts).execute({
+      actor: student,
+      guestId: null,
+      attemptId: started.sheet.attemptId,
+      answers,
+    });
+    await sets.markDeleted(SET_ID, new Date());
+    expect(await sets.findById(SET_ID)).toBeNull();
+
+    const v = await new GetAttemptResult(sets, attempts).execute({
+      actor: student,
+      guestId: null,
+      attemptId: started.sheet.attemptId,
+    });
+    expect(v?.title).toBe(fixture.title);
+    expect(v?.band).toBe(5);
+    expect(v?.sections).toHaveLength(4);
+    expect(v?.results.every((x) => x.prompt !== null && x.evidence !== null)).toBe(true);
+
+    const history = await new ListMyAttempts(sets, attempts).execute({ actor: student });
+    expect(history).toEqual([
+      expect.objectContaining({ title: fixture.title, score: 16, band: 5 }),
+    ]);
+    const dash = await new GetStudentDashboard(sets, attempts).execute({
+      actor: student,
+    });
+    expect(dash?.recent.map((r) => [r.title, r.band])).toEqual([[fixture.title, 5]]);
+  });
+
   it("同一個 set_id 從 2.x 覆蓋成完整考卷：舊作答的分數不變，不分段、不換算級分", async () => {
     // 舊作答：只有 Section 1 的 10 題（2.x 時交的卷）
     const old = await attempts.create({

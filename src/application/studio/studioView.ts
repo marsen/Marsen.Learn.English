@@ -214,6 +214,7 @@ function reviewOf(
     access: "unlisted",
     uploadedBy: "studio",
     uploadedAt: new Date(0),
+    deletedAt: null,
   };
   const secret: ExamSetPrivate = {
     setId: b.set_id,
