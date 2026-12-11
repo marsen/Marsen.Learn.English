@@ -24,7 +24,8 @@ export function isLocale(v: unknown): v is Locale {
 /**
  * 決定這個請求用哪種語言：
  * 1. 使用者手動選過（cookie）→ 用它
- * 2. 瀏覽器偏好語言（Accept-Language）依序找：中文（含簡體，先顯示繁中）→ zh-TW；英文 → en
+ * 2. 瀏覽器偏好語言（Accept-Language）依序找：中文（含簡體，先顯示繁中）→ zh-TW；
+ *    其他看主要語言（en-US → en；之後加 ja、ko 也一樣，不用改這裡）
  * 3. 都沒有 → 英文
  */
 export function resolveLocale(input: {
@@ -34,7 +35,9 @@ export function resolveLocale(input: {
   if (isLocale(input.cookie)) return input.cookie;
   for (const lang of preferredLanguages(input.acceptLanguage ?? "")) {
     if (lang.startsWith("zh")) return "zh-TW";
-    if (lang.startsWith("en")) return "en";
+    const primary = lang.split("-")[0];
+    const match = LOCALES.find((l) => l.toLowerCase() === primary);
+    if (match) return match;
   }
   return FALLBACK_LOCALE;
 }

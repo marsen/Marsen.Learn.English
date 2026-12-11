@@ -20,6 +20,7 @@ import {
   settleAttemptOnView,
 } from "@/infrastructure/di/examSetContainer";
 import { requestLoginCodeAction, verifyLoginCodeAction } from "@/app/actions/auth";
+import { localePath } from "@/infrastructure/i18n/localePath";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("result");
@@ -42,7 +43,7 @@ export default async function ResultPage({
   // 自己還沒交卷的作答（例如路人中途離開後登入，#344）：過期當場結算成白卷；期限內回考試頁用暫存交卷
   const landing = await settleAttemptOnView().execute({ actor, guestId, attemptId });
   if (landing.kind === "notFound") notFound();
-  if (landing.kind === "resume") redirect(`/exam/${landing.setId}`);
+  if (landing.kind === "resume") redirect(await localePath(`/exam/${landing.setId}`));
   const result = await getAttemptResult().execute({ actor, guestId, attemptId });
   // 不存在、不是你的：共用錯誤頁（#335），兩者回應一致
   if (!result) notFound();

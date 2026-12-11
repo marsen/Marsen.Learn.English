@@ -23,6 +23,9 @@ vi.mock("react", async (importOriginal) => {
     },
     useRef: <T,>(init: T) => slot(() => ({ current: init }))[1],
     useEffect: () => {},
+    // 沒有 LocaleProvider：網址的語言是 null，連結原樣（#360）
+    useContext: () => null,
+    useCallback: <T,>(fn: T) => fn,
     useSyncExternalStore: <T,>(_s: unknown, _c: unknown, server: () => T) => server(),
   };
 });

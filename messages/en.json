@@ -544,7 +544,8 @@
   },
   "examList": {
     "metaTitle": "Tests",
-    "title": "IELTS Listening tests",
+    "metaDescription": "Free English listening mock tests you can take online. Audio is played once, and marking is instant with an estimated band.",
+    "title": "Listening tests",
     "guestHint": "<login>Sign up</login> for more tests",
     "guestHintInfo": "These tests are free. Sign up or log in to take more tests and see the answers.",
     "empty": "There are no tests to take right now.",
@@ -556,6 +557,8 @@
   },
   "exam": {
     "metaTitle": "Test",
+    "metaTitleOf": "{title} — Free English listening test",
+    "metaDescription": "Take “{title}” online: the audio plays once, you answer as you listen, and marking is instant with an estimated band.",
     "rules": {
       "start": "The recording starts as soon as you press start",
       "once": "<b>It plays only once and can't be paused or rewound</b>",
@@ -654,7 +657,7 @@
     "sendSignupCode": "Email me a code",
     "blank": "(blank)",
     "accepted": "(also accepted: {list})",
-    "band": "IELTS Listening band (estimate): {band}",
+    "band": "Estimated band: {band}",
     "sectionScore": "Section {n}: {correct} / {total} correct",
     "questionNumber": "Question {n}",
     "correct": "Correct",
@@ -677,7 +680,8 @@
     "backToExamList": "Back to tests"
   },
   "landing": {
-    "metaTitle": "ListenMore — Free Listening Mock Tests for IELTS Practice",
+    "metaTitle": "ListenMore — Free English Listening Mock Tests for IELTS Practice",
+    "metaDescription": "Free English listening mock tests: 4 sections, 40 questions, audio played once. Instant marking with an estimated band. Good practice for IELTS Listening.",
     "nav": {
       "features": "Features",
       "how": "How it works",
@@ -692,7 +696,7 @@
       "badge": "Free · Start now",
       "titleLine1": "Listening takes practice.",
       "titleLine2": "Here's plenty.",
-      "lead": "Every IELTS Listening mock test shows you what you missed. Luckily, there's always another one.",
+      "lead": "Every listening mock test shows you what you missed. Luckily, there's always another one.",
       "cta": "Start test",
       "secondary": "Or try 2 questions first →",
       "note": "",
@@ -705,7 +709,7 @@
       "items": {
         "unlimited": {
           "title": "Unlimited practice",
-          "body": "Fresh IELTS Listening mock tests, added all the time. Practice as much as you want."
+          "body": "Fresh listening mock tests, added all the time. Practice as much as you want."
         },
         "realPace": {
           "title": "Exam-real simulation",
@@ -761,11 +765,11 @@
         },
         "author": {
           "q": "Who creates the tests?",
-          "a": "Every test is AI-generated in the official IELTS Listening format and reviewed by a teacher before it goes live. Real exam style, fresh content, every time."
+          "a": "Every test is AI-generated in a 4-section, 40-question listening test format and reviewed by a teacher before it goes live. Real exam style, fresh content, every time."
         },
         "score": {
-          "q": "Will this boost my IELTS band score?",
-          "a": "Practice is what moves your score. Each mock test here trains you on one part of the IELTS Listening test, so the more you take, the more ready you'll be for all 40 questions on test day."
+          "q": "Will this boost my listening score?",
+          "a": "Practice is what moves your score. Each mock test here trains you on one part of a 4-section listening test, so the more you take, the more ready you'll be for all 40 questions on test day."
         }
       }
     },
@@ -775,7 +779,7 @@
       "cta": "Start test"
     },
     "footer": {
-      "disclaimer": "ListenMore is not affiliated with IELTS. Scores here are for practice only."
+      "disclaimer": "Not affiliated with IELTS. Estimated bands are for practice only."
     }
   },
   "studio": {

@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import type { AvailableExam } from "@/application/exam/examResult";
 import { EmptyState } from "@/presentation/components/ui/EmptyState";
+import { LocaleAnchor } from "@/presentation/components/LocaleLink";
 
 /**
  * 考卷列表。完整考卷寫「完整考卷（4 段・40 題）」，下一行列各段標題，不同套看得出不一樣；
@@ -16,7 +17,7 @@ export function ExamList({ exams }: { exams: AvailableExam[] }) {
     <ul className="grid gap-3">
       {exams.map((e) => (
         <li key={e.setId}>
-          <a
+          <LocaleAnchor
             href={`/exam/${e.setId}`}
             className="flex items-start justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3"
           >
@@ -64,7 +65,7 @@ export function ExamList({ exams }: { exams: AvailableExam[] }) {
                 {t("examSet.access.public")}
               </span>
             )}
-          </a>
+          </LocaleAnchor>
         </li>
       ))}
     </ul>

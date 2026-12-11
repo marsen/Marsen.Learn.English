@@ -5,6 +5,7 @@ import type { AttemptRecord } from "@/application/exam/examResult";
 import { EmptyState } from "@/presentation/components/ui/EmptyState";
 import { Table, Td, Th, Tr } from "@/presentation/components/ui/Table";
 import { LocalTime } from "@/presentation/components/ui/LocalTime";
+import { LocaleAnchor } from "@/presentation/components/LocaleLink";
 
 /** 分數，完整考卷另附級分 */
 function Score({ record: r }: { record: AttemptRecord }) {
@@ -35,9 +36,9 @@ export function AttemptHistory({ records }: { records: AttemptRecord[] }) {
       <EmptyState>
         {t.rich("empty", {
           link: (chunks) => (
-            <a href="/exam" className="text-primary underline">
+            <LocaleAnchor href="/exam" className="text-primary underline">
               {chunks}
-            </a>
+            </LocaleAnchor>
           ),
         })}
       </EmptyState>
@@ -48,7 +49,7 @@ export function AttemptHistory({ records }: { records: AttemptRecord[] }) {
       <ul className="grid gap-3 md:hidden">
         {records.map((r) => (
           <li key={r.attemptId}>
-            <a
+            <LocaleAnchor
               href={`/exam/result/${r.attemptId}`}
               className="block rounded-xl border border-border bg-surface px-4 py-3 transition-colors hover:bg-muted"
             >
@@ -64,7 +65,7 @@ export function AttemptHistory({ records }: { records: AttemptRecord[] }) {
                   </span>
                 </span>
               </span>
-            </a>
+            </LocaleAnchor>
           </li>
         ))}
       </ul>
@@ -89,12 +90,12 @@ export function AttemptHistory({ records }: { records: AttemptRecord[] }) {
                 <Score record={r} />
               </Td>
               <Td>
-                <a
+                <LocaleAnchor
                   href={`/exam/result/${r.attemptId}`}
                   className="text-primary underline"
                 >
                   {t("view")}
-                </a>
+                </LocaleAnchor>
               </Td>
             </Tr>
           ))}

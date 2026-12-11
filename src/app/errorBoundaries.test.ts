@@ -6,8 +6,8 @@ import { readFileSync } from "node:fs";
  * 而且不能把錯誤內容（message、digest）顯示出來，正式環境不能讓使用者看到伺服器的錯誤訊息。
  */
 const FILES = [
-  "src/app/exam/error.tsx",
-  "src/app/admin/error.tsx",
+  "src/app/[locale]/exam/error.tsx",
+  "src/app/[locale]/admin/error.tsx",
   "src/app/global-error.tsx",
 ];
 

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LocaleLink } from "@/presentation/components/LocaleLink";
 import type { ReactNode } from "react";
 
 /**
@@ -48,9 +48,9 @@ export function PageHeader({
   return (
     <header className="mb-8">
       {back && (
-        <Link href={back.href} className="text-sm text-muted-foreground underline">
+        <LocaleLink href={back.href} className="text-sm text-muted-foreground underline">
           ← {back.label}
-        </Link>
+        </LocaleLink>
       )}
       <div
         className={`flex flex-wrap items-center justify-between gap-3 ${back ? "mt-4" : ""}`}
@@ -95,12 +95,12 @@ export function CardPage({
         >
           {brand && <div className="min-w-0 md:hidden">{brand}</div>}
           {back && (
-            <Link
+            <LocaleLink
               href={back.href}
               className="text-sm text-muted-foreground underline max-md:hidden"
             >
               ← {back.label}
-            </Link>
+            </LocaleLink>
           )}
           {corner && <div className="ml-auto">{corner}</div>}
         </div>
