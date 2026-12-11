@@ -73,7 +73,8 @@ export function ExamPaper({ paper, answers, onChange, disabled, highlight }: Pro
                               onChange={(e) => onChange(part.questionId, e.target.value)}
                               // 手機：鍵盤升起後輸入框被頂端狀態列或鍵盤擋住就捲開（#332）
                               onFocus={(e) => keepInView(e.currentTarget)}
-                              className={`w-40 max-w-[55%] border-0 border-b border-foreground bg-transparent px-1 focus:outline-2 focus:outline-primary disabled:bg-card ${lit(part.number) ? "bg-yellow-100" : ""}`}
+                              // 手機高 40px 好點（原本 33px，#369）；電腦不變
+                              className={`w-40 max-w-[55%] max-md:h-10 border-0 border-b border-foreground bg-transparent px-1 focus:outline-2 focus:outline-primary disabled:bg-card ${lit(part.number) ? "bg-yellow-100" : ""}`}
                             />
                           </span>
                           {/* 下一段文字是標點（. , ;）就不空格 */}
