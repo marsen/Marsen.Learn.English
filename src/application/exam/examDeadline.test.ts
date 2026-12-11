@@ -19,6 +19,7 @@ import { InMemoryExamSetRepository } from "@/infrastructure/persistence/inMemory
 import { InMemoryAttemptRepository } from "@/infrastructure/persistence/inMemoryAttemptRepository";
 import { InMemoryAudioStorage } from "@/infrastructure/storage/inMemoryAudioStorage";
 import { NodeSha256 } from "@/infrastructure/crypto/nodeSha256";
+import { InMemoryHoldingRepository } from "@/infrastructure/persistence/inMemoryHoldingRepository";
 
 /** 下架後多久才能覆蓋（#364；正式環境由 SET_UNLIST_WAIT_SECONDS 設定） */
 const UNLIST_WAIT_MS = 60 * 60 * 1000;
@@ -90,7 +91,12 @@ const owner = (actor: Account | null, guestId: string | null) =>
   actor ? { actor, guestId: null } : { actor, guestId };
 
 async function start(actor: Account | null, setId: string, guestId = "browser-1") {
-  const r = await new StartExam(sets, attempts, now).execute({
+  const r = await new StartExam(
+    sets,
+    attempts,
+    new InMemoryHoldingRepository(),
+    now,
+  ).execute({
     ...owner(actor, guestId),
     setId,
   });
@@ -310,7 +316,7 @@ describe("打開成績頁：自己還沒交卷的作答（#344）", () => {
   /** 路人在 browser-1 開考後離開，登入成 student 把作答認領過來 */
   async function leftThenLogin() {
     const id = await start(null, "s1-public");
-    await new ClaimGuestAttempts(attempts).execute({
+    await new ClaimGuestAttempts(attempts, new InMemoryHoldingRepository()).execute({
       accountId: "student",
       guestIds: ["browser-1"],
     });
@@ -366,7 +372,7 @@ describe("打開成績頁：自己還沒交卷的作答（#344）", () => {
       kind: "resume",
       setId: "s1-public",
     });
-    await new ClaimGuestAttempts(attempts).execute({
+    await new ClaimGuestAttempts(attempts, new InMemoryHoldingRepository()).execute({
       accountId: "student",
       guestIds: ["browser-1"],
     });

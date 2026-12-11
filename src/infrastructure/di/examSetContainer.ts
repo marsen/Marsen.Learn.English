@@ -1,5 +1,6 @@
 import type { ExamSetRepository } from "@/domain/examSet/examSetRepository";
 import type { AttemptRepository } from "@/domain/exam/attemptRepository";
+import type { HoldingRepository } from "@/domain/collection/holdingRepository";
 import type { AudioStorage, RateLimiter } from "@/application/examSet/ports";
 import { InMemoryRateLimiter } from "@/infrastructure/limits/inMemoryRateLimiter";
 import { GetTeacherDashboard } from "@/application/dashboard/teacherDashboard";
@@ -30,6 +31,7 @@ import { env } from "@/infrastructure/config/env";
 import { NodeSha256 } from "@/infrastructure/crypto/nodeSha256";
 import { DrizzleAttemptRepository } from "@/infrastructure/persistence/drizzleAttemptRepository";
 import { DrizzleExamSetRepository } from "@/infrastructure/persistence/drizzleExamSetRepository";
+import { DrizzleHoldingRepository } from "@/infrastructure/persistence/drizzleHoldingRepository";
 import { LocalAudioStorage } from "@/infrastructure/storage/localAudioStorage";
 import { R2AudioStorage } from "@/infrastructure/storage/r2AudioStorage";
 import { CdnAudioStorage } from "@/infrastructure/storage/cdnAudioStorage";
@@ -43,6 +45,7 @@ import { CdnAudioStorage } from "@/infrastructure/storage/cdnAudioStorage";
 type Container = {
   sets: ExamSetRepository;
   attempts: AttemptRepository;
+  holdings: HoldingRepository;
   storage: AudioStorage;
   limiter: RateLimiter;
 };
@@ -66,6 +69,7 @@ function container(): Container {
   return (built ??= {
     sets: new DrizzleExamSetRepository(),
     attempts: new DrizzleAttemptRepository(),
+    holdings: new DrizzleHoldingRepository(),
     storage: buildStorage(),
     limiter: new InMemoryRateLimiter(),
   });
@@ -128,7 +132,7 @@ export function getTrialExam(): GetTrialExam {
 
 export function startExam(): StartExam {
   const c = container();
-  return new StartExam(c.sets, c.attempts);
+  return new StartExam(c.sets, c.attempts, c.holdings);
 }
 
 export function submitExam(): SubmitExam {
@@ -152,7 +156,8 @@ export function settleOverdueAttempts(): SettleOverdueAttempts {
 }
 
 export function claimGuestAttempts(): ClaimGuestAttempts {
-  return new ClaimGuestAttempts(container().attempts);
+  const c = container();
+  return new ClaimGuestAttempts(c.attempts, c.holdings);
 }
 
 export function listMyAttempts(): ListMyAttempts {

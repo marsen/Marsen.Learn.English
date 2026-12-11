@@ -17,6 +17,7 @@ import { InMemoryAttemptRepository } from "@/infrastructure/persistence/inMemory
 import { InMemoryAudioStorage } from "@/infrastructure/storage/inMemoryAudioStorage";
 import { NodeSha256 } from "@/infrastructure/crypto/nodeSha256";
 import { verdictsFor } from "../../../tests/reviewVerdicts";
+import { InMemoryHoldingRepository } from "@/infrastructure/persistence/inMemoryHoldingRepository";
 
 /** 下架後多久才能覆蓋（#364；正式環境由 SET_UNLIST_WAIT_SECONDS 設定） */
 const UNLIST_WAIT_MS = 60 * 60 * 1000;
@@ -139,7 +140,11 @@ describe("完整考卷：考試與成績", () => {
   });
 
   it("交卷批改：單選配對只比字母；成績有總分、級分、各段", async () => {
-    const started = await new StartExam(sets, attempts).execute({
+    const started = await new StartExam(
+      sets,
+      attempts,
+      new InMemoryHoldingRepository(),
+    ).execute({
       actor: student,
       guestId: null,
       setId: SET_ID,
@@ -188,7 +193,11 @@ describe("完整考卷：考試與成績", () => {
 
   /** 交一張白卷，回傳作答代號 */
   const handIn = async (actor: Account | null, guestId: string | null) => {
-    const started = await new StartExam(sets, attempts).execute({
+    const started = await new StartExam(
+      sets,
+      attempts,
+      new InMemoryHoldingRepository(),
+    ).execute({
       actor,
       guestId,
       setId: SET_ID,
@@ -248,7 +257,11 @@ describe("完整考卷：考試與成績", () => {
   });
 
   it("題組刪除後（#345 D3）：成績頁照樣有題目、依據、級分；考試紀錄用原標題、有級分", async () => {
-    const started = await new StartExam(sets, attempts).execute({
+    const started = await new StartExam(
+      sets,
+      attempts,
+      new InMemoryHoldingRepository(),
+    ).execute({
       actor: student,
       guestId: null,
       setId: SET_ID,
@@ -325,7 +338,12 @@ describe("完整考卷：考試與成績", () => {
     async function take(correct: number, setId = SET_ID, answerKey = key) {
       const at = new Date(Date.UTC(2026, 0, 1, 0, minute++));
       const now = () => at;
-      const started = await new StartExam(sets, attempts, now).execute({
+      const started = await new StartExam(
+        sets,
+        attempts,
+        new InMemoryHoldingRepository(),
+        now,
+      ).execute({
         actor: student,
         guestId: null,
         setId,
