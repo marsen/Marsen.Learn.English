@@ -20,6 +20,7 @@ import { InMemoryAttemptRepository } from "@/infrastructure/persistence/inMemory
 import { InMemoryAudioStorage } from "@/infrastructure/storage/inMemoryAudioStorage";
 import { InMemoryRateLimiter } from "@/infrastructure/limits/inMemoryRateLimiter";
 import { NodeSha256 } from "@/infrastructure/crypto/nodeSha256";
+import { InMemoryHoldingRepository } from "@/infrastructure/persistence/inMemoryHoldingRepository";
 
 /** 下架後多久才能覆蓋（#364；正式環境由 SET_UNLIST_WAIT_SECONDS 設定） */
 const UNLIST_WAIT_MS = 60 * 60 * 1000;
@@ -77,7 +78,11 @@ const list = (actor: Account | null) =>
     .execute({ actor })
     .then((xs) => xs.map((x) => x.setId).sort());
 const start = (actor: Account | null, setId: string, guestId?: string) =>
-  new StartExam(sets, attempts).execute({ actor, guestId: gid(actor, guestId), setId });
+  new StartExam(sets, attempts, new InMemoryHoldingRepository()).execute({
+    actor,
+    guestId: gid(actor, guestId),
+    setId,
+  });
 const submit = (
   actor: Account | null,
   attemptId: string,
@@ -369,7 +374,10 @@ describe("批改與結果", () => {
     const other = await start(guest, "s1-public", "browser-2");
     if (!other.ok) throw new Error(other.reason);
 
-    const claimed = await new ClaimGuestAttempts(attempts).execute({
+    const claimed = await new ClaimGuestAttempts(
+      attempts,
+      new InMemoryHoldingRepository(),
+    ).execute({
       accountId: "student",
       guestIds: [BROWSER],
     });
@@ -383,7 +391,11 @@ describe("批改與結果", () => {
   });
 
   it("應該擋下沒有瀏覽器識別的路人", async () => {
-    const r = await new StartExam(sets, attempts).execute({
+    const r = await new StartExam(
+      sets,
+      attempts,
+      new InMemoryHoldingRepository(),
+    ).execute({
       actor: null,
       guestId: null,
       setId: "s1-public",
@@ -427,7 +439,7 @@ describe("ListMyAttempts", () => {
     const r = await start(guest, "s1-public");
     if (!r.ok) throw new Error(r.reason);
     await submit(guest, r.sheet.attemptId, { q01: "37" });
-    await new ClaimGuestAttempts(attempts).execute({
+    await new ClaimGuestAttempts(attempts, new InMemoryHoldingRepository()).execute({
       accountId: "student",
       guestIds: [BROWSER],
     });
@@ -443,7 +455,10 @@ describe("跨裝置認領", () => {
     if (!r.ok) throw new Error(r.reason);
     await submit(guest, r.sheet.attemptId, { q01: "37" }, "browser-A");
     // 輸入登入碼的 B 裝置沒有 cookie（null）；登入碼裡記的是 A
-    const claimed = await new ClaimGuestAttempts(attempts).execute({
+    const claimed = await new ClaimGuestAttempts(
+      attempts,
+      new InMemoryHoldingRepository(),
+    ).execute({
       accountId: "student",
       guestIds: ["browser-A", null],
     });
@@ -461,10 +476,80 @@ describe("跨裝置認領", () => {
     await new Promise((res) => setTimeout(res, 5));
     const b = await start(guest, "s1-public", "browser-B");
     if (!a.ok || !b.ok) throw new Error("start");
-    const claimed = await new ClaimGuestAttempts(attempts).execute({
+    const claimed = await new ClaimGuestAttempts(
+      attempts,
+      new InMemoryHoldingRepository(),
+    ).execute({
       accountId: "student",
       guestIds: ["browser-A", "browser-B", "browser-A"],
     });
     expect(claimed).toEqual([b.sheet.attemptId, a.sheet.attemptId]);
+  });
+});
+
+describe("開考、認領時記擁有（#368）", () => {
+  let holdings: InMemoryHoldingRepository;
+  const startWith = (actor: Account | null, setId: string, guestId?: string) =>
+    new StartExam(sets, attempts, holdings).execute({
+      actor,
+      guestId: gid(actor, guestId),
+      setId,
+    });
+  const claim = (accountId: string, guestIds: (string | null)[]) =>
+    new ClaimGuestAttempts(attempts, holdings).execute({ accountId, guestIds });
+  const owned = () =>
+    holdings.all().map((h) => [h.accountId, h.setId, h.scope, h.source, h.sourceRef]);
+
+  beforeEach(() => {
+    holdings = new InMemoryHoldingRepository();
+  });
+
+  it("應該在會員開考時記一筆整份、legacy 的擁有", async () => {
+    expect((await startWith(student, "s1-members")).ok).toBe(true);
+    expect(owned()).toEqual([["student", "s1-members", "full", "legacy", null]]);
+    expect(holdings.all()[0].maxUses).toBeNull();
+  });
+
+  it("應該在同一套題再開考時不多記一筆", async () => {
+    await startWith(student, "s1-members");
+    await startWith(student, "s1-members");
+    expect(holdings.all()).toHaveLength(1);
+  });
+
+  it("應該老師開考也記（不分角色）", async () => {
+    expect((await startWith(teacher, "s1-members")).ok).toBe(true);
+    expect(owned()).toEqual([["teacher", "s1-members", "full", "legacy", null]]);
+  });
+
+  it("應該路人開考不記", async () => {
+    expect((await startWith(guest, "s1-public")).ok).toBe(true);
+    expect(holdings.all()).toEqual([]);
+  });
+
+  it("應該不能考的考卷不記", async () => {
+    expect((await startWith(student, "s1-pending")).ok).toBe(false);
+    expect(holdings.all()).toEqual([]);
+  });
+
+  it("應該路人作答認領到帳號時，每套題記一筆 trial 的擁有", async () => {
+    const a = await startWith(guest, "s1-public", "browser-A");
+    const b = await startWith(guest, "s1-public", "browser-B");
+    if (!a.ok || !b.ok) throw new Error("start");
+    await claim("student", ["browser-A", "browser-B"]);
+    expect(owned()).toEqual([["student", "s1-public", "full", "trial", null]]);
+  });
+
+  it("應該認領重試、或已經擁有時不多記", async () => {
+    await startWith(student, "s1-public");
+    const r = await startWith(guest, "s1-public");
+    if (!r.ok) throw new Error(r.reason);
+    await claim("student", [BROWSER]);
+    await claim("student", [BROWSER]);
+    expect(owned()).toEqual([["student", "s1-public", "full", "legacy", null]]);
+  });
+
+  it("應該沒有作答可認領時不記", async () => {
+    await claim("student", [BROWSER, null]);
+    expect(holdings.all()).toEqual([]);
   });
 });

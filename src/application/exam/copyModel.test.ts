@@ -21,6 +21,7 @@ import { InMemoryAttemptRepository } from "@/infrastructure/persistence/inMemory
 import { InMemoryAudioStorage } from "@/infrastructure/storage/inMemoryAudioStorage";
 import { InMemoryRateLimiter } from "@/infrastructure/limits/inMemoryRateLimiter";
 import { NodeSha256 } from "@/infrastructure/crypto/nodeSha256";
+import { InMemoryHoldingRepository } from "@/infrastructure/persistence/inMemoryHoldingRepository";
 
 /** 下架後多久才能覆蓋（#364；正式環境由 SET_UNLIST_WAIT_SECONDS 設定） */
 const UNLIST_WAIT_MS = 60 * 60 * 1000;
@@ -102,7 +103,12 @@ async function addSet(setId: string, access: "public" | "members") {
 const gid = (actor: Account | null, guestId = "browser-1") => (actor ? null : guestId);
 
 async function start(actor: Account | null, setId: string, guestId?: string) {
-  const r = await new StartExam(sets, attempts, now).execute({
+  const r = await new StartExam(
+    sets,
+    attempts,
+    new InMemoryHoldingRepository(),
+    now,
+  ).execute({
     actor,
     guestId: gid(actor, guestId),
     setId,
