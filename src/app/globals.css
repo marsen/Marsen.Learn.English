@@ -191,25 +191,41 @@ h3 {
 }
 
 /*
- * 下架倒數的火藥線（#364，UnlistFuse）：藍色帶波光往左流，燃燒端（灰色的左緣）閃爍發亮。
+ * 下架倒數的火藥線（#364，UnlistFuse）：藍色帶水波紋往左流，燃燒端（灰色的左緣）閃爍發亮。
  * 系統設定減少動態時不動（倒數本身照跑）。
  */
 .fuse-wave {
-  background: linear-gradient(
-    90deg,
-    var(--info) 0%,
-    var(--info-glow) 50%,
-    var(--info) 100%
-  );
-  background-size: 200% 100%;
-  animation: fuse-wave 1.6s linear infinite;
+  /* 水波紋：上下交錯的弧線鋪成一片（像魚鱗、漁網），往左流 */
+  background-color: var(--info);
+  background-image:
+    radial-gradient(
+      circle at 50% 0,
+      transparent 5px,
+      var(--info-glow) 6px,
+      transparent 7.5px
+    ),
+    radial-gradient(
+      circle at 50% 100%,
+      transparent 5px,
+      var(--info-glow) 6px,
+      transparent 7.5px
+    );
+  background-size: 14px 10px;
+  background-position:
+    0 0,
+    7px 5px;
+  animation: fuse-wave 1.2s linear infinite;
 }
 @keyframes fuse-wave {
   from {
-    background-position: 200% 0;
+    background-position:
+      0 0,
+      7px 5px;
   }
   to {
-    background-position: 0 0;
+    background-position:
+      -14px 0,
+      -7px 5px;
   }
 }
 .fuse-spark {
