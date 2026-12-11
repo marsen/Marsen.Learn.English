@@ -432,7 +432,7 @@
   },
   "reviewLog": {
     "title": "Review log",
-    "description": "Every submitted review is logged. Entries stay even if the decision is changed or the set is deleted. Months follow Taiwan time.",
+    "description": "Every submitted review is logged. Entries stay even if the decision is changed or the set is deleted. Months follow your browser’s time zone.",
     "monthNav": "Change month",
     "prev": "← Previous month",
     "next": "Next month →",

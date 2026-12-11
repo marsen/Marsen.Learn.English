@@ -9,7 +9,9 @@ import { AccountSummary } from "@/presentation/components/AccountSummary";
 import { AdminDashboard } from "@/presentation/components/dashboard/AdminDashboard";
 import { StudentDashboard } from "@/presentation/components/dashboard/StudentDashboard";
 import { TeacherDashboard } from "@/presentation/components/dashboard/TeacherDashboard";
+import { TimeZoneCookie } from "@/presentation/components/TimeZoneCookie";
 import { requireAccount } from "@/infrastructure/auth/currentAccount";
+import { userTimeZone } from "@/infrastructure/i18n/timeZone";
 import {
   getAdminDashboard,
   getStudentDashboard,
@@ -31,8 +33,9 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function DashboardPage() {
   const account = await requireAccount();
   const now = new Date();
+  const timeZone = await userTimeZone();
   const [teacherView, adminView] = await Promise.all([
-    getTeacherDashboard().execute({ actor: account, now }),
+    getTeacherDashboard().execute({ actor: account, now, timeZone }),
     getAdminDashboard().execute({ actor: account, now }),
   ]);
   const studentView =
@@ -52,6 +55,7 @@ export default async function DashboardPage() {
       )}
       {teacherView && (
         <>
+          <TimeZoneCookie />
           {both && (
             <h2 className="mt-6 text-xl font-semibold">
               <Msg id="dashboard.reviewHeading" />

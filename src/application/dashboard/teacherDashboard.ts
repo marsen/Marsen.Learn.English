@@ -4,7 +4,7 @@ import type { AiVerdict } from "@/domain/examSet/examSet";
 import type { ExamSetRepository } from "@/domain/examSet/examSetRepository";
 import { isFullExamPaper } from "@/domain/examSet/fullExam";
 import { countAiFindings } from "@/application/examSet/reviewView";
-import { startOfMonthInTaipei } from "@/application/shared/taipeiMonth";
+import { startOfMonth } from "@/application/shared/month";
 
 export type PendingSetView = {
   setId: string;
@@ -20,7 +20,7 @@ export type PendingSetView = {
 export type TeacherDashboardView = {
   /** 還沒有任何老師審過的題組，最舊的在前面 */
   pending: PendingSetView[];
-  /** 這位老師這個月（台灣時間）審了幾套 */
+  /** 這位老師這個月（使用者時區）審了幾套 */
   reviewedThisMonth: number;
 };
 
@@ -31,6 +31,8 @@ export class GetTeacherDashboard {
   async execute(input: {
     actor: Account;
     now: Date;
+    /** 使用者的時區（IANA 名稱），「這個月」照它切（#363） */
+    timeZone: string;
   }): Promise<TeacherDashboardView | null> {
     if (!can(input.actor.roles, "reviewSets")) return null;
 
@@ -54,7 +56,7 @@ export class GetTeacherDashboard {
 
     const reviewedThisMonth = await this.sets.countReviewsBy(
       input.actor.id,
-      startOfMonthInTaipei(input.now),
+      startOfMonth(input.now, input.timeZone),
     );
     return { pending, reviewedThisMonth };
   }

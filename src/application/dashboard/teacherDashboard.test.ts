@@ -54,8 +54,8 @@ beforeEach(async () => {
   });
 });
 
-const dashboard = (actor: Account, now = new Date()) =>
-  new GetTeacherDashboard(sets).execute({ actor, now });
+const dashboard = (actor: Account, now = new Date(), timeZone = "Asia/Taipei") =>
+  new GetTeacherDashboard(sets).execute({ actor, now, timeZone });
 
 describe("GetTeacherDashboard", () => {
   it("應該列出還沒審的題組與 AI 疑點數", async () => {
@@ -85,6 +85,20 @@ describe("GetTeacherDashboard", () => {
     const nextMonth = new Date();
     nextMonth.setUTCMonth(nextMonth.getUTCMonth() + 1, 15);
     expect((await dashboard(teacher, nextMonth))?.reviewedThisMonth).toBe(0);
+  });
+
+  it("「這個月」應該照使用者的時區切", async () => {
+    // 台灣已經是 11/1 04:00，紐約還是 10/31 16:00
+    await new ReviewExamSet(sets, () => new Date("2026-10-31T20:00:00Z")).execute({
+      actor: teacher,
+      setId: SET,
+      verdicts: verdictsFor("approved"),
+    });
+    const now = new Date("2026-11-05T00:00:00Z");
+    expect((await dashboard(teacher, now, "Asia/Taipei"))?.reviewedThisMonth).toBe(1);
+    expect((await dashboard(teacher, now, "America/New_York"))?.reviewedThisMonth).toBe(
+      0,
+    );
   });
 
   it("應該不給沒有審稿權限的人看（管理員、學生）", async () => {
