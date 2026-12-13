@@ -1,6 +1,7 @@
 """錄音品質檢查：漏字、語速、拼字，以及換種子重念。"""
 import importlib.util
 import sys
+from collections import Counter
 from pathlib import Path
 
 import pytest
@@ -38,6 +39,14 @@ def test_talking_too_fast_costs_points():
     assert check.score("say", text, text, seconds=4)[0] == 0                    # 150 字／分
     s, why = check.score("say", text, text, seconds=2)
     assert s == check.PACE_PENALTY and "語速" in why
+
+
+def test_slow_opening_with_a_pause_still_passes():
+    """#348：開場白句中停頓算進時間，s1-hotel-0003 t1-1 算出 88 字／分，聽起來正常；下限 85，再慢才扣分。"""
+    text = "Good morning, Castlefield Business Hotel, reservations."   # 6 個字
+    assert check.score("say", text, text, seconds=6 / 88 * 60)[0] == 0
+    s, why = check.score("say", text, text, seconds=6 / 80 * 60)
+    assert s == check.PACE_PENALTY and "語速 80" in why
 
 
 def test_best_take_retries_until_good_and_keeps_the_best():
@@ -186,3 +195,125 @@ def test_縮寫和所有格的單引號維持原判(w):
     assert check.miss_rate(f"It is {w} car.", f"It is {w} car.") == 0
     bare = w.replace("'", "").replace("’", "")
     assert check.miss_rate(f"It is {w} car.", f"It is {bare} car.") > 0
+
+
+def _left(want, heard):
+    """稿子裡沒對上的字（strict 讀法）：用來確認一句只剩不在規則範圍內的差異。"""
+    return sorted((Counter(check.words(want)) - Counter(check.words(heard))).elements())
+
+
+@pytest.mark.parametrize("want,heard", [
+    ("That's quite all right.", "That's quite alright."),                    # #348：s1-airport-0001 t5-1
+    ("Are you all right there, love?", "Are you alright there, love?"),      # #348：s1-library-0004 t1-2
+    ("...you get ten per cent off the total.", "...you get 10% off the total."),   # #348：s1-course-0003 t23-2
+    ("No, eighteen, one eight.", "No 1818."),                                # #348：s1-airport-0001 t12-1
+    ("It did with the over-sixties.", "It did with the over 60s."),          # #348：s3-language-0001 t12-1
+])
+def test_recheck_抓到的誤判不再算漏字(want, heard):
+    """#348：實際 recheck 抓到的句子，以前都被判漏字。"""
+    assert check.miss_rate(want, heard) == 0
+    assert check.score("say", want, heard, 2.0, pace=False)[0] == 0
+
+
+def test_數字寫成阿拉伯數字不算漏字_其他差異照算():
+    """#348：s3-marketing-0001 t10-4 的 12／twelve 對得上；about／out、I've／I 不在這次範圍，照樣算漏字。"""
+    want = "I've drafted about 12, and some of them are pretty full."
+    heard = "I drafted out twelve, and some of them are pretty full."
+    assert _left(want, heard) == ["about", "i've"]
+    assert check.miss_rate("I've drafted about 12.", "I've drafted about twelve.") == 0
+
+
+def test_email_的小老鼠和點不算漏字_拼錯的名字照算():
+    """#348：s1-delivery-0003 t28-1 的 @／at 對得上；whitby／witby 不在這次範圍，照樣算漏字。"""
+    want, heard = "Yes, it's carol.whitby@example.com.", "Yes, it's carol.witby at example.com."
+    assert _left(want, heard) == ["whitby"]
+    assert check.miss_rate("Yes, it's carol.whitby@example.com.", "Yes, it's carol.whitby at example.com.") == 0
+
+
+@pytest.mark.parametrize("heard", [
+    "It's carol.whitby@example.com.", "It's carol.whitby at example.com.", "It's carol dot whitby at example dot com.",
+    "It's carol.whitby at example dot com.", "It's Carol.Whitby At Example.com.",
+])
+def test_email_的各種寫法視為相同(heard):
+    assert check.miss_rate("It's carol.whitby@example.com.", heard) == 0
+    assert check.miss_rate(heard, "It's carol.whitby@example.com.") == 0
+
+
+@pytest.mark.parametrize("heard", [
+    "It's carol.whitby example.com.",          # 沒念 at
+    "It's carol.whitby@example.co.",           # 網域念錯
+    "It's carol whitby at example com.",       # 沒念 dot
+    "It's carol.whitby@sample.com.",
+])
+def test_email_念錯照樣算漏字(heard):
+    assert check.miss_rate("It's carol.whitby@example.com.", heard) > 0
+
+
+def test_不是_email_的點和_at_維持原判():
+    assert check.words("Meet me at 3.30, it's 2.5 km.") == check.words("Meet me at three thirty, it's 2.5 km.")
+    assert "dot" not in check.words("I was at the shop. Then home.")
+
+
+@pytest.mark.parametrize("a,b", [("all right", "alright"), ("All right", "Alright"), ("alright", "all right")])
+def test_all_right_和_alright_視為相同(a, b):
+    assert check.miss_rate(f"Is that {a} with you?", f"Is that {b} with you?") == 0
+
+
+@pytest.mark.parametrize("want,heard", [
+    ("all right", "all night"), ("alright", "right"), ("all right", "right"), ("all right", "all"), ("alright", "already"),
+])
+def test_不是_alright_的字照樣算漏字(want, heard):
+    assert check.miss_rate(f"Is that {want} with you?", f"Is that {heard} with you?") > 0
+
+
+@pytest.mark.parametrize("want,heard", [
+    ("ten per cent", "10%"), ("ten per cent", "10 %"), ("ten per cent", "10 percent"), ("ten per cent", "ten percent"),
+    ("10%", "ten per cent"), ("15 per cent", "15%"), ("seventy-five per cent", "75%"), ("one hundred per cent", "100%"),
+    ("twenty per cent", "20 per-cent"),
+])
+def test_百分比的各種寫法視為相同(want, heard):
+    assert check.miss_rate(f"You get {want} off.", f"You get {heard} off.") == 0
+
+
+@pytest.mark.parametrize("heard", ["20%", "10", "ten cents", "10 percentage", "ten per", "1%", "100%"])
+def test_百分比念錯照樣算漏字(heard):
+    assert check.miss_rate("You get ten per cent off.", f"You get {heard} off.") > 0
+
+
+@pytest.mark.parametrize("want,heard", [
+    ("over-sixties", "over 60s"), ("over-sixties", "over-60s"), ("over sixties", "over 60's"), ("over-fifties", "over 50s"),
+    ("in their twenties", "in their 20s"), ("the nineties", "the 90s"), ("over 70s", "over seventies"),
+])
+def test_年代複數的各種寫法視為相同(want, heard):
+    assert check.miss_rate(f"It did with the {want}.", f"It did with the {heard}.") == 0
+
+
+@pytest.mark.parametrize("heard", ["over 70s", "over 60", "over sixty", "over 16s", "over 600s"])
+def test_年代複數念錯照樣算漏字(heard):
+    assert check.miss_rate("It did with the over-sixties.", f"It did with the {heard}.") > 0
+
+
+def test_十九世紀的年代維持年份規則():
+    assert check.miss_rate("It was popular in the 1960s.", "It was popular in the nineteen sixties.") == 0
+    assert check.miss_rate("It was popular in the 1960s.", "It was popular in the sixties.") > 0
+
+
+@pytest.mark.parametrize("want,heard", [
+    ("No, eighteen, one eight.", "No 1818."), ("It's twenty-one, two one.", "It's 2121."), ("Room thirteen, one three.", "Room 1313."),
+    ("It's seven, five, nine, two.", "It's 7592."),
+])
+def test_一串數字被寫成號碼不算漏字(want, heard):
+    assert check.miss_rate(want, heard) == 0
+
+
+@pytest.mark.parametrize("want,heard", [
+    ("No, eighteen, one eight.", "No 1881."), ("No, eighteen, one eight.", "No 18."), ("No, eighteen, one eight.", "No 18180."),
+    ("It's twenty-one, two one.", "It's 20121."), ("Room eighteen.", "Room 1800."), ("No, eighteen, one eight.", "No 1818 please."),
+])
+def test_號碼數字不一樣照樣算漏字(want, heard):
+    assert check.miss_rate(want, heard) > 0
+
+
+def test_沒有四位以上號碼時不把數字接起來():
+    """數字接起來只在聽到的字有 4 位以上號碼時才多比一次：eighteen 和 one eight 平常仍是不同的字。"""
+    assert check.miss_rate("No, eighteen.", "No, one eight.") > 0

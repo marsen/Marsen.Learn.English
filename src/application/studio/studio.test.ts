@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import type { Account } from "@/domain/account/account";
 import type { Role } from "@/domain/account/role";
@@ -103,7 +103,14 @@ class FakeWorkspace implements QgWorkspace {
   ran: StudioCommand[] = [];
   views: Record<string, unknown> = { "s1-sample-0001": viewJson() };
   outcome: CommandOutcome = { ok: true, output: "done" };
+  /** 每一套各自的結果（沒寫就用 outcome） */
+  outcomes: Record<string, CommandOutcome> = {};
+  /** 題組 → 用到它的完整考卷 */
+  examsOf: Record<string, string[]> = {};
   release: (() => void) | null = null;
+  async examsUsing(setId: string) {
+    return this.examsOf[setId] ?? [];
+  }
   async isReady() {
     return this.ready;
   }
@@ -112,9 +119,10 @@ class FakeWorkspace implements QgWorkspace {
   }
   async run(c: StudioCommand) {
     this.ran.push(c);
-    if (this.release === null) return this.outcome;
+    const outcome = this.outcomes[c.id] ?? this.outcome;
+    if (this.release === null) return outcome;
     await new Promise<void>((r) => (this.release = r));
-    return this.outcome;
+    return outcome;
   }
   async setAudio() {
     return new Uint8Array([1, 2, 3]);
@@ -248,6 +256,18 @@ describe("GetStudioSet", () => {
     });
   });
 
+  it("應該列出用到這套題組的完整考卷（打包時一起重組），沒有就是空的", async () => {
+    const ws = new FakeWorkspace();
+    const get = () =>
+      new GetStudioSet(ws).execute({ actor: admin, id: "s1-sample-0001" });
+    expect(await get()).toMatchObject({ ok: true, view: { exams: [] } });
+    ws.examsOf["s1-sample-0001"] = ["12345678", "87654321"];
+    expect(await get()).toMatchObject({
+      ok: true,
+      view: { exams: ["12345678", "87654321"] },
+    });
+  });
+
   it("應該擋掉不是編號的東西（例如路徑）", async () => {
     const r = await new GetStudioSet(new FakeWorkspace()).execute({
       actor: admin,
@@ -265,12 +285,14 @@ describe("RunStudioCommand", () => {
     expect(await run.execute({ actor: admin, command: c })).toEqual({
       ok: true,
       output: "done",
+      exams: [],
     });
     ws.outcome = { ok: false, output: "旁白第一版不支援重錄" };
     expect(await run.execute({ actor: admin, command: c })).toEqual({
       ok: false,
       reason: "failed",
       output: "旁白第一版不支援重錄",
+      exam: null,
     });
     expect(ws.ran).toEqual([c, c]);
   });
@@ -293,7 +315,7 @@ describe("RunStudioCommand", () => {
       }),
     ).toEqual({ ok: false, reason: "busy" });
     ws.release?.();
-    expect(await first).toEqual({ ok: true, output: "done" });
+    expect(await first).toEqual({ ok: true, output: "done", exams: [] });
     expect(run.isBusy("s1-sample-0001")).toBe(false);
   });
 
@@ -310,5 +332,95 @@ describe("RunStudioCommand", () => {
         reason: "badRequest",
       });
     expect(ws.ran).toEqual([]);
+  });
+});
+
+describe("RunStudioCommand 打包題組時一起重組完整考卷（#372）", () => {
+  const bundle = { kind: "bundle", id: "s1-sample-0001" } as const;
+
+  it("應該先打包題組，成功後依序重組每一份用到它的完整考卷", async () => {
+    const ws = new FakeWorkspace();
+    ws.examsOf["s1-sample-0001"] = ["12345678", "87654321"];
+    ws.outcomes = {
+      "s1-sample-0001": { ok: true, output: "set ok" },
+      "12345678": { ok: true, output: "exam1 ok" },
+      "87654321": { ok: true, output: "exam2 ok" },
+    };
+    const r = await new RunStudioCommand(ws).execute({ actor: admin, command: bundle });
+    expect(r).toEqual({
+      ok: true,
+      output: "set ok\n\nexam1 ok\n\nexam2 ok",
+      exams: ["12345678", "87654321"],
+    });
+    expect(ws.ran).toEqual([
+      bundle,
+      { kind: "bundle", id: "12345678" },
+      { kind: "bundle", id: "87654321" },
+    ]);
+  });
+
+  it("應該在題組打包失敗時不重組完整考卷", async () => {
+    const ws = new FakeWorkspace();
+    ws.examsOf["s1-sample-0001"] = ["12345678"];
+    ws.outcomes["s1-sample-0001"] = { ok: false, output: "還有片段沒過" };
+    const r = await new RunStudioCommand(ws).execute({ actor: admin, command: bundle });
+    expect(r).toEqual({
+      ok: false,
+      reason: "failed",
+      output: "還有片段沒過",
+      exam: null,
+    });
+    expect(ws.ran).toEqual([bundle]);
+  });
+
+  it("應該在某份完整考卷重組失敗時停下，回報是哪一份和出題工具的輸出，不假裝成功", async () => {
+    const ws = new FakeWorkspace();
+    ws.examsOf["s1-sample-0001"] = ["12345678", "87654321"];
+    ws.outcomes["12345678"] = { ok: false, output: "第 2 段沒打包" };
+    const r = await new RunStudioCommand(ws).execute({ actor: admin, command: bundle });
+    expect(r).toEqual({
+      ok: false,
+      reason: "failed",
+      output: "第 2 段沒打包",
+      exam: "12345678",
+    });
+    expect(ws.ran.map((c) => c.id)).toEqual(["s1-sample-0001", "12345678"]);
+  });
+
+  it("應該只在打包時重組；重錄、選版、聽錄音作答不碰完整考卷", async () => {
+    const ws = new FakeWorkspace();
+    ws.examsOf["s1-sample-0001"] = ["12345678"];
+    const run = new RunStudioCommand(ws);
+    const r = await run.execute({
+      actor: admin,
+      command: { kind: "listen", id: "s1-sample-0001" },
+    });
+    expect(r).toEqual({ ok: true, output: "done", exams: [] });
+    expect(ws.ran.map((c) => c.id)).toEqual(["s1-sample-0001"]);
+  });
+
+  it("應該在要一起重組的完整考卷正在跑指令時擋下，跑完後放行", async () => {
+    const ws = new FakeWorkspace();
+    ws.examsOf["s1-sample-0001"] = ["12345678"];
+    const run = new RunStudioCommand(ws);
+    ws.release = () => {};
+    const first = run.execute({
+      actor: admin,
+      command: { kind: "bundle", id: "12345678" },
+    });
+    await vi.waitFor(() => expect(ws.ran.length).toBe(1));
+    expect(run.isBusy("12345678")).toBe(true);
+    expect(await run.execute({ actor: admin, command: bundle })).toEqual({
+      ok: false,
+      reason: "busy",
+    });
+    ws.release?.();
+    await first;
+    ws.release = null;
+    expect(run.isBusy("12345678")).toBe(false);
+    expect(await run.execute({ actor: admin, command: bundle })).toMatchObject({
+      ok: true,
+      exams: ["12345678"],
+    });
   });
 });

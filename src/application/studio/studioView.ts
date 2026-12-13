@@ -135,6 +135,8 @@ export type StudioSetView = {
   pace: PaceSettings;
   /** 錄音的指紋，換了錄音網址就跟著換（瀏覽器不會播到舊的） */
   audioVersion: string | null;
+  /** 用到這套題組的完整考卷（打包題組時一起重組，#372）；完整考卷本身是空陣列 */
+  exams: string[];
 };
 
 function toSlice(s: z.infer<typeof sliceSchema>): Slice {
@@ -259,6 +261,7 @@ export function parseStudioView(
       listen: v.listen ? toListen(v.listen) : null,
       pace: { minWords: v.pace.min_words, tolerance: v.pace.tolerance },
       audioVersion: r?.ok ? r.audio.slice(0, 12) : null,
+      exams: [],
     },
   };
 }

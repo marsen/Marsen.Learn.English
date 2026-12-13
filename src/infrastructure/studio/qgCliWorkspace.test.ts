@@ -79,6 +79,23 @@ describe("QgCliWorkspace 讀錄音", () => {
   it("應該在資料夾不是出題資料夾時說還沒準備好", async () => {
     expect(await new QgCliWorkspace(root, gen).isReady()).toBe(false);
   });
+
+  it("應該找出用到這套題組的完整考卷（照 exam.json 的題組資料夾名稱），exam.json 壞掉的跳過", async () => {
+    const other = path.join(results, "exams", "87654321");
+    mkdirSync(other, { recursive: true });
+    writeFileSync(
+      path.join(other, "exam.json"),
+      JSON.stringify({ sections: [{ section: 1, set_dir: "/m/s1-y-0002" }] }),
+    );
+    const broken = path.join(results, "exams", "11112222");
+    mkdirSync(broken, { recursive: true });
+    writeFileSync(path.join(broken, "exam.json"), "{ not json");
+    mkdirSync(path.join(results, "exams", "33334444"), { recursive: true });
+    expect(await ws.examsUsing("s1-x-0001")).toEqual(["12345678"]);
+    expect(await ws.examsUsing("s1-y-0002")).toEqual(["87654321"]);
+    expect(await ws.examsUsing("s1-none-0001")).toEqual([]);
+    expect(await new QgCliWorkspace(root, gen).examsUsing("s1-x-0001")).toEqual([]);
+  });
 });
 
 /** 照 numpy 1.0 格式做一個 float32 的 .npy（同 npyWav.test.ts） */

@@ -2,10 +2,10 @@
 import re
 from collections import Counter
 
-from spoken import YEAR_CUE, YEAR_LINK, prep, say_numbers, say_quantities, say_years
+from spoken import ONES, TENS, YEAR_CUE, YEAR_LINK, number_words, prep, say_numbers, say_quantities, say_years
 
 RETRY_AT = 0.15            # 分數超過就換亂數種子重念
-PACE = (100, 260)          # 每分鐘字數；超出就加 PACE_PENALTY（上限 Marsen 2026-12-06 從 215 放寬：短句很容易算出 220～250）
+PACE = (85, 260)           # 每分鐘字數；超出就加 PACE_PENALTY（上限 Marsen 2026-12-06 從 215 放寬：短句很容易算出 220～250；下限 #348 從 100 放寬：開場白句中停頓算進去，最慢 88 聽起來正常）
 PACE_PENALTY = 0.2
 PACE_MIN_WORDS = 6         # 太短的句子語速不準，不檢查
 
@@ -42,6 +42,52 @@ SPELLING_WORDS = {
 }
 OK_DOTS = re.compile(r"\bO\.K\b\.?", re.IGNORECASE)          # O.K. 不換的話會拆成 o（當成 zero）、k
 
+# #348：Whisper 常見的另一種寫法，比對前兩邊換成同一個寫法（見 tests/test_speech_check.py 的 #348 測試，含不該放過的反例）。
+# 只換寫法，字一個都不能少：all right ↔ alright、per cent ↔ percent ↔ %、over-sixties ↔ over 60s、email 的 @ ↔ at、. ↔ dot。
+SPLIT_WORDS = {"alright": ["all", "right"], "percent": ["per", "cent"]}     # 一個字拆成稿子的兩個字
+PERCENT = re.compile(r"(?<=\d)\s*%")                                        # 10% → 10 per cent
+DECADE = re.compile(r"(?<![\d£$.,])([1-9]0)'?s\b")                           # 60s、60's → sixties（1960s 年份規則先換掉了）
+EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+DOTTED = r"[A-Za-z][\w-]*(?:\.[A-Za-z][\w-]*)+"                             # carol.whitby、example.com（要有字母，2.5 不算）
+DOTTED_AT = re.compile(rf"\b{DOTTED}(?=\s+at\b)|(?<=\bat\s){DOTTED}\b", re.IGNORECASE)
+DIGIT_RUN = re.compile(r"\d{4,}")
+ONE_DIGIT = {w: i for i, w in enumerate(ONES)}                                # zero～nineteen
+TEN_DIGIT = {w: i * 10 for i, w in enumerate(TENS) if i >= 2}                # twenty～ninety
+
+
+def email_words(text):
+    """email（#348）：稿子 carol.whitby@example.com，Whisper 常寫 carol.whitby at example.com 或 carol dot whitby at example dot com。
+    @ 換成 at，email 和緊接 at 前後的 carol.whitby、example.com 的點換成 dot；兩邊都換，所以 at、dot 少念一樣算漏字。"""
+    text = EMAIL.sub(lambda m: m[0].replace("@", " at ").replace(".", " dot "), text)
+    return DOTTED_AT.sub(lambda m: m[0].replace(".", " dot "), text)
+
+
+def decade_words(m):
+    return number_words(int(m[1]))[:-1] + "ies"
+
+
+def digit_runs(ws):
+    """一串數字的字接成一個號碼（#348）：稿子 eighteen, one eight（先說 18 再一位一位確認），Whisper 寫成 1818。
+    zero～nineteen 照數字，twenty～ninety 後面接 one～nine 的合起來（twenty one → 21，不會變成 201）；hundred、thousand 會斷開。
+    只給 miss_rate 在聽到的字有 4 位以上數字時多比一次，數字要一位不差才對得上。"""
+    out, run, i = [], "", 0
+    while i < len(ws):
+        w = ws[i]
+        if w in ONE_DIGIT:
+            run += str(ONE_DIGIT[w])
+        elif w in TEN_DIGIT:
+            n = TEN_DIGIT[w]
+            if i + 1 < len(ws) and 1 <= ONE_DIGIT.get(ws[i + 1], 0) <= 9:
+                n, i = n + ONE_DIGIT[ws[i + 1]], i + 1
+            run += str(n)
+        else:
+            if run:
+                out.append(run)
+                run = ""
+            out.append(w)
+        i += 1
+    return out + ([run] if run else [])
+
 
 def us_spelling(w):
     """比對用的拼法：英式換成美式，美式和其他字不動（#331）。只給比對用，稿子和錄音都不改。"""
@@ -77,9 +123,10 @@ def words(text, loose=False, quantities_first=False):
     loose=True 只給語音辨識那邊用（#313）：沒有提示字的 1914 to 1918 也當年份；4～7 位、開頭不是 0 的也當數量（#315）。稿子那邊一律 strict，跟 prep 的念法一致。"""
     # 年份（#313）、數量（#315）先換：不然 1914-1918 會被接成 8 位號碼，聽到的 1, 450 接成 1450 後也不能再當數量。
     # quantities_first 只給聽到的字用：Whisper 把 around 1,450 寫成 around 1450，around 是年份提示字，先換年份會變成 fourteen fifty
-    text = OK_DOTS.sub("OK", text)
+    text = email_words(PERCENT.sub(" per cent", OK_DOTS.sub("OK", text)))
     for step in ((say_quantities, say_years) if quantities_first else (say_years, say_quantities)):
         text = step(text, loose)
+    text = DECADE.sub(decade_words, text)
     text = re.sub(r"(?<=\d),(?=\d{3})", "", text)
     text = re.sub(r"(?<=\d), (?=\d)", "", text)            # 分組念的號碼（#310）：84, 17, 263 也連起來
     text = re.sub(r"(?<=\d)[- ](?=\d)", "", text)            # 739-0482、07700 900 418 → 連成一串，交給 prep 逐位念
@@ -92,7 +139,7 @@ def words(text, loose=False, quantities_first=False):
             out += [us_spelling(DIGIT_WORD.get(ws[i + 1], ws[i + 1]))] * REPEAT[w]
             i += 2
             continue
-        out.append(us_spelling(DIGIT_WORD.get(w, w)))
+        out += [us_spelling(x) for x in SPLIT_WORDS.get(w, [DIGIT_WORD.get(w, w)])]
         i += 1
     return out
 
@@ -101,11 +148,16 @@ def miss_rate(want, heard):
     """稿子裡的字有多少比例沒被聽到；多念出來的字也算。
     稿子照實際念法（strict）；聽到的字照 heard_words 的幾種讀法各算一次取低的（#313、#315）：念成年份的 (1914–1918)
     Whisper 常寫成 1914 to 1918，要對得上；一位一位念的 Rooms 1205 to 1210 寫成 1-2-0-5 也要對得上；
-    念成數量的 around 1,450 寫成 around 1450 也要對得上。"""
+    念成數量的 around 1,450 寫成 around 1450 也要對得上。
+    聽到的字有 4 位以上數字時，兩邊再把數字接成號碼比一次（#348：eighteen, one eight 寫成 1818）。"""
     w = words(want)
     if not w:
         return 0.0
-    return min(_miss(w, h) for h in heard_words(heard))
+    hs = heard_words(heard)
+    rate = min(_miss(w, h) for h in hs)
+    if DIGIT_RUN.search(heard):
+        rate = min(rate, *(_miss(digit_runs(w), digit_runs(h)) for h in hs))
+    return rate
 
 
 def heard_words(heard):
@@ -197,7 +249,7 @@ def why_parts(why):
 
 def recheckable(why):
     """說明裡扣分的只有語速、漏字（沒有大數字、字母不對）：重新判（recheck，#329、#331）只動這種。
-    這兩項只靠聽到的字、秒數和稿子就能重算；規則改過（語速上限、英美拼法、引號）之後重算的結果才可信。"""
+    這兩項只靠聽到的字、秒數和稿子就能重算；規則改過（語速上限、英美拼法、引號、#348 的寫法）之後重算的結果才可信。"""
     parts = why_parts(why)
     return bool(parts) and all(PACE_WHY.fullmatch(p) or MISS_WHY.fullmatch(p) for p in parts)
 
