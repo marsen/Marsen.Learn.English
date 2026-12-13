@@ -9,12 +9,16 @@
 - 先替每一套寫好 voice.json，再一套一套錄；錄到一半停了，再跑同一行會接著錄還沒錄完的（換過聲音、片段還是 Kokoro 的）。
 - 錄完重新登記錄音（speak）的指紋：聽錄音作答、打包要重跑；在完整考卷裡的要用 exam 重組（最後印出每份的指令）。
 - 選聲音時會避開同一份完整考卷其他段用到的聲音（有得選才避開），所以要換的幾套最好同一行一起給（或給考卷編號）。
+- 還沒錄音的新題組（沒有 audio/full.mp3、進度沒登記過 speak）：只寫 voice.json、不錄音，之後照常 run 錄音（錄音讀 voice.json；
+  voice.json 只算進錄音的指紋，前面的步驟不會變成過期）。已經有整段錄音、沒有片段紀錄的舊題組照舊略過。
 - --dry-run：只列出每套要換的角色 → 新聲音和要重錄的片數，不改任何檔、不載入模型。
 """
 import json
+import time
 from pathlib import Path
 
 from .core.cast import NO_DIALOGUE_ENGINES, _sounds, describe, engine_of, swap_out
+from .core.events import log_event
 from .core.jsonio import read_json, write_json
 from .core.meta import has_meta, load_meta, read_set, save_meta, stamp
 from .errors import StepError
@@ -59,9 +63,19 @@ def exams_by_set():
     return out
 
 
+def recorded(d):
+    """錄過音嗎：有整段錄音（audio/full.mp3）或進度登記過錄音（meta 的 speak）。
+    沒有片段紀錄的題組要分兩種：還沒錄音的新題組（只換聲音，之後照常錄）、一句一片之前錄的舊題組（不能只重錄一個角色，略過）。"""
+    d = Path(d)
+    if (d / "audio" / "full.mp3").exists():
+        return True
+    return has_meta(d) and "speak" in (load_meta(d).get("stages") or {})
+
+
 def plan(dirs, voices, exams=None):
     """每套要做什麼（不寫檔）。回傳 [{"dir", "set", "do", ...}]，do 是：
     "swap"：要換聲音並重錄（cast 新選角、swaps 換了誰、slices 要重錄的片數）；
+    "voice"：還沒錄音（新題組）：只寫 voice.json，不錄音，之後照常 run 錄音（cast、swaps，slices 是 0）；
     "record"：聲音已經換好（上次錄到一半），片段還是 Kokoro 的，要接著錄（slices 片數）；
     "skip"：不用做（why 說明）。"""
     exams = exams_by_set() if exams is None else exams
@@ -74,7 +88,8 @@ def plan(dirs, voices, exams=None):
             out.append(dict(row, do="skip", why="沒有選角"))
             continue
         kokoro = [r for r in ("A", "B") if cast.get(r) and engine_of(cast[r]) in NO_DIALOGUE_ENGINES]
-        if kokoro and book is None:
+        fresh = book is None and not recorded(d)
+        if kokoro and book is None and not fresh:
             out.append(dict(row, do="skip", why="沒有片段紀錄（audio/takes.json），不能只重錄一個角色；要換就 revoice 後整套重錄"))
             continue
         if kokoro:
@@ -90,6 +105,9 @@ def plan(dirs, voices, exams=None):
             except ValueError as e:
                 raise StepError(f"{d.name}：{e}", 1)
             planned[d.name] = new
+            if fresh:
+                out.append(dict(row, do="voice", cast=new, swaps=swaps, slices=0))
+                continue
             n = sum(1 for s in _talk(book) if s.get("speaker") in swaps)
             out.append(dict(row, do="swap", cast=new, swaps=swaps, slices=n))
             continue
@@ -108,6 +126,8 @@ def format_row(p):
     if p["do"] == "record":
         return f"{p['set']}：聲音已經換好，接著重錄 {p['slices']} 片{where}"
     swaps = "；".join(f"{r} {old['id']} → {new['id']}（{describe(new)}，{engine_of(new)}）" for r, (old, new) in p["swaps"].items())
+    if p["do"] == "voice":
+        return f"{p['set']}：{swaps}；還沒錄音：只換聲音，之後照常 run 錄音{where}"
     return f"{p['set']}：{swaps}，重錄 {p['slices']} 片{where}"
 
 
@@ -124,7 +144,8 @@ def tag_old_takes(d, roles):
 
 
 def record(d, content):
-    """照片段紀錄重新組合，只念聲音換了的片段（其他用選定的版本），再登記錄音的指紋。"""
+    """照片段紀錄重新組合，只念聲音換了的片段（其他用選定的版本），再登記錄音的指紋、記一筆事件。"""
+    t0 = time.time()
     try:
         get_speech_provider("mixed")["synthesize"](set_dir=d, out_dir=d / "audio", extra=("--compose", "--allow-resynth"))
     except RuntimeError as e:
@@ -133,6 +154,7 @@ def record(d, content):
         meta, set_ = load_meta(d), read_set(d)
         stamp(meta, set_, "speak")
         save_meta(d, meta, set_)
+        log_event(d, "revoice", 0, time.time() - t0, no_kokoro=True)
 
 
 def exam_commands(rows, exams):
@@ -165,7 +187,8 @@ def run(ctx):
     rows = plan(targets(args), ctx["content"]["voices"], exams)
     todo = [p for p in rows if p["do"] != "skip"]
     lines = [format_row(p) for p in rows]
-    lines.append(f"\n{len(todo)} 套要處理、共重錄 {sum(p['slices'] for p in todo)} 片；{len(rows) - len(todo)} 套略過")
+    fresh = [p for p in todo if p["do"] == "voice"]
+    lines.append(f"\n{len(todo)} 套要處理（其中 {len(fresh)} 套還沒錄音、只換聲音）、共重錄 {sum(p['slices'] for p in todo)} 片；{len(rows) - len(todo)} 套略過")
     follow = exam_commands(rows, exams)
     if dry:
         lines.append("--dry-run：只列出，沒有改任何檔")
@@ -175,12 +198,20 @@ def run(ctx):
     for p in todo:                                         # 先全部寫好 voice.json：錄到一半停了，再跑會接著錄
         if p["do"] == "swap":
             tag_old_takes(p["dir"], set(p["swaps"]))
+        if p["do"] in ("swap", "voice"):
             write_json(p["dir"] / "voice.json", p["cast"])
+        if p["do"] == "voice":
+            log_event(p["dir"], "revoice", 0, 0, no_kokoro=True)
+    fresh = [p for p in todo if p["do"] == "voice"]
+    todo = [p for p in todo if p["do"] != "voice"]
     print("\n".join(lines), flush=True)
     for i, p in enumerate(todo, 1):
         print(f"\n[{i}/{len(todo)}] {p['set']}：重錄 {p['slices']} 片", flush=True)
         record(p["dir"], ctx["content"])
-    out = [f"\n完成 {len(todo)} 套。接著："] if todo else ["\n沒有要換的"]
+    out = [f"\n完成 {len(todo)} 套。接著："] if todo else ["\n沒有要重錄的"]
+    if fresh:
+        out.insert(0, f"\n{len(fresh)} 套還沒錄音，只寫了 voice.json；之後照常錄音（錄音讀 voice.json）：")
+        out[1:1] = [f"  uv run python -m src run results/sets/{p['set']} --text claude" for p in fresh]
     if todo:
         out.append(f"  uv run python -m src recheck {' '.join(p['set'] for p in todo)}")
         out += [f"  uv run python -m src listen results/sets/{p['set']} --text claude" for p in todo]

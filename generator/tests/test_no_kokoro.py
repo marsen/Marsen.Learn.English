@@ -223,3 +223,68 @@ def test_avoids_voices_used_by_other_sections_of_the_same_exam(results, said, sp
     out = capsys.readouterr().out
     line = next(x for x in out.splitlines() if x.startswith("s4-a-0001"))
     assert f"→ {first['id']}" not in line and "→ " in line
+
+
+# ---- 還沒錄音的新題組：只換聲音 ----
+
+def unrecorded_set(results, name="s1-new-0001", cast=CAST):
+    """還沒錄音的新題組：抽籤到盲答都登記好（同 test_run.stamp_ready 前半），沒有 audio。"""
+    import shutil
+
+    from src.core.meta import _current_inputs, new_meta, read_set, save_meta, stamp
+    from tests.test_run import FIX
+    d = results / "sets" / name
+    shutil.copytree(FIX / "set-sample", d)
+    sk = json.loads((d / "skeleton.json").read_text(encoding="utf-8"))
+    (d / "skeleton.json").write_text(json.dumps(dict(sk, cast=cast)), encoding="utf-8")
+    content = load_content()
+    set_ = read_set(d)
+    meta = new_meta(d, set_["skeleton"])
+    meta["inputs"] = _current_inputs(set_, content)
+    for st, extra in [("skeleton", {}), ("paper", {}), ("plan", {"model": "m", "mode": "manual"}), ("script", {"model": "m", "mode": "manual"}),
+                      ("validate", {"ok": True, "block": 0, "warn": 0}), ("blind", {"model": "m", "mode": "manual", "warnings": 0})]:
+        stamp(meta, set_, st, extra)
+    save_meta(d, meta, set_, None, content)
+    return d
+
+
+def chain(d):
+    from src.core.meta import check_chain, load_meta, read_set
+    return {o["stage"]: o["state"] for o in check_chain(load_meta(d), read_set(d), load_content())}
+
+
+def test_unrecorded_set_only_gets_voice_json_and_run_records_as_usual(results, said, speech, capsys):
+    """還沒錄音的新題組：只寫 voice.json（同類 Breeze／higgs，另一個角色不動）、不錄音；前面的步驟不會變成過期，run 照常往下錄。"""
+    from tests.test_run import qgen as run_qgen
+    d = unrecorded_set(results)
+    skeleton, before = (d / "skeleton.json").read_text(), chain(d)
+    snap = snapshot(results)
+    assert qgen(d, "--no-kokoro", "--dry-run") == 0
+    out = capsys.readouterr().out
+    assert snapshot(results) == snap and "s1-new-0001：A af_bella → " in out and "還沒錄音：只換聲音，之後照常 run 錄音" in out
+    assert qgen(d, "--no-kokoro") == 0
+    out = capsys.readouterr().out
+    v = json.loads((d / "voice.json").read_text())
+    assert v["A"]["engine"] in ("breeze", "higgs") and category(v["A"]) == category(CAST["A"]) and v["B"] == CAST["B"]
+    assert speech == [] and said == [] and not (d / "audio").exists() and (d / "skeleton.json").read_text() == skeleton
+    assert f"run results/sets/{d.name} --text claude" in out
+    assert chain(d) == before                                                      # 指紋鏈一點都沒變：voice.json 只算進錄音
+    code, _, err = run_qgen("run", d, "--from", "speak", "--until", "speak", "--dry-run")
+    assert code == 0 and "speak     要跑" in err
+    assert qgen(d, "--no-kokoro") == 0 and "略過（沒有 Kokoro 的對話聲音）" in capsys.readouterr().out   # 再跑：不重選
+
+
+@pytest.mark.parametrize("how", ["full.mp3", "meta"])
+def test_old_recording_without_slice_record_is_still_skipped(results, said, speech, capsys, how):
+    """已經錄過整段、沒有片段紀錄的舊題組不能只重錄一個角色：照舊略過，不當成新題組。"""
+    from src.core.meta import load_meta, read_set, save_meta, stamp
+    d = unrecorded_set(results)
+    if how == "full.mp3":
+        (d / "audio").mkdir()
+        (d / "audio" / "full.mp3").write_bytes(b"x" * 100)
+    else:
+        meta = load_meta(d)
+        stamp(meta, read_set(d), "speak")
+        save_meta(d, meta, read_set(d))
+    assert qgen(d, "--no-kokoro") == 0
+    assert "略過（沒有片段紀錄" in capsys.readouterr().out and not (d / "voice.json").exists() and speech == []
