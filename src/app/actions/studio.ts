@@ -20,7 +20,7 @@ const commandSchema = z.discriminatedUnion("kind", [
 
 /**
  * 工作室的指令（重錄、選版、打包、聽錄音作答）。兩道關卡在用例裡再檢查一次，不靠頁面擋（story 04 AC-5）。
- * 跑完更新這一套的畫面（新的錄音、版本、打包狀態），不用重新整理。
+ * 跑完更新這一套的畫面（新的錄音、版本、打包狀態），不用重新整理；打包題組時一起重組的完整考卷也更新。
  */
 export async function studioCommandAction(input: unknown): Promise<CommandResult> {
   const parsed = commandSchema.safeParse(input);
@@ -32,5 +32,8 @@ export async function studioCommandAction(input: unknown): Promise<CommandResult
   if (result.ok || result.reason === "failed") {
     revalidateLocalized(`/admin/sets/${parsed.data.id}/edit`);
   }
+  // 打包題組時一起重組的完整考卷（#372）：考卷頁也換新
+  if (result.ok)
+    for (const exam of result.exams) revalidateLocalized(`/admin/sets/${exam}/edit`);
   return result;
 }

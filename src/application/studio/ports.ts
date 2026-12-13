@@ -24,6 +24,8 @@ export interface QgWorkspace {
   /** `studio <編號>`：一套的草稿、片段、檢查結果；沒有這一套是 null */
   view(id: string): Promise<unknown | null>;
   run(command: StudioCommand): Promise<CommandOutcome>;
+  /** 用到這套題組的完整考卷編號（exams/<編號>/exam.json 的 sections，照編號排）；沒有是空陣列 */
+  examsUsing(setId: string): Promise<string[]>;
   /** 工作資料夾裡的整段錄音（audio/full.mp3）；沒有是 null */
   setAudio(id: string): Promise<Uint8Array | null>;
   /** 一片的某一版錄音；沒有、或檔案不在出題資料夾和錄音快取裡，都是 null */

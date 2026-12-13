@@ -29,20 +29,24 @@ export class GetStudioSet {
     const raw = await gate.workspace.view(input.id);
     if (raw === null) return { ok: false, reason: "noSuchSet" };
     const parsed = parseStudioView(raw);
-    return parsed.ok
-      ? { ok: true, view: parsed.view }
-      : { ok: true, view: null, problems: parsed.problems };
+    if (!parsed.ok) return { ok: true, view: null, problems: parsed.problems };
+    const exams =
+      parsed.view.kind === "set" ? await gate.workspace.examsUsing(input.id) : [];
+    return { ok: true, view: { ...parsed.view, exams } };
   }
 }
 
 export type CommandResult =
-  | { ok: true; output: string }
+  /** exams：打包題組時一起重組好的完整考卷（#372） */
+  | { ok: true; output: string; exams: string[] }
   | { ok: false; reason: "denied" | "badRequest" | "busy" }
-  | { ok: false; reason: "failed"; output: string };
+  /** exam：卡在重組哪一份完整考卷；題組本身就沒打包成功時是 null */
+  | { ok: false; reason: "failed"; output: string; exam: string | null };
 
 /**
  * 重錄、選版、打包、聽錄音作答：交給出題工具做。
- * 同一套題組已經有工作室發起的指令在跑時，再按會被擋下（不會同時跑兩個）。
+ * 打包題組時，用到它的完整考卷接著照原編號重組（#372）：題組打包成功才重組，依序一份一份來，任一份失敗就停下回報。
+ * 同一套題組（或要一起重組的完整考卷）已經有工作室發起的指令在跑時，再按會被擋下（不會同時跑兩個）。
  */
 export class RunStudioCommand {
   private readonly busy = new Set<string>();
@@ -63,17 +67,25 @@ export class RunStudioCommand {
         (isStudioId(c.slice) &&
           (c.kind === "retake" || (Number.isInteger(c.take) && c.take >= 1))));
     if (!valid) return { ok: false, reason: "badRequest" };
-    if (this.busy.has(c.id)) return { ok: false, reason: "busy" };
-    this.busy.add(c.id);
-    let out: CommandOutcome;
+    const ws = gate.workspace;
+    const exams =
+      c.kind === "bundle" ? (await ws.examsUsing(c.id)).filter(isStudioId) : [];
+    const ids = [c.id, ...exams];
+    if (ids.some((id) => this.busy.has(id))) return { ok: false, reason: "busy" };
+    ids.forEach((id) => this.busy.add(id));
     try {
-      out = await gate.workspace.run(c);
+      const out: CommandOutcome = await ws.run(c);
+      if (!out.ok) return { ok: false, reason: "failed", output: out.output, exam: null };
+      const outputs = [out.output];
+      for (const exam of exams) {
+        const r = await ws.run({ kind: "bundle", id: exam });
+        if (!r.ok) return { ok: false, reason: "failed", output: r.output, exam };
+        outputs.push(r.output);
+      }
+      return { ok: true, output: outputs.join("\n\n"), exams };
     } finally {
-      this.busy.delete(c.id);
+      ids.forEach((id) => this.busy.delete(id));
     }
-    return out.ok
-      ? { ok: true, output: out.output }
-      : { ok: false, reason: "failed", output: out.output };
   }
 
   /** 這一套現在有沒有指令在跑（畫面一進來就看得出來） */

@@ -129,14 +129,22 @@ export function StudioSetView({
               </ul>
             )}
             {canBundle && (
-              <div>
+              <div className="grid justify-items-start gap-1">
                 <Button
                   size="sm"
                   disabled={pending}
                   onClick={() => exec({ kind: "bundle", id: view.id })}
+                  data-bundle-exams={view.exams.join(",")}
                 >
-                  {t("bundle.run")}
+                  {view.exams.length > 0
+                    ? t("bundle.runWithExams", { count: view.exams.length })
+                    : t("bundle.run")}
                 </Button>
+                {view.exams.length > 0 && (
+                  <span className="text-muted-foreground">
+                    {t("bundle.withExams", { ids: view.exams.join("、") })}
+                  </span>
+                )}
               </div>
             )}
           </div>
@@ -328,9 +336,13 @@ function CommandMessage({ last }: { last: NonNullable<Last> }) {
   const t = useTranslations("studio");
   const r = last.result;
   const text = r.ok
-    ? t(`command.done.${last.command.kind}`)
+    ? r.exams.length > 0
+      ? t("command.done.bundleWithExams", { ids: r.exams.join("、") })
+      : t(`command.done.${last.command.kind}`)
     : r.reason === "failed"
-      ? t("command.failed")
+      ? r.exam
+        ? t("command.failedExam", { id: r.exam })
+        : t("command.failed")
       : t(`command.${r.reason}`);
   // 成功只說結果；出題工具印的過程（每一句、合併音檔…）只在失敗時給，看得出卡在哪
   const output = !r.ok && r.reason === "failed" ? r.output : null;

@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { readFile, stat } from "node:fs/promises";
+import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
 import type {
@@ -8,7 +8,7 @@ import type {
   StudioCommand,
   TakeAudio,
 } from "@/application/studio/ports";
-import { examSliceOf } from "@/domain/studio/slice";
+import { examSliceOf, isStudioId } from "@/domain/studio/slice";
 import { childProcessEnv } from "@/infrastructure/config/env";
 import { readNpyFloat32, wavFromFloat32 } from "./npyWav";
 
@@ -138,6 +138,19 @@ export class QgCliWorkspace implements QgWorkspace {
             : ["listen", d, "--text", "claude"];
     const r = await this.exec(args);
     return { ok: r.code === 0, output: [r.stdout, r.stderr].join("\n").trim() };
+  }
+
+  async examsUsing(setId: string): Promise<string[]> {
+    const examsDir = path.join(/*turbopackIgnore: true*/ this.location, "exams");
+    const entries = await readdir(examsDir, { withFileTypes: true }).catch(() => []);
+    const hits: string[] = [];
+    for (const e of entries) {
+      if (!e.isDirectory() || !isStudioId(e.name)) continue;
+      const d = path.join(/*turbopackIgnore: true*/ examsDir, e.name);
+      const sections = await this.examSections(d).catch(() => []);
+      if (sections.some((x) => path.basename(x.dir) === setId)) hits.push(e.name);
+    }
+    return hits.sort();
   }
 
   private isExam(d: string): boolean {
