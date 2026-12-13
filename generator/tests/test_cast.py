@@ -95,8 +95,26 @@ def test_kokoro_voices_never_spell():
         assert c["B"]["engine"] != "kokoro"
 
 
-def test_kokoro_voices_can_still_talk():
-    assert any(c["A"]["engine"] == "kokoro" for c in casts())
+def test_kokoro_voices_never_talk():
+    """#373：店員、客人、一人獨白都不會抽到 Kokoro；旁白照舊用 Kokoro 的播報員。"""
+    from src.core.cast import dialogue_pool
+    for spells in (True, False):
+        for c in casts(spells=spells):
+            assert c["A"]["engine"] != "kokoro" and c["B"]["engine"] != "kokoro"
+    for seed in range(200):
+        assert assign_cast(skeleton(seed, spells=False), VOICES, speakers=["A"])["A"]["engine"] != "kokoro"
+    assert all(v["engine"] != "kokoro" for v in dialogue_pool(VOICES))
+    assert next(v for v in VOICES["voices"] if v["id"] == VOICES["announcer"])["engine"] == "kokoro"
+
+
+def test_revoice_never_picks_kokoro():
+    """#373：舊的 revoice（整套換聲音）也不會換成 Kokoro。"""
+    from src.core.cast import revoice
+    for seed in range(200):
+        sk = dict(skeleton(seed, spells=seed % 2 == 0))
+        sk["cast"] = assign_cast(sk, VOICES)
+        v = revoice(sk, VOICES)
+        assert v["A"]["engine"] != "kokoro" and v["B"]["engine"] != "kokoro"
 
 
 def test_new_voices_have_reference_recordings():

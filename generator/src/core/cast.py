@@ -14,6 +14,16 @@ def _distinct(a, b):
 
 
 SOLO_AGES = ("middle", "old")
+NO_DIALOGUE_ENGINES = {"kokoro"}      # #373：對話、演講不用 Kokoro（不能單句重錄、檢查沒過的比例最高，見 #325）；旁白照舊
+
+
+def engine_of(voice):
+    return voice.get("engine", "kokoro")          # 很舊的選角沒寫 engine，錄音程式當成 Kokoro（make_audio.voices_for）
+
+
+def dialogue_pool(voices):
+    """能念對話、演講的聲音：不是播報員，也不是 NO_DIALOGUE_ENGINES 的模型。選角、換聲音、doctor 的統計都只看這些。"""
+    return [v for v in voices["voices"] if v["id"] != voices["announcer"] and engine_of(v) not in NO_DIALOGUE_ENGINES]
 
 
 def assign_cast(skeleton, voices, speakers=("A", "B"), host="A", accent=None):
@@ -31,10 +41,10 @@ def assign_cast(skeleton, voices, speakers=("A", "B"), host="A", accent=None):
 
     if len(speakers) == 1:
         # 一人獨白（例如 Section 4 的學術演講）：只選一個聲音，中年或老年，不是播報員，不拼字
-        pool = [v for v in voices["voices"] if v["id"] != voices["announcer"] and v["age"] in SOLO_AGES]
+        pool = [v for v in dialogue_pool(voices) if v["age"] in SOLO_AGES]
         return {speakers[0]: rng.pick(fits(speakers[0], pool)), "speller": None}
     spells = any(s["type"] in NAME_TYPES or s["trap"] == "spelling" for s in skeleton["slots"])
-    pool = [v for v in voices["voices"] if v["id"] != voices["announcer"]]
+    pool = dialogue_pool(voices)
     ages = voices["customer_ages"].get(skeleton["variant"])
     gender_a, gender_b = rng.pick([("m", "m"), ("m", "f"), ("f", "m"), ("f", "f")])
     customers = [v for v in pool if v["gender"] == gender_b and (not ages or v["age"] in ages) and (not spells or v["can_spell"])]
@@ -51,7 +61,7 @@ def revoice(skeleton, voices):
     寫好的對話因此不用改。同一個種子永遠抽到一樣的聲音。"""
     cast = skeleton["cast"]
     rng = create_rng(skeleton["seed"] ^ REVOICE_SEED)
-    pool = [v for v in voices["voices"] if v["id"] != voices["announcer"]]
+    pool = dialogue_pool(voices)
     out = {"speller": cast["speller"]}
     for role in [r for r in ("A", "B") if r in cast]:      # 一人獨白（Section 2、4）只有 A
         old = cast[role]
@@ -61,6 +71,43 @@ def revoice(skeleton, voices):
             raise ValueError(f"{role}（{describe(old)}{'，要拼字' if cast['speller'] == role else ''}）在目前的聲音名單裡沒有可選的聲音")
         out[role] = rng.pick(same)
     return out
+
+
+NO_KOKORO_SEED = 0x373
+
+
+def _sounds(v):
+    """一個聲音聽起來是誰：聲音 id，加上參考錄音（Breeze、higgs 用同一段參考錄音仿出來的聲音很像，例如 gb-m-middle-1）。"""
+    return {v["id"], *([v["ref"]] if v.get("ref") else [])}
+
+
+def swap_out(cast, voices, seed, avoid=()):
+    """#373：只把用 NO_DIALOGUE_ENGINES（Kokoro）的角色換掉，其他角色一個字都不動（錄音、選定的版本才留得住）。
+    新聲音和原本的角色同口音、同性別、同年齡；原本拼字的角色只選能拼字的。
+    硬規則：不能和同一套其他角色是同一個聲音，也不能是同一段參考錄音（聽起來太像）。
+    軟規則（有得選才用）：避開 avoid（同一份完整考卷其他段用到的聲音 id 或參考錄音）；拼字的角色優先選拼字經人聽過的。
+    同一個種子、同樣的 avoid 永遠選到一樣的聲音。回傳 (新的選角, {角色: (舊聲音, 新聲音)})；沒有能選的聲音丟 ValueError。"""
+    rng = create_rng(seed ^ NO_KOKORO_SEED)
+    pool = dialogue_pool(voices)
+    roles = [r for r in ("A", "B") if cast.get(r)]
+    out = {**{r: cast[r] for r in roles}, "speller": cast.get("speller")}
+    swaps = {}
+    avoid = set(avoid)
+    for role in roles:
+        old = cast[role]
+        if engine_of(old) not in NO_DIALOGUE_ENGINES:
+            continue
+        taken = set().union(*[_sounds(out[r]) for r in roles if r != role])
+        same = [v for v in pool if (v["accent"], v["gender"], v["age"]) == (old["accent"], old["gender"], old["age"])
+                and (out["speller"] != role or v["can_spell"]) and not _sounds(v) & taken]
+        if not same:
+            raise ValueError(f"{role}（{describe(old)}{'，要拼字' if out['speller'] == role else ''}）沒有可換的 Breeze／higgs 聲音")
+        fresh = [v for v in same if not _sounds(v) & avoid] or same
+        if out["speller"] == role:
+            fresh = [v for v in fresh if v.get("spell_checked")] or fresh
+        out[role] = rng.pick(fresh)
+        swaps[role] = (old, out[role])
+    return out, swaps
 
 
 def describe(person):
@@ -79,8 +126,8 @@ CATEGORIES = [(a, g, age) for a in ("en-GB", "en-US") for g in ("f", "m") for ag
 
 
 def voice_coverage(voices):
-    """每一類（口音 × 性別 × 年齡）有幾個聲音能念對話、幾個能拼字、其中幾個拼字還沒經人聽過。播報的聲音不算。"""
-    pool = [v for v in voices["voices"] if v["id"] != voices["announcer"]]
+    """每一類（口音 × 性別 × 年齡）有幾個聲音能念對話、幾個能拼字、其中幾個拼字還沒經人聽過。播報的聲音、Kokoro（#373）不算。"""
+    pool = dialogue_pool(voices)
     out = []
     for a, g, age in CATEGORIES:
         vs = [v for v in pool if (v["accent"], v["gender"], v["age"]) == (a, g, age)]
