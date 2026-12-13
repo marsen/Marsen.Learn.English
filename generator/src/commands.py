@@ -198,7 +198,12 @@ cast = Step(name="cast", kind="command", needs=[], produces=[], run=_cast)
 
 def _revoice(ctx):
     """只換錄音用的聲音：角色（口音、性別、年齡、誰拼字）不變，題目和對話都不用重寫。寫到 voice.json，之後重跑 speak。"""
+    if "no-kokoro" in ctx["flags"]:                    # #373：只換用 Kokoro 的角色、只重錄那些片段，可一次給多套或考卷
+        from .no_kokoro import run
+        return run(ctx)
     from .core.cast import describe, revoice as pick
+    if not ctx["args"]:
+        raise StepError("用法：revoice <set 資料夾>　或　revoice <題組或完整考卷>… --no-kokoro [--dry-run]", 2)
     d = Path(ctx["args"][0]).resolve()
     skeleton = read_json(d / "skeleton.json")
     if not skeleton.get("cast"):
