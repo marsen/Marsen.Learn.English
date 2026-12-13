@@ -92,7 +92,7 @@ def test_重新判定只動照現在的規則會過而且沒有漏字的():
     sl = piece("t1-1", [])
     assert rp.rejudge(take(1, "語速 240 字／分", 2.5), sl) == {"score": 0.0, "why": "", "ok": True, "passes": True}
     assert rp.rejudge(take(1, "語速 300 字／分", 2.0), sl) == {"score": check.PACE_PENALTY, "why": "語速 300 字／分", "ok": False, "passes": False}
-    assert rp.rejudge(take(1, "語速 90 字／分", 6.7), sl)["ok"] is False                           # 太慢還是太慢
+    assert rp.rejudge(take(1, "語速 80 字／分", 7.5), sl)["ok"] is False                           # 太慢還是太慢（下限 85，#348）
     assert rp.rejudge(take(1, "漏字 10%、語速 240 字／分", 2.5, score=0.3, heard="one two three four five six seven eight nine"), sl) == \
         {"score": 0.1, "why": "漏字 10%", "ok": False, "passes": True}                             # 還有漏字：過了門檻也不動
     two_of_13 = "one two three four five six seven eight nine ten eleven twelve thirteen"

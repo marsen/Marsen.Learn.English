@@ -41,6 +41,14 @@ def test_talking_too_fast_costs_points():
     assert s == check.PACE_PENALTY and "語速" in why
 
 
+def test_slow_opening_with_a_pause_still_passes():
+    """#348：開場白句中停頓算進時間，s1-hotel-0003 t1-1 算出 88 字／分，聽起來正常；下限 85，再慢才扣分。"""
+    text = "Good morning, Castlefield Business Hotel, reservations."   # 6 個字
+    assert check.score("say", text, text, seconds=6 / 88 * 60)[0] == 0
+    s, why = check.score("say", text, text, seconds=6 / 80 * 60)
+    assert s == check.PACE_PENALTY and "語速 80" in why
+
+
 def test_best_take_retries_until_good_and_keeps_the_best():
     heard = ["one", "one two", "one two three four"]
     out = check.best_take(lambda seed: (seed, 1.0), lambda seed: heard[seed], "say", "one two three four")

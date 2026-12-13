@@ -599,7 +599,7 @@ uv run python -m src move-slices --clean             # 驗證全過（沒有 ✗
 
 ### 錄音檢查的規則改了：重新判
 
-錄音檢查的規則在 `speech/common/check.py`：語速範圍 `PACE`（字／分；#291 把上限從 215 放寬到 260）、英美拼法（#331，licence／license 不算漏字）、引號（#340，稿子 'more light' 和聽到的 more light 對得上；driver's、students' 這種縮寫、所有格照舊）、OK／Okay／O.K.（#356，當成同一個字），以及 #348 這幾種 Whisper 的另一種寫法（只換寫法，字一個都不能少）：all right／alright；ten per cent／10%／ten percent（各種數字）；over-sixties／over 60s（各種年代：50s、70s、20s、90s；1960s 照舊走年份規則）；一串數字被寫成號碼（稿子 eighteen, one eight，Whisper 寫 1818：聽到的字有 4 位以上數字時，兩邊的數字接起來再比一次，數字要一位不差）；email 的 @／at 和點（carol.whitby@example.com 和 carol.whitby at example.com、carol dot whitby at example dot com 對得上，沒念 at、dot 照算漏字）。數字寫成阿拉伯數字（12／twelve）本來就對得上。改了之後新錄的照新規則判，已經錄好的片段還留著舊規則判的「檢查沒過」（網站工作室的 ⚠、`slices` 的 ⚠檢查沒過）。用 `recheck` 照現在的規則重判一次，**錄音不動、不重錄、不呼叫任何 AI**（舊名 `recheck-pace` 照樣能用，做的事一樣）：
+錄音檢查的規則在 `speech/common/check.py`：語速範圍 `PACE`（字／分；#291 把上限從 215 放寬到 260，#348 把下限從 100 放寬到 85）、英美拼法（#331，licence／license 不算漏字）、引號（#340，稿子 'more light' 和聽到的 more light 對得上；driver's、students' 這種縮寫、所有格照舊）、OK／Okay／O.K.（#356，當成同一個字），以及 #348 這幾種 Whisper 的另一種寫法（只換寫法，字一個都不能少）：all right／alright；ten per cent／10%／ten percent（各種數字）；over-sixties／over 60s（各種年代：50s、70s、20s、90s；1960s 照舊走年份規則）；一串數字被寫成號碼（稿子 eighteen, one eight，Whisper 寫 1818：聽到的字有 4 位以上數字時，兩邊的數字接起來再比一次，數字要一位不差）；email 的 @／at 和點（carol.whitby@example.com 和 carol.whitby at example.com、carol dot whitby at example dot com 對得上，沒念 at、dot 照算漏字）。數字寫成阿拉伯數字（12／twelve）本來就對得上。改了之後新錄的照新規則判，已經錄好的片段還留著舊規則判的「檢查沒過」（網站工作室的 ⚠、`slices` 的 ⚠檢查沒過）。用 `recheck` 照現在的規則重判一次，**錄音不動、不重錄、不呼叫任何 AI**（舊名 `recheck-pace` 照樣能用，做的事一樣）：
 
 ```bash
 uv run python -m src recheck --dry-run                     # results/sets 底下全部：先看會改哪些（不改任何檔）
