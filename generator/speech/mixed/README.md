@@ -16,7 +16,7 @@
 ```bash
 cd speech/mixed
 uv venv .venv --python 3.12
-uv pip install --python .venv/bin/python -r requirements.txt
+uv pip install --python .venv/bin/python -r requirements.txt   # 已經裝過的環境，#348 加了 cmudict（錄音檢查的同音字比發音），要再跑一次
 ```
 
 - Kokoro 的模型檔沿用 `speech/kokoro/models/`（見 `speech/kokoro/README.md`）

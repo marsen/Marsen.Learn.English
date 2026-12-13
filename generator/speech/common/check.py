@@ -1,6 +1,10 @@
-"""錄音品質檢查：每段念完用語音辨識聽一次，算漏字率，太快太慢也扣分。只用標準函式庫，測試不用載入模型。"""
+"""錄音品質檢查：每段念完用語音辨識聽一次，算漏字率，太快太慢也扣分。測試不用載入模型。
+除了標準函式庫只用 cmudict（#348 同音字比發音；speech/mixed 的環境也要裝，見 speech/mixed/requirements.txt）。"""
 import re
 from collections import Counter
+from functools import lru_cache
+
+import cmudict
 
 from spoken import ONES, TENS, YEAR_CUE, YEAR_LINK, number_words, prep, say_numbers, say_quantities, say_years
 
@@ -12,6 +16,22 @@ PACE_MIN_WORDS = 6         # 太短的句子語速不準，不檢查
 
 DIGIT_WORD = {"oh": "zero", "o": "zero"}
 REPEAT = {"double": 2, "triple": 3}
+
+# 語氣詞（#348）：稿子和聽到的字都先拿掉再比（稿子 Ha!、Whisper 寫 Huh.；稿子 Ah, yes.、Whisper 寫 Oh yes.；Whisper 常常不寫出來或多寫一個 huh）。
+# Marsen 列的 ah、oh、ha、huh、ugh、uh、um、hmm、er、eh，另加 mm、ooh、hm；拉長的寫法（ahh、ohh、umm、hmmm、uhh、mmm、oooh）也算。
+# err 不算（是真的字）。oh 前後緊接數字（zero～nine、oh、o、double、triple）時是號碼裡的 0（oh double seven、seven oh four），不拿掉。
+FILLER = re.compile(r"^(a+h+|o+h+|ha|h+u+h+|u+g+h+|u+h+|u+m+|h+m+|er|e+h+|m{2,}|o{2,}h+)$")
+DIGIT_NEIGHBOR = set(ONES[:10]) | set(DIGIT_WORD) | set(REPEAT)
+
+
+def is_filler(ws, i):
+    """ws[i] 是語氣詞、比對時拿掉（#348）。oh 前後是數字的字（號碼的念法）不算。"""
+    w = ws[i]
+    if not FILLER.match(w):
+        return False
+    if w in DIGIT_WORD:
+        return not ((i > 0 and ws[i - 1] in DIGIT_NEIGHBOR) or (i + 1 < len(ws) and ws[i + 1] in DIGIT_NEIGHBOR))
+    return True
 
 # 英美拼法（#331）：稿子用英式（licence），Whisper 常寫美式（license），比對時兩邊都換成同一個寫法，不算漏字。
 # 規則只在兩邊都是真的字、意思不同時才會誤判，所以每條都限制在不會撞到別的字的範圍（見 tests/test_speech_check.py）：
@@ -131,8 +151,9 @@ def words(text, loose=False, quantities_first=False):
     text = re.sub(r"(?<=\d), (?=\d)", "", text)            # 分組念的號碼（#310）：84, 17, 263 也連起來
     text = re.sub(r"(?<=\d)[- ](?=\d)", "", text)            # 739-0482、07700 900 418 → 連成一串，交給 prep 逐位念
     text = text.translate(CURLY)
-    out, ws = [], unquote(re.findall(r"[a-z']+", say_numbers(prep(text, quantities=False)).lower().replace("-", " ")))
-    i = 0
+    ws = unquote(re.findall(r"[a-z']+", say_numbers(prep(text, quantities=False)).lower().replace("-", " ")))
+    ws = [w for i, w in enumerate(ws) if not is_filler(ws, i)]
+    out, i = [], 0
     while i < len(ws):
         w = ws[i]
         if w in REPEAT and i + 1 < len(ws):
@@ -189,16 +210,40 @@ def _drop_year_commas(text):
     return "".join(out) + text[last:]
 
 
+@lru_cache(maxsize=1)
+def _lexicon():
+    return cmudict.dict()       # 12 萬多個字，第一次用到才載入（約 0.2 秒）
+
+
+@lru_cache(maxsize=None)
+def sounds(w):
+    """字的念法（CMU Pronouncing Dictionary 的音標，含重音），一個字可能有幾種念法；字典查不到回傳空集合（照舊只比拼法）。"""
+    return frozenset(tuple(p) for p in _lexicon().get(w, ()))
+
+
 def _miss(w, h):
+    """bag-of-words：稿子的字一個一個到聽到的字裡找，找不到算漏字；多念的字也算。
+    #348 同音字比發音：拼法對不上的稿子的字，和沒被用掉的聽到的字有一種念法（音標含重音）完全一樣，就算對上
+    （right／write、mind／mined）。先比拼法，只有對不上的才查字典，全部對上的不會變慢。
+    音標不同的照舊不算（writer／right、time／times、court／caught、Holt／Ho）；字典查不到的字只比拼法。"""
     pool = {}
     for x in h:
         pool[x] = pool.get(x, 0) + 1
-    miss = 0
+    left = []
     for x in w:
         if pool.get(x, 0) > 0:
             pool[x] -= 1
         else:
-            miss += 1
+            left.append(x)
+    miss = len(left)
+    if left:
+        rest = [x for x, n in pool.items() for _ in range(n)]
+        for x in left:
+            sx = sounds(x)
+            hit = next((j for j, y in enumerate(rest) if sx & sounds(y)), None) if sx else None
+            if hit is not None:
+                rest.pop(hit)
+                miss -= 1
     return max(miss / len(w), max(len(h) - len(w), 0) / len(w))
 
 

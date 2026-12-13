@@ -176,7 +176,9 @@ def test_不是_OK_的字照樣算漏字(want, heard):
     ("filled", "filed"), ("filling", "filing"), ("holly", "holy"),                                    # -ll-
 ])
 def test_不是拼法變體的字照樣算漏字(want, heard):
-    assert check.miss_rate(f"It is the {want} one.", f"It is the {heard} one.") > 0
+    assert check.us_spelling(want) != check.us_spelling(heard)
+    if not check.sounds(want) & check.sounds(heard):        # #348 起同音字（four／for、timbre／timber）比發音會對上，不在這條的範圍
+        assert check.miss_rate(f"It is the {want} one.", f"It is the {heard} one.") > 0
 
 
 def test_稿子裡的引號不算漏字():
@@ -202,7 +204,7 @@ def test_縮寫和所有格的單引號維持原判(w):
     assert check.words(f"It is {w} car.") == ["it", "is", w.replace("’", "'"), "car"]
     assert check.miss_rate(f"It is {w} car.", f"It is {w} car.") == 0
     bare = w.replace("'", "").replace("’", "")
-    assert check.miss_rate(f"It is {w} car.", f"It is {bare} car.") > 0
+    assert check.words(f"It is {bare} car.") != check.words(f"It is {w} car.")   # 單引號沒被拿掉；#348 起念法一樣的（drivers／driver's）比發音會對上
 
 
 def _left(want, heard):
@@ -325,3 +327,64 @@ def test_號碼數字不一樣照樣算漏字(want, heard):
 def test_沒有四位以上號碼時不把數字接起來():
     """數字接起來只在聽到的字有 4 位以上號碼時才多比一次：eighteen 和 one eight 平常仍是不同的字。"""
     assert check.miss_rate("No, eighteen.", "No, one eight.") > 0
+
+
+# ---- #348 同音字比發音（CMU Pronouncing Dictionary）----
+
+def test_同音字比發音_實例都對得上():
+    """#348：Whisper 把同音字寫成另一個字（right／write、mind／mined），音標一樣就算對上。"""
+    assert check.miss_rate("Right, tickets.", "Write tickets.") == 0                                   # s2-arts-0001 t4-1
+    assert check.miss_rate("Right, first things first: dogs.", "Write first things first, dogs.") == 0   # s2-farm-0001 t2-1
+    assert check.miss_rate("Carry the baskets carefully, mind!", "Carry the baskets carefully mined.") == 0  # s2-farm-0001 t10-4
+
+
+def test_同音字比發音_音標不同的照舊算漏字():
+    """反例：writer／right（s3-app-0001 t3-1，多一個音節，要人聽）、time／times、court／caught、Holt／Ho 音標不同，不能放過。"""
+    assert check.miss_rate("Right.", "Writer") == 1.0
+    assert check.miss_rate("Any time.", "Any times.") == 0.5
+    assert check.miss_rate("The court.", "The caught.") == 0.5
+    assert check.miss_rate("Mr Holt.", "Mr Ho.") == 0.5
+
+
+def test_同音字比發音_字典查不到的字照舊比拼法():
+    assert check.sounds("castlefieldx") == frozenset()
+    assert check.miss_rate("Castlefieldx hotel.", "Castlefieldz hotel.") == 0.5
+
+
+def test_同音字比發音_一個聽到的字只能對上一次():
+    """稿子兩個 right、聽到只有一個 write：只對上一個，另一個算漏字。"""
+    assert check.miss_rate("Right, right.", "Write.") == 0.5
+
+
+# ---- #348 語氣詞兩邊都不算字 ----
+
+def test_語氣詞兩邊都拿掉再比_實例():
+    assert check.miss_rate("Ah, yes.", "Oh yes.") == 0                                    # s3-app-0001 t23-1
+    assert check.miss_rate("Ugh, I know that feeling.", "I know that feeling.") == 0      # s3-literature-0001 t5-1
+    assert check.miss_rate("They don't.", "They don't, huh?") == 0                       # s4-bee-0001 t2-4
+
+
+def test_整句只有語氣詞_沒字可比_判通過():
+    assert check.miss_rate("Ha!", "Huh.") == 0                                            # s1-airport-0001 t15-1
+    assert check.score("say", "Ha!", "Huh.", seconds=0.54) == (0.0, "")
+
+
+def test_語氣詞的各種寫法():
+    for w in ["ah", "oh", "ha", "huh", "ugh", "uh", "um", "hmm", "hm", "er", "eh", "mm", "ooh", "ahh", "umm", "hmmm", "mmm"]:
+        assert check.words(f"{w}, yes") == ["yes"], w
+
+
+def test_語氣詞以外的字照舊算():
+    """反例：no、OK、O'Neil、err、a、o 不是語氣詞。"""
+    assert check.words("No, O'Neil, err, a hat") == ["no", "o'neil", "err", "a", "hat"]
+    assert check.words("OK") == ["okay"]
+    assert check.miss_rate("No, thanks.", "Thanks.") == 0.5
+
+
+def test_號碼裡的_oh_是零_不當語氣詞拿掉():
+    """oh 前後是數字（oh double seven、seven oh four）時是 0；只有句首那個 Oh 是語氣詞。"""
+    assert check.words("oh double seven") == ["zero", "seven", "seven"]
+    assert check.words("seven oh four") == ["seven", "zero", "four"]
+    assert check.words("Oh, it's oh one two") == ["it's", "zero", "one", "two"]
+    assert check.miss_rate("Oh, it's oh double seven double oh, nine double oh, four one eight.", "Oh, it's 07700900418.") == 0
+    assert check.miss_rate("It's oh double seven double oh, nine double oh, four one eight.", "It's 07700900418.") == 0

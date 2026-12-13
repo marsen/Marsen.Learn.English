@@ -3,7 +3,12 @@ name = "question-generator"
 version = "0.1.0"
 description = "IELTS 聽力 Section 1 題組產生器：抽題 → plan → script → 驗證 → 盲答 → 審稿 → 錄音 → 打包"
 requires-python = ">=3.11"
-dependencies = ["jsonschema>=4.26.0"]   # 產生流程本身只用標準函式庫，只有 exam 寫檔前要照 schema 檢查格式（#300）
+# 產生流程本身只用標準函式庫，只有 exam 寫檔前要照 schema 檢查格式（#300）；
+# 錄音檢查（speech/common/check.py）的同音字比發音要 CMU Pronouncing Dictionary（#348，套件 GPL-3.0-or-later、字典資料 BSD）
+dependencies = [
+    "cmudict>=1.1.3",
+    "jsonschema>=4.26.0",
+]
 
 [dependency-groups]
 dev = ["pytest", "jupytext", "jupyterlab", "ipywidgets", "ruff", "nbstripout"]
