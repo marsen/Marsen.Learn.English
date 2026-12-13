@@ -82,7 +82,7 @@ uv run python -m src preview results/sets/<id> --open      # 產生預覽頁並�
 | `stats [sets 資料夾]` | 統計：逐字稿重寫次數、盲答警示率、各步驟次數與平均耗時、驗證最常觸發的規則、AI 審稿擋下後自動重抽／重寫／到上限停下各幾次 |
 | `stats <題組或完整考卷資料夾> [--csv]` | 出題花了多少 token（見下方〈看出題花了多少〉） |
 | `revoice <資料夾>` | 只換錄音聲音：角色的口音、性別、年齡和拼字角色不變，題目和對話不用重寫。聲音寫在 `voice.json`，接著 `run <set> --from speak --force` 重錄 |
-| `revoice <題組或完整考卷>… --no-kokoro [--dry-run]` | #373：只把用 Kokoro 的角色換成同口音、同性別、同年齡的 Breeze／higgs，只重錄那些角色的片段，其他角色的錄音、選定版本不動；`--dry-run` 只列出對應和片數（見〈選角〉的〈對話換掉 Kokoro〉） |
+| `revoice <題組或完整考卷>… --no-kokoro [--as-exam] [--dry-run]` | #373：只把用 Kokoro 的角色換成同口音、同性別、同年齡的 Breeze／higgs，只重錄那些角色的片段，其他角色的錄音、選定版本不動；`--dry-run` 只列出對應和片數（見〈選角〉的〈對話換掉 Kokoro〉） |
 | `cast <資料夾> [--recast]` | 給還沒選角的舊題組補選角（依題組的種子）；`--recast` 照目前的聲音名單重抽角色。**會換掉角色，對話要重寫**：補完要 `accept <set> skeleton --note "理由"`，再用 `run <set> --from plan --force` 重新出題和錄音。只想換聲音用 `revoice` |
 | `slices <資料夾> [<片段編號>] [--play N]`、`retake <資料夾> <片段編號>`、`pick <資料夾> <片段編號> <N>` | 逐句換：列出錄音的每一片、只重錄一片、選版本，重錄和選版後自動重新組合（見〈錄音〉的〈逐句換〉） |
 | `recheck [<題組或完整考卷>…] [--dry-run]` | 照現在的錄音檢查規則重新判（#329 語速上限、#331 英美拼法、#340 引號、#356 OK／Okay、#348 語速上限 285、alright、百分比、年代、號碼、email、同音字、語氣詞）：規則改過後重判已錄好的片段，清掉舊規則判的「檢查沒過」。錄音不動、不呼叫 AI；只有語速、漏字扣分的才會看（見〈錄音〉的〈錄音檢查的規則改了：重新判〉）。舊名 `recheck-pace` 照樣能用 |
@@ -643,6 +643,7 @@ uv run python -m src revoice 10987537 85085672 --no-kokoro             # 換聲�
 - **換成誰**（`core/cast.py` 的 `swap_out`）：同口音、同性別、同年齡的 Breeze／higgs；原本拼字的角色只選能拼字的（優先拼字經人聽過的）。不能和同一套其他角色同一個聲音或同一段參考錄音（`breeze-gb-m-middle-1` 和 `higgs-gb-m-middle-1` 是同一段參考錄音仿的，聽起來很像）；有得選時，再避開同一份完整考卷其他段用到的聲音。依題組的種子抽，同樣的輸入結果固定。所以要換的幾套最好同一行一起給（或給考卷編號），dry-run 和真的跑才會一樣。
 - **改什麼**：寫 `voice.json`（不是 Kokoro 的角色原封不動抄過去，`skeleton.json` 不動），再照片段紀錄重新組合（和 `retake` 同一套：沒換聲音的片段用原本選定的版本、不重念；換了聲音的片段多一版並選它）。Kokoro 念的舊版本留在 `audio/takes.json` 和 `audio/takes/`，並補記 `voice`（當時是誰念的）。旁白不換。
 - **還沒錄音的新題組**（#373 之前的程式選角、稿子已經寫好，還沒跑到錄音）：沒有 `audio/full.mp3`、進度也沒登記過錄音，就只寫 `voice.json`、不錄音，列「還沒錄音：只換聲音，之後照常 run 錄音」。之後照常 `run results/sets/<題組> --text claude`（或 `--from speak`），錄音會讀 `voice.json`。`voice.json` 只算進錄音的指紋，前面的步驟不會被判過期，不用 accept 也不用 `--force`。`cast --recast` 會整組重抽、可能換掉性別年齡，跟寫好的稿子對不上，不要用它來換 Kokoro。已經有整段錄音、但沒有片段紀錄（`audio/takes.json`）的舊題組不能只重錄一個角色，照舊略過。
+- **還沒組成完整考卷、但預定放同一份的幾套**：加 `--as-exam`，例如 `revoice s1-restaurant-0003 s2-theatre-0001 s3-children-0001 s4-space-0001 --no-kokoro --as-exam`。這幾套會當成同一份考卷，換上的聲音彼此避開，也避開沒換的角色。沒加的話，只有 `results/exams/*/exam.json` 裡已經組好的考卷才會避開。同一類能選的聲音不夠時還是可能撞到，dry-run 會看得出來。
 - 先替每一套寫好 `voice.json` 再一套一套錄。錄到一半停了，再跑同一行：聲音已經換好的接著錄（列「聲音已經換好，接著重錄 N 片」），不會再重選。
 - 錄完重新登記錄音的指紋；聽錄音作答、打包要重跑。最後印出接著要跑的 `recheck`、`listen` 和每份要重組的完整考卷 `exam … --id <原編號>`（dry-run 也會印要重組的考卷）。
 - 要在混用模型的環境跑（見〈錄音〉），一片約 10 秒（Breeze／higgs 每片用 Whisper 檢查，沒過最多念 3 次）。

@@ -11,6 +11,7 @@
 - 選聲音時會避開同一份完整考卷其他段用到的聲音（有得選才避開），所以要換的幾套最好同一行一起給（或給考卷編號）。
 - 還沒錄音的新題組（沒有 audio/full.mp3、進度沒登記過 speak）：只寫 voice.json、不錄音，之後照常 run 錄音（錄音讀 voice.json；
   voice.json 只算進錄音的指紋，前面的步驟不會變成過期）。已經有整段錄音、沒有片段紀錄的舊題組照舊略過。
+- --as-exam：這次給的題組預定組成同一份完整考卷（還沒有 exam.json），彼此也互相避開聲音（含沒換的角色）。
 - --dry-run：只列出每套要換的角色 → 新聲音和要重錄的片數，不改任何檔、不載入模型。
 """
 import json
@@ -27,7 +28,7 @@ from .providers.speech import get_speech_provider
 from .recheck import targets
 from .studio import exam_sections
 
-USAGE = "用法：revoice <題組或完整考卷（資料夾或編號）>… --no-kokoro [--dry-run]"
+USAGE = "用法：revoice <題組或完整考卷（資料夾或編號）>… --no-kokoro [--as-exam] [--dry-run]"
 
 
 def effective_cast(d):
@@ -82,7 +83,7 @@ def plan(dirs, voices, exams=None):
     planned, out = {}, []
     for d in dirs:
         d = Path(d)
-        row = {"dir": d, "set": d.name, "exams": [e for e, _ in exams.get(d.name, [])]}
+        row = {"dir": d, "set": d.name, "exams": [e for e, _ in exams.get(d.name, []) if e]}     # e 是 None：--as-exam 的預定考卷
         cast, book = effective_cast(d), _book(d)
         if not cast:
             out.append(dict(row, do="skip", why="沒有選角"))
@@ -163,7 +164,7 @@ def exam_commands(rows, exams):
     seen, lines = set(), []
     for name in sorted(touched):
         for exam_id, members in exams.get(name, []):
-            if exam_id in seen:
+            if exam_id is None or exam_id in seen:
                 continue
             seen.add(exam_id)
             lines.append(f"  uv run python -m src exam {' '.join(_short(m) for m in members)} --id {exam_id}")
@@ -176,15 +177,18 @@ def _short(d):
 
 def run(ctx):
     flags = ctx["flags"]
-    unknown = [k for k in flags if k not in ("no-kokoro", "dry-run")]
+    unknown = [k for k in flags if k not in ("no-kokoro", "dry-run", "as-exam")]
     if unknown:
         raise StepError(f"不認得的參數：{'、'.join('--' + k for k in unknown)}\n{USAGE}", 2)
-    args = list(ctx["args"]) + [v for k in ("no-kokoro", "dry-run") if isinstance(v := flags.get(k), str)]   # --旗標 <位置>：parse_args 把位置當成值
+    args = list(ctx["args"]) + [v for k in ("no-kokoro", "dry-run", "as-exam") if isinstance(v := flags.get(k), str)]   # --旗標 <位置>：parse_args 把位置當成值
     if not args:
         raise StepError(USAGE, 2)
     dry = "dry-run" in flags
-    exams = exams_by_set()
-    rows = plan(targets(args), ctx["content"]["voices"], exams)
+    exams, dirs = exams_by_set(), targets(args)
+    if "as-exam" in flags:                                 # 還沒組成完整考卷、預定同一份的幾套：當成同一份考卷互相避開聲音
+        for d in dirs:
+            exams.setdefault(d.name, []).append((None, dirs))
+    rows = plan(dirs, ctx["content"]["voices"], exams)
     todo = [p for p in rows if p["do"] != "skip"]
     lines = [format_row(p) for p in rows]
     fresh = [p for p in todo if p["do"] == "voice"]

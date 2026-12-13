@@ -288,3 +288,19 @@ def test_old_recording_without_slice_record_is_still_skipped(results, said, spee
         save_meta(d, meta, read_set(d))
     assert qgen(d, "--no-kokoro") == 0
     assert "略過（沒有片段紀錄" in capsys.readouterr().out and not (d / "voice.json").exists() and speech == []
+
+
+def test_as_exam_makes_the_given_sets_avoid_each_other(results, said, speech, capsys):
+    """--as-exam：還沒組成完整考卷的幾套當成同一份，換上的聲音互相避開，也避開沒換的角色。"""
+    alice = {"A": BY_ID["bf_alice"], "speller": None}
+    a, b = unrecorded_set(results, "s1-a-0001", alice), unrecorded_set(results, "s2-b-0001", alice)    # 同一個種子、同一類
+    assert qgen(a, b, "--no-kokoro", "--dry-run") == 0
+    picked = [x.split("→ ")[1].split("（")[0] for x in capsys.readouterr().out.splitlines() if "→" in x]
+    assert len(picked) == 2 and picked[0] == picked[1]                              # 沒有 --as-exam：不知道是同一份，撞在一起
+    keep = BY_ID[picked[0]]
+    c = unrecorded_set(results, "s4-c-0001", {"A": keep, "speller": None})          # 第三套本來就用這個聲音（不換）
+    assert qgen(a, b, c, "--no-kokoro", "--as-exam") == 0
+    out = capsys.readouterr().out
+    got = [json.loads((d / "voice.json").read_text())["A"] for d in (a, b)]
+    assert len({v["id"] for v in got} | {keep["id"]}) == 3 and all(category(v) == category(BY_ID["bf_alice"]) for v in got)
+    assert not (c / "voice.json").exists() and "--id" not in out                    # 預定的考卷沒有編號，不印 exam 重組指令
