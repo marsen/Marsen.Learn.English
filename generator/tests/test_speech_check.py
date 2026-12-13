@@ -49,6 +49,14 @@ def test_slow_opening_with_a_pause_still_passes():
     assert s == check.PACE_PENALTY and "語速 80" in why
 
 
+def test_語速_281_通過_超過上限_285_才扣分():
+    """#348：Marsen 2026-12-13 聽過 s1-flat-0003 t27-4 第 1 版（281 字／分）覺得正常，上限從 260 放寬到 285。"""
+    text = "one two three four five six seven eight nine ten"
+    assert check.score("say", text, text, seconds=10 / 281 * 60)[0] == 0
+    s, why = check.score("say", text, text, seconds=10 / 290 * 60)
+    assert s == check.PACE_PENALTY and "語速 290" in why
+
+
 def test_best_take_retries_until_good_and_keeps_the_best():
     heard = ["one", "one two", "one two three four"]
     out = check.best_take(lambda seed: (seed, 1.0), lambda seed: heard[seed], "say", "one two three four")
