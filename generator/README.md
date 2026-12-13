@@ -84,7 +84,7 @@ uv run python -m src preview results/sets/<id> --open      # 產生預覽頁並�
 | `revoice <資料夾>` | 只換錄音聲音：角色的口音、性別、年齡和拼字角色不變，題目和對話不用重寫。聲音寫在 `voice.json`，接著 `run <set> --from speak --force` 重錄 |
 | `cast <資料夾> [--recast]` | 給還沒選角的舊題組補選角（依題組的種子）；`--recast` 照目前的聲音名單重抽角色。**會換掉角色，對話要重寫**：補完要 `accept <set> skeleton --note "理由"`，再用 `run <set> --from plan --force` 重新出題和錄音。只想換聲音用 `revoice` |
 | `slices <資料夾> [<片段編號>] [--play N]`、`retake <資料夾> <片段編號>`、`pick <資料夾> <片段編號> <N>` | 逐句換：列出錄音的每一片、只重錄一片、選版本，重錄和選版後自動重新組合（見〈錄音〉的〈逐句換〉） |
-| `recheck [<題組或完整考卷>…] [--dry-run]` | 照現在的錄音檢查規則重新判（#329 語速上限、#331 英美拼法、#340 引號、#356 OK／Okay、#348 alright、百分比、年代、號碼、email）：規則改過後重判已錄好的片段，清掉舊規則判的「檢查沒過」。錄音不動、不呼叫 AI；只有語速、漏字扣分的才會看（見〈錄音〉的〈錄音檢查的規則改了：重新判〉）。舊名 `recheck-pace` 照樣能用 |
+| `recheck [<題組或完整考卷>…] [--dry-run]` | 照現在的錄音檢查規則重新判（#329 語速上限、#331 英美拼法、#340 引號、#356 OK／Okay、#348 語速上限 285、alright、百分比、年代、號碼、email、同音字、語氣詞）：規則改過後重判已錄好的片段，清掉舊規則判的「檢查沒過」。錄音不動、不呼叫 AI；只有語速、漏字扣分的才會看（見〈錄音〉的〈錄音檢查的規則改了：重新判〉）。舊名 `recheck-pace` 照樣能用 |
 | `move-slices [--dry-run] [--clean]` | #330：把錄音片段從舊共用池 `speech/mixed/slice_cache` 搬進各題組資料夾（旁白搬進 `announce_cache`），驗證重組出來的錄音和原本一樣；`--clean` 驗證全過才刪舊池子（見〈錄音〉的〈錄音放哪〉） |
 | `studio <題組或考卷編號>` | 只讀：給網站的修改頁（`/admin/sets/<編號>/edit`，#291）讀的 JSON——一套的草稿（和打包的 set.json 同格式，還沒打包也有）、片段、錄音檢查、聽錄音作答、打包狀態。語速門檻在 `qgen.toml` 的 `[studio]` |
 | `listen <題組或完整考卷資料夾> [--text claude] [--asr-only] [--force]` | 聽錄音作答：用 Whisper 把錄音轉回文字，AI 只聽這個作答，列出念錯、聽不清楚的地方（見〈聽錄音作答〉） |
@@ -599,7 +599,7 @@ uv run python -m src move-slices --clean             # 驗證全過（沒有 ✗
 
 ### 錄音檢查的規則改了：重新判
 
-錄音檢查的規則在 `speech/common/check.py`：語速範圍 `PACE`（字／分；#291 把上限從 215 放寬到 260，#348 把下限從 100 放寬到 85）、英美拼法（#331，licence／license 不算漏字）、引號（#340，稿子 'more light' 和聽到的 more light 對得上；driver's、students' 這種縮寫、所有格照舊）、OK／Okay／O.K.（#356，當成同一個字），以及 #348 這幾種 Whisper 的另一種寫法（只換寫法，字一個都不能少）：all right／alright；ten per cent／10%／ten percent（各種數字）；over-sixties／over 60s（各種年代：50s、70s、20s、90s；1960s 照舊走年份規則）；一串數字被寫成號碼（稿子 eighteen, one eight，Whisper 寫 1818：聽到的字有 4 位以上數字時，兩邊的數字接起來再比一次，數字要一位不差）；email 的 @／at 和點（carol.whitby@example.com 和 carol.whitby at example.com、carol dot whitby at example dot com 對得上，沒念 at、dot 照算漏字）。數字寫成阿拉伯數字（12／twelve）本來就對得上。改了之後新錄的照新規則判，已經錄好的片段還留著舊規則判的「檢查沒過」（網站工作室的 ⚠、`slices` 的 ⚠檢查沒過）。用 `recheck` 照現在的規則重判一次，**錄音不動、不重錄、不呼叫任何 AI**（舊名 `recheck-pace` 照樣能用，做的事一樣）：
+錄音檢查的規則在 `speech/common/check.py`：語速範圍 `PACE`（字／分；#291 把上限從 215 放寬到 260，#348 把上限再放寬到 285、下限從 100 放寬到 85）、英美拼法（#331，licence／license 不算漏字）、引號（#340，稿子 'more light' 和聽到的 more light 對得上；driver's、students' 這種縮寫、所有格照舊）、OK／Okay／O.K.（#356，當成同一個字），以及 #348 這幾種 Whisper 的另一種寫法（只換寫法，字一個都不能少）：all right／alright；ten per cent／10%／ten percent（各種數字）；over-sixties／over 60s（各種年代：50s、70s、20s、90s；1960s 照舊走年份規則）；一串數字被寫成號碼（稿子 eighteen, one eight，Whisper 寫 1818：聽到的字有 4 位以上數字時，兩邊的數字接起來再比一次，數字要一位不差）；email 的 @／at 和點（carol.whitby@example.com 和 carol.whitby at example.com、carol dot whitby at example dot com 對得上，沒念 at、dot 照算漏字）；#348 同音字比發音（用 CMU Pronouncing Dictionary，套件 `cmudict`：拼法對不上的字，音標含重音完全一樣就算對上，right／write、mind／mined；writer／right、time／times、court／caught、Holt／Ho 音標不同照舊算漏字，字典查不到的字只比拼法）；#348 語氣詞兩邊都不算字（ah、oh、ha、huh、ugh、uh、um、hmm、hm、er、eh、mm、ooh 和拉長的 ahh、umm…，稿子和聽到的都先拿掉；整句只有語氣詞就沒字可比、判通過；oh 前後是數字時是號碼的 0，不拿掉）。數字寫成阿拉伯數字（12／twelve）本來就對得上。改了之後新錄的照新規則判，已經錄好的片段還留著舊規則判的「檢查沒過」（網站工作室的 ⚠、`slices` 的 ⚠檢查沒過）。用 `recheck` 照現在的規則重判一次，**錄音不動、不重錄、不呼叫任何 AI**（舊名 `recheck-pace` 照樣能用，做的事一樣）：
 
 ```bash
 uv run python -m src recheck --dry-run                     # results/sets 底下全部：先看會改哪些（不改任何檔）
