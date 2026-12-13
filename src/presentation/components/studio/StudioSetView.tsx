@@ -134,7 +134,6 @@ export function StudioSetView({
                   size="sm"
                   disabled={pending}
                   onClick={() => exec({ kind: "bundle", id: view.id })}
-                  data-bundle-exams={view.exams.join(",")}
                 >
                   {view.exams.length > 0
                     ? t("bundle.runWithExams", { count: view.exams.length })
