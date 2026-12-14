@@ -55,7 +55,7 @@ async function exists(p: string): Promise<boolean> {
 
 /**
  * 透過命令列呼叫出題工具（`cd generator && uv run python -m src …`），QG_RESULTS 指到出題資料夾。
- * 讀的資料用 `studio`（只讀）；會改資料夾的都是出題工具原本的指令（retake、pick、bundle、listen）。
+ * 讀的資料用 `studio`（只讀）；會改資料夾的都是出題工具原本的指令（retake、pick、bundle、listen、audition、revoice --role）。
  */
 export class QgCliWorkspace implements QgWorkspace {
   constructor(
@@ -109,6 +109,21 @@ export class QgCliWorkspace implements QgWorkspace {
   async run(c: StudioCommand): Promise<CommandOutcome> {
     const d = await this.dirOf(c.id);
     if (!d) return { ok: false, output: `找不到 ${c.id}` };
+    if (c.kind === "audition" || c.kind === "revoice") {
+      // #327：完整考卷換的是那一段的題組（和重錄一樣）
+      const set = this.isExam(d)
+        ? (await this.examSections(d)).find((x) => x.section === c.section)?.dir
+        : c.section === null
+          ? d
+          : undefined;
+      if (!set) return { ok: false, output: `找不到第 ${c.section} 段` };
+      const r = await this.exec(
+        c.kind === "audition"
+          ? ["audition", set, c.role, c.voice]
+          : ["revoice", set, "--role", c.role, "--to", c.voice],
+      );
+      return { ok: r.code === 0, output: [r.stdout, r.stderr].join("\n").trim() };
+    }
     if (this.isExam(d)) {
       // 完整考卷：重錄、換版本只改那一段題組（不重組，Marsen 2026-12-06：換好再一次打包）；打包＝用 exam 照原編號重組
       const sections = await this.examSections(d);
@@ -180,6 +195,24 @@ export class QgCliWorkspace implements QgWorkspace {
     if (!d) return null;
     const f = path.join(/*turbopackIgnore: true*/ d, "audio", "full.mp3");
     return (await exists(f)) ? new Uint8Array(await readFile(f)) : null;
+  }
+
+  async auditionAudio(id: string, voice: string): Promise<TakeAudio | null> {
+    let d = await this.dirOf(id);
+    if (!d) return null;
+    if (this.isExam(d)) {
+      const hit = examSliceOf(voice);
+      const set =
+        hit && (await this.examSections(d)).find((x) => x.section === hit.section);
+      if (!hit || !set) return null;
+      d = set.dir;
+      voice = hit.slice;
+    }
+    // 只讀 audio/auditions/ 底下（#327，generator/src/role_voice.py 寫的 <聲音>.npy）
+    const dir = path.join(/*turbopackIgnore: true*/ d, "audio", "auditions");
+    const f = path.join(/*turbopackIgnore: true*/ dir, `${voice}.npy`);
+    if (!isStudioId(voice) || !isInside(dir, f) || !(await exists(f))) return null;
+    return npyAsWav(f);
   }
 
   async takeAudio(id: string, slice: string, n: number): Promise<TakeAudio | null> {

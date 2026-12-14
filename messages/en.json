@@ -871,7 +871,9 @@
         "pick": "Switched to this take. When you're done, press Bundle, then upload.",
         "bundle": "Bundled; ready to upload.",
         "listen": "Listening check finished.",
-        "bundleWithExams": "Bundled, and full exams {ids} rebuilt; ready to upload."
+        "bundleWithExams": "Bundled, and full exams {ids} rebuilt; ready to upload.",
+        "audition": "The sample is ready.",
+        "revoice": "Voice changed; only this speaker was re-recorded. When everything is done, press \"Bundle\" and upload again."
       },
       "failed": "The generator didn't finish:",
       "failedExam": "The set was bundled, but rebuilding full exam {id} didn't finish (later exams were skipped):",
@@ -879,6 +881,35 @@
       "badRequest": "Invalid request.",
       "busy": "A command is already running for this set. Wait until it finishes."
     },
-    "noSuchSet": "{id} is not in the generator folder: it was made on another machine or has been moved."
+    "noSuchSet": "{id} is not in the generator folder: it was made on another machine or has been moved.",
+    "roles": {
+      "title": "Speaker voices",
+      "role": "Speaker {role}",
+      "sectionRole": "Part {n} speaker {role}",
+      "speller": "spells",
+      "change": "Change voice",
+      "close": "Close",
+      "hint": "Voices with the same accent, gender and age. Switching re-records only this speaker's lines; the other speaker is untouched. Recordings in the old voice are kept, so switching back needs no re-recording.",
+      "hintSpeller": "Voices with the same accent, gender and age that can spell. Switching re-records only this speaker's lines; the other speaker is untouched. Recordings in the old voice are kept, so switching back needs no re-recording.",
+      "canSpell": "can spell",
+      "canSpellUnchecked": "can spell (not yet checked by ear)",
+      "state": {
+        "current": "current voice",
+        "recorded": "recorded before, switching back needs no re-recording",
+        "record": "{count, plural, one {# slice} other {# slices}} to record"
+      },
+      "listen": "Listen",
+      "prepareListen": "Record a sample and play",
+      "stop": "Stop",
+      "use": "Use this voice",
+      "confirm": "Switch to {voice}? This re-records {count, plural, one {# slice} other {# slices}} of this speaker, about 5–10 seconds each. The old recordings are kept, so you can switch back.",
+      "confirmRecorded": "Switch back to {voice}? It was recorded before: nothing is re-recorded, the takes chosen back then are put together again.",
+      "confirmUse": "Switch",
+      "cancel": "Cancel",
+      "running": {
+        "audition": "Recording a sample (loading the speech model, about 20 seconds)…",
+        "revoice": "Changing voice: re-recording this speaker's lines, then rebuilding the whole recording (may take a few minutes; keep this page open)…"
+      }
+    }
   }
 }

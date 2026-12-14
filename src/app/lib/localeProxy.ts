@@ -10,6 +10,7 @@ export const UNLOCALIZED_PATHS: readonly RegExp[] = [
   /^\/admin\/sets\/[^/]+\/audio$/,
   /^\/admin\/sets\/[^/]+\/edit\/audio$/,
   /^\/admin\/sets\/[^/]+\/edit\/takes\/[^/]+\/[^/]+$/,
+  /^\/admin\/sets\/[^/]+\/edit\/auditions\/[^/]+$/,
 ];
 
 /**

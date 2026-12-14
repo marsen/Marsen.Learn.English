@@ -110,6 +110,16 @@ def swap_out(cast, voices, seed, avoid=()):
     return out, swaps
 
 
+def role_candidates(cast, role, voices):
+    """#327 工作室換一個角色的聲音：能換成哪些聲音（含這個角色現在的聲音，照名單順序）。
+    和這個角色現在的聲音同口音、同性別、同年齡（寫好的對話才不用改）；這個角色拼字的話只列能拼字的；
+    不能和同一套其他角色同一個聲音或同一段參考錄音（同 swap_out 的硬規則）。對話不用 Kokoro（dialogue_pool）。"""
+    old = cast[role]
+    taken = set().union(*[_sounds(cast[r]) for r in ("A", "B") if r != role and cast.get(r)])
+    return [v for v in dialogue_pool(voices) if (v["accent"], v["gender"], v["age"]) == (old["accent"], old["gender"], old["age"])
+            and (cast.get("speller") != role or v["can_spell"]) and not _sounds(v) & taken]
+
+
 def describe(person):
     return f"{PEOPLE[(person['age'], person['gender'])]}, {ACCENT_WORDS[person['accent']]}"
 

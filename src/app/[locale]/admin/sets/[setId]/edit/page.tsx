@@ -74,6 +74,7 @@ export default async function StudioSetPage({
         view={view}
         audioUrl={`/admin/sets/${id}/edit/audio?v=${version}`}
         takeUrlBase={`/admin/sets/${id}/edit/takes`}
+        auditionUrlBase={`/admin/sets/${id}/edit/auditions`}
         version={version}
         accountId={account?.id ?? ""}
         run={studioCommandAction}

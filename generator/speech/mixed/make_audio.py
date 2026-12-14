@@ -2,6 +2,7 @@
 每個聲音照 content/voices.json 的 engine 分派給 Kokoro、Breeze、Higgs。分段、停頓、時間軸在 speech/common/。
 用法：python make_audio.py <set_dir> <out_dir> [--pause 20] [--check 30] [--scenario 文字] [--no-asr]
 逐句換（#291）：python make_audio.py <set_dir> <out_dir> --retake <片段編號> | --pick <片段編號> <第幾版> | --compose  [--allow-resynth]
+試聽（#327）：python make_audio.py <set_dir> <out_dir> --audition '{"voice": {...}, "parts": [["say", "…"], ["spell", ["K", "I", "M"]]]}'
 
 作法分兩趟：第一趟照時間軸列出要念的每一段；接著照模型分批合成（一次只載入一個模型），
 每段念完用 Whisper 聽，不合格就換亂數種子重念；第二趟用合成好的音訊排出整份錄音。
@@ -312,6 +313,16 @@ class Takes:
                     return audio, info
         return None
 
+    def reusable(self, sl, key):
+        """這一片裡已經有、同一個 key（同一個聲音念同一句）、錄音檔還在的版本；沒有是 None（#327 換回原本的聲音）。
+        優先選離開那個 key 時選定的那一版（片段的 picked），沒記到就選最新的一版。"""
+        hits = [t for t in sl["takes"] if t["key"] == key]
+        want = (sl.get("picked") or {}).get(key)
+        for t in sorted(hits, key=lambda t: (t["n"] != want, -t["n"])):
+            if self.audio_of(t) is not None:
+                return t
+        return None
+
     def has(self, seg):
         """組得起來嗎：旁白看共用池，其他看這套題組（或舊共用池）。"""
         return stored(seg) is not None
@@ -324,6 +335,9 @@ class Takes:
         if not take or shared(seg):
             return None
         if take["key"] != seg.key:
+            back = self.reusable(sl, seg.key)
+            if back is not None:                    # 換回原本的聲音（或文字改回來）：用這一片當時的版本，不重念（#327）
+                return self.audio_of(back)
             if take["n"] != 1 and seg.slice not in self.warned:
                 self.warned.add(seg.slice)
                 print(f"警告：{seg.slice} 的文字或聲音變了，不用選定的第 {take['n']} 版（那是「{sl['text'][:40]}」錄的）", flush=True)
@@ -364,11 +378,15 @@ class Takes:
             sl.update({k: v for k, v in p.items() if k != "segment"}, long=len(p["text"]) > MAX_CHARS if p["kind"] != "spell" else False)
             take = self.chosen(sl) if sl.get("selected") else None
             if not take or take["key"] != p["key"]:
-                info = infos.get(p["key"], {})
-                take = {"n": len(sl["takes"]) + 1, "key": p["key"], "file": None, "at": info.get("at") or now(),
-                        **{k: info.get(k) for k in ("engine", "seed", "heard", "score", "why", "tries", "ok", "seconds")}}
-                take["engine"] = take["engine"] or p["engine"]
-                sl["takes"] = sl["takes"] + [take]
+                if take:                            # 記下離開這個聲音（或文字）時選的是哪一版，換回來時選回它（#327）
+                    sl["picked"] = {**(sl.get("picked") or {}), take["key"]: take["n"]}
+                take = self.reusable(sl, p["key"])
+                if take is None:
+                    info = infos.get(p["key"], {})
+                    take = {"n": len(sl["takes"]) + 1, "key": p["key"], "file": None, "at": info.get("at") or now(), "voice": p["voice"],
+                            **{k: info.get(k) for k in ("engine", "seed", "heard", "score", "why", "tries", "ok", "seconds")}}
+                    take["engine"] = take["engine"] or p["engine"]
+                    sl["takes"] = sl["takes"] + [take]
                 sl["selected"] = take["n"]
             if p["kind"] != "announce":
                 src, f = LEGACY / f"{take['key']}.npy", take.get("file")
@@ -482,7 +500,7 @@ def retake(set_dir, out_dir, a, slice_id, hear, engines, allow_resynth=False):
         if not t.get("file") and (old := book.audio_of(t)) is not None:          # 搬移前的舊版：也存一份到題組資料夾
             t = dict(t, file=book.save(slice_id, t["n"], old))
         takes.append(t)
-    takes.append({"n": n, "file": book.save(slice_id, n, audio), "at": now(), **{k: info[k] for k in ("key", "engine", "seed", "heard", "score", "why", "tries", "ok", "seconds")}})
+    takes.append({"n": n, "file": book.save(slice_id, n, audio), "at": now(), "voice": p["voice"], **{k: info[k] for k in ("key", "engine", "seed", "heard", "score", "why", "tries", "ok", "seconds")}})
     book.data["slices"] = [dict(x, takes=takes, selected=n) if x["id"] == slice_id else x for x in book.data["slices"]]
     print(f"{slice_id} 第 {n} 版：{'通過' if info['ok'] else '檢查沒過（用分數最好的一次）'}，種子 {info['seed']}，念了 {info['tries']} 次" + (f"，{info['why']}" if info["why"] else ""))
     return compose(set_dir, out_dir, a, book, hear, engines, allow_resynth, keep=keep)
@@ -504,6 +522,25 @@ def pick(set_dir, out_dir, a, slice_id, n, hear, engines, allow_resynth=False):
     return compose(set_dir, out_dir, a, book, hear, engines, allow_resynth)       # 選的那一版上面確認過拿得到，其他片照缺快取的規則
 
 
+def audition(out_dir, req):
+    """試聽（#327）：用 req["voice"] 念 req["parts"]（[["say", 文字] | ["spell", [字母…]]]），不檢查、不進片段紀錄。
+    寫 out_dir/<聲音>.npy 和 <聲音>.json（念了什麼）。換聲音前先聽聽看用，正式錄音照常檢查。"""
+    voice = dict(req["voice"], engine=req["voice"].get("engine", "kokoro"))
+    segs = [Segment(voice, kind, val) for kind, val in req["parts"]]
+    eng = ENGINE_CLASSES[voice["engine"]]()
+    try:
+        pieces = [take_one(eng, voice["engine"], s, None)[0] for s in segs]
+    finally:
+        eng.close()
+    audio = np.concatenate([x for p in pieces for x in (p, silence(SPELL_BEFORE))][:-1])
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    np.save(out / f"{voice['id']}.npy", audio)
+    (out / f"{voice['id']}.json").write_text(json.dumps({"voice": voice["id"], "engine": voice["engine"], "parts": req["parts"],
+                                                         "seconds": round(len(audio) / SR, 2), "at": now()}, ensure_ascii=False))
+    print(f"試聽好了：{voice['id']}（{voice['engine']}）{len(audio) / SR:.1f} 秒", flush=True)
+
+
 def main(argv=None):
     sys.path.insert(0, str(HERE))
     import engines as E
@@ -519,7 +556,11 @@ def main(argv=None):
     ap.add_argument("--pick", nargs=2, metavar=("片段編號", "第幾版"), help="選定某一版，再組回整段")
     ap.add_argument("--compose", action="store_true", help="照片段紀錄重新組合，不念新的")
     ap.add_argument("--allow-resynth", action="store_true", help="逐句換時，缺快取的片段照樣重念（預設停下說明）")
+    ap.add_argument("--audition", metavar="JSON", help='試聽（#327）：{"voice": 聲音, "parts": [["say", 文字], ["spell", [字母…]]]}，寫 out_dir/<聲音>.npy')
     a = ap.parse_args(argv)
+    if a.audition:
+        audition(a.out_dir, json.loads(a.audition))          # 只是試聽：不檢查、不載入 Whisper
+        return
     needs_ear = not a.no_asr and not ((a.pick or a.compose) and not a.allow_resynth)       # 選版、重組不念新的，不用載入 Whisper
     hear = whisper() if needs_ear else None
     try:

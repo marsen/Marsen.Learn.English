@@ -144,8 +144,9 @@ def tag_old_takes(d, roles):
     f.write_text(json.dumps(book, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
-def record(d, content):
-    """照片段紀錄重新組合，只念聲音換了的片段（其他用選定的版本），再登記錄音的指紋、記一筆事件。"""
+def record(d, content, event=None):
+    """照片段紀錄重新組合，只念聲音換了的片段（其他用選定的版本），再登記錄音的指紋、記一筆事件（event：事件多記的欄位）。
+    #327 工作室換一個角色的聲音（role_voice.py）也用這個。"""
     t0 = time.time()
     try:
         get_speech_provider("mixed")["synthesize"](set_dir=d, out_dir=d / "audio", extra=("--compose", "--allow-resynth"))
@@ -155,7 +156,7 @@ def record(d, content):
         meta, set_ = load_meta(d), read_set(d)
         stamp(meta, set_, "speak")
         save_meta(d, meta, set_)
-        log_event(d, "revoice", 0, time.time() - t0, no_kokoro=True)
+        log_event(d, "revoice", 0, time.time() - t0, **(event or {"no_kokoro": True}))
 
 
 def exam_commands(rows, exams):

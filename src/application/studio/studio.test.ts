@@ -130,6 +130,11 @@ class FakeWorkspace implements QgWorkspace {
   async takeAudio() {
     return { bytes: new Uint8Array([1]), contentType: "audio/wav" as const };
   }
+  auditions: string[] = [];
+  async auditionAudio(_id: string, voice: string) {
+    this.auditions.push(voice);
+    return { bytes: new Uint8Array([2]), contentType: "audio/wav" as const };
+  }
 }
 
 describe("工作室的兩道關卡", () => {
@@ -422,5 +427,131 @@ describe("RunStudioCommand 打包題組時一起重組完整考卷（#372）", (
       ok: true,
       exams: ["12345678"],
     });
+  });
+});
+
+describe("整個角色換聲音（#327）", () => {
+  const role = {
+    section: null,
+    role: "B",
+    speller: true,
+    voice: {
+      id: "higgs-us-m-old-3",
+      engine: "higgs",
+      accent: "en-US",
+      gender: "m",
+      age: "old",
+    },
+    candidates: [
+      {
+        id: "breeze-us-m-old-1",
+        engine: "breeze",
+        accent: "en-US",
+        can_spell: true,
+        spell_checked: true,
+        current: false,
+        todo: 42,
+        audition: true,
+      },
+      {
+        id: "higgs-us-m-old-3",
+        engine: "higgs",
+        can_spell: true,
+        spell_checked: false,
+        current: true,
+        todo: 0,
+        audition: false,
+      },
+    ],
+  };
+
+  it("應該讀出每個角色現在的聲音、能換的聲音；舊版出題工具沒有 roles 是 null", async () => {
+    const ws = new FakeWorkspace();
+    ws.views["s1-sample-0001"] = viewJson({ roles: [role] });
+    const r = await new GetStudioSet(ws).execute({ actor: admin, id: "s1-sample-0001" });
+    if (!r.ok || !r.view) throw new Error("應該拿得到");
+    expect(r.view.roles).toEqual([
+      {
+        section: null,
+        role: "B",
+        speller: true,
+        voice: {
+          id: "higgs-us-m-old-3",
+          engine: "higgs",
+          accent: "en-US",
+          gender: "m",
+          age: "old",
+        },
+        candidates: [
+          {
+            id: "breeze-us-m-old-1",
+            engine: "breeze",
+            canSpell: true,
+            spellChecked: true,
+            current: false,
+            toRecord: 42,
+            audition: true,
+          },
+          {
+            id: "higgs-us-m-old-3",
+            engine: "higgs",
+            canSpell: true,
+            spellChecked: false,
+            current: true,
+            toRecord: 0,
+            audition: false,
+          },
+        ],
+      },
+    ]);
+    const old = await new GetStudioSet(new FakeWorkspace()).execute({
+      actor: admin,
+      id: "s1-sample-0001",
+    });
+    expect(old.ok && old.view?.roles).toBeNull();
+  });
+
+  it("應該把試聽、換上交給出題工具，角色、聲音、段不對的擋下", async () => {
+    const ws = new FakeWorkspace();
+    const run = new RunStudioCommand(ws);
+    const ok = {
+      kind: "revoice",
+      id: "s1-sample-0001",
+      section: null,
+      role: "A",
+      voice: "breeze-gb-m-middle-1",
+    } as const;
+    expect(await run.execute({ actor: admin, command: ok })).toMatchObject({ ok: true });
+    const audition = { ...ok, kind: "audition", section: 2 } as const;
+    expect(await run.execute({ actor: admin, command: audition })).toMatchObject({
+      ok: true,
+    });
+    for (const command of [
+      { ...ok, role: "C" },
+      { ...ok, voice: "../secret" },
+      { ...ok, voice: "BM_George" },
+      { ...ok, section: 5 },
+      { ...ok, section: 1.5 },
+    ] as unknown as StudioCommand[])
+      expect(await run.execute({ actor: admin, command })).toEqual({
+        ok: false,
+        reason: "badRequest",
+      });
+    expect(ws.ran).toEqual([ok, audition]);
+  });
+
+  it("應該讓試聽錄音也過兩道關卡、參數不對就沒有", async () => {
+    const ws = new FakeWorkspace();
+    const audio = new GetStudioAudio(ws);
+    expect(
+      await audio.audition({ actor: admin, id: "12345678", voice: "s2-breeze-x" }),
+    ).not.toBeNull();
+    expect(
+      await audio.audition({ actor: null, id: "12345678", voice: "s2-breeze-x" }),
+    ).toBeNull();
+    expect(
+      await audio.audition({ actor: admin, id: "12345678", voice: "../x" }),
+    ).toBeNull();
+    expect(ws.auditions).toEqual(["s2-breeze-x"]);
   });
 });

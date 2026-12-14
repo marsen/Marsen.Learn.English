@@ -12,6 +12,7 @@ from .over_limit import over_limit
 from .recheck import recheck
 from .runner import run_step
 from .studio import studio
+from .role_voice import audition
 from .takes import pick, retake, slices
 from .topic_remove import topic_remove
 from .topic_usage import topic_usage
@@ -32,7 +33,7 @@ COMMANDS = {
     "topic-usage": topic_usage,
     "topic-remove": topic_remove,
     "over-limit": over_limit,
-    "slices": slices, "retake": retake, "pick": pick,
+    "slices": slices, "retake": retake, "pick": pick, "audition": audition,
     "recheck": recheck, "recheck-pace": recheck,          # recheck-pace 是 #329 的舊名
     "studio": studio,
     "move-slices": move_slices,
@@ -63,6 +64,8 @@ USAGE = """用法：
   python -m src accept <set 資料夾> skeleton|plan|script|ai_review --note "改了什麼"   手動改檔後重新認可；ai_review 是放行 AI 審稿擋下的題組
   python -m src revoice <set 資料夾>          只換錄音聲音（角色不變、對話不用重寫），寫 voice.json，再重跑 speak
   python -m src revoice <題組或完整考卷>… --no-kokoro [--as-exam] [--dry-run]   #373：用 Kokoro 的角色換成同口音、性別、年齡的 Breeze／higgs，只重錄那些片段；--dry-run 只列出
+  python -m src revoice <題組> --role <A|B> [--to <聲音>] [--dry-run]   #327：只換一個角色，人挑聲音；不給 --to 列出能換的聲音；換回錄過的聲音不重念
+  python -m src audition <題組> <A|B> <聲音>   #327：用那個聲音念這個角色的一句（拼字的角色加一段拼字）試聽，存 audio/auditions/<聲音>.npy
   python -m src cast <set 資料夾> [--recast]   給舊題組補選角，--recast 照目前聲音名單重抽；完要 accept skeleton 再從 plan 重跑
   python -m src report <set 資料夾>     產出審稿報告 review-report.md（程式示警＋AI 審稿結果）
   python -m src snapshot <set 資料夾> [--refresh-topic]   給舊題組補內容快照（之後改題庫不影響它）；--refresh-topic 把快照的主題換成目前主題檔（配方、設定不動），接著要 accept skeleton
