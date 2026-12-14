@@ -1,4 +1,4 @@
-"""#257 冠詞寫法、#258 答案清單的問題只補答案。"""
+"""#257 冠詞寫法、#258 答案清單的問題只補答案、#309 只因超字數不能補的照規則不收。"""
 import json
 
 import pytest
@@ -70,13 +70,17 @@ def fix(tmp_path, monkeypatch):
         (d / f"{name}.json").write_text(json.dumps(body))
     calls = []
 
-    def run(reply, gate=GATE):
+    def run(reply, gate=GATE, add=True, ruled=None):
         def generate(kind, prompt, dir):
             calls.append(prompt)
             return {"status": "done", "data": reply}
         monkeypatch.setattr("src.steps.answer_fix.get_text_provider", lambda name, model=None: {"generate": generate})
         lines = []
-        talk = fix_answers(d, gate, {"text": "claude"}, lines.append)
+        talk, out_ruled = fix_answers(d, gate, {"text": "claude"}, lines.append, add=add)
+        if ruled is not None:
+            ruled.extend(out_ruled)
+        else:
+            assert out_ruled == []
         return talk, "\n".join(lines)
     return d, run, calls
 
@@ -92,7 +96,7 @@ def test_answer_problem_only_adds_the_form(fix):
 
 @pytest.mark.parametrize("reply", [
     {"fixes": [{"problem": 1, "fix_in": "answers", "add": ["around lunchtime"]}]},       # 字不在對話裡
-    {"fixes": [{"problem": 1, "fix_in": "answers", "add": ["near the bus shelter"]}]},   # 超過字數
+    {"fixes": [{"problem": 1, "fix_in": "answers", "add": ["near the bus shelter", "around lunchtime"]}]},   # 超字數之外還有別的原因
     {"fixes": [{"problem": 1, "fix_in": "answers", "add": ["noon"]}]},                   # 陷阱答案
     {"fixes": [{"problem": 1, "fix_in": "transcript", "add": []}]},
     {"fixes": []}, {"oops": 1}, [],
@@ -103,6 +107,34 @@ def test_anything_doubtful_counts_as_a_talk_problem(fix, reply):
     d, run, _ = fix
     talk, _ = run(reply)
     assert talk == GATE and read_fixes(d) == {}
+
+
+@pytest.mark.parametrize("forms", [["near the bus shelter"], ["at lunchtime, near", "the bus shelter"]])
+def test_forms_only_over_the_limit_are_ruled_out_not_sent_to_the_talk(fix, forms):
+    d, run, _ = fix
+    ruled = []
+    talk, text = run({"fixes": [{"problem": 1, "fix_in": "answers", "add": forms}]}, ruled=ruled)
+    assert talk == [] and ruled == [{"finding": GATE[0], "forms": forms, "limit": 2}]
+    assert "照規則不收" in text and read_fixes(d) == {}
+    assert not (d / "answer_fix.json").exists()                  # 答案沒變：不寫檔，審稿不會因此過期
+
+
+def test_over_limit_with_other_problems_records_the_split(fix):
+    d, run, _ = fix
+    ruled = []
+    talk, _ = run({"fixes": [{"problem": 1, "fix_in": "answers", "add": ["near the bus shelter"]}]}, [*GATE, CLASH], ruled=ruled)
+    assert talk == [CLASH] and [x["finding"] for x in ruled] == GATE
+    findings = json.loads((d / "answer_fix.json").read_text())["findings"]
+    assert findings == [{"question_id": "q01", "fix_in": "over_limit", "forms": ["near the bus shelter"]}, {"question_id": "q02", "fix_in": "transcript"}]
+
+
+def test_last_review_only_rules_out_and_never_adds(fix):
+    d, run, _ = fix
+    talk, _ = run({"fixes": [{"problem": 1, "fix_in": "answers", "add": ["at lunchtime"]}]}, add=False)
+    assert talk == GATE and read_fixes(d) == {} and not (d / "answer_fix.json").exists()
+    ruled = []
+    talk, _ = run({"fixes": [{"problem": 1, "fix_in": "answers", "add": ["near the bus shelter"]}]}, add=False, ruled=ruled)
+    assert talk == [] and len(ruled) == 1
 
 
 def test_contradictions_never_ask_the_ai(fix):

@@ -7,7 +7,8 @@
               pass          AI 審稿是最新的，每條示警都裁決為沒問題，且沒有 warn／block 級的發現
               needs_human   其他情況（有未裁決或有問題的示警、有發現、驗證沒過…），有疑慮，下游要留意
               not_run       還沒做 AI 審稿，或 AI 審稿已過期
-  gate      會擋下打包的 AI 發現：答案不唯一、對話前後矛盾。AI 審稿無效或人工放行（accept ai_review）時是空的
+  gate      會擋下打包的 AI 發現：答案不唯一、對話前後矛盾。AI 審稿無效或人工放行（accept ai_review）時是空的；
+            照規則不收的（over_limit，#309：建議的寫法只因為超字數不能補）不算
   review_redo  審稿擋下後的自動處理紀錄（events.jsonl 的 review_redo，#302）：重抽、重寫、到上限停下，每條意見判在哪一邊
 """
 from pathlib import Path
@@ -19,8 +20,8 @@ from .meta import check_chain, has_meta, load_meta, read_set
 SEVERITIES = ("info", "warn", "block")
 RULINGS = ("ok", "problem")
 GATE_CATEGORIES = ("ambiguity", "consistency")
-FIX_LABEL = {"answers": "答案清單", "transcript": "對話", "questions": "選項／題目卷"}
-REDO_LABEL = {"plan": "退回 plan 重抽", "script": "重寫對話", "stop": "到上限，停下來等人"}
+FIX_LABEL = {"answers": "答案清單", "transcript": "對話", "questions": "選項／題目卷", "over_limit": "超過字數上限，照規則不收"}
+REDO_LABEL = {"plan": "退回 plan 重抽", "script": "重寫對話", "stop": "到上限，停下來等人", "over_limit": "建議的寫法超過字數上限，照規則不收，放行"}
 
 
 def collect_warnings(d, content):
@@ -68,9 +69,12 @@ def judge(ai, warnings, chain_state):
     return ("pass" if not reasons else "needs_human"), reasons
 
 
-def gate_findings(ai):
-    """會擋下打包的 AI 發現：答案不唯一、對話前後矛盾，等級 warn 以上。其他類別只提醒。"""
-    return [f for f in (ai or {}).get("findings", []) if f.get("category") in GATE_CATEGORIES and f.get("severity") in ("warn", "block")]
+def gate_findings(ai, over_limit=()):
+    """會擋下打包的 AI 發現：答案不唯一、對話前後矛盾，等級 warn 以上。其他類別只提醒。
+    over_limit：這次審稿照規則不收的意見（meta 的 ai_review.over_limit，#309），同一題、同一段話的不算。"""
+    ruled = {(x.get("question_id"), x.get("message")) for x in over_limit}
+    return [f for f in (ai or {}).get("findings", []) if f.get("category") in GATE_CATEGORIES and f.get("severity") in ("warn", "block")
+            and (f.get("question_id"), f.get("message")) not in ruled]
 
 
 def gate_line(f):
@@ -90,11 +94,11 @@ def build_report(d, content):
     ai = read_json(ai_file) if ai_file.exists() else None
     verdict, reasons = judge(ai, warnings, state)
     record = (meta.get("stages") or {}).get("ai_review") or {}
-    gate = [] if verdict == "not_run" or record.get("released") else gate_findings(ai)
+    gate = [] if verdict == "not_run" or record.get("released") else gate_findings(ai, record.get("over_limit") or ())
     fix_file = d / "answer_fix.json"
     fixes = read_json(fix_file) if fix_file.exists() else None
     redo = [e for e in read_events(d) if e.get("step") == REVIEW_REDO]
-    return {"set_id": meta["set_id"], "answer_fix": fixes, "review_redo": redo, "verdict": verdict, "reasons": reasons, "gate": gate, "warnings": warnings, "ai": ai,
+    return {"set_id": meta["set_id"], "answer_fix": fixes, "review_redo": redo, "over_limit": record.get("over_limit") or [], "verdict": verdict, "reasons": reasons, "gate": gate, "warnings": warnings, "ai": ai,
             "ai_meta": {k: record.get(k) for k in ("model", "mode", "at")} if record else None, "chain": {o["stage"]: o["state"] for o in chain}}
 
 
@@ -105,6 +109,9 @@ def to_markdown(r):
     lines = [f"# 審稿報告：{r['set_id']}", "", f"**結論：{VERDICT_LABEL[r['verdict']]}**", ""]
     if r["gate"]:
         lines += ["## 不能打包", *[f"- {gate_line(f)}" for f in r["gate"]], ""]
+    if r.get("over_limit"):
+        lines += ["## 照規則不收（建議的寫法超過字數上限）",
+                  *[f"- [{x.get('category')}] {x.get('question_id')}：{'、'.join(x['forms'])}（上限 {x['limit']} 字）　{x.get('message', '')}" for x in r["over_limit"]], ""]
     if r["reasons"]:
         lines += ["## 疑慮的原因", *[f"- {x}" for x in r["reasons"]], ""]
     rulings = {x.get("id"): x for x in (r["ai"] or {}).get("warning_resolutions", [])}

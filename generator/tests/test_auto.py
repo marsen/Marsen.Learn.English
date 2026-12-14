@@ -353,7 +353,13 @@ def gate(tmp_path, monkeypatch):
     monkeypatch.setattr(orchestrator, "build_report", lambda d, content: {"gate": seen.get("gate", GATE)})
     monkeypatch.setattr(orchestrator, "run_step", fake_generate)
     monkeypatch.setattr(orchestrator, "run_stages", fake_stages)
-    monkeypatch.setattr(orchestrator, "fix_answers", lambda d, gate, flags, out: seen.get("talk", gate))
+    def fake_fix(d, gate, flags, out, add=True):
+        seen.setdefault("fix_add", []).append(add)
+        ruled = [{"finding": f, "forms": ["the far end hotel"], "limit": 2} for f in seen.get("ruled", [])]
+        return seen.get("talk", [f for f in gate if f not in seen.get("ruled", [])]), ruled
+    monkeypatch.setattr(orchestrator, "fix_answers", fake_fix)
+    monkeypatch.setattr(orchestrator, "record_over_limit", lambda d, entries: seen.__setitem__("over_limit", entries))
+    monkeypatch.setattr(orchestrator, "_announce_report", lambda d, content, out: None)
     monkeypatch.setattr(orchestrator, "_is_choice_set", lambda d: seen.get("choice", False))
 
     def fake_locate(d, gate, flags, out):
@@ -421,6 +427,41 @@ def test_gate_lets_clean_review_through(gate):
     seen["gate"] = []
     assert orchestrator._review_gate(d, {}, {"text": "claude"}, lambda m: None) == 0
     assert seen["prompts"] == []
+
+
+# ---- #309：AI 建議的寫法只因為超字數不能補，照規則不收、放行 ----
+
+def _redo_events(d):
+    return [json.loads(x) for x in (d / "events.jsonl").read_text(encoding="utf-8").splitlines() if '"review_redo"' in x]
+
+
+def test_gate_lets_findings_only_over_the_limit_through(gate):
+    d, seen = gate
+    (d / "meta.json").write_text("{}")                           # 有 meta.json 才記 events.jsonl
+    seen["ruled"] = GATE
+    lines = []
+    assert orchestrator._review_gate(d, {}, {"text": "claude"}, lines.append) == 0
+    assert seen["stages"] == [] and seen["prompts"] == []        # 不重審、不重寫對話
+    assert seen["over_limit"] == [{"question_id": "q01", "category": "ambiguity", "message": "two answers fit", "forms": ["the far end hotel"], "limit": 2}]
+    (e,) = _redo_events(d)
+    assert e["redo"] == "over_limit" and e["findings"][0]["fix_in"] == "over_limit" and "照規則不收" in "\n".join(lines)
+
+
+def test_gate_over_the_limit_on_the_last_review_still_passes(gate):
+    d, seen = gate
+    seen["ruled"] = GATE
+    assert orchestrator._review_gate(d, {}, {"text": "claude", "review-rewritten": True, "review-final": True}, lambda m: None) == 0
+    assert seen["fix_add"] == [False] and seen["stages"] == []
+
+
+def test_gate_over_the_limit_with_a_talk_problem_still_rewrites(gate):
+    d, seen = gate
+    talk = {**GATE[0], "question_id": "q02"}
+    seen.update(gate=[*GATE, talk], ruled=GATE)
+    assert orchestrator._review_gate(d, {}, {"text": "claude"}, lambda m: None) == 0
+    assert "over_limit" not in seen and len(seen["prompts"]) == 1
+    (prompt,) = seen["prompts"]
+    assert "q02" in prompt and "q01" not in prompt
 
 
 # ---- #302：選擇題被擋下，選項的問題退回 plan 重抽、稿子的問題重寫，各 1 次 ----

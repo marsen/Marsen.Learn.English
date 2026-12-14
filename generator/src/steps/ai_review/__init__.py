@@ -5,7 +5,7 @@
 給 AI 的 prompt 樣板在同資料夾的 prompt.md。
 """
 
-from ...core.answer import ARTICLE_RULE, full_key, note_of, read_fixes, takes_article
+from ...core.answer import ARTICLE_RULE, drop_over_limit, full_key, instruction_limit, note_of, read_fixes, takes_article
 from ...core.choice import option_text, paper_text, questions_of
 from ...core.jsonio import read_json
 from ...core.read_as import spoken_hint
@@ -28,7 +28,8 @@ def _form(paper):
 
 def build_ai_review_prompt(load, content, d):
     paper, script = load("paper.json"), load("script.json")
-    plan = full_key(load("plan.json"), paper, read_fixes(d), articles=False)
+    # 給審稿看的答案清單跟打包出去的一樣：超字數的寫法打包時會剔除（#309），不給 AI 看，免得它回報成問題
+    plan = drop_over_limit(full_key(load("plan.json"), paper, read_fixes(d), articles=False), instruction_limit(paper))[0]
     blind = {b["question_id"]: b for b in (load("check.json").get("answers") if (d / "check.json").exists() else [])}
     evidence = {e["question_id"]: e for e in script.get("evidence", [])}
     answers, ev_lines, blind_lines = [], [], []

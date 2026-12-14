@@ -2,6 +2,8 @@
 讀：題目卷、逐字稿、標準答案、被擋的意見　寫：answer_fix.json
 補上的答案不寫進 plan.json：plan 一改，對話和錄音都會過期。
 AI 只提建議，能不能補由 _allowed 決定。有疑慮一律當對話問題。
+例外（#309）：AI 建議的寫法全部只因為超過字數上限不能補（其他條件都符合），照規則本來就不算對，
+不是對話的問題：記成 over_limit（照規則不收），不送去重寫對話。
 """
 import re
 from pathlib import Path
@@ -30,6 +32,11 @@ def _allowed(form, answer, spoken, limit):
     return count_words(form) <= limit and set(_tokens(form)) <= spoken
 
 
+def _over_limit_only(forms, answer, spoken, limit):
+    """AI 建議的寫法全部只因為超過字數上限不能補（不看字數的話都能補）：照規則不收（#309）。"""
+    return bool(forms) and all(isinstance(x, str) and count_words(x) > limit and _allowed(x, answer, spoken, float("inf")) for x in forms)
+
+
 def build_prompt(problems, plan, script, paper, section=1):
     answers = "\n".join(f"- {a['question_id']}: answer={a['answer']!r}; also accepted={a['accepted']}; marking={a['answer_policy']}"
                         + (f"; {ARTICLE_RULE}" if takes_article(a) else "")
@@ -47,8 +54,11 @@ def _fixes_of(data):
     return {x["problem"]: x for x in fixes if isinstance(x, dict) and type(x.get("problem")) is int}
 
 
-def fix_answers(d, gate, flags, out):
-    """處理被擋的意見，回傳還要重寫對話的意見。矛盾和不針對某一題的意見不用問 AI，一定是對話問題。"""
+def fix_answers(d, gate, flags, out, add=True):
+    """處理被擋的意見，回傳 (還要重寫對話的意見, 照規則不收的意見)。矛盾和不針對某一題的意見不用問 AI，一定是對話問題。
+    照規則不收（#309）：AI 建議的寫法全部只因為超字數不能補，回傳 [{finding, forms, limit}]，由呼叫的人記錄、放行。
+    add=False（最後一次審稿）：只判斷照規則不收，不補答案、不寫 answer_fix.json，能補的也當對話問題。
+    這一輪的意見全部照規則不收時也不寫 answer_fix.json：答案沒變，審稿不必過期。"""
     d = Path(d)
     paper, script = read_json(d / "paper.json"), read_json(d / "script.json")
     fixes = read_fixes(d)
@@ -67,20 +77,27 @@ def fix_answers(d, gate, flags, out):
 
     spoken = set(_tokens(" ".join(t["text"] for t in script["turns"])))
     limit = instruction_limit(paper)
-    talk, findings = [], []
+    talk, ruled, findings = [], [], []
     for f in gate:
         n = problems.index(f) + 1 if f in problems else None
         reply = replies.get(n) or {}
         q = f.get("question_id")
-        add = reply.get("add") if reply.get("fix_in") == "answers" and isinstance(reply.get("add"), list) else []
-        good = [x.strip() for x in add if q in by_id and _allowed(x, by_id[q], spoken, limit)]
+        add_ = reply.get("add") if reply.get("fix_in") == "answers" and isinstance(reply.get("add"), list) else []
+        forms = [x.strip() if isinstance(x, str) else x for x in add_]
+        good = [x for x in forms if q in by_id and _allowed(x, by_id[q], spoken, limit)] if add else []
         if good:
             fixes[q] = [*fixes.get(q, []), *[x for x in good if x not in fixes.get(q, [])]]
             out(f"    {q} 問題在答案清單，補上：{'、'.join(good)}")
+            findings.append({"question_id": q, "fix_in": "answers"})
+        elif q in by_id and _over_limit_only(forms, by_id[q], spoken, limit):
+            ruled.append({"finding": f, "forms": forms, "limit": limit})
+            out(f"    {q} 建議的寫法超過字數上限（{limit} 字），照規則不收：{'、'.join(forms)}")
+            findings.append({"question_id": q, "fix_in": "over_limit", "forms": forms})
         else:
             talk.append(f)
             out(f"    {q or '整段對話'} 問題在對話")
-        findings.append({"question_id": q, "fix_in": "answers" if good else "transcript"})
-    record = {"set_id": d.name, "added": [{"question_id": q, "accepted": v} for q, v in sorted(fixes.items())], "findings": findings}
-    (d / "answer_fix.json").write_text(dumps(record) + "\n", encoding="utf-8")
-    return talk
+            findings.append({"question_id": q, "fix_in": "transcript"})
+    if add and len(ruled) < len(gate):
+        record = {"set_id": d.name, "added": [{"question_id": q, "accepted": v} for q, v in sorted(fixes.items())], "findings": findings}
+        (d / "answer_fix.json").write_text(dumps(record) + "\n", encoding="utf-8")
+    return talk, ruled

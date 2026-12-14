@@ -123,6 +123,14 @@ def count_rewrite(d, stage):
     meta_path(d).write_text(dumps(meta) + "\n", encoding="utf-8")
 
 
+def record_over_limit(d, entries):
+    """記下照規則不收的審稿意見（#309：AI 建議的寫法只因為超字數不能補）。報告的 gate 依此排除這幾條；
+    記在這次審稿的紀錄裡，重新審稿時 stamp 會換掉這筆，跟 accept ai_review 的 released 一樣。只動這一筆，不重算進度。"""
+    meta = load_meta(d)
+    meta["stages"]["ai_review"]["over_limit"] = entries
+    meta_path(d).write_text(dumps(meta) + "\n", encoding="utf-8")
+
+
 def reset_retries(d, stage):
     """用 --force 重做某一步時，這一步的重寫次數（含審稿擋下的那幾次）歸零，並記下「這一步在重做」：
     之後登記新產物時（自動模式馬上、手動模式等人貼完再 run）不把「換掉驗證沒過的舊稿」算成一次重寫。

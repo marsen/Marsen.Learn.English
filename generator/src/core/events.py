@@ -12,7 +12,7 @@ from .meta import iso, prompt_hash
 from .prompt_kit import section_of
 
 FILE = "events.jsonl"
-REVIEW_REDO = "review_redo"      # AI 審稿擋下後的自動處理：redo 是 plan（重抽）｜script（重寫）｜stop（到上限停下）（#302）
+REVIEW_REDO = "review_redo"      # AI 審稿擋下後的自動處理：redo 是 plan（重抽）｜script（重寫）｜stop（到上限停下）（#302）｜over_limit（超字數照規則不收，放行，#309）
 # 這些指令只是檢視或輔助，不記
 SKIP = {"run", "status", "prompt", "assemble", "preview", "stamp", "exam", "stats", "topic-usage", "slices", "studio", "recheck"}      # exam、stats、topic-usage 只讀題組資料夾，不在裡面留記錄；recheck 一次改很多套，紀錄寫在 takes.json 的 rechecked
 
@@ -106,7 +106,8 @@ def summarize(sets_dir):
         per_set.append({"id": d.name, "status": meta.get("status"), "events": len(ev), "seconds": round(sum(e.get("seconds", 0) for e in ev))})
     return {"sets": len(sets), "per_set": per_set, "steps": {k: v for k, v in steps.items()}, "modes": dict(modes), "rules": dict(rules),
             "script_rewrites": rewrites, "blind_compared": blind_total, "blind_warned": blind_warned, "reviewed": reviewed,
-            "review_replans": redo["plan"], "review_rewrites": redo["script"], "review_stops": redo["stop"]}
+            "review_replans": redo["plan"], "review_rewrites": redo["script"], "review_stops": redo["stop"],
+            "review_over_limit": redo["over_limit"]}
 
 
 def format_summary(s):
@@ -114,8 +115,9 @@ def format_summary(s):
         return "還沒有題組。"
     lines = [f"題組 {s['sets']} 套；AI 審稿 {s['reviewed']} 套；逐字稿自動／手動重寫共 {s['script_rewrites']} 次",
              f"盲答比對 {s['blind_compared']} 套，有警示 {s['blind_warned']} 套" + (f"（{s['blind_warned'] * 100 // s['blind_compared']}%）" if s["blind_compared"] else "")]
-    if s["review_replans"] or s["review_rewrites"] or s["review_stops"]:
-        lines.append(f"AI 審稿擋下後：重抽 plan {s['review_replans']} 次、重寫逐字稿 {s['review_rewrites']} 次、到上限停下 {s['review_stops']} 次")
+    if s["review_replans"] or s["review_rewrites"] or s["review_stops"] or s["review_over_limit"]:
+        lines.append(f"AI 審稿擋下後：重抽 plan {s['review_replans']} 次、重寫逐字稿 {s['review_rewrites']} 次、到上限停下 {s['review_stops']} 次、"
+                     f"超字數照規則不收放行 {s['review_over_limit']} 次")
     if s["steps"]:
         lines += ["", "步驟            次數  失敗  平均秒數"]
         for k, v in sorted(s["steps"].items()):
