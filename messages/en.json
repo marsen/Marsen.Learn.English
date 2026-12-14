@@ -213,6 +213,12 @@
       "consistency": "Inconsistency",
       "difficulty": "Difficulty",
       "other": "Other"
+    },
+    "holdingSource": {
+      "legacy": "Existing member",
+      "trial": "Claimed trial",
+      "signup": "Sign-up gift",
+      "weekly": "Weekly gift"
     }
   },
   "sets": {
@@ -428,7 +434,14 @@
     "addHeading": "Add an account",
     "emailPlaceholder": "email",
     "add": "Add",
-    "you": "(you)"
+    "you": "(you)",
+    "filterLabel": "By role",
+    "filterAll": "All",
+    "filterEmpty": "No accounts with this role",
+    "holdings": "Holds {count, plural, one {# exam} other {# exams}}",
+    "holdingsBreakdown": "({breakdown})",
+    "holdingsShow": "Show which ones",
+    "holdingsBySource": "{source} {count}"
   },
   "reviewLog": {
     "title": "Review log",

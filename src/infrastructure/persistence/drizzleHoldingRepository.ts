@@ -1,11 +1,12 @@
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import type { HeldExam } from "@/domain/collection/accountHoldings";
 import type { GrantPlan } from "@/domain/collection/grantRule";
-import type { NewHolding } from "@/domain/collection/holding";
+import type { HoldingSource, NewHolding } from "@/domain/collection/holding";
 import type { HoldingRepository } from "@/domain/collection/holdingRepository";
 import type { GrantedHolding } from "@/domain/collection/newExams";
 import { GRANT_SOURCES } from "@/domain/collection/holding";
 import { createDb, type Db } from "@/infrastructure/db/client";
-import { examSetHoldings } from "@/infrastructure/db/schema";
+import { examSetHoldings, examSets } from "@/infrastructure/db/schema";
 
 /**
  * 可解鎖池的條件（跟 domain/collection/pool.ts 的 isUnlockable 同一個規則；兩邊用同一組案例測，
@@ -127,5 +128,22 @@ export class DrizzleHoldingRepository implements HoldingRepository {
           isNull(examSetHoldings.notifiedAt),
         ),
       );
+  }
+
+  async listActive(): Promise<HeldExam[]> {
+    // 標題用 LEFT JOIN：已刪除的題組資料列還在，照樣有標題
+    const rows = await this.db
+      .select({
+        accountId: examSetHoldings.accountId,
+        setId: examSetHoldings.setId,
+        title: examSets.title,
+        source: examSetHoldings.source,
+        acquiredAt: examSetHoldings.acquiredAt,
+      })
+      .from(examSetHoldings)
+      .leftJoin(examSets, eq(examSets.setId, examSetHoldings.setId))
+      .where(and(eq(examSetHoldings.scope, "full"), isNull(examSetHoldings.releasedAt)))
+      .orderBy(examSetHoldings.acquiredAt, examSetHoldings.setId);
+    return rows.map((r) => ({ ...r, source: r.source as HoldingSource }));
   }
 }

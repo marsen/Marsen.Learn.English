@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { AddAccount, ListAccounts, SetAccountRoles } from "./manageAccounts";
 import type { Account } from "@/domain/account/account";
 import { InMemoryAccountRepository } from "@/infrastructure/persistence/inMemoryAccountRepository";
+import { InMemoryHoldingRepository } from "@/infrastructure/persistence/inMemoryHoldingRepository";
 
 let repo: InMemoryAccountRepository;
 let admin: Account;
@@ -19,10 +20,44 @@ beforeEach(async () => {
 
 describe("ListAccounts", () => {
   it("應該只讓管理員看帳號清單", async () => {
+    const holdings = new InMemoryHoldingRepository();
     expect(
-      (await new ListAccounts(repo).execute({ actor: admin }))?.map((a) => a.email),
+      (await new ListAccounts(repo, holdings).execute({ actor: admin }))?.map(
+        (l) => l.account.email,
+      ),
     ).toEqual(["admin@marsen.me", "t@marsen.me"]);
-    expect(await new ListAccounts(repo).execute({ actor: teacher })).toBeNull();
+    expect(await new ListAccounts(repo, holdings).execute({ actor: teacher })).toBeNull();
+  });
+
+  it("應該附上每個帳號擁有幾份、哪幾份；放掉的不算，沒擁有的是 0 份", async () => {
+    const holdings = new InMemoryHoldingRepository();
+    const at = new Date("2026-12-14T00:00:00Z");
+    const give = (setId: string, source: "signup" | "weekly" | "legacy") =>
+      holdings.grant({
+        accountId: teacher.id,
+        setId,
+        scope: "full",
+        source,
+        sourceRef: source === "legacy" ? null : `${source}#${setId}`,
+        acquiredAt: at,
+        maxUses: null,
+      });
+    await give("s1", "signup");
+    await give("s2", "signup");
+    await give("s3", "weekly");
+    await give("s4", "legacy");
+    holdings.release(teacher.id, "s4", "full", at);
+
+    const list = await new ListAccounts(repo, holdings).execute({ actor: admin });
+    const byEmail = new Map(list?.map((l) => [l.account.email, l.holdings]));
+    expect(byEmail.get("t@marsen.me")?.total).toBe(3);
+    expect(byEmail.get("t@marsen.me")?.bySource).toEqual({ signup: 2, weekly: 1 });
+    expect(byEmail.get("t@marsen.me")?.exams.map((e) => e.setId)).toEqual([
+      "s1",
+      "s2",
+      "s3",
+    ]);
+    expect(byEmail.get("admin@marsen.me")).toEqual({ total: 0, bySource: {}, exams: [] });
   });
 });
 

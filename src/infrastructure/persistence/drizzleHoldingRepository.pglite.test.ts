@@ -88,6 +88,13 @@ holdingRepositoryCases("資料庫版（PGlite）", async () => {
     repo: new DrizzleHoldingRepository(drizzle(pg, { schema }) as unknown as Db),
     addSet,
     addAccount: () => addAccount(["student"]),
+    async release(accountId, setId) {
+      await pg.query(
+        `UPDATE exam_set_holdings SET released_at = now()
+         WHERE account_id = $1 AND set_id = $2 AND scope = 'full' AND released_at IS NULL`,
+        [accountId, setId],
+      );
+    },
   };
 });
 

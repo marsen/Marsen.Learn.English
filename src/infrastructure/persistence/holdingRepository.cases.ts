@@ -12,6 +12,8 @@ export type HoldingFixture = {
   ): Promise<void>;
   /** 新帳號，回傳 id（uuid） */
   addAccount(): Promise<string>;
+  /** 放掉某帳號在某題組的整份擁有（port 沒有放掉，測試直接改資料） */
+  release(accountId: string, setId: string): Promise<void>;
 };
 
 const AT = new Date("2026-12-16T01:00:00Z");
@@ -185,6 +187,56 @@ export function holdingRepositoryCases(
     it("應該在清單是空的時候什麼都不做", async () => {
       await f.repo.markNotified(a, [], AT);
       expect(await f.repo.activeGrants(a)).toEqual([]);
+    });
+  });
+
+  // #376
+  describe(`${name}：管理員看每個帳號擁有的考卷`, () => {
+    let f: HoldingFixture;
+    let a: string;
+    let b: string;
+    beforeEach(async () => {
+      f = await make();
+      a = await f.addAccount();
+      b = await f.addAccount();
+    });
+
+    it("應該列出所有帳號有效的整份擁有，附標題、來源、拿到時間", async () => {
+      await f.addSet("s1");
+      await f.addSet("s2", { deleted: true });
+      await f.repo.grant(legacy(a, "s1"));
+      await f.repo.grant({ ...legacy(b, "s2"), source: "weekly", sourceRef: "w#1" });
+      const rows = await f.repo.listActive();
+      expect(
+        rows
+          .map((r) => ({ ...r, acquiredAt: r.acquiredAt.toISOString() }))
+          .sort((x, y) => (x.accountId === a ? -1 : y.accountId === a ? 1 : 0)),
+      ).toEqual([
+        {
+          accountId: a,
+          setId: "s1",
+          title: "s1",
+          source: "legacy",
+          acquiredAt: AT.toISOString(),
+        },
+        {
+          accountId: b,
+          setId: "s2",
+          title: "s2",
+          source: "weekly",
+          acquiredAt: AT.toISOString(),
+        },
+      ]);
+    });
+
+    it("應該不列放掉的、不是整份的；題組不在了標題是 null", async () => {
+      await f.addSet("s1");
+      await f.repo.grant(legacy(a, "s1"));
+      await f.release(a, "s1");
+      await f.repo.grant({ ...legacy(a, "s1"), scope: "s1" });
+      await f.repo.grant(legacy(a, "gone"));
+      const rows = await f.repo.listActive();
+      expect(rows.map((r) => [r.setId, r.title])).toEqual([["gone", null]]);
     });
   });
 }
