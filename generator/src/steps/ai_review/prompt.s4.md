@@ -17,6 +17,7 @@ A program marks every answer, using the rule named by `marking` in the key. Capi
 - digits_only: the digits must match; spaces and hyphens are ignored. A "£" in front, "pounds" after, and English numbers up to 999 are also right, so "£37", "37 pounds" and "thirty-seven" all match 37. Anything else is marked wrong.
 - number_word: digits, or English numbers up to 999, so "5", "five" and "twenty-five" are all recognised. Anything else is marked wrong, for example "5 people".
 - date_equivalence: any form with the same day and month is right, for example "28 May", "May 28th", "28th of May", "28 Sept", "28/5" or "5/28", with or without a year in the written forms. "the 28th of May" (over the word limit) and "28.5" are marked wrong.
+- Word limit: a program counts the words of every answer and every accepted variant against the word limit on the notes, and drops any form that is over it (numbers do not count as words; "a", "an", "the", prepositions and months do). A form over the word limit is marked wrong by the rules, so it is never a missing variant and never another possible answer: do not report it, whatever category you would use.
 
 ## Evidence the writer claims for each answer (turn and quote)
 {{EVIDENCE}}

@@ -22,7 +22,7 @@ from .core.choice import is_choice
 from .core.jsonio import read_json
 from .core.report import VERDICT_LABEL, build_report, gate_line, write_report
 from .core.events import REVIEW_REDO, log_event
-from .core.meta import MAX_RETRIES, REVIEW_REDO_LIMIT, check_chain, count_rewrite, has_meta, load_meta, read_set, reset_retries, retry_allowed
+from .core.meta import MAX_RETRIES, REVIEW_REDO_LIMIT, check_chain, count_rewrite, has_meta, load_meta, read_set, record_over_limit, reset_retries, retry_allowed
 from .errors import ProviderError, StepError
 from .runner import run_step
 from .steps import STEPS, step_by_name
@@ -224,6 +224,16 @@ def _log_redo(d, redo, located, **extra):
     log_event(d, REVIEW_REDO, 1 if redo == "stop" else 0, 0, redo=redo, findings=findings, **extra)
 
 
+def _rule_out_over_limit(d, content, ruled, out):
+    """被擋的意見全部是「建議的寫法超過字數上限」（#309）：照規則本來就不算對，不重寫對話也不重審。
+    記在 meta.json 的 ai_review（報告的 gate 依此排除，重新審稿就失效，跟 accept 一樣）和 events.jsonl 的 review_redo，然後放行。"""
+    record_over_limit(d, [{"question_id": x["finding"].get("question_id"), "category": x["finding"].get("category"),
+                           "message": x["finding"].get("message"), "forms": x["forms"], "limit": x["limit"]} for x in ruled])
+    _log_redo(d, "over_limit", [{"finding": x["finding"], "fix_in": "over_limit", "reason": f"over the {x['limit']}-word limit: {', '.join(x['forms'])}"} for x in ruled])
+    out(f"    {len(ruled)} 條意見只是建議了超過字數上限的寫法，照規則不收，放行")
+    _announce_report(d, content, out)
+
+
 def _rewrite_for_review(d, content, flags, out, talk, next_flags, located):
     """照審稿意見重寫對話（答案不動），再從驗證跑到審稿。回傳結束碼。"""
     problems = "\n".join(f"- {f.get('question_id') or 'whole talk'}: {f.get('message', '')}" + (f" Suggestion: {f['suggestion']}" if f.get("suggestion") else "") for f in talk)
@@ -316,16 +326,23 @@ def _review_gate(d, content, flags, out):
 
     if not is_auto(flags):
         return stop()                                      # 手動模式本來就不自動處理，不算到上限
-    if flags.get("review-final") is True:                  # 填空題補完答案的最後一次審稿：不再自動處理
-        _log_redo(d, "stop", [{"finding": f, "fix_in": None, "reason": ""} for f in gate], limit="all")
-        return stop()
     if _is_choice_set(d):
+        if flags.get("review-final") is True:
+            _log_redo(d, "stop", [{"finding": f, "fix_in": None, "reason": ""} for f in gate], limit="all")
+            return stop()
         return _choice_gate(d, content, flags, out, gate, stop)
+    final = flags.get("review-final") is True              # 填空題補完答案的最後一次審稿：只認照規則不收的，不再補、不再重寫
     try:
-        talk = fix_answers(d, gate, flags, out)
+        talk, ruled = fix_answers(d, gate, flags, out, add=not final)
     except ProviderError as e:
         out(f"    判斷問題在哪一邊時失敗：{e}")
         return 1
+    if len(ruled) == len(gate):
+        _rule_out_over_limit(d, content, ruled, out)
+        return 0
+    if final:
+        _log_redo(d, "stop", [{"finding": f, "fix_in": None, "reason": ""} for f in gate], limit="all")
+        return stop()
     if not talk:
         return run_stages(d, content, "ai_review", "ai_review", {**flags, "force": True, "review-rewritten": True, "review-final": flags.get("review-rewritten") is True}, out=out)
     located = [{"finding": f, "fix_in": TRANSCRIPT, "reason": ""} for f in talk]

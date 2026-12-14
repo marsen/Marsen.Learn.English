@@ -12,7 +12,7 @@ You are an experienced IELTS item writer acting as an INDEPENDENT REVIEWER. You 
 {{ANSWERS}}
 
 ## How answers are marked
-A program marks every answer with the rule `letter`: the candidate writes one letter, and it must be the keyed letter. Capital letters and extra spaces never matter. There are no accepted variants, so do not report missing variants.
+A program marks every answer with the rule `letter`: the candidate writes one letter, and it must be the keyed letter. Capital letters and extra spaces never matter. There are no accepted variants, so do not report missing variants. A program checks any word limit, so do not report word counts.
 
 ## Evidence the writer claims for each answer (turn and quote)
 {{EVIDENCE}}
