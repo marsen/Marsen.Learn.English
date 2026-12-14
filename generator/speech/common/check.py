@@ -221,11 +221,35 @@ def sounds(w):
     return frozenset(tuple(p) for p in _lexicon().get(w, ()))
 
 
+SKELETON_SAME = (("wh", "w"), ("ph", "f"), ("ck", "k"))
+
+
+@lru_cache(maxsize=None)
+def skeleton(w):
+    """子音骨架（#348 人名）：wh→w、ph→f、ck→k，去掉第一個字母之後的母音和 y，重複的字母只留一個。
+    Corbin、Corbyn → crbn；whitby、witby → wtb。"""
+    for a, b in SKELETON_SAME:
+        w = w.replace(a, b)
+    w = w[:1] + re.sub(r"[aeiouy]", "", w[1:])
+    return re.sub(r"(.)\1+", r"\1", w)
+
+
+def name_alike(x, y):
+    """#348：Whisper 把念對的人名寫成另一種拼法（Corbin／Corbyn、whitby／witby）。
+    只在有一邊字典查不到（人名、地名、email 的名字）時才比；兩邊都查得到的一般字照舊比音標（Holt／Ho、court／caught 不放過）。
+    兩邊都要 5 個字母以上、骨架 3 個字母以上：短字的骨架太容易撞（there／ther 都是 thr）。"""
+    if sounds(x) and sounds(y) or min(len(x), len(y)) < 5:
+        return False
+    sx = skeleton(x)
+    return len(sx) >= 3 and sx == skeleton(y)
+
+
 def _miss(w, h):
     """bag-of-words：稿子的字一個一個到聽到的字裡找，找不到算漏字；多念的字也算。
     #348 同音字比發音：拼法對不上的稿子的字，和沒被用掉的聽到的字有一種念法（音標含重音）完全一樣，就算對上
     （right／write、mind／mined）。先比拼法，只有對不上的才查字典，全部對上的不會變慢。
-    音標不同的照舊不算（writer／right、time／times、court／caught、Holt／Ho）；字典查不到的字只比拼法。"""
+    音標不同的照舊不算（writer／right、time／times、court／caught、Holt／Ho）。
+    #348 人名：有一邊字典查不到時比子音骨架（name_alike），Corbin／Corbyn、whitby／witby 算對上。"""
     pool = {}
     for x in h:
         pool[x] = pool.get(x, 0) + 1
@@ -240,7 +264,7 @@ def _miss(w, h):
         rest = [x for x, n in pool.items() for _ in range(n)]
         for x in left:
             sx = sounds(x)
-            hit = next((j for j, y in enumerate(rest) if sx & sounds(y)), None) if sx else None
+            hit = next((j for j, y in enumerate(rest) if (sx and sx & sounds(y)) or name_alike(x, y)), None)
             if hit is not None:
                 rest.pop(hit)
                 miss -= 1

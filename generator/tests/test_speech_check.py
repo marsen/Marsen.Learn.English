@@ -390,3 +390,22 @@ def test_號碼裡的_oh_是零_不當語氣詞拿掉():
     assert check.words("Oh, it's oh one two") == ["it's", "zero", "one", "two"]
     assert check.miss_rate("Oh, it's oh double seven double oh, nine double oh, four one eight.", "Oh, it's 07700900418.") == 0
     assert check.miss_rate("It's oh double seven double oh, nine double oh, four one eight.", "It's 07700900418.") == 0
+
+
+# ---- #348 人名比子音骨架 ----
+
+def test_人名拼法不同_子音骨架一樣就算對上():
+    """#348：Whisper 把念對的人名寫成另一種拼法；有一邊字典查不到時比子音骨架。"""
+    assert check.miss_rate("Right, Mr Corbin, that's all done.", "Right, Mr. Corbyn, that's all done.") == 0   # s1-airport-0001 t27-2
+    assert check.miss_rate("Yes, it's carol.whitby@example.com.", "Yes, it's carol.witby at example.com.") == 0  # s1-delivery-0003 t28-1
+
+
+def test_人名比骨架_不該放過的():
+    """兩邊都查得到字典的一般字不比骨架；骨架不同、太短的照舊算漏字。"""
+    assert check.name_alike("holt", "ho") is False
+    assert check.name_alike("corbin", "carbon") is False          # 兩個都在字典裡，照音標比
+    assert check.miss_rate("Mr Corbin.", "Mr Corbett.") == 0.5
+    assert check.name_alike("there", "ther") is False             # 太短的字骨架容易撞
+    assert check.miss_rate("Mrs Hartleigh.", "Mrs Harley.") == 0.5           # 少一個子音照算漏字
+    assert check.skeleton("corbyn") == "crbn"
+    assert check.skeleton("whitby") == "wtb"
