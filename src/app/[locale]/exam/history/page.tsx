@@ -5,7 +5,7 @@ import { Page, PageHeader } from "@/presentation/components/ui/Page";
 import { Msg } from "@/presentation/components/Msg";
 import { DocumentTitle } from "@/presentation/components/DocumentTitle";
 import { AttemptHistory } from "@/presentation/components/exam/AttemptHistory";
-import { requireAccount } from "@/infrastructure/auth/currentAccount";
+import { requirePermission } from "@/infrastructure/auth/currentAccount";
 import { listMyAttempts } from "@/infrastructure/di/examSetContainer";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -14,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function HistoryPage() {
-  const actor = await requireAccount("/exam/history");
+  const actor = await requirePermission("keepRecords", "/exam/history");
   const records = await listMyAttempts().execute({ actor });
   if (!records) notFound();
 

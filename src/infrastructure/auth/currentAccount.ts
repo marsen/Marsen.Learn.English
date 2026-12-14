@@ -29,12 +29,16 @@ export async function requireAccount(redirectBack = "/admin"): Promise<Account> 
 /**
  * 頁面守衛：要登入且有這個功能。沒登入導去 /login（登入後回 redirectBack）；
  * 沒有權限顯示共用錯誤頁（#335），跟網址打錯一樣，不透露這頁存在。
+ * 給一組功能時，有其中一個就能進（例如題組清單：上傳或審稿）。
+ * 頁面的守門會整理成 docs/feature-map.md（#367）。
  */
 export async function requirePermission(
-  permission: Permission,
+  permission: Permission | readonly Permission[],
   redirectBack: string,
 ): Promise<Account> {
   const account = await requireAccount(redirectBack);
-  if (!can(account.roles, permission)) notFound();
+  const anyOf: readonly Permission[] =
+    typeof permission === "string" ? [permission] : permission;
+  if (!anyOf.some((p) => can(account.roles, p))) notFound();
   return account;
 }

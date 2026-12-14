@@ -11,7 +11,7 @@ import { ExamSetFilterBar } from "@/presentation/components/admin/ExamSetFilterB
 import { DeletedSetTable } from "@/presentation/components/admin/DeletedSetTable";
 import { can } from "@/domain/account/permission";
 import { isFilterEmpty } from "@/domain/examSet/examSetFilter";
-import { requireAccount } from "@/infrastructure/auth/currentAccount";
+import { requirePermission } from "@/infrastructure/auth/currentAccount";
 import {
   countSetAttempts,
   getTrialExam,
@@ -37,7 +37,7 @@ export default async function ExamSetsPage({
 }: {
   searchParams: Promise<SearchParams>;
 }) {
-  const account = await requireAccount("/admin/sets");
+  const account = await requirePermission(["uploadSets", "reviewSets"], "/admin/sets");
   const sp = await searchParams;
   // ?deleted=1：已刪除的題組（管理員唯讀，#345）
   if (first(sp.deleted) === "1") {

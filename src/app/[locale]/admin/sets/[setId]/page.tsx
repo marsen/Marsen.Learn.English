@@ -10,7 +10,7 @@ import { StatusTags } from "@/presentation/components/admin/StatusTags";
 import { NarratorVoices } from "@/presentation/components/admin/review/NarratorVoices";
 import { statusTagsOf } from "@/domain/examSet/statusTags";
 import { DeleteSetButton } from "@/presentation/components/dashboard/DeleteSetButton";
-import { requireAccount } from "@/infrastructure/auth/currentAccount";
+import { requirePermission } from "@/infrastructure/auth/currentAccount";
 import {
   countSetAttempts,
   getExamSetForReview,
@@ -28,7 +28,7 @@ export default async function ReviewPage({
   params: Promise<{ setId: string }>;
 }) {
   const { setId } = await params;
-  const account = await requireAccount(`/admin/sets/${setId}`);
+  const account = await requirePermission("reviewSets", `/admin/sets/${setId}`);
   const result = await getExamSetForReview().execute({ actor: account, setId });
   if (!result.ok) notFound();
   const { view, voices } = result;
