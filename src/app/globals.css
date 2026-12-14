@@ -27,7 +27,9 @@
   --info-glow: #2dd4bf; /* teal-400：火藥線的漣漪（藍綠色，要比底色深才看得出來） */
   --fire: #22d3ee; /* cyan-400：火藥線燃燒端的火光（藍綠色冷火） */
   --fire-core: #ecfeff; /* cyan-50：火藥線燃燒端的亮點中心（接近白） */
-  --highlight: oklch(97.3% 0.071 103.193); /* 跟 Tailwind 的 yellow-100 同一個值：考卷上這一段要作答的空格（範圍標亮） */
+  --highlight: oklch(
+    97.3% 0.071 103.193
+  ); /* 跟 Tailwind 的 yellow-100 同一個值：考卷上這一段要作答的空格（範圍標亮） */
   --destructive: #dc2626;
   --destructive-foreground: #ffffff;
   --font-sans:
