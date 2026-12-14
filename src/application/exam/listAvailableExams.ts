@@ -1,33 +1,43 @@
 import { can } from "@/domain/account/permission";
 import type { Attempt } from "@/domain/exam/attempt";
 import type { AttemptRepository } from "@/domain/exam/attemptRepository";
+import type { HoldingRepository } from "@/domain/collection/holdingRepository";
 import { canTake } from "@/domain/examSet/access";
 import type { ExamSet } from "@/domain/examSet/examSet";
 import type { ExamSetRepository } from "@/domain/examSet/examSetRepository";
 import { fullExamGradeOf, sectionTitlesOf } from "@/domain/examSet/fullExam";
 import { rolesOf, type Actor } from "@/application/shared/actor";
+import type { GrantHoldings } from "@/application/collection/grantHoldings";
 import type { AvailableExam, MyExamStats } from "./examResult";
 
 /**
- * 這個人現在能寫的考卷（路人只看得到公開的）。
+ * 這個人現在能寫的考卷（路人只看得到公開的；學生只看得到擁有的，#370）。
+ * 會員看考卷清單時先跑發放規則（註冊送、每週送），同一個請求裡就看得到剛送的。
  * 登入且有考試紀錄權限的人，每張附上自己考過幾次、最高分（完整考卷另附最高級分）；路人不附。
  */
 export class ListAvailableExams {
   constructor(
     private readonly sets: ExamSetRepository,
     private readonly attempts: AttemptRepository,
+    private readonly holdings: HoldingRepository,
+    private readonly grants: GrantHoldings,
+    private readonly now: () => Date = () => new Date(),
   ) {}
 
   async execute(input: { actor: Actor }): Promise<AvailableExam[]> {
     const roles = rolesOf(input.actor);
-    const [all, mine] = await Promise.all([
+    if (input.actor) await this.grants.visit(input.actor, this.now());
+    const [all, mine, owned] = await Promise.all([
       this.sets.list(),
       input.actor && can(roles, "keepRecords")
         ? this.attempts.listSubmittedByAccount(input.actor.id)
         : Promise.resolve([]),
+      input.actor
+        ? this.holdings.activeSetIds(input.actor.id)
+        : Promise.resolve(new Set<string>()),
     ]);
     return all
-      .filter((s) => canTake(roles, s))
+      .filter((s) => canTake(roles, s, owned.has(s.setId)))
       .map((s) =>
         toAvailableExam(
           s,

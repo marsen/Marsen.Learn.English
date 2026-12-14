@@ -160,7 +160,7 @@
     },
     "accessHint": {
       "unlisted": "Unlisted: nobody can take it",
-      "members": "Listed: logged-in students and teachers can take it once a teacher approves it",
+      "members": "Listed: joins the unlock pool right away (no need to wait for review); students can take it once they receive it, teachers once it's approved. Students can't take it if a teacher rejects it",
       "public": "Public: the free test, only one site-wide; anyone can take it, no review needed"
     },
     "fullExamBadge": "Full test",
@@ -519,6 +519,8 @@
   "studentDashboard": {
     "recommendNew": "Recommended next",
     "recommendRetry": "You've taken them all! Try your lowest score again",
+    "nextGrant": "Your next new test arrives <time></time>",
+    "allOwned": "You own every test. Once new tests are added, you'll get one the next week",
     "questionCount": "{count, plural, one {# question} other {# questions}}",
     "bestScore": " · Best so far: {percent}",
     "start": "Start practicing",

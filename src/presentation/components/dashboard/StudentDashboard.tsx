@@ -43,11 +43,24 @@ function CountCard({ count }: { count: number }) {
   );
 }
 
+/** 每週送（#370）：下一份新考卷什麼時候到；擁有全部時說新考卷上架後再送。不顯示還有幾份 */
+function NextGrantNote({ next }: { next: StudentDashboardView["nextGrant"] }) {
+  const ts = useTranslations("studentDashboard");
+  if (!next) return null;
+  return (
+    <p className="mt-4 text-sm text-muted-foreground">
+      {next.kind === "next"
+        ? ts.rich("nextGrant", { time: () => <LocalTime value={next.at} format="day" /> })
+        : ts("allOwned")}
+    </p>
+  );
+}
+
 const pct = (score: number, total: number) =>
   total > 0 ? Math.round((score / total) * 100) : 0;
 
 /**
- * 學生總覽：繼續練習、還有幾張沒考、我的成績、最常錯的題型。
+ * 學生總覽：繼續練習（含下一份新考卷何時到）、還有幾張沒考、我的成績、最常錯的題型。
  * 我的成績：完整考卷看級分、Section 1 單段看答對率，分開算不混在一起（#337）；只考過一種就不加小標。
  */
 export function StudentDashboard({ view }: { view: StudentDashboardView }) {
@@ -80,6 +93,7 @@ export function StudentDashboard({ view }: { view: StudentDashboardView }) {
           ) : (
             <p className="text-muted-foreground">{ts("noExams")}</p>
           )}
+          <NextGrantNote next={view.nextGrant} />
         </div>
         <LocaleLink
           href="/exam"

@@ -15,6 +15,7 @@ const view: StudentDashboardView = {
     bestBand: null,
   },
   notTakenCount: 3,
+  nextGrant: null,
   attemptCount: 4,
   fullExams: { count: 2, averageBand: 7, bestBand: 7.5, latestBand: 6.5 },
   sectionPractice: { count: 2, averagePercent: 80, latest: { score: 8, total: 10 } },
@@ -64,5 +65,37 @@ describe("StudentDashboard 手機版", () => {
       expect.arrayContaining(["flex", "min-h-11", "sm:block", "sm:p-6"]),
     );
     expect(render()).toMatch(/<p class="font-bold sm:mt-1 sm:text-5xl">3/);
+  });
+});
+
+describe("StudentDashboard 每週送的提示（#370）", () => {
+  it("應該在池子還有時說下一份新考卷什麼時候到", () => {
+    const html = render({
+      ...view,
+      nextGrant: { kind: "next", at: new Date("2026-12-20T16:00:00Z") },
+    });
+    expect(html).toContain("下一份新考卷：");
+    expect(html).toContain("送到");
+  });
+
+  it("應該在擁有全部時說新考卷上架後再送", () => {
+    const html = render({ ...view, nextGrant: { kind: "allOwned" } });
+    expect(html).toContain("已擁有全部考卷，新考卷上架後下週再送");
+  });
+
+  it("應該在一張都沒有時也提示", () => {
+    const html = render({
+      ...view,
+      recommendation: null,
+      nextGrant: { kind: "allOwned" },
+    });
+    expect(html).toContain("目前還沒有可以考的考卷");
+    expect(html).toContain("已擁有全部考卷");
+  });
+
+  it("應該對沒有學生角色的帳號不提示", () => {
+    const html = render();
+    expect(html).not.toContain("下一份新考卷");
+    expect(html).not.toContain("已擁有全部考卷");
   });
 });

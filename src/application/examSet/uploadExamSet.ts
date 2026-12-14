@@ -102,7 +102,7 @@ export class UploadExamSet {
       aiVerdict,
       schemaMinor: b.schema_minor ?? 0,
       status: "pending_review",
-      access: "unlisted", // 新上傳先下架，老師通過後由管理員上架
+      access: "unlisted", // 新上傳先下架，管理員上架後進可解鎖池（#370，老師平行審稿）
       uploadedBy: input.actor.id,
       uploadedAt: this.now(),
       deletedAt: null,

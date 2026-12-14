@@ -20,6 +20,7 @@ import { InMemoryAttemptRepository } from "@/infrastructure/persistence/inMemory
 import { InMemoryAudioStorage } from "@/infrastructure/storage/inMemoryAudioStorage";
 import { NodeSha256 } from "@/infrastructure/crypto/nodeSha256";
 import { InMemoryHoldingRepository } from "@/infrastructure/persistence/inMemoryHoldingRepository";
+import { GrantHoldings } from "@/application/collection/grantHoldings";
 
 /** 下架後多久才能覆蓋（#364；正式環境由 SET_UNLIST_WAIT_SECONDS 設定） */
 const UNLIST_WAIT_MS = 60 * 60 * 1000;
@@ -59,6 +60,7 @@ const DAY = 24 * 60 * MINUTE;
 
 let sets: InMemoryExamSetRepository;
 let attempts: InMemoryAttemptRepository;
+let holdings: InMemoryHoldingRepository;
 /** 假時鐘：測試裡隨意撥 */
 let clock: Date;
 const now = () => clock;
@@ -91,12 +93,7 @@ const owner = (actor: Account | null, guestId: string | null) =>
   actor ? { actor, guestId: null } : { actor, guestId };
 
 async function start(actor: Account | null, setId: string, guestId = "browser-1") {
-  const r = await new StartExam(
-    sets,
-    attempts,
-    new InMemoryHoldingRepository(),
-    now,
-  ).execute({
+  const r = await new StartExam(sets, attempts, holdings, now).execute({
     ...owner(actor, guestId),
     setId,
   });
@@ -122,8 +119,20 @@ const history = (actor: Account) =>
 beforeEach(async () => {
   sets = new InMemoryExamSetRepository();
   attempts = new InMemoryAttemptRepository();
+  holdings = new InMemoryHoldingRepository(sets);
   await addSet("s1-members", "members");
   await addSet("s1-public", "public");
+  // 學生擁有上架的考卷（#370 起要擁有才能考；像 migration 補發的 legacy）
+  for (const accountId of ["student", "student2"])
+    await holdings.grant({
+      accountId,
+      setId: "s1-members",
+      scope: "full",
+      source: "legacy",
+      sourceRef: null,
+      acquiredAt: T0,
+      maxUses: null,
+    });
   clock = T0;
 });
 
@@ -220,7 +229,13 @@ describe("沒回來的作答：讀到時結算成白卷（AC-3）", () => {
   it("應該在看學生總覽時也結算，和考試紀錄一致", async () => {
     await start(student, "s1-members");
     clock = later(DAY);
-    const v = await new GetStudentDashboard(sets, attempts, now).execute({
+    const v = await new GetStudentDashboard(
+      sets,
+      attempts,
+      holdings,
+      new GrantHoldings(holdings, { signupCount: 3 }),
+      now,
+    ).execute({
       actor: student,
     });
     expect(v?.attemptCount).toBe(1);

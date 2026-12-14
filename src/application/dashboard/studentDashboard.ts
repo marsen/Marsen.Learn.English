@@ -4,6 +4,9 @@ import { canTake } from "@/domain/examSet/access";
 import type { ExamSet } from "@/domain/examSet/examSet";
 import type { ExamSetRepository } from "@/domain/examSet/examSetRepository";
 import type { AttemptRepository } from "@/domain/exam/attemptRepository";
+import type { HoldingRepository } from "@/domain/collection/holdingRepository";
+import { nextWeekStartOf } from "@/domain/collection/week";
+import type { GrantHoldings } from "@/application/collection/grantHoldings";
 import { averageBand, fullExamGradeOf } from "@/domain/examSet/fullExam";
 import { trapsOf } from "@/application/examSet/reviewView";
 import { SettleOverdueAttempts } from "@/application/exam/settleOverdueAttempts";
@@ -57,10 +60,19 @@ export type WeakTrap = {
   seen: number;
 };
 
+/**
+ * 下一份新考卷什麼時候到（#370 每週送）：
+ * - next：池子還有，下週一（台灣時間）00:00 起來看就會拿到
+ * - allOwned：擁有全部考卷，新考卷上架後再送
+ */
+export type NextGrant = { kind: "next"; at: Date } | { kind: "allOwned" };
+
 export type StudentDashboardView = {
   recommendation: Recommendation | null;
-  /** 能考但還沒考過的張數 */
+  /** 能考（擁有的）但還沒考過的張數 */
   notTakenCount: number;
+  /** 沒有學生角色（每週送不給）是 null，不顯示 */
+  nextGrant: NextGrant | null;
   /** 交卷次數 */
   attemptCount: number;
   /** 完整考卷的成績；沒考過完整考卷是 null（不跟單段混算） */
@@ -76,25 +88,35 @@ export type StudentDashboardView = {
 const percent = (score: number, total: number) =>
   total > 0 ? Math.round((score / total) * 100) : 0;
 
-/** 學生的總覽：有考試紀錄權限才看得到。 */
+/**
+ * 學生的總覽：有考試紀錄權限才看得到。
+ * 先跑發放規則（註冊送、每週送，#370），推薦、還沒考過的張數只算能考的（學生＝擁有的）。
+ */
 export class GetStudentDashboard {
   constructor(
     private readonly sets: ExamSetRepository,
     private readonly attempts: AttemptRepository,
+    private readonly holdings: HoldingRepository,
+    private readonly grants: GrantHoldings,
     private readonly now: () => Date = () => new Date(),
   ) {}
 
   async execute(input: { actor: Account }): Promise<StudentDashboardView | null> {
     if (!can(input.actor.roles, "keepRecords")) return null;
+    const now = this.now();
+    await this.grants.visit(input.actor, now);
     // 和考試紀錄一致：過期沒交的作答先結算成白卷（#293）
     await new SettleOverdueAttempts(this.sets, this.attempts, this.now).execute({
       accountId: input.actor.id,
       guestId: null,
     });
 
-    const [allSets, submitted] = await Promise.all([
+    const isStudent = input.actor.roles.includes("student");
+    const [allSets, submitted, owned, unlockable] = await Promise.all([
       this.sets.list(),
       this.attempts.listSubmittedByAccount(input.actor.id),
+      this.holdings.activeSetIds(input.actor.id),
+      isStudent ? this.holdings.hasUnlockable(input.actor.id) : Promise.resolve(false),
     ]);
     const done = submitted.filter((a) => a.result !== null);
     // 考過的題組（含已刪除的，#345）：標題、級分照樣算
@@ -104,7 +126,9 @@ export class GetStudentDashboard {
         s,
       ]),
     );
-    const available = allSets.filter((s) => canTake(input.actor.roles, s));
+    const available = allSets.filter((s) =>
+      canTake(input.actor.roles, s, owned.has(s.setId)),
+    );
     const taken = new Set(done.map((a) => a.setId));
     const notTaken = available.filter((s) => !taken.has(s.setId));
 
@@ -143,6 +167,12 @@ export class GetStudentDashboard {
     return {
       recommendation,
       notTakenCount: notTaken.length,
+      // 剛跑過發放規則：池子還有就代表這週已經拿了（或這週才註冊），下一份是下週一
+      nextGrant: !isStudent
+        ? null
+        : unlockable
+          ? { kind: "next", at: nextWeekStartOf(now) }
+          : { kind: "allOwned" },
       attemptCount: done.length,
       fullExams: fullExamSummary(
         graded.flatMap((g) => (g.band === null ? [] : [g.band])),
