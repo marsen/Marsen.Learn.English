@@ -22,7 +22,7 @@ from .core.choice import is_choice
 from .core.jsonio import read_json
 from .core.report import VERDICT_LABEL, build_report, gate_line, write_report
 from .core.events import REVIEW_REDO, log_event
-from .core.meta import MAX_RETRIES, REVIEW_REDO_LIMIT, check_chain, count_rewrite, has_meta, load_meta, read_set, record_over_limit, reset_retries, retry_allowed
+from .core.meta import MAX_RETRIES, REVIEW_REDO_LIMIT, audio_fingerprint, check_chain, count_rewrite, has_meta, load_meta, read_set, record_over_limit, reset_retries, retry_allowed
 from .errors import ProviderError, StepError
 from .runner import run_step
 from .steps import STEPS, step_by_name
@@ -306,10 +306,20 @@ def _choice_gate(d, content, flags, out, gate, stop):
     return _rewrite_for_review(d, content, flags, out, gate, {**flags, "force": True, REDO_FLAG["script"]: used["script"] + 1}, located)
 
 
+def _recorded(d, content):
+    """題組是不是已經錄好音、錄音還對得上稿子（#375）：有錄音檔，而且指紋鏈的 speak 不是過期。
+    speak 沒登記（舊題組）也算已錄音；稿子已經被人重寫、錄音本來就過期的不算，照舊自動處理。"""
+    if audio_fingerprint(d) is None:
+        return False
+    st, _ = _state(d, content)
+    return not st or st["speak"][0] != "stale"
+
+
 def _review_gate(d, content, flags, out):
     """AI 審稿完：報出答案或對話問題就不往下走。自動模式先處理再審。
     填空題：答案清單的問題補答案，對話的問題重寫對話。對話只重寫 1 次；重寫後再審報出的答案清單問題還能補 1 次，補完一定要再審過。
-    選擇題：見 _choice_gate（#302）。回傳結束碼。"""
+    選擇題：見 _choice_gate（#302）。
+    已錄音的題組（_recorded）不自動處理，停下來只印意見和 accept 指令（#375）。回傳結束碼。"""
     gate = build_report(d, content)["gate"]
     if not gate:
         return 0
@@ -326,6 +336,9 @@ def _review_gate(d, content, flags, out):
 
     if not is_auto(flags):
         return stop()                                      # 手動模式本來就不自動處理，不算到上限
+    if _recorded(d, content):                              # 已錄音：自動補答案、改稿、重抽都會讓成品和錄音／考卷對不上（#375）
+        return stop("題組已錄音，不自動補答案、改稿或重抽",
+                    f"真的要改稿：python -m src run {d} --from script --force --text claude（錄音會過期，要重錄）")
     if _is_choice_set(d):
         if flags.get("review-final") is True:
             _log_redo(d, "stop", [{"finding": f, "fix_in": None, "reason": ""} for f in gate], limit="all")
