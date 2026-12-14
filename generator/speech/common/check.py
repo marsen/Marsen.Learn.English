@@ -9,7 +9,7 @@ import cmudict
 from spoken import ONES, TENS, YEAR_CUE, YEAR_LINK, number_words, prep, say_numbers, say_quantities, say_years
 
 RETRY_AT = 0.15            # 分數超過就換亂數種子重念
-PACE = (85, 285)           # 每分鐘字數；超出就加 PACE_PENALTY（上限 Marsen 2026-12-06 從 215 放寬到 260：短句很容易算出 220～250；#348 Marsen 2026-12-13 從 260 放寬：281 聽起來正常；下限 #348 從 100 放寬：開場白句中停頓算進去，最慢 88 聽起來正常）
+PACE = (85, 310)           # 每分鐘字數；超出就加 PACE_PENALTY（上限 Marsen 2026-12-06 從 215 放寬到 260：短句很容易算出 220～250；#348 Marsen 2026-12-13 從 260 放寬：281 聽起來正常；#348 Marsen 2026-12-14 從 285 放寬：What can I do for you? 等短句 295～309 聽起來可以；下限 #348 從 100 放寬：開場白句中停頓算進去，最慢 88 聽起來正常）
 PACE_PENALTY = 0.2
 PACE_MIN_WORDS = 6         # 太短的句子語速不準，不檢查
 

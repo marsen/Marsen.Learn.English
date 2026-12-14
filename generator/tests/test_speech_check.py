@@ -37,7 +37,7 @@ def test_spelling_is_never_judged_on_pace():
 def test_talking_too_fast_costs_points():
     text = "one two three four five six seven eight nine ten"
     assert check.score("say", text, text, seconds=4)[0] == 0                    # 150 字／分
-    s, why = check.score("say", text, text, seconds=2)
+    s, why = check.score("say", text, text, seconds=1.5)                   # 400 字／分
     assert s == check.PACE_PENALTY and "語速" in why
 
 
@@ -49,12 +49,14 @@ def test_slow_opening_with_a_pause_still_passes():
     assert s == check.PACE_PENALTY and "語速 80" in why
 
 
-def test_語速_281_通過_超過上限_285_才扣分():
-    """#348：Marsen 2026-12-13 聽過 s1-flat-0003 t27-4 第 1 版（281 字／分）覺得正常，上限從 260 放寬到 285。"""
+def test_語速_305_通過_超過上限_310_才扣分():
+    """#348：Marsen 2026-12-13 聽過 281 字／分覺得正常，上限 260 → 285；2026-12-14 What can I do for you? 等短句 295～309 聽起來可以，再放寬到 310。"""
     text = "one two three four five six seven eight nine ten"
-    assert check.score("say", text, text, seconds=10 / 281 * 60)[0] == 0
-    s, why = check.score("say", text, text, seconds=10 / 290 * 60)
-    assert s == check.PACE_PENALTY and "語速 290" in why
+    top = check.PACE[1]
+    assert top == 310
+    assert check.score("say", text, text, seconds=10 / 305 * 60)[0] == 0
+    s, why = check.score("say", text, text, seconds=10 / 315 * 60)
+    assert s == check.PACE_PENALTY and "語速 315" in why
 
 
 def test_best_take_retries_until_good_and_keeps_the_best():
