@@ -1,4 +1,5 @@
-"""#320（#309 AC-1）：可接受答案（accepted）不能超過題目說明的字數上限（冠詞也算）。plan 那一步擋下重寫，驗證 V25 再擋一次。"""
+"""#320（#309 AC-1）：可接受答案（accepted）不能超過題目說明的字數上限（冠詞也算）。每種題型都看，日期也是。
+plan 那一步：標準答案在上限內就直接剔除超字數的寫法並記錄，標準答案本身超過才擋下重寫；驗證 V25 再擋一次。"""
 import json
 from pathlib import Path
 
@@ -6,7 +7,7 @@ import pytest
 
 from src import orchestrator
 from src.content import load_content
-from src.core.answer import over_limit_forms
+from src.core.answer import count_words, over_limit_forms
 from src.errors import AssembleError
 from src.steps.plan import assemble_plan, limit_of, plan_problems
 from src.steps.validate import validate
@@ -24,8 +25,8 @@ def word(answer, accepted, policy="exact_word"):
     (word("twice", ["two times"]), 2, []),
     (word("2 times", ["two times", "2 times"]), 2, []),                                 # 數字不算字
     (word("reef", ["the reef", "coral reef"]), 1, ["the reef", "coral reef"]),          # Section 4：ONE WORD ONLY
-    (word("23 September", ["the 23rd of September"], "date_equivalence"), 2, []),        # 日期、數字題評分看值，不檢查
-    (word("84", ["eighty four"], "number_word"), 1, []),
+    (word("23 September", ["the 23rd of September"], "date_equivalence"), 2, ["the 23rd of September"]),   # 日期也檢查（#309）
+    (word("84", ["eighty four"], "number_word"), 1, []),                                 # 整個寫成英文的數字算一個數字
     (word("text", ["text message"]), float("inf"), []),                                  # 沒寫上限
     (word("Hartwell Hotel", ["Hartwell Hotel"]), 2, []),                                 # 剛好上限：通過
     (word("hotel", ["the hotel"]), 1, ["the hotel"]),                                    # 冠詞算字
@@ -33,7 +34,9 @@ def word(answer, accepted, policy="exact_word"):
     (word("part-time job", ["part-time job"]), 2, []),                                   # 連字號算 1 字
     (word("part-time job", ["a part-time job"]), 2, ["a part-time job"]),
     (word("3 days", ["3 days"]), 1, []),                                                 # 純數字不算字
-    (word("23rd floor", ["the 23rd floor"]), 2, ["the 23rd floor"]),                     # 帶字母的數字（23rd）算字
+    (word("23rd floor", ["the 23rd floor"]), 2, []),                                     # 序數（23rd）是數字，不算字
+    (word("23rd floor", ["the 23rd floor"]), 1, ["the 23rd floor"]),
+    (word("A", ["the long answer"], "letter"), 1, []),                                   # 單選、配對不看
 ])
 def test_over_limit_forms(entry, limit, expected):
     assert over_limit_forms(entry, limit) == expected
@@ -47,11 +50,61 @@ def values(*accepted):
     return {"values": [{"question_id": "q05", "answer": "Hartwell Hotel", "accepted": list(accepted)}]}
 
 
-def test_plan_rejects_accepted_form_over_the_limit():
-    (problem,) = plan_problems(SKELETON, values("the Hartwell Hotel"), limit=2)
-    assert "the Hartwell Hotel" in problem and "at most 2" in problem and problem.startswith("q05")
+def test_plan_drops_accepted_form_over_the_limit_and_records_it():
+    """#298 的實例「the Hartwell Hotel」：標準答案 Hartwell Hotel 在上限內，剔除那個寫法還有合格答案，直接剔除、記在 plan.json，不用重寫。"""
+    assert plan_problems(SKELETON, values("the Hartwell Hotel"), limit=2) == []
+    plan = assemble_plan(SKELETON, values("the Hartwell Hotel", "Hartwell"), "x", limit=2)
+    assert plan["answers"][0]["accepted"] == ["Hartwell"]
+    assert plan["dropped_accepted"] == [{"question_id": "q05", "form": "the Hartwell Hotel", "words": 3, "limit": 2}]
+
+
+def test_plan_has_no_dropped_record_when_nothing_is_dropped():
+    assert "dropped_accepted" not in assemble_plan(SKELETON, values("Hartwell"), "x", limit=2)
+
+
+DATE_SKELETON = {"topic": "t", "variant": "v", "recipe": "r", "seed": 1,
+                 "slots": [{"question_id": "q04", "field_id": "lost_date", "type": "date", "trap": "none", "answer_policy": "date_equivalence"}]}
+
+
+def test_plan_drops_long_date_form_s1_lost_0003():
+    """2026-12-13 s1-lost-0003 q04 的實例：日期題列了「the 17th of November」（3 字＋數字），TWO WORDS 放不下；
+    其他寫法（17 November、17th November…）都合格，剔除那一個就好。"""
+    v = {"values": [{"question_id": "q04", "answer": "17 November",
+                     "accepted": ["November 17", "17th November", "November 17th", "the 17th of November"]}]}
+    assert plan_problems(DATE_SKELETON, v, limit=2) == []
+    plan = assemble_plan(DATE_SKELETON, v, "s1-lost-0003", limit=2)
+    assert plan["answers"][0]["accepted"] == ["November 17", "17th November", "November 17th"]
+    assert plan["dropped_accepted"] == [{"question_id": "q04", "form": "the 17th of November", "words": 3, "limit": 2}]
+
+
+def test_plan_keeps_long_date_form_when_the_limit_allows_it():
+    """反例：THREE WORDS 的題目，the 17th of November（3 字＋數字）剛好在上限內，不剔除。"""
+    v = {"values": [{"question_id": "q04", "answer": "17 November", "accepted": ["the 17th of November"]}]}
+    plan = assemble_plan(DATE_SKELETON, v, "x", limit=3)
+    assert plan["answers"][0]["accepted"] == ["the 17th of November"] and "dropped_accepted" not in plan
+
+
+def test_plan_blocks_when_the_answer_itself_is_over_the_limit():
+    """標準答案本身超過上限：剔除可接受答案後沒有合格的答案，擋下並附回饋重寫。"""
+    v = {"values": [{"question_id": "q05", "answer": "the Hartwell Hotel", "accepted": ["Hartwell"]}]}
+    (problem,) = plan_problems(SKELETON, v, limit=2)
+    assert problem.startswith("q05") and "the Hartwell Hotel" in problem and "at most 2" in problem
     with pytest.raises(AssembleError, match="the Hartwell Hotel"):
-        assemble_plan(SKELETON, values("the Hartwell Hotel"), "x", limit=2)
+        assemble_plan(SKELETON, v, "x", limit=2)
+    d = {"values": [{"question_id": "q04", "answer": "the 17th of November", "accepted": ["17 November"]}]}
+    assert plan_problems(DATE_SKELETON, d, limit=2) != []
+    with pytest.raises(AssembleError, match="the 17th of November"):
+        assemble_plan(DATE_SKELETON, d, "x", limit=2)
+
+
+@pytest.mark.parametrize("form, words", [
+    ("17 November", 1), ("17th November", 1), ("November 17", 1), ("November 17th", 1),
+    ("the 17th of November", 3), ("17th of November", 2), ("17 November 2026", 1),
+    ("£50", 0), ("50 pounds", 1), ("7:30", 0), ("1,200", 0), ("20%", 0),
+])
+def test_count_words_follows_ielts_convention(form, words):
+    """雅思慣例：數字（17、17th、£50、7:30）不算字，月份、冠詞、介系詞都算字。"""
+    assert count_words(form) == words
 
 
 def test_plan_accepts_forms_within_the_limit():
@@ -93,6 +146,15 @@ def test_v25_blocks_accepted_form_over_the_limit():
     assert issue["level"] == "block" and issue["question_id"] == a["question_id"] and "the Harlow Road" in issue["message"]
 
 
+def test_v25_blocks_hand_edited_long_date_form():
+    """手改 plan.json 加回「the 14th of March」（日期題）：V25 一樣擋；14th March 這種在上限內的不擋。"""
+    content, s, topic = good_set()
+    a = next(a for a in s["plan"]["answers"] if a["answer_policy"] == "date_equivalence")
+    a["accepted"] = ["14th March", "the 14th of March"]
+    (issue,) = v25(s, content, topic)
+    assert issue["question_id"] == a["question_id"] and "the 14th of March" in issue["message"]
+
+
 def test_auto_rewrite_does_not_rewrite_the_talk_for_v25(tmp_path, monkeypatch):
     """V25 是 plan 的問題，重寫對話修不好：不重寫，直接停下說明要重做 plan。"""
     called = []
@@ -104,8 +166,8 @@ def test_auto_rewrite_does_not_rewrite_the_talk_for_v25(tmp_path, monkeypatch):
     assert "plan" in "\n".join(lines) and "--from plan" in "\n".join(lines)
 
 
-def test_run_auto_replans_when_an_accepted_form_is_over_the_limit(tmp_path, fake):
-    """自動模式：plan 回了超字數的可接受答案，附回饋重寫一次，最後的 plan.json 沒有超字數的寫法。"""
+def test_run_drops_an_accepted_form_over_the_limit_without_replanning(tmp_path, fake):
+    """自動模式：plan 回了超字數的可接受答案，標準答案在上限內：直接剔除、記錄，不用重寫，最後的 plan.json 沒有超字數的寫法。"""
     from tests.test_auto import cli
     from tests.test_run import plan_response
     d = tmp_path / "s1-auto-0309"
@@ -119,11 +181,26 @@ def test_run_auto_replans_when_an_accepted_form_is_over_the_limit(tmp_path, fake
     (tmp_path / "good.json").write_text(json.dumps(good))
     fake.queue(tmp_path / "bad.json", tmp_path / "good.json")
     code, _, err = cli("run", d, "--text", "claude", "--until", "plan")
-    assert code == 0 and "自動重寫（第 1 次）" in err
-    calls = fake.calls()
-    assert len(calls) == 2 and "the Hartwell Hotel" in calls[1]["prompt"].split("automatic checker")[1]
+    assert code == 0 and "自動重寫" not in err
+    assert len(fake.calls()) == 1
     plan = json.loads((d / "plan.json").read_text())
     assert all(over_limit_forms(a, 2) == [] for a in plan["answers"])
+    assert plan["dropped_accepted"] == [{"question_id": q, "form": "the Hartwell Hotel", "words": 3, "limit": 2}]
+
+
+def test_generate_says_which_forms_were_dropped(tmp_path):
+    """剔除的寫法寫入 plan.json 之後也印出來，不只躺在檔案裡。"""
+    from tests.test_auto import cli
+    from tests.test_run import plan_response
+    d = tmp_path / "s1-auto-0310"
+    assert cli("draw", "--seed", "7", "--out", d)[0] == 0
+    bad = plan_response(d)
+    sk = json.loads((d / "skeleton.json").read_text())
+    q = next(s["question_id"] for s in sk["slots"] if s["answer_policy"] == "exact_word")
+    next(v for v in bad["values"] if v["question_id"] == q)["accepted"] = ["the Hartwell Hotel"]
+    (tmp_path / "bad.json").write_text(json.dumps(bad))
+    code, out, _ = cli("assemble", "plan", d, tmp_path / "bad.json")
+    assert code == 0 and f"剔除 {q} 可接受答案「the Hartwell Hotel」" in out
 
 
 # ---- #312：已經打包的舊題組。打包前再算一次完整答案清單的字數，掃描列出已做好的成品 ----
