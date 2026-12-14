@@ -5,7 +5,7 @@ import { Page, PageHeader } from "@/presentation/components/ui/Page";
 import { Msg } from "@/presentation/components/Msg";
 import { DocumentTitle } from "@/presentation/components/DocumentTitle";
 import { AccountManager } from "@/presentation/components/admin/AccountManager";
-import { requireAccount } from "@/infrastructure/auth/currentAccount";
+import { requirePermission } from "@/infrastructure/auth/currentAccount";
 import { listAccounts } from "@/infrastructure/di/authContainer";
 import { addAccountAction, setAccountRolesAction } from "@/app/actions/account";
 
@@ -15,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function AccountsPage() {
-  const actor = await requireAccount("/admin/accounts");
+  const actor = await requirePermission("manageRoles", "/admin/accounts");
   const accounts = await listAccounts().execute({ actor });
   if (!accounts) notFound();
 
