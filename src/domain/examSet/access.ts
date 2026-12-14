@@ -9,7 +9,8 @@ import type { ExamSet } from "./examSet";
  * - 已刪除（deletedAt 有值）、下架（unlisted）：誰都不能寫
  * - public（全站唯一、免費試卷用）：誰都能寫，不看審稿狀態、不看擁有
  * - members（上架）：
- *   - 有「考所有合格考卷」權限（老師）：合格的都能寫，不用擁有
+ *   - 有「考所有上架考卷」權限（老師）：在可解鎖池條件內的都能寫（合格＋待審，#377），不用擁有；
+ *     跟學生用同一個條件，學生拿得到的老師一定考得到
  *   - 其他會員：要擁有，而且考卷在可解鎖池的條件內（待審的可以、老師退回的不行，見 collection/pool.ts）
  * 沒登入、或登入但沒有任何角色，都算路人（roles 為空），路人的 holds 一律傳 false。
  * holds 必填：每個呼叫點都要明確說這個帳號有沒有擁有這張。
@@ -23,6 +24,7 @@ export function canTake(
   if (set.deletedAt) return false;
   if (set.access === "unlisted") return false;
   if (set.access === "public") return true;
-  if (can(roles, "takeAllExams") && set.status === "approved") return true;
-  return roles.length > 0 && holds && isUnlockable(set);
+  if (!isUnlockable(set)) return false;
+  if (can(roles, "takeAllExams")) return true;
+  return roles.length > 0 && holds;
 }

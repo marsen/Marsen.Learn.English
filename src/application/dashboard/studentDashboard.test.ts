@@ -59,7 +59,8 @@ const ownLegacy = (accountId: string, setId: string) =>
     maxUses: null,
   });
 
-async function addListedSet(setId: string) {
+/** 上傳並上架一套題；reviewed 為 false 時留在待審（上架不用等審完，#370） */
+async function addListedSet(setId: string, reviewed = true) {
   const audio = new Uint8Array(20_000).map((_, i) => (i + setId.length) % 251);
   const b = structuredClone(fixture);
   b.set_id = setId;
@@ -76,11 +77,12 @@ async function addListedSet(setId: string) {
     setJsonText: JSON.stringify(b),
     audio,
   });
-  await new ReviewExamSet(sets).execute({
-    actor: teacher,
-    setId,
-    verdicts: verdictsFor("approved"),
-  });
+  if (reviewed)
+    await new ReviewExamSet(sets).execute({
+      actor: teacher,
+      setId,
+      verdicts: verdictsFor("approved"),
+    });
   await new SetExamAccess(sets).execute({ actor: admin, setId, access: "members" });
 }
 
@@ -212,7 +214,14 @@ describe("GetStudentDashboard：要擁有＋每週送（#370）", () => {
   it("應該不給沒有學生角色的帳號提示（老師不拿每週送）", async () => {
     const view = await dashboard(teacher, () => NOW);
     expect(view?.nextGrant).toBeNull();
-    expect(view?.notTakenCount).toBe(2); // 老師不用擁有就考合格的
+    expect(view?.notTakenCount).toBe(2); // 老師不用擁有就考上架的
+    expect(holdings.all().filter((h) => h.accountId === "teacher")).toEqual([]);
+  });
+
+  it("應該把待審的上架考卷算進老師能考的，老師不用擁有（#377）", async () => {
+    await addListedSet("s1-pending", false);
+    expect((await sets.findById("s1-pending"))?.status).toBe("pending_review");
+    expect((await dashboard(teacher, () => NOW))?.notTakenCount).toBe(3);
     expect(holdings.all().filter((h) => h.accountId === "teacher")).toEqual([]);
   });
 });

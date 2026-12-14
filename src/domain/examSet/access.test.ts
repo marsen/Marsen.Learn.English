@@ -36,10 +36,50 @@ describe("canTake", () => {
     );
   });
 
-  it("應該不讓老師寫沒擁有的待審、退回考卷", () => {
-    for (const status of ["pending_review", "rejected"] as const) {
-      expect(canTake(["teacher"], { status, access: "members" }, false)).toBe(false);
+  it("應該讓老師不用擁有就寫待審的上架考卷：跟學生一樣不等審完（#377）", () => {
+    const set = { status: "pending_review" as const, access: "members" as const };
+    expect(canTake(["teacher"], set, false)).toBe(true);
+    expect(canTake(["teacher", "student"], set, false)).toBe(true);
+  });
+
+  it("應該讓管理員兼老師不用擁有就寫待審的上架考卷（#377）", () => {
+    const set = { status: "pending_review" as const, access: "members" as const };
+    expect(canTake(["admin", "teacher"], set, false)).toBe(true);
+    expect(canTake(["admin"], set, false)).toBe(false);
+    expect(canTake(["admin"], set, true)).toBe(false);
+  });
+
+  it("應該不讓老師寫退回的上架考卷，就算擁有", () => {
+    for (const roles of [
+      ["teacher"],
+      ["admin", "teacher"],
+      ["teacher", "student"],
+    ] as const)
+      for (const holds of [true, false])
+        expect(canTake(roles, { status: "rejected", access: "members" }, holds)).toBe(
+          false,
+        );
+  });
+
+  it("應該不讓老師寫下架、已刪除的考卷，不論審稿狀態（#377）", () => {
+    for (const status of EXAM_SET_STATUSES) {
+      expect(canTake(["teacher"], { status, access: "unlisted" }, false)).toBe(false);
+      expect(
+        canTake(["teacher"], { status, access: "members", deletedAt: new Date() }, false),
+      ).toBe(false);
     }
+  });
+
+  it("應該讓老師能考的會員考卷不少於學生擁有後能考的（#377）", () => {
+    for (const status of EXAM_SET_STATUSES)
+      for (const access of EXAM_ACCESSES) {
+        const set = { status, access };
+        if (canTake(["student"], set, true))
+          expect(canTake(["teacher"], set, false)).toBe(true);
+        // 老師沒擁有能考的＝在池的條件內（會員考卷）
+        if (access !== "public")
+          expect(canTake(["teacher"], set, false)).toBe(isUnlockable(set));
+      }
   });
 
   it("應該讓老師兼學生寫擁有的待審考卷", () => {
