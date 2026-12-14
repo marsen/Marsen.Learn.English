@@ -69,9 +69,25 @@ def over_limit_forms(answer, limit):
     return [x for x in answer.get("accepted") or [] if answer_words(x, policy) > limit]
 
 
-def key_over_limit(key, limit):
-    """整份答案清單（plan 或 full_key 組出來的）裡超字數的可接受答案：[(題號, 寫法)]。打包的最後一道關卡和 over-limit 掃描共用（#312）。"""
-    return [(a["question_id"], x) for a in key["answers"] for x in over_limit_forms(a, limit)]
+def drop_over_limit(key, limit):
+    """把答案清單裡超字數的可接受答案剔除（#309）。只有標準答案本身在上限內才剔除：剔掉的寫法在考試裡本來就不算對，
+    標準答案還在，不會少掉合格答案。標準答案本身就超過上限的題不動，列在 stuck，由呼叫的人擋下。
+    回傳 (新的答案清單, dropped=[{question_id, form, words, limit}], stuck=[(題號, 寫法)])；不改動傳進來的 key。"""
+    answers, dropped, stuck = [], [], []
+    for a in key["answers"]:
+        over = over_limit_forms(a, limit)
+        if over and answer_words(a["answer"], a.get("answer_policy")) <= limit:
+            a = {**a, "accepted": [x for x in a["accepted"] if x not in over]}
+            dropped += [{"question_id": a["question_id"], "form": x, "words": answer_words(x, a.get("answer_policy")), "limit": limit} for x in over]
+        elif over:
+            stuck += [(a["question_id"], x) for x in over]
+        answers.append(a)
+    return {**key, "answers": answers}, dropped, stuck
+
+
+def dropped_text(x):
+    """剔除紀錄給人看的一行。"""
+    return f"{x['question_id']} 剔除可接受答案「{x['form']}」：{x['words']} 字，超過說明的字數上限 {x['limit']} 字"
 
 
 def article_variants(answer, limit):

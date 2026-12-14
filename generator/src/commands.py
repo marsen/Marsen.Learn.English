@@ -4,6 +4,7 @@ import sys
 import webbrowser
 from pathlib import Path
 
+from .core.answer import dropped_text
 from .core.jsonio import dumps, read_json, write_json
 from .core.meta import accept as accept_stage
 from .core.meta import check_chain, has_meta, load_meta, new_meta, read_set, save_meta, stamp
@@ -61,7 +62,7 @@ def _dropped_note(file):
     if file.name != "plan.json":
         return ""
     dropped = read_json(file).get("dropped_accepted") or []
-    return "".join(f"\n  剔除 {x['question_id']} 可接受答案「{x['form']}」：{x['words']} 字，超過說明的字數上限 {x['limit']} 字" for x in dropped)
+    return "".join(f"\n  {dropped_text(x)}" for x in dropped)
 
 
 @_guard

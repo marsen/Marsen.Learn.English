@@ -5,7 +5,7 @@ AI 只填「值」（答案、可接受寫法、wrong_value）。欄位、陷阱
 """
 import re
 
-from ...core.answer import answer_words, instruction_limit, number_word_to_digits, over_limit_forms, parse_date
+from ...core.answer import answer_words, drop_over_limit, instruction_limit, number_word_to_digits, parse_date
 from ...core.choice import CHOICE_INSTRUCTION, CHOICE_KEYS, MATCHING_EXTRA, is_choice, matching_instruction
 from ...core.locale import locale_of
 from ...core.prompt_kit import fill, label_of, printed_text, read_step_prompt, section_of, speakers_text
@@ -276,12 +276,8 @@ def assemble_plan(skeleton, values, set_id, limit=float("inf")):
     if long:
         raise AssembleError("、".join(f"{q} 的答案「{x}」超過說明的字數上限 {limit} 字" for q, x in long))
     # 可接受答案超字數（#309）：標準答案在上限內，剔除那個寫法還有合格的答案，直接剔除並記在 plan.json 的 dropped_accepted
-    dropped = []
-    for a in answers:
-        over = over_limit_forms(a, limit)
-        if over:
-            a["accepted"] = [x for x in a["accepted"] if x not in over]
-            dropped += [{"question_id": a["question_id"], "form": x, "words": answer_words(x, a["answer_policy"]), "limit": limit} for x in over]
+    key, dropped, _ = drop_over_limit({"answers": answers}, limit)
+    answers = key["answers"]
     plan = {"set_id": set_id, "topic": skeleton["topic"], "variant": skeleton["variant"], "recipe": skeleton["recipe"], "seed": skeleton["seed"],
             "scenario": values["scenario"] if values.get("scenario") is not None else {}, "answers": answers}
     if skeleton.get("cast"):

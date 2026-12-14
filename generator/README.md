@@ -89,7 +89,7 @@ uv run python -m src preview results/sets/<id> --open      # 產生預覽頁並�
 | `move-slices [--dry-run] [--clean]` | #330：把錄音片段從舊共用池 `speech/mixed/slice_cache` 搬進各題組資料夾（旁白搬進 `announce_cache`），驗證重組出來的錄音和原本一樣；`--clean` 驗證全過才刪舊池子（見〈錄音〉的〈錄音放哪〉） |
 | `studio <題組或考卷編號>` | 只讀：給網站的修改頁（`/admin/sets/<編號>/edit`，#291）讀的 JSON——一套的草稿（和打包的 set.json 同格式，還沒打包也有）、片段、錄音檢查、聽錄音作答、打包狀態。語速門檻在 `qgen.toml` 的 `[studio]` |
 | `listen <題組或完整考卷資料夾> [--text claude] [--asr-only] [--force]` | 聽錄音作答：用 Whisper 把錄音轉回文字，AI 只聽這個作答，列出念錯、聽不清楚的地方（見〈聽錄音作答〉） |
-| `over-limit [<資料夾>…] [--json]` | 只讀：列出已做好的題組、完整考卷裡超過說明字數上限的可接受答案（V25 同一套判斷）。成品 `set.json`（任何一層）直接掃，工作資料夾照打包的方式組出完整答案清單再看；不給資料夾就掃 `results/`。打包本身也會再擋一次（#312） |
+| `over-limit [<資料夾>…] [--json]` | 只讀：列出已做好的題組、完整考卷裡超過說明字數上限的可接受答案（打包同一套判斷），每筆標出重新打包時自動剔除或要重做 plan（#309）。成品 `set.json`（任何一層）直接掃，工作資料夾照打包的方式組出完整答案清單再看；不給資料夾就掃 `results/`。打包本身也會再算一次：能剔除的剔除、剔不掉的擋下（#312、#309） |
 | `doctor` | 檢查環境：Python、題庫、ffmpeg、Kokoro 模型與套件、混用模型環境、聲音名單每類的數量、`claude` 指令、AI 設定（`qgen.toml`）、notebook 套件 |
 
 ## Section 4（學術演講）
@@ -340,7 +340,9 @@ CSV 另有：時間、題組、section、第幾次（`attempt`，沿用的留空
 
 **可接受答案的字數（#320、#309 AC-1）**：plan 列的可接受答案不能超過題目說明的字數上限，**每種題型都看，日期、數字也是**（只有單選、配對不看）。字數照雅思慣例（`core/answer.py` 的 `count_words`／`answer_words`）：用空白分開，冠詞、介系詞、月份都算字（`the Hartwell Hotel` 在 TWO WORDS 的題目是 3 字）；**數字不算字**——`17`、`17th`、`£50`、`7:30`、`1,200`、`20%` 都是「數字」，數字題整個寫成英文的數字（`eighty-four`）也算數字；有連字號的算 1 字（`part-time`）。所以日期 `17 November`、`17th November`、`November 17th` 都是 1 字＋數字，`the 17th of November` 是 3 字＋數字（TWO WORDS 放不下，THREE WORDS 可以）。
 
-plan 回覆有超字數的可接受答案時：標準答案本身在上限內（剔除後還有合格答案）→ **直接剔除**，記在 `plan.json` 的 `dropped_accepted`（`question_id`、`form`、`words`、`limit`），`generate`／`assemble` 寫入後也會印出「剔除 q04 可接受答案…」；標準答案本身就超過上限 → 擋下，自動模式附回饋重寫 plan。驗證另有 **V25**（擋）抓手改 `plan.json` 和舊題組，打包前也會照完整答案清單再算一次（#312）。V25 是 plan 的問題，自動模式不會重寫對話，會停下來說明要重做 plan（`run <set> --from plan --force`，或手改 `plan.json` 刪掉那個寫法再 `accept plan`）。
+plan 回覆有超字數的可接受答案時：標準答案本身在上限內（剔除後還有合格答案）→ **直接剔除**，記在 `plan.json` 的 `dropped_accepted`（`question_id`、`form`、`words`、`limit`；出題紀錄，不進 set.json），`generate`／`assemble` 寫入後也會印出「q04 剔除可接受答案…」；標準答案本身就超過上限 → 擋下，自動模式附回饋重寫 plan。
+
+**已經做好的題組**（V25 改版前出的 plan）：**打包時自動剔除**，不用改任何檔。`bundle`、工作室的打包、`exam` 合成都走同一個打包檢查（`prepare_bundle`）：照要寫進 set.json 的完整答案清單（plan＋answer_fix＋冠詞寫法）再算一次字數，標準答案在上限內就把超字數的寫法從成品剔除，並在輸出印「注意：q01 剔除可接受答案…」；工作資料夾一個檔都不改，所以稿子、審稿、錄音都不會被判過期。標準答案本身也超過上限才不打包（要重做 plan）。選這個做法而不是改 plan.json：改 plan.json 會讓指紋鏈後面的稿子、錄音全部過期；剔掉的寫法在考試裡本來就不算對，標準答案還在，不會少掉合格答案。驗證 **V25** 也照這個分法：會被剔除的寫法不擋，只擋標準答案本身也超過的（重驗舊題組不會卡住）。`over-limit` 掃描每一筆標出「重新打包時自動剔除」或「標準答案也超過，要重做 plan」。
 
 ### 被 AI 審稿擋下時怎麼辦
 

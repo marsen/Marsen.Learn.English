@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 from ..core.choice import CHOICE_KEYS, MATCHING_EXTRA, option_text, questions_of
-from ..core.answer import bare_last_word_turns, find_in_text, find_spelled, instruction_limit, note_of, over_limit_forms
+from ..core.answer import bare_last_word_turns, drop_over_limit, find_in_text, find_spelled, instruction_limit, note_of
 from ..core.jsonio import jn, read_json
 from ..core.locale import host_of, locale_of
 from ..core.normalize import normalize
@@ -293,10 +293,10 @@ def validate(skeleton, plan, script, paper, topic, recipes, profile):
         if word_count + (1 if numeric else 0) > field_max:
             block("V5", f"答案「{a['answer']}」超過欄位上限 {jn(field_max)}", a["question_id"])
 
-    # ---- V25 可接受答案超過說明的字數上限（#309）：plan 那一步已經擋，這裡抓手改 plan 和舊題組 ----
-    for a in fill_in:
-        for x in over_limit_forms(a, word_limit):
-            block("V25", f"可接受答案「{x}」超過說明的字數上限（{jn(word_limit)} 字，冠詞也算）", a["question_id"])
+    # ---- V25 可接受答案超過說明的字數上限（#309）：抓手改 plan 和舊題組 ----
+    # 標準答案在上限內的，打包時會直接剔除那個寫法（drop_over_limit），不用擋；標準答案本身也超過才擋
+    for q, x in drop_over_limit({"answers": fill_in}, word_limit)[2]:
+        block("V25", f"可接受答案「{x}」超過說明的字數上限（{jn(word_limit)} 字，冠詞也算），標準答案本身也超過", q)
 
     # ---- V6 洩漏：只看學生看得到的文字 ----
     for a in fill_in:

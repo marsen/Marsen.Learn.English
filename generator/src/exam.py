@@ -247,7 +247,7 @@ def _run(ctx):
         raise StepError("--id 和 --new-id 只能給一個", 2)
     base = load_content()                 # 每個題組各用自己的快照，不沿用第一個題組的
     per_section = base["profile"]["question_count"]["value"]
-    picked = {}
+    picked, notes = {}, []                # notes：打包時的注意事項（例如剔除超字數的可接受答案，#309），合成完一起印
     for a in args:
         d = Path(a).resolve()
         content = content_for(d, base)
@@ -255,6 +255,7 @@ def _run(ctx):
         if not prep["ok"]:
             raise StepError("\n".join(f"{d.name} 不能合成：{p}" for p in prep["problems"]), 1)
         sj = prep["set_json"]
+        notes += [f"{d.name} {w}" for w in prep["warnings"]]
         n = sj["ielts_section"]
         if n in picked:
             raise StepError(f"Section {n} 給了兩個題組：{picked[n]['set_json']['set_id']}、{sj['set_id']}", 2)
@@ -297,7 +298,7 @@ def _run(ctx):
         webbrowser.open(page.as_uri())
     return {"stdout": f"{exam_id}「{exam['title']}」{len(order)} 段、{exam['question_count']} 題，錄音 {exam['audio']['seconds'] / 60:.1f} 分鐘，AI 審稿結論 {exam['ai_review_verdict']}\n"
                       f"  {out / 'set.json'}\n  {out / 'audio.mp3'}\n  預覽頁 {page}\n"
-                      "  上傳到網站前，先打開預覽頁聽一遍、看過題目卷和答案"
+                      "  上傳到網站前，先打開預覽頁聽一遍、看過題目卷和答案" + "".join(f"\n  注意：{x}" for x in notes)
                       + (f"\n  這是 --new-id 給的新編號：之後改版重組要帶 --id {exam_id}，網站上才會同編號覆蓋" if flags.get("new-id") is True else "")}
 
 

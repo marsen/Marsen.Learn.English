@@ -16,7 +16,7 @@
 import hashlib
 from pathlib import Path
 
-from ..core.answer import full_key, instruction_limit, key_over_limit, note_of, read_fixes
+from ..core.answer import drop_over_limit, dropped_text, full_key, instruction_limit, note_of, read_fixes
 from ..core.artifact import GENERATOR_VERSION
 from ..core.jsonio import dumps, read_json
 from ..core.meta import check_chain, load_meta, read_set, section_of_set
@@ -65,7 +65,8 @@ def answers_with_notes(plan, script):
         answers.append({**{k: v for k, v in a.items() if k != "note"}, **({"note": note} if note else {})})
     # 單選、配對的 plan 另外帶著題目卷的區塊和出題的安排：題目卷已經在 paper，出題的安排只給寫稿的人看，都不放進答案
     # locale（國家、Host，#284）只給出題流程用，不進成品：set.json 2.2／完整考卷 3.0 的欄位不變
-    return {**{k: v for k, v in plan.items() if k not in ("blocks", "design", "locale")}, "answers": answers}
+    # dropped_accepted（plan 剔除的超字數寫法，#309）是出題紀錄，也不進成品（schema 不收多的欄位）
+    return {**{k: v for k, v in plan.items() if k not in ("blocks", "design", "locale", "dropped_accepted")}, "answers": answers}
 
 
 def build_transcript(script, timing, question_ids):
@@ -161,15 +162,17 @@ def prepare_bundle(d, content):
     transcript, tproblems = build_transcript(script, timing, [a["question_id"] for a in plan["answers"]])
     if tproblems:
         return {"ok": False, "problems": tproblems, "warnings": warnings}
-    # 最後一道關卡（#312）：驗證登記的是當時的規則，V25 之前驗過的舊題組重新打包不會再驗一次；
-    # 所以照要寫進 set.json 的完整答案清單（含 answer_fix 補的）再算一次字數，超過就不打包
-    key = full_key(plan, paper, read_fixes(d))
+    # 最後一道關卡（#312、#309）：驗證登記的是當時的規則，舊題組重新打包不會再驗一次；
+    # 所以照要寫進 set.json 的完整答案清單（含 answer_fix 補的）再算一次字數。
+    # 標準答案在上限內：超字數的寫法直接從 set.json 剔除、列在 warnings（不改工作資料夾，指紋鏈不受影響）；
+    # 標準答案本身超過上限才不打包
     limit = instruction_limit(paper)
-    over = key_over_limit(key, limit)
-    if over:
+    key, dropped, stuck = drop_over_limit(full_key(plan, paper, read_fixes(d)), limit)
+    if stuck:
         return {"ok": False, "warnings": warnings, "problems": [
-            *[f"{q} 可接受答案「{x}」超過說明的字數上限（{limit} 字，冠詞也算）" for q, x in over],
-            "從 plan.json（或 answer_fix.json）拿掉這些寫法，再重新打包"]}
+            *[f"{q} 可接受答案「{x}」超過說明的字數上限（{limit} 字，冠詞也算），標準答案本身也超過上限" for q, x in stuck],
+            "標準答案要改成上限內的寫法：重做 plan（run <set> --from plan --force）"]}
+    warnings += [dropped_text(x) for x in dropped]
     report = build_report(d, content)
     if report["gate"]:
         return {"ok": False, "warnings": warnings, "problems": [

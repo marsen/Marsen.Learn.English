@@ -137,22 +137,26 @@ def v25(s, content, topic):
     return [i for i in validate(s["skeleton"], s["plan"], s["script"], s["paper"], topic, content["recipes"], content["profile"])["issues"] if i["rule"] == "V25"]
 
 
-def test_v25_blocks_accepted_form_over_the_limit():
+def test_v25_skips_forms_that_bundling_drops():
+    """標準答案在上限內：超字數的寫法打包時會自動剔除，V25 不擋（重驗舊題組不會因此卡住）。"""
     content, s, topic = good_set()
     assert v25(s, content, topic) == []
     a = next(a for a in s["plan"]["answers"] if a["answer"] == "Harlow Road")
     a["accepted"] = ["the Harlow Road"]
-    (issue,) = v25(s, content, topic)
-    assert issue["level"] == "block" and issue["question_id"] == a["question_id"] and "the Harlow Road" in issue["message"]
+    assert v25(s, content, topic) == []
+    d = next(a for a in s["plan"]["answers"] if a["answer_policy"] == "date_equivalence")
+    d["accepted"] = ["14th March", "the 14th of March"]                                  # 手改加回日期的長寫法
+    assert v25(s, content, topic) == []
 
 
-def test_v25_blocks_hand_edited_long_date_form():
-    """手改 plan.json 加回「the 14th of March」（日期題）：V25 一樣擋；14th March 這種在上限內的不擋。"""
+def test_v25_blocks_when_the_answer_itself_is_over_the_limit():
+    """標準答案本身也超過上限：剔除寫法救不回來，V25 擋。"""
     content, s, topic = good_set()
     a = next(a for a in s["plan"]["answers"] if a["answer_policy"] == "date_equivalence")
-    a["accepted"] = ["14th March", "the 14th of March"]
-    (issue,) = v25(s, content, topic)
-    assert issue["question_id"] == a["question_id"] and "the 14th of March" in issue["message"]
+    a["answer"], a["accepted"] = "the 14th of March", ["the 14th of March 2026"]
+    issues = v25(s, content, topic)
+    assert [i["question_id"] for i in issues] == [a["question_id"]] and issues[0]["level"] == "block"
+    assert "the 14th of March 2026" in issues[0]["message"]
 
 
 def test_auto_rewrite_does_not_rewrite_the_talk_for_v25(tmp_path, monkeypatch):
@@ -200,7 +204,7 @@ def test_generate_says_which_forms_were_dropped(tmp_path):
     next(v for v in bad["values"] if v["question_id"] == q)["accepted"] = ["the Hartwell Hotel"]
     (tmp_path / "bad.json").write_text(json.dumps(bad))
     code, out, _ = cli("assemble", "plan", d, tmp_path / "bad.json")
-    assert code == 0 and f"剔除 {q} 可接受答案「the Hartwell Hotel」" in out
+    assert code == 0 and f"{q} 剔除可接受答案「the Hartwell Hotel」：3 字" in out
 
 
 # ---- #312：已經打包的舊題組。打包前再算一次完整答案清單的字數，掃描列出已做好的成品 ----
@@ -221,29 +225,60 @@ def over_limit_fixture(tmp_path, name="s1-fix-0312", accepted=("the Northgate br
     return stamp_ready(d, load_content()), a["question_id"]
 
 
-def test_bundle_refuses_an_old_set_whose_accepted_form_is_over_the_limit(tmp_path):
-    """驗證是 V25 之前登記的（指紋鏈最新），重新打包也要擋：照完整答案清單再算一次字數。"""
+def test_bundle_drops_over_limit_forms_of_an_old_set(tmp_path):
+    """V25 之前驗過的舊題組（指紋鏈最新）：重新打包時把超字數寫法從 set.json 剔除、列在 warnings；
+    工作資料夾一個檔都不改，指紋鏈照樣是最新的（稿子、審稿、錄音都不會過期）。"""
+    from src.core.meta import check_chain, load_meta, read_set
     from src.steps.bundle import prepare_bundle
     d, q = over_limit_fixture(tmp_path)
+    before = {p: p.read_bytes() for p in d.rglob("*") if p.is_file()}
     prep = prepare_bundle(d, load_content())
-    assert not prep["ok"] and "set_json" not in prep
-    assert any(p.startswith(q) and "the Northgate branch" in p and "2 字" in p for p in prep["problems"])
+    assert prep["ok"], prep["problems"]
+    a = next(a for a in prep["set_json"]["answers"]["answers"] if a["question_id"] == q)
+    assert "the Northgate branch" not in a["accepted"] and a["answer"] == "Northgate"
+    assert f"{q} 剔除可接受答案「the Northgate branch」：3 字，超過說明的字數上限 2 字" in prep["warnings"]
+    assert {p: p.read_bytes() for p in d.rglob("*") if p.is_file()} == before
+    assert all(o["state"] == "ok" for o in check_chain(load_meta(d), read_set(d), load_content()) if o["stage"] in ("plan", "script", "validate", "speak"))
 
 
-def test_bundle_refuses_an_over_limit_form_added_by_answer_fix(tmp_path):
-    """answer_fix 補的寫法也會進 set.json，一樣要擋。"""
+def test_bundle_drops_an_over_limit_form_added_by_answer_fix(tmp_path):
+    """answer_fix 補的寫法也會進 set.json，一樣剔除。"""
     from src.steps.bundle import prepare_bundle
     d, q = over_limit_fixture(tmp_path, accepted=(), fix=["the Northgate branch office"])
     prep = prepare_bundle(d, load_content())
-    assert not prep["ok"] and any("the Northgate branch office" in p for p in prep["problems"])
+    assert prep["ok"] and any("the Northgate branch office" in w for w in prep["warnings"])
+    assert all("the Northgate branch office" not in a["accepted"] for a in prep["set_json"]["answers"]["answers"])
 
 
-def test_bundle_command_exits_1_and_says_why(tmp_path):
+def test_bundle_refuses_when_the_answer_itself_is_over_the_limit(tmp_path):
+    """標準答案本身也超過上限：剔除後沒有合格答案，不打包。"""
+    from src.steps.bundle import prepare_bundle
+    d, q = over_limit_fixture(tmp_path, accepted=("the Northgate branch office",))
+    plan = json.loads((d / "plan.json").read_text(encoding="utf-8"))
+    a = next(a for a in plan["answers"] if a["question_id"] == q)
+    a["answer"] = "the Northgate branch"
+    (d / "plan.json").write_text(json.dumps(plan, ensure_ascii=False), encoding="utf-8")
+    from tests.test_run import stamp_ready
+    stamp_ready(d, load_content())
+    prep = prepare_bundle(d, load_content())
+    assert not prep["ok"] and "set_json" not in prep
+    assert any(p.startswith(q) and "the Northgate branch office" in p and "標準答案本身也超過" in p for p in prep["problems"])
+
+
+def test_bundle_command_writes_set_json_and_says_what_was_dropped(tmp_path):
     from tests.test_run import qgen
-    d, _ = over_limit_fixture(tmp_path)
+    d, q = over_limit_fixture(tmp_path)
     code, _, err = qgen("bundle", d, "--out", tmp_path / "out")
-    assert code == 1 and "不能打包" in err and "the Northgate branch" in err
-    assert not (tmp_path / "out").exists()
+    assert code == 0 and f"注意：{q} 剔除可接受答案「the Northgate branch」" in err
+    sj = json.loads((tmp_path / "out" / d.name / "set.json").read_text(encoding="utf-8"))
+    assert all("the Northgate branch" not in a["accepted"] for a in sj["answers"]["answers"])
+
+
+def test_plan_dropped_record_does_not_go_into_set_json(tmp_path):
+    """plan.json 的 dropped_accepted 是出題紀錄，不進成品（set.json、考卷的 schema 不收多的欄位）。"""
+    from src.steps.bundle import answers_with_notes
+    plan = {"set_id": "x", "topic": "t", "answers": [], "dropped_accepted": [{"question_id": "q04"}]}
+    assert "dropped_accepted" not in answers_with_notes(plan, {"evidence": []})
 
 
 def test_bundle_allows_article_forms_within_the_limit(tmp_path):
@@ -275,9 +310,9 @@ def test_scan_lists_over_limit_forms_in_bundles_exams_and_work_folders(tmp_path)
     (tmp_path / "results" / "out" / "exams" / "exam-1" / "set.json").write_text(json.dumps(exam), encoding="utf-8")
 
     r = scan([tmp_path / "results"])
-    got = sorted((h["kind"], h["set_id"], h["section"], h["question_id"], h["form"]) for h in r["hits"])
-    assert got == [("bundle", "exam-1", 1, q, "the Northgate branch"), ("bundle", "exam-1", 4, "q31", "coral reef"),
-                   ("bundle", "s1-old-0001", None, q, "the Northgate branch"), ("workdir", "s1-bad-0001", None, q, "the Northgate branch")]
+    got = sorted((h["kind"], h["set_id"], h["section"], h["question_id"], h["form"], h["action"]) for h in r["hits"])
+    assert got == [("bundle", "exam-1", 1, q, "the Northgate branch", "drop"), ("bundle", "exam-1", 4, "q31", "coral reef", "drop"),
+                   ("bundle", "s1-old-0001", None, q, "the Northgate branch", "drop"), ("workdir", "s1-bad-0001", None, q, "the Northgate branch", "drop")]
     assert r["bundles"] == 3 and r["workdirs"] == 2 and r["unreadable"] == []
 
 
@@ -286,24 +321,24 @@ def test_scan_command_is_read_only_and_prints_where(tmp_path):
     bad, q = over_limit_fixture(tmp_path / "results" / "sets", "s1-bad-0001")
     before = {p: p.read_bytes() for p in (tmp_path / "results").rglob("*") if p.is_file()}
     code, out, _ = qgen("over-limit", tmp_path / "results")
-    assert code == 0 and f"s1-bad-0001  {q}「the Northgate branch」上限 2 字" in out and str(bad) in out
+    assert code == 0 and f"s1-bad-0001  {q}「the Northgate branch」上限 2 字  重新打包時自動剔除" in out and str(bad) in out
     assert {p: p.read_bytes() for p in (tmp_path / "results").rglob("*") if p.is_file()} == before
     code, out, _ = qgen("over-limit", "--json", tmp_path / "results")
     assert code == 0 and json.loads(out)["hits"][0]["form"] == "the Northgate branch"
     assert qgen("over-limit", tmp_path / "nowhere")[0] == 2
 
 
-def test_exam_refuses_when_one_section_has_an_over_limit_form(tmp_path, monkeypatch, capsys):
-    """完整考卷某一段有超字數寫法：exam 結束碼 1，工作資料夾（results/exams）和輸出（results/out）都不建立，也不錄音。"""
+def test_exam_drops_over_limit_forms_and_says_so(tmp_path, monkeypatch, capsys):
+    """完整考卷某一段有超字數寫法（標準答案在上限內）：exam 照樣合成，考卷裡沒有那個寫法，輸出列出剔除了什麼。"""
     from src.cli import main
     from tests.test_exam import _fake_speech, section4_set
     monkeypatch.setenv("QG_RESULTS", str(tmp_path / "results"))
-    calls = []
-    _fake_speech(monkeypatch, calls)
+    _fake_speech(monkeypatch, [])
     s1, q = over_limit_fixture(tmp_path / "sets", "s1-bad-0001")
     s4 = section4_set(tmp_path)
-    assert main(["exam", str(s1), str(s4)]) == 1
-    err = capsys.readouterr().err
-    assert "s1-bad-0001 不能合成" in err and q in err and "the Northgate branch" in err
-    assert calls == []
-    assert not (tmp_path / "results" / "exams").exists() and not (tmp_path / "results" / "out").exists()
+    assert main(["exam", str(s1), str(s4)]) == 0
+    out = capsys.readouterr().out
+    assert f"注意：s1-bad-0001 {q} 剔除可接受答案「the Northgate branch」" in out
+    (f,) = (tmp_path / "results" / "out" / "exams").glob("*/set.json")
+    sec = next(x for x in json.loads(f.read_text(encoding="utf-8"))["sections"] if x["ielts_section"] == 1)
+    assert all("the Northgate branch" not in a["accepted"] for a in sec["answers"]["answers"])
