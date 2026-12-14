@@ -43,3 +43,19 @@ describe("ExamList 手機版", () => {
     );
   });
 });
+
+describe("ExamList「新」標籤", () => {
+  it("應該只在新考卷上標「新」", () => {
+    const html = renderToString(
+      <NextIntlClientProvider locale="zh-TW" messages={messages} timeZone="UTC">
+        <ExamList
+          exams={[full, { ...full, setId: "s2", title: "C18T2" }]}
+          newSetIds={["s2"]}
+        />
+      </NextIntlClientProvider>,
+    );
+    const [first, second] = html.split("C18T2");
+    expect(first).not.toContain(">新</span>");
+    expect(second).toContain(">新</span>");
+  });
+});

@@ -19,6 +19,9 @@ export type HoldingSource = "legacy" | "trial" | "signup" | "weekly";
 /** 發放規則來的來源（legacy、trial 不是規則） */
 export type GrantSource = Extract<HoldingSource, "signup" | "weekly">;
 
+/** 發放規則來的所有來源（新考卷通知只看這些） */
+export const GRANT_SOURCES: readonly GrantSource[] = ["signup", "weekly"];
+
 /** 要寫入的一筆擁有 */
 export type NewHolding = {
   accountId: string;

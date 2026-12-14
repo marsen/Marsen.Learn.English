@@ -1,7 +1,9 @@
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { GrantPlan } from "@/domain/collection/grantRule";
 import type { NewHolding } from "@/domain/collection/holding";
 import type { HoldingRepository } from "@/domain/collection/holdingRepository";
+import type { GrantedHolding } from "@/domain/collection/newExams";
+import { GRANT_SOURCES } from "@/domain/collection/holding";
 import { createDb, type Db } from "@/infrastructure/db/client";
 import { examSetHoldings } from "@/infrastructure/db/schema";
 
@@ -92,5 +94,38 @@ export class DrizzleHoldingRepository implements HoldingRepository {
     const result = await this.db.execute<{ ok: boolean }>(sql`
       SELECT EXISTS (SELECT 1 FROM exam_sets s WHERE ${unlockableFor(accountId)}) AS ok`);
     return result.rows[0]?.ok === true;
+  }
+
+  async activeGrants(accountId: string): Promise<GrantedHolding[]> {
+    return this.db
+      .select({ setId: examSetHoldings.setId, notifiedAt: examSetHoldings.notifiedAt })
+      .from(examSetHoldings)
+      .where(
+        and(
+          eq(examSetHoldings.accountId, accountId),
+          eq(examSetHoldings.scope, "full"),
+          isNull(examSetHoldings.releasedAt),
+          inArray(examSetHoldings.source, [...GRANT_SOURCES]),
+        ),
+      )
+      .orderBy(examSetHoldings.acquiredAt, examSetHoldings.setId);
+  }
+
+  async markNotified(
+    accountId: string,
+    setIds: readonly string[],
+    at: Date,
+  ): Promise<void> {
+    if (setIds.length === 0) return;
+    await this.db
+      .update(examSetHoldings)
+      .set({ notifiedAt: at })
+      .where(
+        and(
+          eq(examSetHoldings.accountId, accountId),
+          inArray(examSetHoldings.setId, [...setIds]),
+          isNull(examSetHoldings.notifiedAt),
+        ),
+      );
   }
 }

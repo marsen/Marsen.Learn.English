@@ -11,6 +11,7 @@ import { getAccountRepository } from "@/infrastructure/di/authContainer";
 import { GetReviewLog } from "@/application/dashboard/reviewLog";
 import { GetStudentDashboard } from "@/application/dashboard/studentDashboard";
 import { GrantHoldings } from "@/application/collection/grantHoldings";
+import { GetNewExams, MarkNewExamsSeen } from "@/application/collection/newExams";
 import { ClaimGuestAttempts } from "@/application/exam/claimGuestAttempts";
 import { GetAttemptAudio } from "@/application/exam/getAttemptAudio";
 import { GetAttemptResult } from "@/application/exam/getAttemptResult";
@@ -194,4 +195,13 @@ export function getReviewLog(): GetReviewLog {
 export function getStudentDashboard(): GetStudentDashboard {
   const c = container();
   return new GetStudentDashboard(c.sets, c.attempts, c.holdings, c.grants);
+}
+
+export function getNewExams(): GetNewExams {
+  const c = container();
+  return new GetNewExams(c.sets, c.attempts, c.holdings);
+}
+
+export function markNewExamsSeen(): MarkNewExamsSeen {
+  return new MarkNewExamsSeen(container().holdings);
 }

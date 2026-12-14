@@ -1,5 +1,6 @@
 import type { GrantPlan } from "./grantRule";
 import type { NewHolding } from "./holding";
+import type { GrantedHolding } from "./newExams";
 
 /** 擁有的儲存 port。不提供刪除：放掉只記時間。 */
 export interface HoldingRepository {
@@ -22,4 +23,10 @@ export interface HoldingRepository {
 
   /** 可解鎖池裡還有沒有這個帳號沒擁有的考卷 */
   hasUnlockable(accountId: string): Promise<boolean>;
+
+  /** 發放規則送的（signup、weekly）有效擁有，附通知看過了沒（#370 新考卷通知） */
+  activeGrants(accountId: string): Promise<GrantedHolding[]>;
+
+  /** 記下這個帳號看過這幾份的新考卷通知（只改自己的、還沒記過的；重複呼叫無害） */
+  markNotified(accountId: string, setIds: readonly string[], at: Date): Promise<void>;
 }

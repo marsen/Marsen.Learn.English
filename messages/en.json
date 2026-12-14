@@ -562,6 +562,13 @@
     "taken": "Taken {count, plural, one {# time} other {# times}} · Best {score} / {total}",
     "takenBand": "Taken {count, plural, one {# time} other {# times}} · Best band {band} ({score} / {total})"
   },
+  "newExams": {
+    "open": "New test notifications",
+    "openUnseen": "New test notifications ({count} unseen)",
+    "title": "You have {count, plural, one {# new test} other {# new tests}}:",
+    "empty": "No new tests right now",
+    "badge": "New"
+  },
   "exam": {
     "metaTitle": "Test",
     "metaTitleOf": "{title} — Free English listening test",

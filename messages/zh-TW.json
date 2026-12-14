@@ -562,6 +562,13 @@
     "taken": "考過 {count} 次・最高 {score} / {total}",
     "takenBand": "考過 {count} 次・最高 {band} 級分（{score} / {total}）"
   },
+  "newExams": {
+    "open": "新考卷通知",
+    "openUnseen": "新考卷通知（{count} 份還沒看）",
+    "title": "你有 {count} 份新考卷：",
+    "empty": "目前沒有新考卷",
+    "badge": "新"
+  },
   "exam": {
     "metaTitle": "考試",
     "metaTitleOf": "{title}｜免費英文聽力測驗",

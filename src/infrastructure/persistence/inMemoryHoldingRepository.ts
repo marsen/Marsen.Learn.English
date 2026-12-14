@@ -1,10 +1,11 @@
 import type { GrantPlan } from "@/domain/collection/grantRule";
-import type { NewHolding } from "@/domain/collection/holding";
+import { GRANT_SOURCES, type NewHolding } from "@/domain/collection/holding";
+import type { GrantedHolding } from "@/domain/collection/newExams";
 import type { HoldingRepository } from "@/domain/collection/holdingRepository";
 import { isUnlockable } from "@/domain/collection/pool";
 import type { ExamSet } from "@/domain/examSet/examSet";
 
-type StoredHolding = NewHolding & { releasedAt: Date | null };
+type StoredHolding = NewHolding & { releasedAt: Date | null; notifiedAt: Date | null };
 
 /** 可解鎖池要看的題組（記憶體版題組 repository 的 list 就符合） */
 type SetSource = { list(): Promise<ExamSet[]> };
@@ -36,7 +37,7 @@ export class InMemoryHoldingRepository implements HoldingRepository {
           h.sourceRef === holding.sourceRef,
       );
     if (activeTaken || refTaken) return false;
-    this.holdings.push({ ...holding, releasedAt: null });
+    this.holdings.push({ ...holding, releasedAt: null, notifiedAt: null });
     return true;
   }
 
@@ -87,6 +88,33 @@ export class InMemoryHoldingRepository implements HoldingRepository {
 
   async hasUnlockable(accountId: string): Promise<boolean> {
     return (await this.unlockable(accountId)).length > 0;
+  }
+
+  async activeGrants(accountId: string): Promise<GrantedHolding[]> {
+    return this.holdings
+      .filter(
+        (h) =>
+          h.accountId === accountId &&
+          h.scope === "full" &&
+          !h.releasedAt &&
+          (GRANT_SOURCES as readonly string[]).includes(h.source),
+      )
+      .sort(
+        (a, b) =>
+          a.acquiredAt.getTime() - b.acquiredAt.getTime() ||
+          (a.setId < b.setId ? -1 : a.setId > b.setId ? 1 : 0),
+      )
+      .map((h) => ({ setId: h.setId, notifiedAt: h.notifiedAt }));
+  }
+
+  async markNotified(
+    accountId: string,
+    setIds: readonly string[],
+    at: Date,
+  ): Promise<void> {
+    for (const h of this.holdings)
+      if (h.accountId === accountId && setIds.includes(h.setId) && !h.notifiedAt)
+        h.notifiedAt = at;
   }
 
   /** 可解鎖池：池子條件成立、這個帳號還沒有效擁有的題組編號 */

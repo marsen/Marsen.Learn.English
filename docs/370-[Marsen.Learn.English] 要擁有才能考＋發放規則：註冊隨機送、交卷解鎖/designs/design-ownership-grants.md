@@ -11,6 +11,7 @@
 | AC-5 | 上架的考卷進可解鎖池，**不等老師審完**（定案 4）；路人認領的公開考卷另計（`trial`） |
 | AC-6 | 考卷清單、開考、考卷頁、學生總覽改走擁有；沒擁有的不揭露存在，不顯示剩幾份（定案 9） |
 | AC-7 | 學生總覽提示下一份新考卷何時到；擁有全部時顯示「已擁有全部考卷，新考卷上架後下週再送」，這週不送（定案 8） |
+| AC-8 | **新考卷通知**（驗收中追加，#370 留言 2026-12-15）：頂列放通知入口，有新考卷時顯示紅點（帶數字），**點開**才列「你有 N 份新考卷：<名稱>」，點項目直接去考；點開看過紅點就消失；不自動跳出。考卷卡片標「新」到第一次開考（見 5.5） |
 
 不在範圍（定案）：交卷送考卷、碎片、圖鑑（#354 之後做）、通知信、「試用中」標示、老師修正後重算成績、顯示剩幾份。
 
@@ -318,6 +319,47 @@ ON CONFLICT DO NOTHING;
 
 `examSet.accessHint.members` 改成說清楚上架就進可解鎖池、不用等審稿；老師退回的學生不能考。
 
+#### 5.5 新考卷通知、「新」標籤（AC-8，驗收中追加）
+
+Marsen 先要「打開頁面自動跳氣泡」，同一天改成**像 LINE／FB 的未讀紅點**：不自動跳出，學生點開才看。
+
+**兩個狀態，各自怎麼記（團隊決定）**：
+
+| 狀態 | 意思 | 怎麼判斷 | 存哪裡 |
+|---|---|---|---|
+| 「新」 | 發放規則送的（`signup`、`weekly`）、有效擁有、**還沒開考過**、現在考得到 | 擁有表 × 作答紀錄（交卷、還沒交都算開考過）× `canTake`；**不另存** | 不存，第一次開考自然消失 |
+| 沒看過（紅點） | 「新」而且通知面板還沒點開過 | `exam_set_holdings.notified_at IS NULL` | 新欄位 `notified_at`（migration `0020`） |
+
+- 「新」不存狀態：開考本來就會寫作答，用它判斷就不用在開考時多寫一筆，也不會跟作答不一致
+- 「看過」存在擁有那一列：一份考卷一個時間點，不用新表；`legacy`、`trial` 不算新（舊會員補發、自己考過的）
+- 點開面板就記看過（不是關掉時）：「看一次就消失」＝點開那一刻就看到了；之後換頁、重新整理紅點都不回來
+- 面板點開後列的是**全部「新」的**（不只這次沒看過的）：紅點是「有沒看過的」，面板是「還有哪些新考卷沒考」，第一次開考就從面板和卡片同時消失；沒有就寫「目前沒有新考卷」
+- N＞1 時面板逐份列出名稱，每一份都直接連到那份的考卷頁（`/exam/<編號>`，有開始考試按鈕），不另外導去考卷清單
+- 老師退回、刪除的考卷不列（考不到）
+
+**畫面**：
+
+- 鈴鐺放在登入後的頂列：手機是上方列（品牌右邊、語言切換前），電腦是內容區上方列（語言切換前）；**只有學生**（AppShell 看 `student` 角色，跟發放規則同一個條件）才有，其他角色不放
+- 紅點：`destructive` 色圓點＋數字；手機鈴鐺 44×44，面板靠右、寬度不超過螢幕，項目至少 44px 高
+- 「新」標籤：考卷清單每張卡右邊、學生總覽推薦卡標題旁（`primary` 色小標）
+- 考試中（手機專注模式）上方列本來就藏起來；電腦上方列的連結用 `LocaleAnchor`（整頁換頁），離開提醒擋得到
+
+**資料怎麼到鈴鐺**：鈴鐺在版面（AppShell）裡，版面跟頁面平行畫，而且瀏覽器端換頁時版面不重畫。所以鈴鐺不在伺服器端拿資料，改成瀏覽器端每次換頁呼叫 server action `loadNewExamsAction` 拿一次（手機、電腦兩個鈴鐺共用 `NewExamsProvider` 的同一份）。頁面（考卷清單、總覽）先跑完發放規則、畫完之後才換頁，所以拿得到剛送的。點開面板呼叫 `markNewExamsSeenAction(setIds)`，只改自己帳號的擁有。
+
+**分層**：
+
+| 層 | 放什麼 |
+|---|---|
+| domain `collection/newExams.ts` | `newExamsOf(granted, startedSetIds)` → `{ fresh, announce }` |
+| domain `collection/holding.ts` | `GRANT_SOURCES` |
+| domain `collection/holdingRepository.ts` | port 加 `activeGrants`、`markNotified` |
+| application `collection/newExams.ts` | `GetNewExams`（只讀，不跑發放規則）、`MarkNewExamsSeen` |
+| infrastructure | 兩版 repository 的新方法、`notified_at` 欄位、DI |
+| app | `actions/newExams.ts`、`AppShell` 包 `NewExamsProvider`、考卷清單／總覽頁傳 `newSetIds` |
+| presentation | `shell/NewExamsBell.tsx`（provider＋鈴鐺＋面板）、`exam/NewBadge.tsx`、`ExamList`、`StudentDashboard` |
+
+**migration `0020`**：`ALTER TABLE exam_set_holdings ADD COLUMN notified_at timestamptz`（可空）。只加欄位，舊版程式不讀它，照 `docs/deploy-cloud-run.md`「加欄位：一次上線」。已經送出的（dev 驗收時拿到的）是 null，第一次看會有紅點，正好驗收。
+
 ### 6. 新環境變數 `SIGNUP_GRANT_COUNT`（AC-4）
 
 - 意思：新會員註冊送幾份考卷。必填、正整數（沿用 `positiveInt`）
@@ -381,6 +423,11 @@ ON CONFLICT DO NOTHING;
   - 驗證：`pnpm lint`、`pnpm type-check`、`pnpm test`、`pnpm build`、`pnpm format:check` 都過；`pnpm feature-map` 重產；`gh pr checks` 綠；`/flow:review` 做權限檢查
   - 對應：—（驗收關卡）
 
+- [ ] T9：新考卷通知、「新」標籤（驗收中追加，AC-8）
+  - 影響：見 5.5 分層；`drizzle/0020_holding_notified_at.sql`；`messages/*.json` 的 `newExams`
+  - 驗證：domain `newExamsOf`、application `GetNewExams`／`MarkNewExamsSeen`、兩版 repository 共用案例（PGlite）、`NewExamsBell.test.tsx`（紅點、不自動跳出、面板連結、手機 44px、英文單複數）、`ExamList.test.tsx`（「新」）；Marsen 本機 3100 自己點
+  - 對應：AC-8
+
 ### 產出前對照
 
 - 未被任務負責的 AC：無（AC-1：T1、T6；AC-2：T4；AC-3：T2、T3；AC-4：T2、T3、T5；AC-5：T1、T3、T6；AC-6：T6、T7；AC-7：T6、T7）
@@ -401,3 +448,11 @@ Marsen 定案（#370 留言 2026-12-15，第 1～9 點）：交卷不送；註�
 - 隨機挑＋寫入是一句 `INSERT … SELECT … ON CONFLICT DO NOTHING`；冪等索引本步加
 - 公開考卷不在可解鎖池；legacy 補發含公開考卷、含老師，不含待審
 - 一次上線（空窗影響見 4.3）
+
+驗收中追加（AC-8，5.5）團隊自定：
+
+- 「新」＝規則送的、還沒開考（有作答就算，含還沒交卷）、考得到；不另存狀態
+- 「看過」記在擁有那一列的 `notified_at`（新欄位，可空，舊版相容）；點開面板就記，不是關掉才記
+- 紅點數字＝沒看過的份數；面板列全部「新」的，N＞1 逐份列、各自直接連到考卷頁
+- 鈴鐺只給學生；瀏覽器端每次換頁用 server action 拿一次（版面跟頁面平行畫、client 換頁版面不重畫）
+- 只做站內紅點，通知信仍不在範圍

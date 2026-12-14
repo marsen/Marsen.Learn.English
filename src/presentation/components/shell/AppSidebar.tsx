@@ -7,6 +7,7 @@ import { activeHref, type NavItem } from "@/presentation/lib/navigation";
 import { useTranslations } from "next-intl";
 import { NavIconSvg } from "./NavIcons";
 import { Brand, MenuButton } from "./TopBar";
+import { NewExamsBell } from "./NewExamsBell";
 import { MOBILE_BAR } from "@/presentation/components/ui/Page";
 import { LanguageSwitcher } from "@/presentation/components/LanguageSwitcher";
 import type { Role } from "@/domain/account/role";
@@ -95,11 +96,12 @@ export function AppSidebar({ items, email, roles, logout }: Props) {
         </div>
       </aside>
 
-      {/* 手機：上方列放品牌、語言、選單（共用 MOBILE_BAR）；選單打開時導覽在上，帳號和登出放最下（跟電腦一致，免得誤點登出）。考試中（專注模式）藏起來 */}
+      {/* 手機：上方列放品牌、新考卷通知（學生才有）、語言、選單（共用 MOBILE_BAR）；選單打開時導覽在上，帳號和登出放最下（跟電腦一致，免得誤點登出）。考試中（專注模式）藏起來 */}
       <div className="sticky top-0 z-30 border-b border-border bg-background/90 backdrop-blur md:hidden exam-focus:hidden">
         <div className={MOBILE_BAR}>
           <Brand href="/" />
           <div className="flex shrink-0 items-center gap-1">
+            <NewExamsBell />
             <LanguageSwitcher />
             <MenuButton open={open} onToggle={() => setOpen((o) => !o)} />
           </div>

@@ -165,6 +165,8 @@ export const examSetHoldings = pgTable(
     releasedAt: timestamp("released_at", { withTimezone: true }),
     // 可用次數；null＝不限
     maxUses: integer("max_uses"),
+    // 新考卷通知看過的時間（#370 追加：頂列紅點點開就記）；null＝還沒看過。只對發放規則送的有意義
+    notifiedAt: timestamp("notified_at", { withTimezone: true }),
   },
   (t) => [
     uniqueIndex("exam_set_holdings_active_uq")

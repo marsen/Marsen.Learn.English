@@ -148,4 +148,43 @@ export function holdingRepositoryCases(
       expect(await f.repo.hasUnlockable(a)).toBe(false);
     });
   });
+
+  describe(`${name}：新考卷通知`, () => {
+    let f: HoldingFixture;
+    let a: string;
+    beforeEach(async () => {
+      f = await make();
+      a = await f.addAccount();
+    });
+
+    it("應該只列發放規則送的有效擁有，一開始都還沒通知", async () => {
+      for (const id of ["s1", "s2", "s3"]) await f.addSet(id);
+      await f.repo.grant(legacy(a, "s1"));
+      const given = await f.repo.grantRandom(plan(a, { unlessHolds: [] }));
+      const grants = await f.repo.activeGrants(a);
+      expect(grants.map((g) => g.setId).sort()).toEqual([...given].sort());
+      expect(grants.map((g) => g.setId)).not.toContain("s1");
+      expect(grants.every((g) => g.notifiedAt === null)).toBe(true);
+    });
+
+    it("應該只記這個帳號、指定的那幾份，已記過的不覆蓋", async () => {
+      for (const id of ["s1", "s2"]) await f.addSet(id);
+      const b = await f.addAccount();
+      await f.repo.grantRandom(plan(a, { count: 2 }));
+      await f.repo.grantRandom(plan(b, { count: 2 }));
+      await f.repo.markNotified(a, ["s1"], AT);
+      await f.repo.markNotified(a, ["s1", "s2"], new Date("2026-12-17T00:00:00Z"));
+      const mine = new Map((await f.repo.activeGrants(a)).map((g) => [g.setId, g]));
+      expect(mine.get("s1")?.notifiedAt?.toISOString()).toBe(AT.toISOString());
+      expect(mine.get("s2")?.notifiedAt?.toISOString()).toBe("2026-12-17T00:00:00.000Z");
+      expect((await f.repo.activeGrants(b)).every((g) => g.notifiedAt === null)).toBe(
+        true,
+      );
+    });
+
+    it("應該在清單是空的時候什麼都不做", async () => {
+      await f.repo.markNotified(a, [], AT);
+      expect(await f.repo.activeGrants(a)).toEqual([]);
+    });
+  });
 }

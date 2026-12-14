@@ -14,6 +14,7 @@ import { requireAccount } from "@/infrastructure/auth/currentAccount";
 import { userTimeZone } from "@/infrastructure/i18n/timeZone";
 import {
   getAdminDashboard,
+  getNewExams,
   getStudentDashboard,
   getTeacherDashboard,
   getTrialExam,
@@ -42,6 +43,8 @@ export default async function DashboardPage() {
     teacherView || adminView
       ? null
       : await getStudentDashboard().execute({ actor: account });
+  // 「新」標籤（#370）：總覽先跑完發放規則，再讀才看得到剛送的
+  const fresh = studentView ? await getNewExams().execute({ actor: account }) : null;
   const both = teacherView && adminView;
   const noTrial = adminView && !(await getTrialExam().execute());
   return (
@@ -78,7 +81,12 @@ export default async function DashboardPage() {
           />
         </div>
       )}
-      {studentView && <StudentDashboard view={studentView} />}
+      {studentView && (
+        <StudentDashboard
+          view={studentView}
+          newSetIds={fresh?.exams.map((e) => e.setId)}
+        />
+      )}
       {!teacherView && !adminView && !studentView && (
         <div className="mt-6">
           <AccountSummary account={account} />
