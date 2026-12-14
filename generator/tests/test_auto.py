@@ -704,3 +704,48 @@ def test_force_redo_from_plan_resets_plan_and_script(tmp_path, fake):
     assert cli("run", d, "--text", "claude", "--from", "plan", "--until", "script", "--force")[0] == 0
     meta = json.loads((d / "meta.json").read_text())
     assert meta["retries"] == {"plan": 0, "script": 0} and not meta.get("review_rewrites") and "redo" not in meta
+
+
+# ---- #375：已錄音的題組被擋下時停下，不自動補答案、改稿、重抽 ----
+
+@pytest.mark.parametrize("choice", [False, True])
+def test_recorded_set_stops_without_fixing(gate, monkeypatch, choice):
+    d, seen = gate
+    seen["choice"] = choice
+    monkeypatch.setattr(orchestrator, "_recorded", lambda d, content: True)
+    monkeypatch.setattr(orchestrator, "fix_answers", lambda *a, **k: pytest.fail("已錄音不該補答案"))
+    lines = []
+    assert orchestrator._review_gate(d, {}, {"text": "claude"}, lines.append) == 1
+    text = "\n".join(lines)
+    assert "題組已錄音" in text and "two answers fit" in text and f"accept {d} ai_review" in text and "--from script --force" in text
+    assert seen["prompts"] == [] and seen["plan_prompts"] == [] and seen["stages"] == [] and seen["located"] == []
+    assert not (d / "events.jsonl").exists()                     # 不是到上限，不記 review_redo
+
+
+def test_recorded_set_with_clean_review_goes_on(gate, monkeypatch):
+    d, seen = gate
+    seen["gate"] = []
+    monkeypatch.setattr(orchestrator, "_recorded", lambda d, content: True)
+    assert orchestrator._review_gate(d, {}, {"text": "claude"}, lambda m: None) == 0
+
+
+def test_recorded_means_audio_that_still_matches_the_script(tmp_path):
+    from src.content import load_content
+    from src.core.meta import accept, load_meta, read_set, save_meta
+    from tests.test_run import stamped_fixture
+    content = load_content()
+    d = stamped_fixture(tmp_path)
+    assert orchestrator._recorded(d, content) is True               # 錄好、稿子沒動：重審被擋要停
+    meta = load_meta(d)
+    speak = meta["stages"].pop("speak")
+    (d / "meta.json").write_text(json.dumps(meta))
+    assert orchestrator._recorded(d, content) is True               # 舊題組有錄音、speak 沒登記：一樣算
+    meta["stages"]["speak"] = speak
+    script = json.loads((d / "script.json").read_text(encoding="utf-8"))
+    script["turns"][0]["text"] += " Right."
+    (d / "script.json").write_text(json.dumps(script))
+    accept(meta, read_set(d), "script", "人重寫了稿子")
+    save_meta(d, meta, read_set(d), None, content)
+    assert orchestrator._recorded(d, content) is False              # 錄音已經過期：照舊自動處理
+    shutil.rmtree(d / "audio")
+    assert orchestrator._recorded(d, content) is False              # 沒有錄音檔
