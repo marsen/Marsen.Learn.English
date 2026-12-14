@@ -4,6 +4,7 @@ import sys
 import webbrowser
 from pathlib import Path
 
+from .core.answer import dropped_text
 from .core.jsonio import dumps, read_json, write_json
 from .core.meta import accept as accept_stage
 from .core.meta import check_chain, has_meta, load_meta, new_meta, read_set, save_meta, stamp
@@ -52,7 +53,16 @@ def _assemble(ctx):
     if kind not in ASSEMBLE_KINDS or not d or not file:
         raise StepError("用法：assemble plan|script|check|ai_review <set 資料夾> <AI 回覆.json> [--model 名稱] [--force]", 2)
     out = apply_response(Path(d).resolve(), kind, read_json(Path(file).resolve()), model=flags.get("model", "unspecified"), mode="manual", force=flags.get("force") is True)
-    return {"stdout": f"已寫入 {out}"}
+    return {"stdout": f"已寫入 {out}" + _dropped_note(out)}
+
+
+def _dropped_note(file):
+    """plan 剔除了超字數的可接受答案（#309）：寫入後順便講出來，不只躺在 plan.json 裡。"""
+    file = Path(file)
+    if file.name != "plan.json":
+        return ""
+    dropped = read_json(file).get("dropped_accepted") or []
+    return "".join(f"\n  {dropped_text(x)}" for x in dropped)
 
 
 @_guard
@@ -70,7 +80,7 @@ def _generate(ctx):
     # 等人貼回覆時以結束碼 3 結束，方便腳本判斷「還沒做完」
     if out["status"] == "pending":
         return {"stdout": out["instructions"], "exit_code": 3, "event": out["event"]}
-    return {"stdout": f"已寫入 {out['file']}（{out['provider']}）", "event": out["event"]}
+    return {"stdout": f"已寫入 {out['file']}（{out['provider']}）" + _dropped_note(out["file"]), "event": out["event"]}
 
 
 def _preview(ctx):

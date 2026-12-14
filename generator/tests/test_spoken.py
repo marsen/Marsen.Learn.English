@@ -108,3 +108,13 @@ def test_read_as_changes_every_standalone_copy_and_nothing_else():
 @pytest.mark.parametrize("text", ["It's 07700 900 386.", "It costs £116.", "Member number 3417.", "16 nights"])
 def test_without_read_as_nothing_changes(text):
     assert prep(text, None) == prep(text) == prep(text, {})
+
+
+@pytest.mark.parametrize("text, said", [
+    ("Yes, it's carol.whitby@example.com.", "Yes, it's carol dot whitby at example dot com."),
+    ("Send it to j.lee@mail.example.co.uk, please", "Send it to j dot lee at mail dot example dot co dot uk, please"),
+    ("It's tom_hart@example.com", "It's tom underscore hart at example dot com"),
+])
+def test_email_is_read_with_dot_and_at(text, said):
+    """#348：email 照口語念 dot、at；原樣送進引擎念法不穩（carol.whitby@example.com 念得又慢又含糊）。"""
+    assert prep(text) == said

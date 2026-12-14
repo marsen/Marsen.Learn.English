@@ -85,11 +85,11 @@ uv run python -m src preview results/sets/<id> --open      # 產生預覽頁並�
 | `revoice <題組或完整考卷>… --no-kokoro [--as-exam] [--dry-run]` | #373：只把用 Kokoro 的角色換成同口音、同性別、同年齡的 Breeze／higgs，只重錄那些角色的片段，其他角色的錄音、選定版本不動；`--dry-run` 只列出對應和片數（見〈選角〉的〈對話換掉 Kokoro〉） |
 | `cast <資料夾> [--recast]` | 給還沒選角的舊題組補選角（依題組的種子）；`--recast` 照目前的聲音名單重抽角色。**會換掉角色，對話要重寫**：補完要 `accept <set> skeleton --note "理由"`，再用 `run <set> --from plan --force` 重新出題和錄音。只想換聲音用 `revoice` |
 | `slices <資料夾> [<片段編號>] [--play N]`、`retake <資料夾> <片段編號>`、`pick <資料夾> <片段編號> <N>` | 逐句換：列出錄音的每一片、只重錄一片、選版本，重錄和選版後自動重新組合（見〈錄音〉的〈逐句換〉） |
-| `recheck [<題組或完整考卷>…] [--dry-run]` | 照現在的錄音檢查規則重新判（#329 語速上限、#331 英美拼法、#340 引號、#356 OK／Okay、#348 語速上限 285、alright、百分比、年代、號碼、email、同音字、語氣詞）：規則改過後重判已錄好的片段，清掉舊規則判的「檢查沒過」。錄音不動、不呼叫 AI；只有語速、漏字扣分的才會看（見〈錄音〉的〈錄音檢查的規則改了：重新判〉）。舊名 `recheck-pace` 照樣能用 |
+| `recheck [<題組或完整考卷>…] [--dry-run]` | 照現在的錄音檢查規則重新判（#329 語速上限、#331 英美拼法、#340 引號、#356 OK／Okay、#348 語速上限 310、alright、百分比、年代、號碼、email、同音字、語氣詞）：規則改過後重判已錄好的片段，清掉舊規則判的「檢查沒過」。錄音不動、不呼叫 AI；只有語速、漏字扣分的才會看（見〈錄音〉的〈錄音檢查的規則改了：重新判〉）。舊名 `recheck-pace` 照樣能用 |
 | `move-slices [--dry-run] [--clean]` | #330：把錄音片段從舊共用池 `speech/mixed/slice_cache` 搬進各題組資料夾（旁白搬進 `announce_cache`），驗證重組出來的錄音和原本一樣；`--clean` 驗證全過才刪舊池子（見〈錄音〉的〈錄音放哪〉） |
 | `studio <題組或考卷編號>` | 只讀：給網站的修改頁（`/admin/sets/<編號>/edit`，#291）讀的 JSON——一套的草稿（和打包的 set.json 同格式，還沒打包也有）、片段、錄音檢查、聽錄音作答、打包狀態。語速門檻在 `qgen.toml` 的 `[studio]` |
 | `listen <題組或完整考卷資料夾> [--text claude] [--asr-only] [--force]` | 聽錄音作答：用 Whisper 把錄音轉回文字，AI 只聽這個作答，列出念錯、聽不清楚的地方（見〈聽錄音作答〉） |
-| `over-limit [<資料夾>…] [--json]` | 只讀：列出已做好的題組、完整考卷裡超過說明字數上限的可接受答案（V25 同一套判斷）。成品 `set.json`（任何一層）直接掃，工作資料夾照打包的方式組出完整答案清單再看；不給資料夾就掃 `results/`。打包本身也會再擋一次（#312） |
+| `over-limit [<資料夾>…] [--json]` | 只讀：列出已做好的題組、完整考卷裡超過說明字數上限的可接受答案（打包同一套判斷），每筆標出重新打包時自動剔除或要重做 plan（#309）。成品 `set.json`（任何一層）直接掃，工作資料夾照打包的方式組出完整答案清單再看；不給資料夾就掃 `results/`。打包本身也會再算一次：能剔除的剔除、剔不掉的擋下（#312、#309） |
 | `doctor` | 檢查環境：Python、題庫、ffmpeg、Kokoro 模型與套件、混用模型環境、聲音名單每類的數量、`claude` 指令、AI 設定（`qgen.toml`）、notebook 套件 |
 
 ## Section 4（學術演講）
@@ -338,7 +338,11 @@ CSV 另有：時間、題組、section、第幾次（`attempt`，沿用的留空
 
 結論 `verdict` **由程式依規則判定，不採信 AI 自己說的**。要全部符合才是 `pass`：驗證是最新且通過、AI 審稿是最新的（上游改過就過期）、每條示警都被裁決為 ok 且附理由、沒有 warn／block 級的 AI 發現；否則是 `needs_human`（有疑慮）。AI 審稿報出答案不唯一（`ambiguity`）或對話前後矛盾（`consistency`），等級 warn 以上時，自動處理 1 輪再審：先判斷問題在哪邊，答案清單太窄就補可接受答案（存在 `answer_fix.json`，不改 `plan.json`，對話和錄音不用重做），對話的問題就重寫對話；還是有問題就不打包，停下來等人處理（選擇題的做法見〈Section 2、3〉的「被 AI 審稿擋下」：判斷在選項還是稿子，重抽 plan、重寫稿子各最多 1 次）。每次自動重抽、重寫和到上限停下都在 `events.jsonl` 記一行 `review_redo`（每條意見判在哪一邊、原因），`stats` 和 `review-report.md`〈AI 審稿擋下後的處理〉看得到；次數也記進 `meta.json` 的 `retries`／`review_rewrites`（重抽算 plan）。補上的字都要出現在對話裡、沒超過字數、不是陷阱答案，判斷不了的一律當對話問題。一般文字答案打包時會自動補上加冠詞的寫法（例如 `the ceramics`），加上去超過字數就不補，這是本專案的判斷，不是官方規定。人工確認沒問題可用 `accept <set> ai_review --note "理由"` 放行，重新審稿後放行失效。其他疑慮照樣打包，結論與示警隨成品帶走，由下游決定。
 
-**可接受答案的字數（#320，從 #309 拆出）**：plan 列的可接受答案（`exact_word` 題）不能超過題目說明的字數上限，冠詞也算（`the Hartwell Hotel` 在 TWO WORDS 的題目是 3 字）。字數照 V5 的算法：用空白分開算，純數字不算字（`2 times` 是 1 字），有連字號的算 1 字（`part-time`），`23rd` 這種帶字母的算字。plan 回覆有這種寫法就擋下，自動模式附回饋重寫；驗證另有 **V25**（擋）抓手改 `plan.json` 和舊題組。V25 是 plan 的問題，自動模式不會重寫對話，會停下來說明要重做 plan（`run <set> --from plan --force`，或手改 `plan.json` 刪掉那個寫法再 `accept plan`）。日期、數字題評分看值，不檢查。
+**可接受答案的字數（#320、#309 AC-1）**：plan 列的可接受答案不能超過題目說明的字數上限，**每種題型都看，日期、數字也是**（只有單選、配對不看）。字數照雅思慣例（`core/answer.py` 的 `count_words`／`answer_words`）：用空白分開，冠詞、介系詞、月份都算字（`the Hartwell Hotel` 在 TWO WORDS 的題目是 3 字）；**數字不算字**——`17`、`17th`、`£50`、`7:30`、`1,200`、`20%` 都是「數字」，數字題整個寫成英文的數字（`eighty-four`）也算數字；有連字號的算 1 字（`part-time`）。所以日期 `17 November`、`17th November`、`November 17th` 都是 1 字＋數字，`the 17th of November` 是 3 字＋數字（TWO WORDS 放不下，THREE WORDS 可以）。
+
+plan 回覆有超字數的可接受答案時：標準答案本身在上限內（剔除後還有合格答案）→ **直接剔除**，記在 `plan.json` 的 `dropped_accepted`（`question_id`、`form`、`words`、`limit`；出題紀錄，不進 set.json），`generate`／`assemble` 寫入後也會印出「q04 剔除可接受答案…」；標準答案本身就超過上限 → 擋下，自動模式附回饋重寫 plan。
+
+**已經做好的題組**（V25 改版前出的 plan）：**打包時自動剔除**，不用改任何檔。`bundle`、工作室的打包、`exam` 合成都走同一個打包檢查（`prepare_bundle`）：照要寫進 set.json 的完整答案清單（plan＋answer_fix＋冠詞寫法）再算一次字數，標準答案在上限內就把超字數的寫法從成品剔除，並在輸出印「注意：q01 剔除可接受答案…」；工作資料夾一個檔都不改，所以稿子、審稿、錄音都不會被判過期。標準答案本身也超過上限才不打包（要重做 plan）。選這個做法而不是改 plan.json：改 plan.json 會讓指紋鏈後面的稿子、錄音全部過期；剔掉的寫法在考試裡本來就不算對，標準答案還在，不會少掉合格答案。驗證 **V25** 也照這個分法：會被剔除的寫法不擋，只擋標準答案本身也超過的（重驗舊題組不會卡住）。`over-limit` 掃描每一筆標出「重新打包時自動剔除」或「標準答案也超過，要重做 plan」。
 
 ### 被 AI 審稿擋下時怎麼辦
 
@@ -600,7 +604,7 @@ uv run python -m src move-slices --clean             # 驗證全過（沒有 ✗
 
 ### 錄音檢查的規則改了：重新判
 
-錄音檢查的規則在 `speech/common/check.py`：語速範圍 `PACE`（字／分；#291 把上限從 215 放寬到 260，#348 把上限再放寬到 285、下限從 100 放寬到 85）、英美拼法（#331，licence／license 不算漏字）、引號（#340，稿子 'more light' 和聽到的 more light 對得上；driver's、students' 這種縮寫、所有格照舊）、OK／Okay／O.K.（#356，當成同一個字），以及 #348 這幾種 Whisper 的另一種寫法（只換寫法，字一個都不能少）：all right／alright；ten per cent／10%／ten percent（各種數字）；over-sixties／over 60s（各種年代：50s、70s、20s、90s；1960s 照舊走年份規則）；一串數字被寫成號碼（稿子 eighteen, one eight，Whisper 寫 1818：聽到的字有 4 位以上數字時，兩邊的數字接起來再比一次，數字要一位不差）；email 的 @／at 和點（carol.whitby@example.com 和 carol.whitby at example.com、carol dot whitby at example dot com 對得上，沒念 at、dot 照算漏字）；#348 同音字比發音（用 CMU Pronouncing Dictionary，套件 `cmudict`：拼法對不上的字，音標含重音完全一樣就算對上，right／write、mind／mined；writer／right、time／times、court／caught、Holt／Ho 音標不同照舊算漏字，字典查不到的字只比拼法）；#348 語氣詞兩邊都不算字（ah、oh、ha、huh、ugh、uh、um、hmm、hm、er、eh、mm、ooh 和拉長的 ahh、umm…，稿子和聽到的都先拿掉；整句只有語氣詞就沒字可比、判通過；oh 前後是數字時是號碼的 0，不拿掉）。數字寫成阿拉伯數字（12／twelve）本來就對得上。改了之後新錄的照新規則判，已經錄好的片段還留著舊規則判的「檢查沒過」（網站工作室的 ⚠、`slices` 的 ⚠檢查沒過）。用 `recheck` 照現在的規則重判一次，**錄音不動、不重錄、不呼叫任何 AI**（舊名 `recheck-pace` 照樣能用，做的事一樣）：
+錄音檢查的規則在 `speech/common/check.py`：語速範圍 `PACE`（字／分；#291 把上限從 215 放寬到 260，#348 把上限再放寬到 285、2026-12-14 再放寬到 310，下限從 100 放寬到 85）、英美拼法（#331，licence／license 不算漏字）、引號（#340，稿子 'more light' 和聽到的 more light 對得上；driver's、students' 這種縮寫、所有格照舊）、OK／Okay／O.K.（#356，當成同一個字），以及 #348 這幾種 Whisper 的另一種寫法（只換寫法，字一個都不能少）：all right／alright；ten per cent／10%／ten percent（各種數字）；over-sixties／over 60s（各種年代：50s、70s、20s、90s；1960s 照舊走年份規則）；一串數字被寫成號碼（稿子 eighteen, one eight，Whisper 寫 1818：聽到的字有 4 位以上數字時，兩邊的數字接起來再比一次，數字要一位不差）；email 的 @／at 和點（carol.whitby@example.com 和 carol.whitby at example.com、carol dot whitby at example dot com 對得上，沒念 at、dot 照算漏字）；#348 同音字比發音（用 CMU Pronouncing Dictionary，套件 `cmudict`：拼法對不上的字，音標含重音完全一樣就算對上，right／write、mind／mined；writer／right、time／times、court／caught、Holt／Ho 音標不同照舊算漏字，字典查不到的字只比拼法）；#348 語氣詞兩邊都不算字（ah、oh、ha、huh、ugh、uh、um、hmm、hm、er、eh、mm、ooh 和拉長的 ahh、umm…，稿子和聽到的都先拿掉；整句只有語氣詞就沒字可比、判通過；oh 前後是數字時是號碼的 0，不拿掉）；#348 人名比子音骨架（有一邊字典查不到、兩邊都 5 個字母以上時，wh→w、ph→f、ck→k，去掉第一個字母之後的母音和 y 再比：Corbin／Corbyn、whitby／witby 算對上；兩邊都在字典裡的一般字照舊比音標）。數字寫成阿拉伯數字（12／twelve）本來就對得上。改了之後新錄的照新規則判，已經錄好的片段還留著舊規則判的「檢查沒過」（網站工作室的 ⚠、`slices` 的 ⚠檢查沒過）。用 `recheck` 照現在的規則重判一次，**錄音不動、不重錄、不呼叫任何 AI**（舊名 `recheck-pace` 照樣能用，做的事一樣）：
 
 ```bash
 uv run python -m src recheck --dry-run                     # results/sets 底下全部：先看會改哪些（不改任何檔）

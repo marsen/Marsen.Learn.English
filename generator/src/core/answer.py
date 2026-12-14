@@ -41,22 +41,53 @@ def instruction_limit(paper):
     return INSTRUCTION_LIMITS[(m.group(1) or m.group(2)).upper()] if m else float("inf")
 
 
+# 雅思「AND/OR A NUMBER」的數字：阿拉伯數字，可帶貨幣符號、小數點／千分位／時間的分隔、序數字尾或百分比（17、17th、£50、7:30、1,200、20%）
+_NUMBER_TOKEN = re.compile(r"[£$€]?[0-9]+(?:[.,:/][0-9]+)*(?:st|nd|rd|th|%)?", re.IGNORECASE)
+NUMBER_POLICIES = ("digits_only", "number_word")
+
+
 def count_words(s):
-    """算字數上限用的字數：數字不算。"""
-    return sum(1 for t in str(s).split() if not re.fullmatch(r"[0-9]+", t))
+    """算字數上限用的字數（雅思慣例）：用空白分開，數字不算字（17、17th、£50 都是「數字」），
+    其他都算，冠詞、介系詞、月份也算；有連字號的算 1 字。
+    例：17 November、17th November、November 17th 都是 1 字＋數字；the 17th of November 是 3 字＋數字。"""
+    return sum(1 for t in str(s).split() if not _NUMBER_TOKEN.fullmatch(t))
+
+
+def answer_words(form, policy):
+    """一個寫法佔幾個字（#309）。數字題（digits_only、number_word）整個寫成英文的數字（eighty-four、one hundred and six）算一個數字，不算字。"""
+    if policy in NUMBER_POLICIES and number_word_to_digits(form) is not None:
+        return 0
+    return count_words(form)
 
 
 def over_limit_forms(answer, limit):
-    """可接受答案裡超過說明字數上限的寫法（#309）。只看 exact_word：其他規則評分看值，不逐字比對 accepted。
-    字數照 count_words：冠詞、介系詞都算，純數字不算。"""
-    if answer.get("answer_policy") != "exact_word":
+    """可接受答案裡超過說明字數上限的寫法（#309）。每種題型都看（日期、數字也是：可接受答案就是學生寫得出來的寫法，
+    寫了超字數的答案在考試裡不算對）；只有單選、配對（letter）不看，那是選項字母。字數照 answer_words。"""
+    policy = answer.get("answer_policy")
+    if policy == "letter":
         return []
-    return [x for x in answer.get("accepted") or [] if count_words(x) > limit]
+    return [x for x in answer.get("accepted") or [] if answer_words(x, policy) > limit]
 
 
-def key_over_limit(key, limit):
-    """整份答案清單（plan 或 full_key 組出來的）裡超字數的可接受答案：[(題號, 寫法)]。打包的最後一道關卡和 over-limit 掃描共用（#312）。"""
-    return [(a["question_id"], x) for a in key["answers"] for x in over_limit_forms(a, limit)]
+def drop_over_limit(key, limit):
+    """把答案清單裡超字數的可接受答案剔除（#309）。只有標準答案本身在上限內才剔除：剔掉的寫法在考試裡本來就不算對，
+    標準答案還在，不會少掉合格答案。標準答案本身就超過上限的題不動，列在 stuck，由呼叫的人擋下。
+    回傳 (新的答案清單, dropped=[{question_id, form, words, limit}], stuck=[(題號, 寫法)])；不改動傳進來的 key。"""
+    answers, dropped, stuck = [], [], []
+    for a in key["answers"]:
+        over = over_limit_forms(a, limit)
+        if over and answer_words(a["answer"], a.get("answer_policy")) <= limit:
+            a = {**a, "accepted": [x for x in a["accepted"] if x not in over]}
+            dropped += [{"question_id": a["question_id"], "form": x, "words": answer_words(x, a.get("answer_policy")), "limit": limit} for x in over]
+        elif over:
+            stuck += [(a["question_id"], x) for x in over]
+        answers.append(a)
+    return {**key, "answers": answers}, dropped, stuck
+
+
+def dropped_text(x):
+    """剔除紀錄給人看的一行。"""
+    return f"{x['question_id']} 剔除可接受答案「{x['form']}」：{x['words']} 字，超過說明的字數上限 {x['limit']} 字"
 
 
 def article_variants(answer, limit):

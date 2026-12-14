@@ -5,7 +5,7 @@ AI 只填「值」（答案、可接受寫法、wrong_value）。欄位、陷阱
 """
 import re
 
-from ...core.answer import count_words, instruction_limit, number_word_to_digits, over_limit_forms, parse_date
+from ...core.answer import answer_words, drop_over_limit, instruction_limit, number_word_to_digits, parse_date
 from ...core.choice import CHOICE_INSTRUCTION, CHOICE_KEYS, MATCHING_EXTRA, is_choice, matching_instruction
 from ...core.locale import locale_of
 from ...core.prompt_kit import fill, label_of, printed_text, read_step_prompt, section_of, speakers_text
@@ -211,15 +211,12 @@ def limit_of(load):
     return float("inf")
 
 
-def long_forms(skeleton, values, limit):
-    """可接受答案超過說明字數上限的寫法：[(題號, 寫法)]（#309）。"""
+def long_answers(skeleton, values, limit):
+    """標準答案本身就超過說明字數上限的題：[(題號, 答案)]。這種題剔除可接受答案也救不回來，要重寫 plan（#309）。"""
     slots = {s["question_id"]: s for s in skeleton["slots"]}
-    out = []
-    for v in values.get("values") or []:
-        s = slots.get(v.get("question_id"))
-        if s and isinstance(v.get("accepted"), list):
-            out += [(s["question_id"], x) for x in over_limit_forms({"answer_policy": s["answer_policy"], "accepted": v["accepted"]}, limit)]
-    return out
+    return [(v["question_id"], v["answer"]) for v in values.get("values") or []
+            if v.get("question_id") in slots and isinstance(v.get("answer"), str)
+            and answer_words(v["answer"], slots[v["question_id"]]["answer_policy"]) > limit]
 
 
 def _words_text(n):
@@ -233,8 +230,12 @@ def plan_problems(skeleton, values, limit=float("inf")):
     return [*[f"{q}: this question's trap needs `wrong_value`. Put the wrong value in the `wrong_value` key." for q in missing_wrong_values(skeleton, values)],
             *[f"{q}: the day of a date answer must be 13 or later, so that a date such as 23/5 can only be read one way." for q in early_dates(skeleton, values)],
             *[f"{q}: the answer must be a whole number from 1 to {top}." for q, top in too_big(skeleton, values)],
-            *[f"{q}: \"{x}\" in `accepted` has {_words_text(count_words(x))}, but the form allows at most {_words_text(limit)} (a/an/the count). "
-              "Remove it from `accepted`; never add a/an/the or another word to make a variant longer than the limit." for q, x in long_forms(skeleton, values, limit)]]
+            *[f"{q}: the answer \"{x}\" has {_words_text(answer_words(x, _policy_of(skeleton, q)))}, but the form allows at most {_words_text(limit)} "
+              "(a/an/the and prepositions count; a number does not). Choose an answer within the limit." for q, x in long_answers(skeleton, values, limit)]]
+
+
+def _policy_of(skeleton, qid):
+    return next(s["answer_policy"] for s in skeleton["slots"] if s["question_id"] == qid)
 
 
 def assemble_plan(skeleton, values, set_id, limit=float("inf")):
@@ -271,15 +272,20 @@ def assemble_plan(skeleton, values, set_id, limit=float("inf")):
     big = too_big(skeleton, values)
     if big:
         raise AssembleError("、".join(f"{q} 的答案要在 1 到 {top} 之間" for q, top in big))
-    long = long_forms(skeleton, values, limit)
+    long = long_answers(skeleton, values, limit)
     if long:
-        raise AssembleError("、".join(f"{q} 的可接受答案「{x}」超過說明的字數上限 {limit} 字" for q, x in long))
+        raise AssembleError("、".join(f"{q} 的答案「{x}」超過說明的字數上限 {limit} 字" for q, x in long))
+    # 可接受答案超字數（#309）：標準答案在上限內，剔除那個寫法還有合格的答案，直接剔除並記在 plan.json 的 dropped_accepted
+    key, dropped, _ = drop_over_limit({"answers": answers}, limit)
+    answers = key["answers"]
     plan = {"set_id": set_id, "topic": skeleton["topic"], "variant": skeleton["variant"], "recipe": skeleton["recipe"], "seed": skeleton["seed"],
             "scenario": values["scenario"] if values.get("scenario") is not None else {}, "answers": answers}
     if skeleton.get("cast"):
         plan["cast"] = skeleton["cast"]
     if skeleton.get("locale"):
         plan["locale"] = skeleton["locale"]                 # 國家和 Host（#284）：寫稿和驗證拼法用，不打包
+    if dropped:
+        plan["dropped_accepted"] = dropped
     return plan
 
 

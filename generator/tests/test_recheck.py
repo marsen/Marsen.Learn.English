@@ -7,7 +7,7 @@ from src import recheck as rp
 from src.cli import main
 from src.core.listen import speech_check as check
 
-TEN = "one two three four five six seven eight nine ten"          # 10 個字：2.5 秒 240 字／分、2 秒 300 字／分
+TEN = "one two three four five six seven eight nine ten"          # 10 個字：2.5 秒 240 字／分、1.8 秒 333 字／分
 LICENCE = "The year's on my driver's licence if you need it."       # #331 的例子：s1-car-0004 t8-4
 
 
@@ -24,7 +24,7 @@ def piece(sid, takes, key="k1", kind="say", text=TEN, selected=1, engine="breeze
 def book(set_id):
     return {"version": 1, "set_id": set_id, "slicing": "sentence", "layout": {}, "slices": [
         piece("t1-1", [take(1, "語速 240 字／分", 2.5)], key="k1"),                                        # 舊上限判的：改回通過
-        piece("t2-1", [take(1, "語速 300 字／分", 2.0, key="k2")], key="k2"),                              # 現在也超過：不動
+        piece("t2-1", [take(1, "語速 333 字／分", 1.8, key="k2")], key="k2"),                              # 現在也超過：不動
         piece("t3-1", [take(1, "漏字 10%、語速 240 字／分", 2.5, score=0.3, key="k3",                       # 真的漏字：不動
                             heard="one two three four five six seven eight nine")], key="k3"),
         piece("t4-1", [take(1, "漏字 50%", 2.5, score=0.5, key="k4", heard="one two three four five")], key="k4"),
@@ -34,7 +34,7 @@ def book(set_id):
         piece("t7-1", [take(1, "語速 240 字／分", 2.5, key="k7"), take(2, "語速 240 字／分", 2.5, key="k7", seed=3)],
               key="k7", selected=2),                                                                          # 同一句的兩版都改
         piece("t8-4", [take(1, "漏字 10%、語速 229 字／分", 2.62, score=0.3, key="k8", heard="The year's on my driver's license, if you need it."),
-                       take(2, "漏字 10%、語速 288 字／分", 2.08, score=0.3, key="k8", seed=4, heard="The year's on my driver's license if you need it.")],
+                       take(2, "漏字 10%、語速 316 字／分", 1.9, score=0.3, key="k8", seed=4, heard="The year's on my driver's license if you need it.")],
               key="k8", text=LICENCE, selected=2),                                                            # 拼法不算漏字：第 1 版改回通過，第 2 版還是太快
     ]}
 
@@ -91,7 +91,7 @@ def test_只有語速和漏字扣分才能重算():
 def test_重新判定只動照現在的規則會過而且沒有漏字的():
     sl = piece("t1-1", [])
     assert rp.rejudge(take(1, "語速 240 字／分", 2.5), sl) == {"score": 0.0, "why": "", "ok": True, "passes": True}
-    assert rp.rejudge(take(1, "語速 300 字／分", 2.0), sl) == {"score": check.PACE_PENALTY, "why": "語速 300 字／分", "ok": False, "passes": False}
+    assert rp.rejudge(take(1, "語速 333 字／分", 1.8), sl) == {"score": check.PACE_PENALTY, "why": "語速 333 字／分", "ok": False, "passes": False}
     assert rp.rejudge(take(1, "語速 80 字／分", 7.5), sl)["ok"] is False                           # 太慢還是太慢（下限 85，#348）
     assert rp.rejudge(take(1, "漏字 10%、語速 240 字／分", 2.5, score=0.3, heard="one two three four five six seven eight nine"), sl) == \
         {"score": 0.1, "why": "漏字 10%", "ok": False, "passes": True}                             # 還有漏字：過了門檻也不動
@@ -130,10 +130,10 @@ def test_dry_run_只列出不改任何檔(tmp_path, monkeypatch, capsys):
     assert main(["recheck", "--dry-run"]) == 0
     out = capsys.readouterr().out
     assert "t1-1 第 1 版：語速 240 字／分 → 通過" in out
-    assert "t2-1 第 1 版：還是沒過（語速 300 字／分）" in out
+    assert "t2-1 第 1 版：還是沒過（語速 333 字／分）" in out
     assert "t3-1 第 1 版：還有漏字，不動（漏字 10%）" in out
     assert "t8-4 第 1 版：漏字 10%、語速 229 字／分 → 通過" in out
-    assert "t8-4 第 2 版：還是沒過（語速 288 字／分）" in out
+    assert "t8-4 第 2 版：還是沒過（語速 316 字／分）" in out
     assert "選定版本沒過的片段 7 → 5" in out
     assert "沒有片段紀錄（一句一片之前錄的，略過）：s1-old-0001" in out
     assert "--dry-run" in out

@@ -1,7 +1,8 @@
 """over-limit：掃已經做好的題組，列出超過說明字數上限的可接受答案（#312）。
 
-只讀：不改任何檔。用的是 V25 同一套判斷（core/answer.py 的 over_limit_forms），看的是完整答案清單
-（plan 的可接受答案＋answer_fix 補的＋冠詞寫法，跟打包出去的一樣）。
+只讀：不改任何檔。用的是打包同一套判斷（core/answer.py 的 drop_over_limit），看的是完整答案清單
+（plan 的可接受答案＋answer_fix 補的＋冠詞寫法，跟打包出去的一樣）。每一筆標出重新打包時會怎麼處理（#309）：
+drop＝標準答案在上限內，重新打包（或 exam 重組）時自動剔除；block＝標準答案本身也超過，打包會擋下、要重做 plan。
 
 - 成品：任何一層底下的 set.json。題組（2.x）看 paper 的說明；完整考卷（3.x）每一段看自己題目卷的說明。
   直接掃打包出去的檔案，不管它是從哪個工作資料夾、什麼時候打包的。
@@ -10,11 +11,18 @@
 import json
 from pathlib import Path
 
-from .core.answer import full_key, instruction_limit, key_over_limit, read_fixes
+from .core.answer import drop_over_limit, full_key, instruction_limit, read_fixes
 from .core.jsonio import read_json
 from .errors import StepError
 from .paths import results_dir
 from .steps.base import Step
+
+
+def _hits(key, limit):
+    """[{question_id, form, limit, action}]：action 是 drop（重新打包自動剔除）或 block（打包擋下）。"""
+    _, dropped, stuck = drop_over_limit(key, limit)
+    return [*[{"question_id": x["question_id"], "form": x["form"], "limit": limit, "action": "drop"} for x in dropped],
+            *[{"question_id": q, "form": x, "limit": limit, "action": "block"} for q, x in stuck]]
 
 
 def _limit_of_blocks(paper):
@@ -30,8 +38,7 @@ def bundle_over_limit(set_json):
         parts = [(s.get("ielts_section"), s["answers"], _limit_of_blocks(s["paper"])) for s in set_json["sections"]]
     else:
         parts = [(None, set_json["answers"], instruction_limit(set_json["paper"]))]
-    return [{"section": n, "question_id": q, "form": x, "limit": limit}
-            for n, answers, limit in parts for q, x in key_over_limit(answers, limit)]
+    return [{"section": n, **h} for n, answers, limit in parts for h in _hits(answers, limit)]
 
 
 def workdir_over_limit(d):
@@ -39,7 +46,7 @@ def workdir_over_limit(d):
     d = Path(d)
     paper, plan = read_json(d / "paper.json"), read_json(d / "plan.json")
     limit = instruction_limit(paper)
-    return [{"question_id": q, "form": x, "limit": limit} for q, x in key_over_limit(full_key(plan, paper, read_fixes(d)), limit)]
+    return _hits(full_key(plan, paper, read_fixes(d)), limit)
 
 
 def _bundles(root):
@@ -78,6 +85,9 @@ def _limit_text(n):
     return "沒有上限" if n == float("inf") else f"{n} 字"
 
 
+ACTION_TEXT = {"drop": "重新打包時自動剔除", "block": "標準答案也超過，要重做 plan"}
+
+
 def format_scan(r, roots):
     lines = [f"掃描位置：{'、'.join(map(str, roots))}",
              f"成品 set.json {r['bundles']} 個、工作資料夾 {r['workdirs']} 個；超字數的可接受答案 {len(r['hits'])} 個"]
@@ -87,7 +97,7 @@ def format_scan(r, roots):
             lines += ["", f"{title}："]
             for h in rows:
                 sec = f"Section {h['section']} " if h["section"] else ""
-                lines.append(f"  {h['set_id']}  {sec}{h['question_id']}「{h['form']}」上限 {_limit_text(h['limit'])}  {h['path']}")
+                lines.append(f"  {h['set_id']}  {sec}{h['question_id']}「{h['form']}」上限 {_limit_text(h['limit'])}  {ACTION_TEXT[h['action']]}  {h['path']}")
     if r["unreadable"]:
         lines += ["", "讀不了（略過）："] + [f"  {u['path']}：{u['reason']}" for u in r["unreadable"]]
     return "\n".join(lines)
