@@ -55,6 +55,7 @@ export function StandaloneErrorPage() {
     <Page width="sm">
       <title>{title}</title>
       <ErrorLayout title={title} body={body}>
+        {/* eslint-disable-next-line no-restricted-syntax -- 在 LocaleProvider 外面拿不到語言；回 "/" 由 proxy 導到帶語言的首頁 */}
         <a href="/" className={buttonClass()}>
           {home}
         </a>

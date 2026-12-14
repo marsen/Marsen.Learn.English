@@ -21,6 +21,21 @@ export function Table({ head, children }: { head?: ReactNode; children: ReactNod
 
 type Align = { align?: "left" | "right" };
 
+/**
+ * 儲存格的字（className 只放排版，顏色、字級用這些參數）：
+ * - tone：muted（次要資訊，例如時間）、primary（要人注意的，例如待審的編號）
+ * - mono：等寬字（題組編號）
+ * - size：xs（小字附註）、lg（大數字，加粗）
+ */
+type CellText = {
+  tone?: "muted" | "primary";
+  mono?: boolean;
+  size?: "xs" | "lg";
+};
+
+const TONES = { muted: "text-muted-foreground", primary: "text-primary" } as const;
+const CELL_SIZES = { xs: "text-xs", lg: "text-lg font-bold" } as const;
+
 export function Th({
   align,
   className,
@@ -50,12 +65,22 @@ export function Tr({ className, children }: { className?: string; children: Reac
 
 export function Td({
   align,
+  tone,
+  mono,
+  size,
   className,
   ...props
-}: Align & TdHTMLAttributes<HTMLTableCellElement>) {
+}: Align & CellText & TdHTMLAttributes<HTMLTableCellElement>) {
   return (
     <td
-      className={["px-4 py-3", align === "right" && "text-right", className]
+      className={[
+        "px-4 py-3",
+        align === "right" && "text-right",
+        tone && TONES[tone],
+        mono && "font-mono",
+        size && CELL_SIZES[size],
+        className,
+      ]
         .filter(Boolean)
         .join(" ")}
       {...props}

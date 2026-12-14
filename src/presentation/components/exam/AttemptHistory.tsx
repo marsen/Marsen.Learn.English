@@ -82,7 +82,7 @@ export function AttemptHistory({ records }: { records: AttemptRecord[] }) {
         >
           {records.map((r) => (
             <Tr key={r.attemptId}>
-              <Td className="whitespace-nowrap text-muted-foreground">
+              <Td tone="muted" className="whitespace-nowrap">
                 <LocalTime value={r.submittedAt} />
               </Td>
               <Td>{r.title}</Td>
