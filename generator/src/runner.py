@@ -21,7 +21,7 @@ def _set_dir(r, ctx):
 def _record(step, ctx, r, code, t0):
     """追加事件記錄（見 core/events.py）。"""
     flags = ctx.get("flags") or {}
-    if step.name in SKIP or "dry-run" in flags or "no-kokoro" in flags:      # --dry-run 不留任何紀錄；revoice --no-kokoro 一次多套，每套各自記（no_kokoro.record）
+    if step.name in SKIP or "dry-run" in flags or "no-kokoro" in flags or "role" in flags:      # --dry-run 不留任何紀錄；revoice --no-kokoro 一次多套，每套各自記（no_kokoro.record）；revoice --role 自己記（role_voice.py）
         return
     d = _set_dir(r, ctx)
     if not d:

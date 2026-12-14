@@ -103,7 +103,16 @@ def set_view(d, content):
         "speech_check": read_json(check).get("log") if check.exists() else None,
         "listen": listen_result(d),
         "pace": pace_settings(),
+        "roles": _roles(d, content["voices"], None),
     }
+
+
+def _roles(d, voices, section):
+    """角色聲音（#327，加欄位、格式版本不升）：每列多記是哪一段（單一題組是 None）。
+    role_voice 經 no_kokoro 會 import 這個模組，所以在這裡才 import。"""
+    from .role_voice import roles_view
+    rows = roles_view(d, voices)
+    return None if rows is None else [{**r, "section": section} for r in rows]
 
 
 def exam_sections(d):
@@ -148,7 +157,7 @@ def exam_bundle_state(d, product):
     return "stale" if newer else "fresh"
 
 
-def exam_view(d):
+def exam_view(d, content):
     """完整考卷：exam 指令組好就同時打包（out/exams/<編號>/set.json，格式 3.0），草稿就是那一份。
     片段是四段題組的片段（見 exam_slices）；重錄、選版在題組上做，再用 exam 重組。"""
     d = Path(d)
@@ -164,7 +173,14 @@ def exam_view(d):
         "speech_check": None,
         "listen": listen_result(d),
         "pace": pace_settings(),
+        "roles": exam_roles(d, content["voices"]),
     }
+
+
+def exam_roles(d, voices):
+    """完整考卷各段的角色聲音（換的是那一段的題組）；沒有任何一段有片段紀錄是 None。"""
+    rows = [r for n, sd in exam_sections(d) if sd.is_dir() for r in (_roles(sd, voices, n) or [])]
+    return rows or None
 
 
 def find(name):
@@ -182,7 +198,7 @@ def _run(ctx):
     if not args:
         raise StepError("用法：studio <題組或考卷編號>", 2)
     d = find(args[0])
-    view = exam_view(d) if d.parent == exams_dir() else set_view(d, content_for(d, ctx["content"]))
+    view = exam_view(d, ctx["content"]) if d.parent == exams_dir() else set_view(d, content_for(d, ctx["content"]))
     return {"stdout": json.dumps(view, ensure_ascii=False)}
 
 

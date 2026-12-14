@@ -7,11 +7,13 @@ import type { CommandResult } from "@/application/studio/studio";
 import type { StudioSetView as View } from "@/application/studio/studioView";
 import { issuesOf } from "@/domain/studio/issues";
 import { retakeBlock, sliceAt } from "@/domain/studio/slice";
+import { roleKey } from "@/domain/studio/roleVoice";
 import { ReviewForm, type MainPlayer } from "@/presentation/components/admin/ReviewForm";
 import { NarratorVoices } from "@/presentation/components/admin/review/NarratorVoices";
 import { Alert } from "@/presentation/components/ui/Alert";
 import { Button } from "@/presentation/components/ui/Button";
 import { IssueText, SliceEditor, type PlayingTake } from "./SliceEditor";
+import { RoleVoices } from "./RoleVoices";
 
 type Props = {
   view: View;
@@ -19,6 +21,8 @@ type Props = {
   audioUrl: string;
   /** 片段錄音網址的開頭：<takeUrlBase>/<片段>/<第幾版> */
   takeUrlBase: string;
+  /** 試聽錄音網址的開頭：<auditionUrlBase>/<聲音>（#327） */
+  auditionUrlBase: string;
   /** 錄音的指紋：重錄、選版之後變了，片段網址跟著換（不會播到舊的） */
   version: string;
   accountId: string;
@@ -37,6 +41,7 @@ export function StudioSetView({
   view,
   audioUrl,
   takeUrlBase,
+  auditionUrlBase,
   version,
   accountId,
   run,
@@ -47,18 +52,27 @@ export function StudioSetView({
   /** 打開編輯框的那一片 */
   const [open, setOpen] = useState<string | null>(null);
 
-  /** 正在跑的指令（重錄、選版的進度和結果顯示在那一片旁邊，不是頁面最上面） */
+  /** 正在跑的指令（重錄、選版的進度和結果顯示在那一片旁邊，換聲音的在那個角色底下，不是頁面最上面） */
   const [running, setRunning] = useState<StudioCommand | null>(null);
-  const exec = (command: StudioCommand) =>
-    start(async () => {
-      setLast(null);
-      setRunning(command);
-      const result = await run(command);
-      setRunning(null);
-      setLast({ command, result });
-    });
+  const execAsync = (command: StudioCommand) =>
+    new Promise<CommandResult>((resolve) =>
+      start(async () => {
+        setLast(null);
+        setRunning(command);
+        const result = await run(command);
+        setRunning(null);
+        setLast({ command, result });
+        resolve(result);
+      }),
+    );
+  const exec = (command: StudioCommand) => void execAsync(command);
   const sliceOf = (c: StudioCommand | null | undefined) =>
     c && (c.kind === "retake" || c.kind === "pick") ? c.slice : null;
+  const roleOf = (c: StudioCommand | null | undefined) =>
+    c && (c.kind === "audition" || c.kind === "revoice") ? roleKey(c) : null;
+  /** 結果顯示在頁面最上面的指令（打包、聽錄音作答） */
+  const isTop = (c: StudioCommand | null | undefined) =>
+    sliceOf(c) === null && roleOf(c) === null;
 
   // ---------- 片段播放器（同一時間只有一個在出聲） ----------
   const takeRef = useRef<HTMLAudioElement>(null);
@@ -172,8 +186,8 @@ export function StudioSetView({
             )}
           </div>
         </div>
-        {pending && sliceOf(running) === null && <Alert>{t("running")}</Alert>}
-        {last && sliceOf(last.command) === null && <CommandMessage last={last} />}
+        {pending && isTop(running) && <Alert>{t("running")}</Alert>}
+        {last && isTop(last.command) && <CommandMessage last={last} />}
         {view.stages.some((s) => s.state !== "ok") && (
           <details>
             <summary className="cursor-pointer text-muted-foreground">
@@ -219,6 +233,22 @@ export function StudioSetView({
               ))}
             </ul>
           </div>
+        )}
+        {view.roles && view.roles.length > 0 && (
+          <RoleVoices
+            id={view.id}
+            roles={view.roles}
+            auditionUrlBase={auditionUrlBase}
+            busy={pending}
+            run={execAsync}
+            status={(key) =>
+              pending && running && roleOf(running) === key ? (
+                <Alert>{t(`roles.running.${running.kind}`)}</Alert>
+              ) : last && roleOf(last.command) === key ? (
+                <CommandMessage last={last} />
+              ) : null
+            }
+          />
         )}
         {view.voices.length > 0 && (
           <NarratorVoices

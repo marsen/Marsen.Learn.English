@@ -161,6 +161,25 @@ describe("QgCliWorkspace 讀錄音（#330 片段放在題組資料夾）", () =>
     expect(await ws.takeAudio("s1-x-0001", "t1-1", 3)).toBeNull();
   });
 
+  it("應該讀試聽錄音（#327，audio/auditions/<聲音>.npy）：完整考卷帶段，其他位置不讀", async () => {
+    mkdirSync(path.join(audio, "auditions"), { recursive: true });
+    writeFileSync(
+      path.join(audio, "auditions", "breeze-x-1.npy"),
+      npy([0, 0.1, 0.2, 0.3]),
+    );
+    const exam = path.join(results, "exams", "12345678");
+    mkdirSync(exam, { recursive: true });
+    writeFileSync(
+      path.join(exam, "exam.json"),
+      JSON.stringify({ sections: [{ section: 1, set_dir: "/elsewhere/s1-x-0001" }] }),
+    );
+    expect(samples(await ws.auditionAudio("s1-x-0001", "breeze-x-1"))).toBe(4);
+    expect(samples(await ws.auditionAudio("12345678", "s1-breeze-x-1"))).toBe(4);
+    expect(await ws.auditionAudio("12345678", "s2-breeze-x-1")).toBeNull();
+    expect(await ws.auditionAudio("s1-x-0001", "breeze-x-2")).toBeNull();
+    expect(await ws.auditionAudio("s1-x-0001", "../takes/t1-1/1")).toBeNull();
+  });
+
   it("應該讓旁白讀共用的 announce_cache，搬移前的版本讀舊共用池；對話不讀旁白的共用池", async () => {
     expect(samples(await ws.takeAudio("s1-x-0001", "intro-1", 1))).toBe(2);
     expect(samples(await ws.takeAudio("s1-x-0001", "t1-1", 2))).toBe(1);

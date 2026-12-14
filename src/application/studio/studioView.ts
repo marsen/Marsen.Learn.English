@@ -4,6 +4,7 @@ import { isAiVerdict, toPublicTiming } from "@/domain/examSet/bundle";
 import type { Slice } from "@/domain/studio/slice";
 import type { PaceSettings } from "@/domain/studio/pace";
 import type { ListenResult } from "@/domain/studio/issues";
+import { ROLES, type RoleVoices } from "@/domain/studio/roleVoice";
 import { buildReviewView, type ReviewView } from "@/application/examSet/reviewView";
 import {
   narratorVoicesOf,
@@ -91,6 +92,36 @@ const listenSchema = z
   })
   .loose();
 
+const roleSchema = z
+  .object({
+    section: nullable(z.number().int()),
+    role: z.enum(ROLES),
+    speller: z.boolean(),
+    voice: z
+      .object({
+        id: str,
+        engine: str,
+        accent: nullable(str),
+        gender: nullable(str),
+        age: nullable(str),
+      })
+      .loose(),
+    candidates: z.array(
+      z
+        .object({
+          id: str,
+          engine: str,
+          can_spell: z.boolean(),
+          spell_checked: nullable(z.boolean()),
+          current: z.boolean(),
+          todo: nullable(z.number().int()),
+          audition: z.boolean(),
+        })
+        .loose(),
+    ),
+  })
+  .loose();
+
 const viewSchema = z.object({
   format: z.literal(STUDIO_FORMAT),
   kind: z.enum(["set", "exam"]),
@@ -113,6 +144,8 @@ const viewSchema = z.object({
   slices: nullable(z.array(sliceSchema)),
   listen: nullable(listenSchema),
   pace: z.object({ min_words: z.number().int(), tolerance: num }),
+  /** #327 加的欄位（格式版本不升）：舊版出題工具沒有 */
+  roles: nullable(z.array(roleSchema)),
 });
 
 export type StageState = { stage: string; state: string; reason: string | null };
@@ -137,7 +170,33 @@ export type StudioSetView = {
   audioVersion: string | null;
   /** 用到這套題組的完整考卷（打包題組時一起重組，#372）；完整考卷本身是空陣列 */
   exams: string[];
+  /** 每個角色的聲音和能換的聲音（#327，完整考卷照段）；沒有片段紀錄（不能只重錄一個角色）是 null */
+  roles: RoleVoices[] | null;
 };
+
+function toRole(r: z.infer<typeof roleSchema>): RoleVoices {
+  return {
+    section: r.section,
+    role: r.role,
+    speller: r.speller,
+    voice: {
+      id: r.voice.id,
+      engine: r.voice.engine,
+      accent: r.voice.accent,
+      gender: r.voice.gender,
+      age: r.voice.age,
+    },
+    candidates: r.candidates.map((c) => ({
+      id: c.id,
+      engine: c.engine,
+      canSpell: c.can_spell,
+      spellChecked: c.spell_checked ?? false,
+      current: c.current,
+      toRecord: c.todo ?? 0,
+      audition: c.audition,
+    })),
+  };
+}
 
 function toSlice(s: z.infer<typeof sliceSchema>): Slice {
   return {
@@ -262,6 +321,7 @@ export function parseStudioView(
       pace: { minWords: v.pace.min_words, tolerance: v.pace.tolerance },
       audioVersion: r?.ok ? r.audio.slice(0, 12) : null,
       exams: [],
+      roles: v.roles?.map(toRole) ?? null,
     },
   };
 }
