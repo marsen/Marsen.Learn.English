@@ -160,7 +160,7 @@
     },
     "accessHint": {
       "unlisted": "Unlisted: nobody can take it",
-      "members": "Listed: joins the unlock pool right away (no need to wait for review); students can take it once they receive it, teachers once it's approved. Students can't take it if a teacher rejects it",
+      "members": "Listed: joins the unlock pool right away (no need to wait for review); students can take it once they receive it; teachers can take it right away. No one can take it if a teacher rejects it",
       "public": "Public: the free test, only one site-wide; anyone can take it, no review needed"
     },
     "fullExamBadge": "Full test",

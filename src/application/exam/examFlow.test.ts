@@ -160,9 +160,24 @@ describe("ListAvailableExams", () => {
     expect(await list(guest)).toEqual(["s1-public"]);
   });
 
-  it("應該讓學生看到擁有的＋公開的，老師看到所有合格的", async () => {
+  it("應該讓學生看到擁有的＋公開的，老師看到所有上架的（合格＋待審，#377）", async () => {
     expect(await list(student)).toEqual(["s1-members", "s1-public"]);
-    expect(await list(teacher)).toEqual(["s1-members", "s1-public"]);
+    expect(await list(teacher)).toEqual(["s1-members", "s1-pending", "s1-public"]);
+  });
+
+  it("應該讓管理員兼老師看到所有上架的（#377）", async () => {
+    const both = account("admin-teacher", ["admin", "teacher"]);
+    expect(await list(both)).toEqual(["s1-members", "s1-pending", "s1-public"]);
+  });
+
+  it("應該不讓老師看到下架、退回、刪除的考卷（#377）", async () => {
+    await new SetExamAccess(sets).execute({
+      actor: admin,
+      setId: "s1-pending",
+      access: "unlisted",
+    });
+    await new DeleteExamSets(sets).execute({ actor: admin, setIds: ["s1-members"] });
+    expect(await list(teacher)).toEqual(["s1-public"]);
   });
 
   it("應該讓只有管理員角色的帳號一張都看不到", async () => {
@@ -228,6 +243,11 @@ describe("OpenExam（考卷頁）", () => {
   it("應該讓學生、老師打開能考的考卷", async () => {
     expect((await open(student, "s1-members")).ok).toBe(true);
     expect((await open(teacher, "s1-public")).ok).toBe(true);
+  });
+
+  it("應該讓老師打開待審的上架考卷，退回的回 notFound（#377）", async () => {
+    expect((await open(teacher, "s1-pending")).ok).toBe(true);
+    expect(await open(teacher, "s1-rejected")).toEqual({ ok: false, reason: "notFound" });
   });
 
   it("應該對登入後不能考的考卷一律回 notFound，不分不存在或沒權限", async () => {
@@ -564,10 +584,15 @@ describe("要擁有才能考（#370）", () => {
     expect((await start(student, "s1-pending")).ok).toBe(true);
   });
 
-  it("應該讓老師不用擁有就考所有合格的，但不能考待審的", async () => {
+  it("應該讓老師不用擁有就考所有上架的（合格＋待審，#377），但不能考退回的", async () => {
     expect((await start(teacher, "s1-members")).ok).toBe(true);
-    expect((await start(teacher, "s1-pending")).ok).toBe(false);
+    expect((await start(teacher, "s1-pending")).ok).toBe(true);
+    expect((await start(teacher, "s1-rejected")).ok).toBe(false);
     expect(holdings.all().filter((h) => h.accountId === "teacher")).toEqual([]);
+  });
+
+  it("應該讓學生沒擁有時還是不能考待審的（#377 不改學生）", async () => {
+    expect((await start(student, "s1-pending")).ok).toBe(false);
   });
 
   it("應該開考不再寫擁有（擁有只從發放規則來）", async () => {
