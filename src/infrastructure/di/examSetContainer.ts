@@ -10,6 +10,8 @@ import { CountSetAttempts } from "@/application/examSet/countSetAttempts";
 import { getAccountRepository } from "@/infrastructure/di/authContainer";
 import { GetReviewLog } from "@/application/dashboard/reviewLog";
 import { GetStudentDashboard } from "@/application/dashboard/studentDashboard";
+import { GrantHoldings } from "@/application/collection/grantHoldings";
+import { GetNewExams, MarkNewExamsSeen } from "@/application/collection/newExams";
 import { ClaimGuestAttempts } from "@/application/exam/claimGuestAttempts";
 import { GetAttemptAudio } from "@/application/exam/getAttemptAudio";
 import { GetAttemptResult } from "@/application/exam/getAttemptResult";
@@ -46,6 +48,7 @@ type Container = {
   sets: ExamSetRepository;
   attempts: AttemptRepository;
   holdings: HoldingRepository;
+  grants: GrantHoldings;
   storage: AudioStorage;
   limiter: RateLimiter;
 };
@@ -66,10 +69,13 @@ function buildStorage(): AudioStorage {
 let built: Container | undefined;
 
 function container(): Container {
-  return (built ??= {
+  if (built) return built;
+  const holdings = new DrizzleHoldingRepository();
+  return (built = {
     sets: new DrizzleExamSetRepository(),
     attempts: new DrizzleAttemptRepository(),
-    holdings: new DrizzleHoldingRepository(),
+    holdings,
+    grants: new GrantHoldings(holdings, { signupCount: env.signupGrantCount }),
     storage: buildStorage(),
     limiter: new InMemoryRateLimiter(),
   });
@@ -118,12 +124,12 @@ export function setExamAccess(): SetExamAccess {
 
 export function listAvailableExams(): ListAvailableExams {
   const c = container();
-  return new ListAvailableExams(c.sets, c.attempts);
+  return new ListAvailableExams(c.sets, c.attempts, c.holdings, c.grants);
 }
 
 export function openExam(): OpenExam {
   const c = container();
-  return new OpenExam(c.sets, c.attempts);
+  return new OpenExam(c.sets, c.attempts, c.holdings);
 }
 
 export function getTrialExam(): GetTrialExam {
@@ -188,5 +194,14 @@ export function getReviewLog(): GetReviewLog {
 
 export function getStudentDashboard(): GetStudentDashboard {
   const c = container();
-  return new GetStudentDashboard(c.sets, c.attempts);
+  return new GetStudentDashboard(c.sets, c.attempts, c.holdings, c.grants);
+}
+
+export function getNewExams(): GetNewExams {
+  const c = container();
+  return new GetNewExams(c.sets, c.attempts, c.holdings);
+}
+
+export function markNewExamsSeen(): MarkNewExamsSeen {
+  return new MarkNewExamsSeen(container().holdings);
 }

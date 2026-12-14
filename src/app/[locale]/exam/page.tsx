@@ -6,7 +6,7 @@ import { DocumentTitle } from "@/presentation/components/DocumentTitle";
 import { ExamList } from "@/presentation/components/exam/ExamList";
 import { GuestHint } from "@/presentation/components/exam/GuestHint";
 import { getCurrentAccount } from "@/infrastructure/auth/currentAccount";
-import { listAvailableExams } from "@/infrastructure/di/examSetContainer";
+import { getNewExams, listAvailableExams } from "@/infrastructure/di/examSetContainer";
 import { env } from "@/infrastructure/config/env";
 import { asLocale, seoMetadata } from "@/app/lib/seo";
 
@@ -31,12 +31,14 @@ export async function generateMetadata({
 export default async function ExamListPage() {
   const actor = await getCurrentAccount();
   const exams = await listAvailableExams().execute({ actor });
+  // 「新」標籤（#370）：清單先跑完發放規則，再讀才看得到剛送的
+  const fresh = actor ? await getNewExams().execute({ actor }) : null;
 
   return (
     <Page width="sm">
       <DocumentTitle id="examList.metaTitle" />
       <PageHeader title={<Msg id="examList.title" />} />
-      <ExamList exams={exams} />
+      <ExamList exams={exams} newSetIds={fresh?.exams.map((e) => e.setId)} />
       {!actor && <GuestHint />}
     </Page>
   );

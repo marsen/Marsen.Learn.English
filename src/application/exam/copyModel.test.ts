@@ -22,6 +22,7 @@ import { InMemoryAudioStorage } from "@/infrastructure/storage/inMemoryAudioStor
 import { InMemoryRateLimiter } from "@/infrastructure/limits/inMemoryRateLimiter";
 import { NodeSha256 } from "@/infrastructure/crypto/nodeSha256";
 import { InMemoryHoldingRepository } from "@/infrastructure/persistence/inMemoryHoldingRepository";
+import { GrantHoldings } from "@/application/collection/grantHoldings";
 
 /** 下架後多久才能覆蓋（#364；正式環境由 SET_UNLIST_WAIT_SECONDS 設定） */
 const UNLIST_WAIT_MS = 60 * 60 * 1000;
@@ -59,6 +60,7 @@ const DEADLINE_MS = T0.getTime() + (AUDIO_SECONDS + EXAM_GRACE_SECONDS) * 1000;
 let sets: InMemoryExamSetRepository;
 let attempts: InMemoryAttemptRepository;
 let storage: InMemoryAudioStorage;
+let holdings: InMemoryHoldingRepository;
 let clock: Date;
 const now = () => clock;
 
@@ -103,12 +105,7 @@ async function addSet(setId: string, access: "public" | "members") {
 const gid = (actor: Account | null, guestId = "browser-1") => (actor ? null : guestId);
 
 async function start(actor: Account | null, setId: string, guestId?: string) {
-  const r = await new StartExam(
-    sets,
-    attempts,
-    new InMemoryHoldingRepository(),
-    now,
-  ).execute({
+  const r = await new StartExam(sets, attempts, holdings, now).execute({
     actor,
     guestId: gid(actor, guestId),
     setId,
@@ -140,11 +137,20 @@ const audio = (
   });
 
 const open = (actor: Account | null, setId: string, guestId?: string) =>
-  new OpenExam(sets, attempts, now).execute({
+  new OpenExam(sets, attempts, holdings, now).execute({
     actor,
     guestId: gid(actor, guestId),
     setId,
   });
+
+const listExams = () =>
+  new ListAvailableExams(
+    sets,
+    attempts,
+    holdings,
+    new GrantHoldings(holdings, { signupCount: 3 }),
+    now,
+  );
 
 const remove = (setId: string) =>
   new DeleteExamSets(sets, now).execute({ actor: admin, setIds: [setId] });
@@ -155,9 +161,21 @@ beforeEach(async () => {
   sets = new InMemoryExamSetRepository();
   attempts = new InMemoryAttemptRepository();
   storage = new InMemoryAudioStorage();
+  holdings = new InMemoryHoldingRepository(sets);
   clock = T0;
   await addSet("s1-members", "members");
   await addSet("s1-public", "public");
+  // 學生擁有上架的考卷（#370 起要擁有才能考；像 migration 補發的 legacy）
+  for (const accountId of ["student", "student2"])
+    await holdings.grant({
+      accountId,
+      setId: "s1-members",
+      scope: "full",
+      source: "legacy",
+      sourceRef: null,
+      acquiredAt: T0,
+      maxUses: null,
+    });
 });
 
 describe("開始後母本下架或刪除：照樣考完、交卷、看成績（AC-1、AC-2）", () => {
@@ -210,11 +228,9 @@ describe("刪除＝刪除標記（AC-3）", () => {
     const key = (await sets.findById("s1-members"))!.audioKey;
     expect(await remove("s1-members")).toEqual({ ok: true, deleted: 1 });
     expect(await sets.findById("s1-members")).toBeNull();
-    expect(
-      (await new ListAvailableExams(sets, attempts).execute({ actor: student })).map(
-        (x) => x.setId,
-      ),
-    ).toEqual(["s1-public"]);
+    expect((await listExams().execute({ actor: student })).map((x) => x.setId)).toEqual([
+      "s1-public",
+    ]);
     const view = await new ListExamSets(sets, UNLIST_WAIT_MS).execute({ actor: admin });
     expect(view?.sets.map((s) => s.setId)).toEqual(["s1-public"]);
     await expect(start(student, "s1-members")).rejects.toThrow("not_available");
@@ -238,9 +254,7 @@ describe("刪除＝刪除標記（AC-3）", () => {
   it("應該刪除公開考卷後，路人看不到也考不到", async () => {
     await remove("s1-public");
     expect(await open(null, "s1-public")).toEqual({ ok: false, reason: "login" });
-    expect(await new ListAvailableExams(sets, attempts).execute({ actor: null })).toEqual(
-      [],
-    );
+    expect(await listExams().execute({ actor: null })).toEqual([]);
   });
 });
 

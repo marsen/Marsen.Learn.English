@@ -8,6 +8,24 @@ afterEach(() => {
   vi.resetModules();
 });
 
+describe("env 註冊送幾份考卷（#370）", () => {
+  it("應該讀進份數", async () => {
+    vi.stubEnv("SIGNUP_GRANT_COUNT", "3");
+    const { env } = await load();
+    expect(env.signupGrantCount).toBe(3);
+  });
+
+  it("應該在沒設時載入失敗", async () => {
+    vi.stubEnv("SIGNUP_GRANT_COUNT", undefined);
+    await expect(load()).rejects.toThrow("SIGNUP_GRANT_COUNT");
+  });
+
+  it.each(["0", "2.5", "-1", "abc"])("應該拒絕不是正整數的值「%s」", async (value) => {
+    vi.stubEnv("SIGNUP_GRANT_COUNT", value);
+    await expect(load()).rejects.toThrow("SIGNUP_GRANT_COUNT");
+  });
+});
+
 describe("env 登入碼寄送上限", () => {
   it("應該讀進三個上限", async () => {
     vi.stubEnv("LOGIN_EMAIL_COOLDOWN_SECONDS", "60");

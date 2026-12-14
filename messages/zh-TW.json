@@ -160,7 +160,7 @@
     },
     "accessHint": {
       "unlisted": "下架：誰都不能考",
-      "members": "上架：審稿通過後，登入的學生、老師能考",
+      "members": "上架：進入可解鎖池（不用等審稿），學生拿到就能考；老師審過合格後也能考。老師退回的學生不能考",
       "public": "公開：免費試卷用，全站只有一張；誰都能寫，不用等審稿"
     },
     "fullExamBadge": "完整考卷",
@@ -524,6 +524,8 @@
     "start": "開始練習",
     "retry": "再挑戰",
     "noExams": "目前還沒有可以考的考卷，晚點再來看看。",
+    "nextGrant": "下一份新考卷：<time></time> 送到",
+    "allOwned": "已擁有全部考卷，新考卷上架後下週再送",
     "notTaken": "還沒考過的考卷",
     "papersUnit": "張",
     "challenge": "等你挑戰 →",
@@ -559,6 +561,13 @@
     "sectionTitle": "S{n} {title}",
     "taken": "考過 {count} 次・最高 {score} / {total}",
     "takenBand": "考過 {count} 次・最高 {band} 級分（{score} / {total}）"
+  },
+  "newExams": {
+    "open": "新考卷通知",
+    "openUnseen": "新考卷通知（{count} 份還沒看）",
+    "title": "你有 {count} 份新考卷：",
+    "empty": "目前沒有新考卷",
+    "badge": "新"
   },
   "exam": {
     "metaTitle": "考試",

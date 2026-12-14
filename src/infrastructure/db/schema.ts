@@ -156,7 +156,7 @@ export const examSetHoldings = pgTable(
       .references(() => accounts.id, { onDelete: "cascade" }),
     setId: text("set_id").notNull(),
     scope: text("scope").notNull(), // 'full' | 's1' | 's2' | 's3' | 's4'
-    // 'legacy' | 'trial'；之後一條發放規則一個值（規則 id）
+    // 'legacy' | 'trial' | 發放規則 id（'signup' | 'weekly'，#370）
     source: text("source").notNull(),
     // 這次發放的冪等鍵（事件鍵＋第幾份）；legacy、trial 是 null
     sourceRef: text("source_ref"),
@@ -165,10 +165,16 @@ export const examSetHoldings = pgTable(
     releasedAt: timestamp("released_at", { withTimezone: true }),
     // 可用次數；null＝不限
     maxUses: integer("max_uses"),
+    // 新考卷通知看過的時間（#370 追加：頂列紅點點開就記）；null＝還沒看過。只對發放規則送的有意義
+    notifiedAt: timestamp("notified_at", { withTimezone: true }),
   },
   (t) => [
     uniqueIndex("exam_set_holdings_active_uq")
       .on(t.accountId, t.setId, t.scope)
       .where(sql`${t.releasedAt} IS NULL`),
+    // 發放規則的冪等鍵（#370）：同一個帳號、規則、事件鍵＋第幾份只給一次
+    uniqueIndex("exam_set_holdings_grant_uq")
+      .on(t.accountId, t.source, t.sourceRef)
+      .where(sql`${t.sourceRef} IS NOT NULL`),
   ],
 );

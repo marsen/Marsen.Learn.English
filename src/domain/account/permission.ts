@@ -7,7 +7,8 @@ export const PERMISSIONS = [
   "uploadSets", // 上傳題目
   "reviewSets", // 審稿（評估試卷是否合格）
   "setExamAccess", // 設定考卷開放對象（公開／會員）
-  "takeExam", // 寫考卷（能寫哪幾張另看考卷的開放對象，見 examSet/access.ts）
+  "takeExam", // 寫考卷（能寫哪幾張另看考卷的開放對象與擁有，見 examSet/access.ts）
+  "takeAllExams", // 考所有合格考卷，不用擁有（#370）
   "viewResult", // 看批改結果（分數與每題對錯）
   "viewAnswerKey", // 看正解（路人要註冊才看得到）
   "keepRecords", // 考試紀錄
@@ -18,10 +19,17 @@ export const PERMISSIONS = [
 
 export type Permission = (typeof PERMISSIONS)[number];
 
-/** 角色 → 功能 對照表（2026-10-19 與 Marsen 確認；2026-10-20 加上設定考卷開放對象；2026-12-06 加上工作室，只有管理員） */
+/** 角色 → 功能 對照表（2026-10-19 與 Marsen 確認；2026-10-20 加上設定考卷開放對象；2026-12-06 加上工作室，只有管理員；2026-12-15 老師加上考所有合格考卷） */
 export const ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission[]>> = {
   admin: ["uploadSets", "setExamAccess", "manageRoles", "viewReviewLog", "useStudio"],
-  teacher: ["reviewSets", "takeExam", "viewResult", "viewAnswerKey", "keepRecords"],
+  teacher: [
+    "reviewSets",
+    "takeExam",
+    "takeAllExams",
+    "viewResult",
+    "viewAnswerKey",
+    "keepRecords",
+  ],
   student: ["takeExam", "viewResult", "viewAnswerKey", "keepRecords"],
 };
 

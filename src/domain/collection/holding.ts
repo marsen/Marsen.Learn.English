@@ -11,9 +11,16 @@ export type HoldingScope = "full" | "s1" | "s2" | "s3" | "s4";
  * 從哪裡來：
  * - legacy：擁有表之前、或「要擁有才能考」之前，會員考得到、開考就算擁有
  * - trial：路人考過、登入後作答認領到帳號下
- * 之後一條發放規則加一個（記規則 id）。
+ * - signup、weekly：發放規則（#370，見 grantRule.ts），值就是規則 id
+ * 之後一條發放規則加一個。
  */
-export type HoldingSource = "legacy" | "trial";
+export type HoldingSource = "legacy" | "trial" | "signup" | "weekly";
+
+/** 發放規則來的來源（legacy、trial 不是規則） */
+export type GrantSource = Extract<HoldingSource, "signup" | "weekly">;
+
+/** 發放規則來的所有來源（新考卷通知只看這些） */
+export const GRANT_SOURCES: readonly GrantSource[] = ["signup", "weekly"];
 
 /** 要寫入的一筆擁有 */
 export type NewHolding = {

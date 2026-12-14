@@ -1,0 +1,1 @@
+ALTER TABLE "exam_set_holdings" ADD COLUMN "notified_at" timestamp with time zone;

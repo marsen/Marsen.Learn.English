@@ -18,6 +18,7 @@ import { InMemoryAudioStorage } from "@/infrastructure/storage/inMemoryAudioStor
 import { NodeSha256 } from "@/infrastructure/crypto/nodeSha256";
 import { verdictsFor } from "../../../tests/reviewVerdicts";
 import { InMemoryHoldingRepository } from "@/infrastructure/persistence/inMemoryHoldingRepository";
+import { GrantHoldings } from "@/application/collection/grantHoldings";
 
 /** 下架後多久才能覆蓋（#364；正式環境由 SET_UNLIST_WAIT_SECONDS 設定） */
 const UNLIST_WAIT_MS = 60 * 60 * 1000;
@@ -53,10 +54,31 @@ const ids = Object.keys(key);
 
 let sets: InMemoryExamSetRepository;
 let attempts: InMemoryAttemptRepository;
+let holdings: InMemoryHoldingRepository;
+
+/** 學生擁有目前所有題組（#370 起要擁有才能考；像 migration 補發的 legacy） */
+async function studentOwnsAll() {
+  for (const set of await sets.list())
+    await holdings.grant({
+      accountId: student.id,
+      setId: set.setId,
+      scope: "full",
+      source: "legacy",
+      sourceRef: null,
+      acquiredAt: new Date(0),
+      maxUses: null,
+    });
+}
+
+const grants = () => new GrantHoldings(holdings, { signupCount: 3 });
+const listExams = () => new ListAvailableExams(sets, attempts, holdings, grants());
+const dashboard = (now?: () => Date) =>
+  new GetStudentDashboard(sets, attempts, holdings, grants(), now);
 
 beforeEach(async () => {
   sets = new InMemoryExamSetRepository();
   attempts = new InMemoryAttemptRepository();
+  holdings = new InMemoryHoldingRepository(sets);
   const audio = new Uint8Array(20_000).map((_, i) => i % 251);
   const b = structuredClone(fixture);
   b.audio = { ...b.audio, bytes: audio.byteLength, sha256: sha256.hex(audio) };
@@ -125,10 +147,11 @@ describe("完整考卷：考試與成績", () => {
       setId: SET_ID,
       access: "members",
     });
+    await studentOwnsAll();
   });
 
   it("考卷列表附上四段的標題，不同套分得出來", async () => {
-    const [exam] = await new ListAvailableExams(sets, attempts).execute({
+    const [exam] = await listExams().execute({
       actor: student,
     });
     expect(exam.sections).toEqual([
@@ -140,11 +163,7 @@ describe("完整考卷：考試與成績", () => {
   });
 
   it("交卷批改：單選配對只比字母；成績有總分、級分、各段", async () => {
-    const started = await new StartExam(
-      sets,
-      attempts,
-      new InMemoryHoldingRepository(),
-    ).execute({
+    const started = await new StartExam(sets, attempts, holdings).execute({
       actor: student,
       guestId: null,
       setId: SET_ID,
@@ -193,11 +212,7 @@ describe("完整考卷：考試與成績", () => {
 
   /** 交一張白卷，回傳作答代號 */
   const handIn = async (actor: Account | null, guestId: string | null) => {
-    const started = await new StartExam(
-      sets,
-      attempts,
-      new InMemoryHoldingRepository(),
-    ).execute({
+    const started = await new StartExam(sets, attempts, holdings).execute({
       actor,
       guestId,
       setId: SET_ID,
@@ -257,11 +272,7 @@ describe("完整考卷：考試與成績", () => {
   });
 
   it("題組刪除後（#345 D3）：成績頁照樣有題目、依據、級分；考試紀錄用原標題、有級分", async () => {
-    const started = await new StartExam(
-      sets,
-      attempts,
-      new InMemoryHoldingRepository(),
-    ).execute({
+    const started = await new StartExam(sets, attempts, holdings).execute({
       actor: student,
       guestId: null,
       setId: SET_ID,
@@ -291,7 +302,7 @@ describe("完整考卷：考試與成績", () => {
     expect(history).toEqual([
       expect.objectContaining({ title: fixture.title, score: 16, band: 5 }),
     ]);
-    const dash = await new GetStudentDashboard(sets, attempts).execute({
+    const dash = await dashboard().execute({
       actor: student,
     });
     expect(dash?.recent.map((r) => [r.title, r.band])).toEqual([[fixture.title, 5]]);
@@ -338,12 +349,7 @@ describe("完整考卷：考試與成績", () => {
     async function take(correct: number, setId = SET_ID, answerKey = key) {
       const at = new Date(Date.UTC(2026, 0, 1, 0, minute++));
       const now = () => at;
-      const started = await new StartExam(
-        sets,
-        attempts,
-        new InMemoryHoldingRepository(),
-        now,
-      ).execute({
+      const started = await new StartExam(sets, attempts, holdings, now).execute({
         actor: student,
         guestId: null,
         setId,
@@ -365,15 +371,14 @@ describe("完整考卷：考試與成績", () => {
     it("考卷清單標出自己考過幾次、最高分和最高級分", async () => {
       await take(15);
       await take(30);
-      const [exam] = await new ListAvailableExams(sets, attempts).execute({
+      const [exam] = await listExams().execute({
         actor: student,
       });
       expect(exam.mine).toEqual({ count: 2, bestScore: 30, total: 40, bestBand: 7 });
     });
 
     it("考卷清單：沒考過、別人、路人都看不到成績", async () => {
-      const list = (actor: Account | null) =>
-        new ListAvailableExams(sets, attempts).execute({ actor });
+      const list = (actor: Account | null) => listExams().execute({ actor });
       expect((await list(student))[0].mine).toBeNull();
       await take(30);
       expect((await list(teacher))[0].mine).toBeNull();
@@ -400,11 +405,7 @@ describe("完整考卷：考試與成績", () => {
       await take(16); // 5
       await take(30); // 7
       await take(23); // 6
-      const v = await new GetStudentDashboard(
-        sets,
-        attempts,
-        () => new Date(Date.UTC(2026, 0, 2)),
-      ).execute({
+      const v = await dashboard(() => new Date(Date.UTC(2026, 0, 2))).execute({
         actor: student,
       });
       expect(v?.fullExams).toEqual({
@@ -455,17 +456,16 @@ describe("完整考卷：考試與成績", () => {
         setId: single.set_id,
         access: "members",
       });
+      await studentOwnsAll();
 
       await take(30); // 完整考卷 30 / 40 → 7
       await take(2, single.set_id, singleKey); // 單段 2 / 10
       await take(16); // 完整考卷 16 / 40 → 5
       await take(8, single.set_id, singleKey); // 單段 8 / 10
 
-      const v = await new GetStudentDashboard(
-        sets,
-        attempts,
-        () => new Date(Date.UTC(2026, 0, 2)),
-      ).execute({ actor: student });
+      const v = await dashboard(() => new Date(Date.UTC(2026, 0, 2))).execute({
+        actor: student,
+      });
       expect(v?.attemptCount).toBe(4);
       // 完整考卷只看自己兩次的級分（7、5 平均 6），單段的分數不算進來
       expect(v?.fullExams).toEqual({
@@ -482,7 +482,7 @@ describe("完整考卷：考試與成績", () => {
       });
       expect(v?.recent.map((r) => r.band)).toEqual([7, null, 5, null]);
 
-      const list = await new ListAvailableExams(sets, attempts).execute({
+      const list = await listExams().execute({
         actor: student,
       });
       const mine = Object.fromEntries(list.map((e) => [e.setId, e.mine]));

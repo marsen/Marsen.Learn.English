@@ -21,6 +21,7 @@ import { InMemoryAudioStorage } from "@/infrastructure/storage/inMemoryAudioStor
 import { InMemoryRateLimiter } from "@/infrastructure/limits/inMemoryRateLimiter";
 import { NodeSha256 } from "@/infrastructure/crypto/nodeSha256";
 import { InMemoryHoldingRepository } from "@/infrastructure/persistence/inMemoryHoldingRepository";
+import { GrantHoldings } from "@/application/collection/grantHoldings";
 
 /** 下架後多久才能覆蓋（#364；正式環境由 SET_UNLIST_WAIT_SECONDS 設定） */
 const UNLIST_WAIT_MS = 60 * 60 * 1000;
@@ -48,6 +49,19 @@ const guest = null;
 let sets: InMemoryExamSetRepository;
 let attempts: InMemoryAttemptRepository;
 let storage: InMemoryAudioStorage;
+let holdings: InMemoryHoldingRepository;
+
+/** 讓帳號擁有這張（像 migration 補發的 legacy） */
+const own = (accountId: string, setId: string) =>
+  holdings.grant({
+    accountId,
+    setId,
+    scope: "full",
+    source: "legacy",
+    sourceRef: null,
+    acquiredAt: new Date(),
+    maxUses: null,
+  });
 
 /** 上傳一套題；decision 有給就審稿 */
 async function addSet(setId: string, decision?: "approved" | "rejected") {
@@ -74,11 +88,16 @@ const BROWSER = "browser-1";
 const gid = (actor: Account | null, guestId = BROWSER) => (actor ? null : guestId);
 
 const list = (actor: Account | null) =>
-  new ListAvailableExams(sets, attempts)
+  new ListAvailableExams(
+    sets,
+    attempts,
+    holdings,
+    new GrantHoldings(holdings, { signupCount: 3 }),
+  )
     .execute({ actor })
     .then((xs) => xs.map((x) => x.setId).sort());
 const start = (actor: Account | null, setId: string, guestId?: string) =>
-  new StartExam(sets, attempts, new InMemoryHoldingRepository()).execute({
+  new StartExam(sets, attempts, holdings).execute({
     actor,
     guestId: gid(actor, guestId),
     setId,
@@ -100,6 +119,7 @@ beforeEach(async () => {
   sets = new InMemoryExamSetRepository();
   attempts = new InMemoryAttemptRepository();
   storage = new InMemoryAudioStorage();
+  holdings = new InMemoryHoldingRepository(sets);
   await addSet("s1-public", "approved");
   await addSet("s1-members", "approved");
   await addSet("s1-pending");
@@ -109,6 +129,9 @@ beforeEach(async () => {
     setId: "s1-public",
     access: "public",
   });
+  // 兩位學生都擁有上架的合格考卷（#370 起要擁有才能考）
+  await own("student", "s1-members");
+  await own("student2", "s1-members");
 });
 
 describe("SetExamAccess", () => {
@@ -137,7 +160,7 @@ describe("ListAvailableExams", () => {
     expect(await list(guest)).toEqual(["s1-public"]);
   });
 
-  it("應該讓學生、老師看到所有合格的考卷", async () => {
+  it("應該讓學生看到擁有的＋公開的，老師看到所有合格的", async () => {
     expect(await list(student)).toEqual(["s1-members", "s1-public"]);
     expect(await list(teacher)).toEqual(["s1-members", "s1-public"]);
   });
@@ -183,7 +206,7 @@ describe("StartExam", () => {
 
 describe("OpenExam（考卷頁）", () => {
   const open = (actor: Account | null, setId: string) =>
-    new OpenExam(sets, attempts).execute({ actor, guestId: gid(actor), setId });
+    new OpenExam(sets, attempts, holdings).execute({ actor, guestId: gid(actor), setId });
 
   it("應該讓路人打開唯一的公開考卷", async () => {
     const r = await open(guest, "s1-public");
@@ -487,7 +510,75 @@ describe("跨裝置認領", () => {
   });
 });
 
-describe("開考、認領時記擁有（#368）", () => {
+describe("要擁有才能考（#370）", () => {
+  const newStudent = account("newbie", ["student"]);
+  const open = (actor: Account | null, setId: string) =>
+    new OpenExam(sets, attempts, holdings).execute({ actor, guestId: gid(actor), setId });
+
+  it("應該讓沒擁有的學生在清單、考卷頁、開考都跟考卷不存在一樣", async () => {
+    // student2 只擁有 s1-members；s1-pending 在池裡但他沒擁有
+    expect(await list(student2)).toEqual(["s1-members", "s1-public"]);
+    expect(await open(student2, "s1-pending")).toEqual(await open(student2, "nope"));
+    expect(await start(student2, "s1-pending")).toEqual(await start(student2, "nope"));
+    expect(await start(student2, "s1-pending")).toEqual({
+      ok: false,
+      reason: "not_available",
+    });
+  });
+
+  it("應該讓新學生看清單時拿到註冊送的，池裡待審的也拿得到、考得到", async () => {
+    // 池子：s1-members、s1-pending（公開、退回的不在池裡），註冊送 3 份 → 兩份都拿到
+    expect(await list(newStudent)).toEqual(["s1-members", "s1-pending", "s1-public"]);
+    expect(
+      holdings
+        .all()
+        .filter((h) => h.accountId === "newbie")
+        .map((h) => h.source),
+    ).toEqual(["signup", "signup"]);
+    expect((await start(newStudent, "s1-pending")).ok).toBe(true);
+    expect((await open(newStudent, "s1-pending")).ok).toBe(true);
+  });
+
+  it("應該在老師退回後不讓擁有的人開新的一場，進行中的照樣交得完", async () => {
+    await own("student", "s1-pending");
+    const r = await start(student, "s1-pending");
+    if (!r.ok) throw new Error(r.reason);
+    await new ReviewExamSet(sets).execute({
+      actor: teacher,
+      setId: "s1-pending",
+      verdicts: verdictsFor("rejected"),
+    });
+    expect((await start(student, "s1-pending")).ok).toBe(false);
+    expect(await list(student)).toEqual(["s1-members", "s1-public"]);
+    expect(await open(student, "s1-pending")).toMatchObject({
+      ok: true,
+      canStart: false,
+    });
+    expect((await submit(student, r.sheet.attemptId, { q01: "37" })).ok).toBe(true);
+    // 擁有不收回：老師改判合格就又能考
+    await new ReviewExamSet(sets).execute({
+      actor: teacher,
+      setId: "s1-pending",
+      verdicts: verdictsFor("approved"),
+    });
+    expect((await start(student, "s1-pending")).ok).toBe(true);
+  });
+
+  it("應該讓老師不用擁有就考所有合格的，但不能考待審的", async () => {
+    expect((await start(teacher, "s1-members")).ok).toBe(true);
+    expect((await start(teacher, "s1-pending")).ok).toBe(false);
+    expect(holdings.all().filter((h) => h.accountId === "teacher")).toEqual([]);
+  });
+
+  it("應該開考不再寫擁有（擁有只從發放規則來）", async () => {
+    const before = holdings.all().length;
+    expect((await start(student, "s1-members")).ok).toBe(true);
+    expect((await start(guest, "s1-public")).ok).toBe(true);
+    expect(holdings.all()).toHaveLength(before);
+  });
+});
+
+describe("認領時記擁有（#368）", () => {
   let holdings: InMemoryHoldingRepository;
   const startWith = (actor: Account | null, setId: string, guestId?: string) =>
     new StartExam(sets, attempts, holdings).execute({
@@ -501,34 +592,7 @@ describe("開考、認領時記擁有（#368）", () => {
     holdings.all().map((h) => [h.accountId, h.setId, h.scope, h.source, h.sourceRef]);
 
   beforeEach(() => {
-    holdings = new InMemoryHoldingRepository();
-  });
-
-  it("應該在會員開考時記一筆整份、legacy 的擁有", async () => {
-    expect((await startWith(student, "s1-members")).ok).toBe(true);
-    expect(owned()).toEqual([["student", "s1-members", "full", "legacy", null]]);
-    expect(holdings.all()[0].maxUses).toBeNull();
-  });
-
-  it("應該在同一套題再開考時不多記一筆", async () => {
-    await startWith(student, "s1-members");
-    await startWith(student, "s1-members");
-    expect(holdings.all()).toHaveLength(1);
-  });
-
-  it("應該老師開考也記（不分角色）", async () => {
-    expect((await startWith(teacher, "s1-members")).ok).toBe(true);
-    expect(owned()).toEqual([["teacher", "s1-members", "full", "legacy", null]]);
-  });
-
-  it("應該路人開考不記", async () => {
-    expect((await startWith(guest, "s1-public")).ok).toBe(true);
-    expect(holdings.all()).toEqual([]);
-  });
-
-  it("應該不能考的考卷不記", async () => {
-    expect((await startWith(student, "s1-pending")).ok).toBe(false);
-    expect(holdings.all()).toEqual([]);
+    holdings = new InMemoryHoldingRepository(sets);
   });
 
   it("應該路人作答認領到帳號時，每套題記一筆 trial 的擁有", async () => {
@@ -540,7 +604,15 @@ describe("開考、認領時記擁有（#368）", () => {
   });
 
   it("應該認領重試、或已經擁有時不多記", async () => {
-    await startWith(student, "s1-public");
+    await holdings.grant({
+      accountId: "student",
+      setId: "s1-public",
+      scope: "full",
+      source: "legacy",
+      sourceRef: null,
+      acquiredAt: new Date(),
+      maxUses: null,
+    });
     const r = await startWith(guest, "s1-public");
     if (!r.ok) throw new Error(r.reason);
     await claim("student", [BROWSER]);
