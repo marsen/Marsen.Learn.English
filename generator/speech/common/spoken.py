@@ -9,6 +9,7 @@ REPEAT = {2: "double", 3: "triple"}
 PHONE_RE = re.compile(r"\b\d{5} \d{3} \d{3}\b")
 LONG_NUMBER = r"(?<![\d£$.,])\d{4,}(?![\d,.]\d)"      # 4 位以上的獨立號碼（不含電話段、金額、小數）；validate 的 V26 也用這個
 GROUPS_RE = re.compile(r"^\d{1,3}(?:-\d{1,3})+$")    # read_as 的分組寫法：84-17-263
+EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")          # carol.whitby@example.com；錄音檢查（check.py）比對時也認這種寫法
 MONEY_RE = re.compile(r"(?P<article>\b[Aa]n? )?£(?P<amount>\d+(?:,\d{3})*)(?:\.(?P<pence>\d{2}))?")
 
 
@@ -46,6 +47,11 @@ def group_words(groups):
     return ", ".join(one(g) for g in groups.split("-"))
 
 
+def email_words(m):
+    """email（#348）：carol.whitby@example.com → carol dot whitby at example dot com。"""
+    return m[0].replace("@", " at ").replace(".", " dot ").replace("_", " underscore ")
+
+
 def apply_read_as(text, read_as):
     """把 read_as 指定的號碼換成分組念法；只換獨立的號碼，電話段、金額碰不到。"""
     for number, groups in (read_as or {}).items():
@@ -57,6 +63,8 @@ def prep(text, read_as=None, quantities=True):
     """quantities=False 只給錄音檢查用（check.words 已經先換過數量，接起來的號碼不能再當數量）。"""
     # 稿子寫明的念法（#310）要最先套：換成英文字之後，下面的規則都碰不到
     text = apply_read_as(text, read_as)
+    # email（#348）：照口語念 dot、at，不交給語音引擎猜
+    text = EMAIL_RE.sub(email_words, text)
     # 拼字：R-H-I-A -> "R. H. I. A."（錄音時由 make_audio 一個字母一個字母念）
     text = re.sub(r"\b(?:[A-Z]-){2,}[A-Z]\b", lambda m: " ".join(letter_text(c) for c in m.group(0).split("-")), text)
     # 電話：要在逐位念之前，不然 07700 會先變成 zero seven…
