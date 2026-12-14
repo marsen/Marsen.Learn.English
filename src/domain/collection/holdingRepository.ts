@@ -1,3 +1,4 @@
+import type { HeldExam } from "./accountHoldings";
 import type { GrantPlan } from "./grantRule";
 import type { NewHolding } from "./holding";
 import type { GrantedHolding } from "./newExams";
@@ -29,4 +30,7 @@ export interface HoldingRepository {
 
   /** 記下這個帳號看過這幾份的新考卷通知（只改自己的、還沒記過的；重複呼叫無害） */
   markNotified(accountId: string, setIds: readonly string[], at: Date): Promise<void>;
+
+  /** 所有帳號有效擁有（整份、還沒放掉）的考卷，附標題（#376 管理員看帳號用） */
+  listActive(): Promise<HeldExam[]>;
 }

@@ -50,11 +50,13 @@ describe("記憶體版擁有 repository", () => {
 holdingRepositoryCases("記憶體版", async () => {
   const sets: ExamSet[] = [];
   let n = 0;
+  const repo = new InMemoryHoldingRepository({ list: async () => sets });
   return {
-    repo: new InMemoryHoldingRepository({ list: async () => sets }),
+    repo,
     async addSet(setId, over = {}) {
       sets.push({
         setId,
+        title: setId,
         status: over.status ?? "approved",
         access: over.access ?? "members",
         deletedAt: over.deleted ? new Date() : null,
@@ -63,6 +65,9 @@ holdingRepositoryCases("記憶體版", async () => {
     async addAccount() {
       n += 1;
       return `account-${n}`;
+    },
+    async release(accountId, setId) {
+      repo.release(accountId, setId, "full", new Date());
     },
   };
 });

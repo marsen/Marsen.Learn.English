@@ -3,6 +3,12 @@ import type { AccountRepository } from "@/domain/account/accountRepository";
 import { can } from "@/domain/account/permission";
 import { cleanRoles, roleProblems, type RoleProblem } from "@/domain/account/roleRules";
 import { isValidEmail, normalizeEmail } from "@/domain/auth/email";
+import {
+  holdingsByAccount,
+  NO_HOLDINGS,
+  type AccountHoldings,
+} from "@/domain/collection/accountHoldings";
+import type { HoldingRepository } from "@/domain/collection/holdingRepository";
 
 /** 管理帳號失敗的原因（代碼；文字在翻譯檔 errors.manage.*） */
 export type ManageError =
@@ -17,12 +23,27 @@ export type ManageResult = { ok: true } | { ok: false; problems: ManageError[] }
 
 const FORBIDDEN: ManageResult = { ok: false, problems: [{ code: "forbidden" }] };
 
-/** 帳號清單（管理權限）。 */
-export class ListAccounts {
-  constructor(private readonly accounts: AccountRepository) {}
+/** 帳號清單的一列：帳號＋擁有的考卷（#376） */
+export type AccountListing = { account: Account; holdings: AccountHoldings };
 
-  async execute(input: { actor: Account }): Promise<Account[] | null> {
-    return can(input.actor.roles, "manageRoles") ? this.accounts.list() : null;
+/** 帳號清單（管理權限），附每個帳號有效擁有的考卷。 */
+export class ListAccounts {
+  constructor(
+    private readonly accounts: AccountRepository,
+    private readonly holdings: HoldingRepository,
+  ) {}
+
+  async execute(input: { actor: Account }): Promise<AccountListing[] | null> {
+    if (!can(input.actor.roles, "manageRoles")) return null;
+    const [accounts, held] = await Promise.all([
+      this.accounts.list(),
+      this.holdings.listActive(),
+    ]);
+    const byAccount = holdingsByAccount(held);
+    return accounts.map((account) => ({
+      account,
+      holdings: byAccount.get(account.id) ?? NO_HOLDINGS,
+    }));
   }
 }
 

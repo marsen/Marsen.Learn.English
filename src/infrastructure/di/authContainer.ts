@@ -1,4 +1,5 @@
 import type { AccountRepository } from "@/domain/account/accountRepository";
+import type { HoldingRepository } from "@/domain/collection/holdingRepository";
 import type { LoginTokenRepository } from "@/domain/auth/loginTokenRepository";
 import type { LoginMailer } from "@/application/auth/ports";
 import {
@@ -13,6 +14,7 @@ import { CryptoSecretTokens } from "@/infrastructure/auth/cryptoSecretTokens";
 import { DevMailer } from "@/infrastructure/mail/devMailer";
 import { ResendMailer } from "@/infrastructure/mail/resendMailer";
 import { DrizzleAccountRepository } from "@/infrastructure/persistence/drizzleAccountRepository";
+import { DrizzleHoldingRepository } from "@/infrastructure/persistence/drizzleHoldingRepository";
 import { DrizzleLoginTokenRepository } from "@/infrastructure/persistence/drizzleLoginTokenRepository";
 
 /**
@@ -24,6 +26,7 @@ import { DrizzleLoginTokenRepository } from "@/infrastructure/persistence/drizzl
 type Container = {
   accounts: AccountRepository;
   tokens: LoginTokenRepository;
+  holdings: HoldingRepository;
   mailer: LoginMailer;
 };
 
@@ -42,6 +45,7 @@ function container(): Container {
   return (built ??= {
     accounts: new DrizzleAccountRepository(),
     tokens: new DrizzleLoginTokenRepository(),
+    holdings: new DrizzleHoldingRepository(),
     mailer: buildMailer(),
   });
 }
@@ -75,7 +79,8 @@ export function devLoginCodeFor(email: string): string | null {
 }
 
 export function listAccounts(): ListAccounts {
-  return new ListAccounts(container().accounts);
+  const c = container();
+  return new ListAccounts(c.accounts, c.holdings);
 }
 
 export function addAccount(): AddAccount {

@@ -16,7 +16,7 @@
 | --- | --- | --- | --- | --- |
 | `/` | 公開 | — | admin、teacher、student、路人 | 首頁：介紹網站，開始試考（管理員指定的公開考卷） |
 | `/admin` | 要登入 | — | admin、teacher、student | 總覽：依角色顯示老師的待審、管理員的近況與試考設定、學生的考試摘要（含下一份新考卷何時到） |
-| `/admin/accounts` | 要登入＋功能 | `manageRoles` | admin | 管理帳號：新增帳號、勾選角色 |
+| `/admin/accounts` | 要登入＋功能 | `manageRoles` | admin | 管理帳號：新增帳號、勾選角色、依角色篩選、看每個帳號擁有幾份考卷（來源、哪幾份） |
 | `/admin/reviews` | 要登入＋功能 | `viewReviewLog` | admin | 審稿紀錄：每位老師審了幾套（算老師費用） |
 | `/admin/sets` | 要登入＋功能 | `uploadSets`、`reviewSets` | admin、teacher | 題組清單：篩選、設定開放對象、刪除（管理員）、看已刪除 |
 | `/admin/sets/[setId]` | 要登入＋功能 | `reviewSets` | teacher | 審稿：聽錄音、逐題評估、送出審核結果 |

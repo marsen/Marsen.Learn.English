@@ -213,6 +213,12 @@
       "consistency": "前後不一致",
       "difficulty": "難度",
       "other": "其他"
+    },
+    "holdingSource": {
+      "legacy": "舊會員",
+      "trial": "試考認領",
+      "signup": "註冊送",
+      "weekly": "每週送"
     }
   },
   "sets": {
@@ -428,7 +434,14 @@
     "addHeading": "新增帳號",
     "emailPlaceholder": "email",
     "add": "新增",
-    "you": "（你）"
+    "you": "（你）",
+    "filterLabel": "依角色看",
+    "filterAll": "全部",
+    "filterEmpty": "沒有這個角色的帳號",
+    "holdings": "擁有 {count} 份考卷",
+    "holdingsBreakdown": "（{breakdown}）",
+    "holdingsShow": "看是哪幾份",
+    "holdingsBySource": "{source} {count}"
   },
   "reviewLog": {
     "title": "審稿紀錄",

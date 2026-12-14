@@ -1,3 +1,4 @@
+import type { HeldExam } from "@/domain/collection/accountHoldings";
 import type { GrantPlan } from "@/domain/collection/grantRule";
 import { GRANT_SOURCES, type NewHolding } from "@/domain/collection/holding";
 import type { GrantedHolding } from "@/domain/collection/newExams";
@@ -115,6 +116,26 @@ export class InMemoryHoldingRepository implements HoldingRepository {
     for (const h of this.holdings)
       if (h.accountId === accountId && setIds.includes(h.setId) && !h.notifiedAt)
         h.notifiedAt = at;
+  }
+
+  async listActive(): Promise<HeldExam[]> {
+    const titles = new Map(
+      (this.sets ? await this.sets.list() : []).map((s) => [s.setId, s.title]),
+    );
+    return this.holdings
+      .filter((h) => h.scope === "full" && !h.releasedAt)
+      .sort(
+        (a, b) =>
+          a.acquiredAt.getTime() - b.acquiredAt.getTime() ||
+          (a.setId < b.setId ? -1 : a.setId > b.setId ? 1 : 0),
+      )
+      .map((h) => ({
+        accountId: h.accountId,
+        setId: h.setId,
+        title: titles.get(h.setId) ?? null,
+        source: h.source,
+        acquiredAt: h.acquiredAt,
+      }));
   }
 
   /** 可解鎖池：池子條件成立、這個帳號還沒有效擁有的題組編號 */
