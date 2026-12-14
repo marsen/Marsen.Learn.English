@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { NewHolding } from "@/domain/collection/holding";
+import type { ExamSet } from "@/domain/examSet/examSet";
 import { InMemoryHoldingRepository } from "./inMemoryHoldingRepository";
+import { holdingRepositoryCases } from "./holdingRepository.cases";
 
 const holding = (over: Partial<NewHolding> = {}): NewHolding => ({
   accountId: "a1",
@@ -43,4 +45,24 @@ describe("記憶體版擁有 repository", () => {
     expect(await repo.grant(holding())).toBe(true);
     expect(repo.all().map((h) => h.releasedAt === null)).toEqual([false, true]);
   });
+});
+
+holdingRepositoryCases("記憶體版", async () => {
+  const sets: ExamSet[] = [];
+  let n = 0;
+  return {
+    repo: new InMemoryHoldingRepository({ list: async () => sets }),
+    async addSet(setId, over = {}) {
+      sets.push({
+        setId,
+        status: over.status ?? "approved",
+        access: over.access ?? "members",
+        deletedAt: over.deleted ? new Date() : null,
+      } as ExamSet);
+    },
+    async addAccount() {
+      n += 1;
+      return `account-${n}`;
+    },
+  };
 });

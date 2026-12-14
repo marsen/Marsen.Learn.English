@@ -1,23 +1,28 @@
 import { can } from "@/domain/account/permission";
 import type { Role } from "@/domain/account/role";
+import { isUnlockable } from "@/domain/collection/pool";
 import type { ExamSet } from "./examSet";
 
 /**
- * 誰能寫哪一張考卷（做法 2：一個「寫考卷」權限＋考卷自己的開放對象）：
+ * 誰能寫哪一張考卷（#370 起要擁有）：
  * - 要有「寫考卷」權限（只有管理員角色的帳號沒有）
- * - public（全站唯一、免費試卷用）：誰都能寫，不看審稿狀態（管理員說了算）
- * - members：要是有角色的會員，且考卷要合格（approved）
- * - unlisted（下架）：誰都不能寫
- * - 已刪除（deletedAt 有值）：誰都不能寫（刪除時也會改成 unlisted，這裡再多擋一道）
- * 沒登入、或登入但沒有任何角色，都算路人（roles 為空）。
+ * - 已刪除（deletedAt 有值）、下架（unlisted）：誰都不能寫
+ * - public（全站唯一、免費試卷用）：誰都能寫，不看審稿狀態、不看擁有
+ * - members（上架）：
+ *   - 有「考所有合格考卷」權限（老師）：合格的都能寫，不用擁有
+ *   - 其他會員：要擁有，而且考卷在可解鎖池的條件內（待審的可以、老師退回的不行，見 collection/pool.ts）
+ * 沒登入、或登入但沒有任何角色，都算路人（roles 為空），路人的 holds 一律傳 false。
+ * holds 必填：每個呼叫點都要明確說這個帳號有沒有擁有這張。
  */
 export function canTake(
   roles: readonly Role[],
   set: Pick<ExamSet, "status" | "access"> & Partial<Pick<ExamSet, "deletedAt">>,
+  holds: boolean,
 ): boolean {
   if (!can(roles, "takeExam")) return false;
   if (set.deletedAt) return false;
   if (set.access === "unlisted") return false;
   if (set.access === "public") return true;
-  return set.status === "approved" && roles.length > 0;
+  if (can(roles, "takeAllExams") && set.status === "approved") return true;
+  return roles.length > 0 && holds && isUnlockable(set);
 }

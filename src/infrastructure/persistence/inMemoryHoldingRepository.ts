@@ -1,23 +1,99 @@
+import type { GrantPlan } from "@/domain/collection/grantRule";
 import type { NewHolding } from "@/domain/collection/holding";
 import type { HoldingRepository } from "@/domain/collection/holdingRepository";
+import { isUnlockable } from "@/domain/collection/pool";
+import type { ExamSet } from "@/domain/examSet/examSet";
 
 type StoredHolding = NewHolding & { releasedAt: Date | null };
 
-/** 記憶體版擁有 repository（只給測試用）。照資料庫的部分唯一索引擋重複的有效擁有。 */
+/** 可解鎖池要看的題組（記憶體版題組 repository 的 list 就符合） */
+type SetSource = { list(): Promise<ExamSet[]> };
+
+/**
+ * 記憶體版擁有 repository（只給測試用）。照資料庫的兩個部分唯一索引擋重複：
+ * 有效擁有（帳號、題組、範圍）、發放的冪等鍵（帳號、來源、source_ref）。
+ * 發放要從可解鎖池挑，所以要給題組來源（沒給就當池子是空的）。
+ */
 export class InMemoryHoldingRepository implements HoldingRepository {
   private readonly holdings: StoredHolding[] = [];
 
+  constructor(private readonly sets?: SetSource) {}
+
   async grant(holding: NewHolding): Promise<boolean> {
-    const taken = this.holdings.some(
+    const activeTaken = this.holdings.some(
       (h) =>
         h.releasedAt === null &&
         h.accountId === holding.accountId &&
         h.setId === holding.setId &&
         h.scope === holding.scope,
     );
-    if (taken) return false;
+    const refTaken =
+      holding.sourceRef !== null &&
+      this.holdings.some(
+        (h) =>
+          h.accountId === holding.accountId &&
+          h.source === holding.source &&
+          h.sourceRef === holding.sourceRef,
+      );
+    if (activeTaken || refTaken) return false;
     this.holdings.push({ ...holding, releasedAt: null });
     return true;
+  }
+
+  async activeSetIds(accountId: string): Promise<Set<string>> {
+    return new Set(
+      this.holdings
+        .filter((h) => h.accountId === accountId && h.scope === "full" && !h.releasedAt)
+        .map((h) => h.setId),
+    );
+  }
+
+  async grantRandom(plan: GrantPlan): Promise<string[]> {
+    if (
+      this.holdings.some(
+        (h) => h.accountId === plan.accountId && plan.unlessHolds.includes(h.source),
+      )
+    )
+      return [];
+    const freeKeys: string[] = [];
+    for (let k = 1; k <= plan.count; k++) {
+      const ref = `${plan.eventKey}#${k}`;
+      if (
+        !this.holdings.some(
+          (h) =>
+            h.accountId === plan.accountId &&
+            h.source === plan.source &&
+            h.sourceRef === ref,
+        )
+      )
+        freeKeys.push(ref);
+    }
+    const pool = shuffle(await this.unlockable(plan.accountId));
+    const given: string[] = [];
+    for (const [i, setId] of pool.slice(0, freeKeys.length).entries()) {
+      const ok = await this.grant({
+        accountId: plan.accountId,
+        setId,
+        scope: "full",
+        source: plan.source,
+        sourceRef: freeKeys[i],
+        acquiredAt: plan.acquiredAt,
+        maxUses: null,
+      });
+      if (ok) given.push(setId);
+    }
+    return given;
+  }
+
+  async hasUnlockable(accountId: string): Promise<boolean> {
+    return (await this.unlockable(accountId)).length > 0;
+  }
+
+  /** 可解鎖池：池子條件成立、這個帳號還沒有效擁有的題組編號 */
+  private async unlockable(accountId: string): Promise<string[]> {
+    const owned = await this.activeSetIds(accountId);
+    const all = this.sets ? await this.sets.list() : [];
+    return all.filter((s) => isUnlockable(s) && !owned.has(s.setId)).map((s) => s.setId);
   }
 
   /** 測試用：放掉某帳號在某題組、範圍的有效擁有（資料庫之後用 released_at） */
@@ -36,4 +112,13 @@ export class InMemoryHoldingRepository implements HoldingRepository {
   all(): StoredHolding[] {
     return this.holdings.map((h) => ({ ...h }));
   }
+}
+
+function shuffle<T>(xs: T[]): T[] {
+  const out = [...xs];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
 }

@@ -12,6 +12,7 @@ describe("permissionsOf", () => {
       "manageRoles",
       "reviewSets",
       "setExamAccess",
+      "takeAllExams",
       "takeExam",
       "uploadSets",
       "useStudio",
@@ -47,6 +48,14 @@ describe("can", () => {
     expect(can(["teacher"], "reviewSets")).toBe(true);
     expect(can(["admin"], "reviewSets")).toBe(false);
     expect(can(["student"], "reviewSets")).toBe(false);
+  });
+
+  it("應該只讓老師不用擁有就能考所有合格考卷（#370）", () => {
+    expect(can(["teacher"], "takeAllExams")).toBe(true);
+    expect(can(["teacher", "student"], "takeAllExams")).toBe(true);
+    expect(can(["student"], "takeAllExams")).toBe(false);
+    expect(can(["admin"], "takeAllExams")).toBe(false);
+    expect(can([], "takeAllExams")).toBe(false);
   });
 
   it("應該不讓只有管理員角色的帳號寫考卷", () => {

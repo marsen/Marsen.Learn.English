@@ -134,6 +134,13 @@
       "when": 1796995062919,
       "tag": "0018_exam_set_holdings",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797268371547,
+      "tag": "0019_holding_grants",
+      "breakpoints": true
     }
   ]
 }
