@@ -75,7 +75,7 @@ export function TeacherDashboard({
         >
           {view.pending.map((s) => (
             <Tr key={s.setId}>
-              <Td className="font-mono whitespace-nowrap text-primary">
+              <Td mono tone="primary" className="whitespace-nowrap">
                 {s.setId}
                 {s.fullExam && <FullExamBadge />}
               </Td>

@@ -135,7 +135,7 @@ export function ExamSetTable({
                 />
               </Td>
             )}
-            <Td className="font-mono whitespace-nowrap">
+            <Td mono className="whitespace-nowrap">
               <LocaleAnchor
                 href={`/admin/sets/${s.setId}`}
                 className="text-primary underline"
@@ -249,7 +249,7 @@ export function ExamSetTable({
                 </span>
               )}
             </Td>
-            <Td className="whitespace-nowrap text-muted-foreground">
+            <Td tone="muted" className="whitespace-nowrap">
               <LocalTime value={s.uploadedAt} />
             </Td>
             {editable && (

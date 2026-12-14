@@ -109,7 +109,7 @@ export function AdminDashboard({ view, setAccessAction, deleteAction }: Props) {
         <Table>
           {view.readyToList.map((r) => (
             <Tr key={r.set.setId}>
-              <Td className="font-mono whitespace-nowrap">
+              <Td mono className="whitespace-nowrap">
                 <LocaleLink
                   href={`/admin/sets/${r.set.setId}`}
                   className="text-primary underline"
@@ -122,7 +122,7 @@ export function AdminDashboard({ view, setAccessAction, deleteAction }: Props) {
               <Td className="whitespace-nowrap">
                 <StatusTags tags={statusTagsOf(r.set)} />
               </Td>
-              <Td className="text-xs whitespace-nowrap text-muted-foreground">
+              <Td tone="muted" size="xs" className="whitespace-nowrap">
                 {t.rich("approvedBy", { who: who(t, r), day: () => day(r.reviewedAt) })}
               </Td>
               <Td align="right" className="whitespace-nowrap">

@@ -150,7 +150,7 @@ function CodeStep({
       className="grid gap-4"
     >
       {verified.error && (
-        <Alert tone="error" size="md" className="font-medium ring-1 ring-destructive/40">
+        <Alert tone="error" size="md">
           {loginErrorText(t, verified.error)}
         </Alert>
       )}

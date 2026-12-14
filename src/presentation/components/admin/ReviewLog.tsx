@@ -65,7 +65,7 @@ export function ReviewLog({ view }: { view: ReviewLogView }) {
             {view.teachers.map((r) => (
               <Tr key={r.reviewerId}>
                 <Td>{r.email ?? t("deletedAccount")}</Td>
-                <Td align="right" className="text-lg font-bold">
+                <Td align="right" size="lg">
                   {r.sets}
                 </Td>
                 <Td align="right">{r.approved}</Td>
@@ -91,7 +91,7 @@ export function ReviewLog({ view }: { view: ReviewLogView }) {
           >
             {view.entries.map((e, i) => (
               <Tr key={i}>
-                <Td className="whitespace-nowrap text-muted-foreground">
+                <Td tone="muted" className="whitespace-nowrap">
                   <LocalTime value={e.reviewedAt} />
                 </Td>
                 <Td>{e.email ?? t("deletedAccount")}</Td>

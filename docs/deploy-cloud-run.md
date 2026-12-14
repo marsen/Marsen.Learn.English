@@ -41,7 +41,16 @@
 migration 跑完到新版上線之間，舊版程式還在服務；新版部署失敗時，舊版也會繼續跑。所以 migration 要讓舊版程式還能用：
 
 - 加欄位、加資料表：一次上線
-- 刪欄位、改名：分兩次。第一次上線先讓程式不再用它，第二次再刪掉
+- 刪欄位、改名（刪資料表也一樣）：分兩次。第一次上線先讓程式不再用它，第二次再刪掉
+
+第二次的 migration（有 `DROP COLUMN`、`RENAME`、`DROP TABLE`）要在 SQL 檔裡加一行註記，寫第一次上線是哪個 PR 或 migration（要已經上線）：
+
+```sql
+-- 分兩次上線：#123（0012_stop_legacy_review_notes 已讓程式不再用 audio_note）
+ALTER TABLE "exam_set_reviews" DROP COLUMN "audio_note";
+```
+
+沒有註記 `pnpm test` 會失敗（`src/infrastructure/db/migrations.test.ts`）。註記規則之前就上線的 `0013_drop_legacy_review_notes.sql` 列在測試的例外清單（已在正式資料庫跑過，不改檔案）。
 
 回滾注意（#345 `exam_sets.deleted_at`）：新版刪題組只是標記刪除，同時改成下架。回到 #345 之前的版本時，已刪除的題組會重新出現在題組清單（下架狀態，沒人考得到）；要再刪一次就是舊版的真刪。
 

@@ -22,9 +22,11 @@ export function DeletedSetTable({ sets }: { sets: DeletedExamSet[] }) {
     >
       {sets.map((s) => (
         <Tr key={s.setId}>
-          <Td className="font-mono whitespace-nowrap">{s.setId}</Td>
+          <Td mono className="whitespace-nowrap">
+            {s.setId}
+          </Td>
           <Td>{s.title}</Td>
-          <Td className="whitespace-nowrap text-muted-foreground">
+          <Td tone="muted" className="whitespace-nowrap">
             <LocalTime value={s.deletedAt} />
           </Td>
         </Tr>
