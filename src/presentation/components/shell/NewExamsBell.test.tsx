@@ -72,6 +72,19 @@ describe("NewExamsBellView（頂列新考卷通知）", () => {
     expect(html).toMatch(/<a [^>]*class="[^"]*\bmin-h-11\b/);
   });
 
+  it("應該讓手機的面板對齊整條頂列、左右留邊，不跟著鈴鐺超出螢幕左邊", () => {
+    // 手機鈴鐺右邊還有語言、選單：面板若靠右對齊鈴鐺、固定寬度，左半會跑出螢幕外
+    const html = render({ unseen: 1, open: true });
+    const panel =
+      html.match(/<div role="dialog"[^>]*class="([^"]*)"/)?.[1].split(" ") ?? [];
+    expect(panel).toEqual(
+      expect.arrayContaining(["max-md:inset-x-3", "md:right-0", "md:w-72"]),
+    );
+    expect(panel).not.toContain("right-0");
+    expect(panel).not.toContain("w-72");
+    expect(panel).toEqual(expect.arrayContaining(["overflow-y-auto"]));
+  });
+
   it("應該在英文介面用單複數", () => {
     expect(render({ unseen: 1, open: true, exams: [EXAMS[0]] }, "en")).toContain(
       "You have 1 new test:",

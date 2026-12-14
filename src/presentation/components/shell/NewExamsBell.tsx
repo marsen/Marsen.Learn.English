@@ -18,6 +18,13 @@ const EMPTY: NewExamsView = { exams: [], unseenSetIds: [] };
 
 type State = { view: NewExamsView; markSeen: () => void };
 
+/**
+ * 面板的位置：手機對齊頂列（鈴鐺外層 md 以下不是 relative，定位跟著黏頂的頂列）左右各留 12px；
+ * 電腦對齊鈴鐺右邊、寬 18rem。高度不超過螢幕（扣掉頂列和留白）。
+ */
+const PANEL =
+  "absolute top-full mt-2 max-md:inset-x-3 md:right-0 md:w-72 max-h-[calc(100dvh-5rem)]";
+
 const NewExamsContext = createContext<State | null>(null);
 
 /**
@@ -65,7 +72,8 @@ export function NewExamsProvider({
  * 頂列的新考卷通知（像 LINE、FB 的未讀紅點）：有沒看過的新考卷時鈴鐺上有紅點和數字；
  * 點開才列出「你有 N 份新考卷：…」，點考卷名稱直接去考。點開就算看過，紅點消失；
  * 面板裡的考卷留到第一次開考（跟卡片上的「新」一樣）。不會自己跳出來。
- * 手機 44×44 好點；面板靠右對齊鈴鐺，寬度不超過螢幕。
+ * 手機 44×44 好點。面板：電腦靠右對齊鈴鐺；手機的鈴鐺右邊還有語言、選單，靠右對齊會超出螢幕左邊，
+ * 所以手機改成對齊整條頂列、左右各留 12px（PANEL）。考卷多時面板裡捲動，不超出螢幕下緣。
  */
 export function NewExamsBell() {
   const ctx = useContext(NewExamsContext);
@@ -93,7 +101,7 @@ export function NewExamsBell() {
   if (!ctx) return null;
   const { view, markSeen } = ctx;
   return (
-    <div ref={box} className="relative">
+    <div ref={box} className="md:relative">
       <NewExamsBellView
         exams={view.exams}
         unseen={view.unseenSetIds.length}
@@ -143,7 +151,7 @@ export function NewExamsBellView({
         <div
           role="dialog"
           aria-label={t("open")}
-          className="absolute top-full right-0 z-40 mt-2 w-72 max-w-[calc(100vw-1.5rem)] rounded-xl border border-border bg-surface p-3 shadow-lg"
+          className={`${PANEL} z-40 overflow-y-auto rounded-xl border border-border bg-surface p-3 shadow-lg`}
         >
           {exams.length === 0 ? (
             <p className="text-sm text-muted-foreground">{t("empty")}</p>
@@ -160,7 +168,7 @@ export function NewExamsBellView({
                       onClick={onPick}
                       className="flex min-h-11 items-center rounded-lg px-2 text-primary hover:bg-muted md:min-h-9"
                     >
-                      <span className="min-w-0 break-words">{e.title}</span>
+                      <span className="min-w-0 wrap-anywhere">{e.title}</span>
                     </LocaleAnchor>
                   </li>
                 ))}

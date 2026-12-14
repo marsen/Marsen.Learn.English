@@ -42,6 +42,20 @@ describe("ExamList 手機版", () => {
       '<span class="block md:inline"><span class="hidden md:inline">・</span>S2 City tour</span>',
     );
   });
+
+  it("應該讓很長、沒空格的標題斷行，不撐出水平捲軸", () => {
+    const html = render([full]);
+    expect(html).toMatch(
+      /<span class="[^"]*\bmin-w-0 wrap-anywhere\b[^"]*"><span class="block">C18T1/,
+    );
+  });
+
+  it("應該在「新」「公開」都有時，手機疊成兩行、電腦排一行", () => {
+    const html = render([full]);
+    expect(html).toMatch(
+      /class="flex shrink-0 flex-col items-end gap-1 empty:hidden md:flex-row"/,
+    );
+  });
 });
 
 describe("ExamList「新」標籤", () => {

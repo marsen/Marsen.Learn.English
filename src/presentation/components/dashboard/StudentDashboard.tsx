@@ -87,7 +87,7 @@ export function StudentDashboard({
                 {rec.reason === "new" ? ts("recommendNew") : ts("recommendRetry")}
               </p>
               <p className="mt-1 flex items-start gap-2 text-2xl font-bold text-heading">
-                <span className="min-w-0">{rec.title}</span>
+                <span className="min-w-0 wrap-anywhere">{rec.title}</span>
                 {newSetIds.includes(rec.setId) && (
                   <span className="mt-1.5 flex">
                     <NewBadge />
