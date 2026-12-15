@@ -1,5 +1,5 @@
 import { verdictsFor } from "../../../tests/reviewVerdicts";
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { GetAdminDashboard } from "./adminDashboard";
 import { UploadExamSet } from "@/application/examSet/uploadExamSet";
@@ -111,6 +111,22 @@ describe("GetAdminDashboard", () => {
     expect(r.notes).toEqual([{ target: "q07", text: "答案卡太窄" }]);
     expect(r.feedback).toContain("Decision: REJECTED");
     expect(r.feedback).toContain("- [Teacher] 答案卡太窄");
+  });
+
+  it("應該在整理不出審稿頁時給簡短版，整段意見寫成 section", async () => {
+    await sets.saveReview({
+      ...(await sets.findReview("s1-c"))!,
+      notes: [
+        { target: "s1", text: "用詞怪" },
+        { target: "q07", text: "太窄" },
+        { target: null, text: "太快" },
+      ],
+    });
+    vi.spyOn(sets, "findPrivate").mockResolvedValue(null);
+    const [r] = (await dashboard(admin))?.rejected ?? [];
+    expect(r.feedback).toContain(
+      "- [section 1] 用詞怪\n- [q07] 太窄\n- [whole set] 太快",
+    );
   });
 
   it("應該讓通過的題組也能複製回饋", async () => {

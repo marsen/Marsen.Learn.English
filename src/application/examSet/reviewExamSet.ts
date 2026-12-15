@@ -9,6 +9,7 @@ import {
   cleanVerdicts,
   decisionFrom,
   reviewProblems,
+  sectionsOf,
   type ReviewProblem,
 } from "@/domain/examSet/review";
 import { buildReviewView } from "./reviewView";
@@ -26,7 +27,7 @@ export type ReviewInput = {
   /** 每一題、整套的判定（target 是題號，null＝整套）；全部 OK 才合格 */
   verdicts?: { target: string | null; ok: boolean }[];
   comment?: string | null;
-  /** 老師的意見；target 是題號，null＝整套／錄音 */
+  /** 老師的意見；target 是題號、段（s1…），null＝整套／錄音 */
   notes?: { target: string | null; text: string }[];
   /** 老師對 AI 意見的處理（保留的不用送） */
   aiActions?: { ref: string; action: "edited" | "deleted"; text: string | null }[];
@@ -58,7 +59,7 @@ export function parseReviewPayload(
 }
 
 /**
- * 老師審稿：每一題和整套都判 OK 或有問題（全部 OK 才合格），可附整體意見、每題或整套的意見，
+ * 老師審稿：每一題和整套都判 OK 或有問題（全部 OK 才合格），可附整體意見、每題、整段或整套的意見，
  * 並保留、改寫或刪除 AI 的意見。可以重複審稿，以最後一次為準。題組狀態跟著結果改。
  */
 export class ReviewExamSet {
@@ -90,6 +91,7 @@ export class ReviewExamSet {
       notes,
       aiActions,
       knownQuestionIds: view.questions.map((q) => q.questionId),
+      knownSections: sectionsOf(view.questions),
       knownAiRefs: view.aiNotes.map((n) => n.ref),
     });
     if (problems.length > 0) return { ok: false, problems };

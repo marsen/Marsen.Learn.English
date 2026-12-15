@@ -312,6 +312,9 @@ export function NoteCard(p: Props) {
         aiNotes={p.aiNotes}
         aiActions={p.aiActions}
         notes={p.notes}
+        addLabel={r("addComment")}
+        placeholder={r("commentPlaceholder")}
+        emptyText={r("noComments")}
         flagUnhandled={p.flow !== undefined && p.verdict === true}
         editing={p.editing}
         warnUnsaved={p.warnUnsaved}

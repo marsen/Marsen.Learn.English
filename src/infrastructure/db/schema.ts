@@ -96,7 +96,7 @@ export const examSetReviews = pgTable("exam_set_reviews", {
     .references(() => accounts.id),
   decision: text("decision").notNull(), // 'approved' | 'rejected'
   comment: text("comment"),
-  // 老師的意見（每題的、整套的）；舊審稿是 null，讀的時候從舊欄位轉
+  // 老師的意見（每題的、整段的、整套的）；舊審稿是 null，讀的時候從舊欄位轉
   notes: jsonb("notes").$type<ReviewNote[]>(),
   // 老師對 AI 意見的處理（保留的不記）；舊審稿是 null
   aiActions: jsonb("ai_actions").$type<AiNoteAction[]>(),

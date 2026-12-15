@@ -207,6 +207,85 @@ describe("ReviewExamSet", () => {
   });
 });
 
+describe("ReviewExamSet：整段意見（完整考卷）", () => {
+  const fullFixture = JSON.parse(
+    readFileSync(
+      new URL("../../../tests/fixtures/exam.sample.json", import.meta.url),
+      "utf8",
+    ),
+  );
+  const FULL = "s1-tour-0002";
+  const open = async () => {
+    const r = await new GetExamSetForReview(sets).execute({
+      actor: teacher,
+      setId: FULL,
+    });
+    if (!r.ok) throw new Error(r.reason);
+    return r.view;
+  };
+  const reviewFull = async (
+    input: Partial<Parameters<ReviewExamSet["execute"]>[0]>,
+    extraVerdicts: { target: string; ok: boolean }[] = [],
+  ) =>
+    review(teacher, {
+      setId: FULL,
+      verdicts: [
+        { target: null, ok: true },
+        ...(await open()).questions.map((q) => ({ target: q.questionId, ok: true })),
+        ...extraVerdicts,
+      ],
+      ...input,
+    });
+
+  beforeEach(async () => {
+    const b = structuredClone(fullFixture);
+    b.audio = { ...b.audio, bytes: audio.byteLength, sha256: sha256.hex(audio) };
+    const r = await new UploadExamSet(
+      sets,
+      new InMemoryAttemptRepository(),
+      storage,
+      sha256,
+      UNLIST_WAIT_MS,
+    ).execute({ actor: admin, setJsonText: JSON.stringify(b), audio });
+    if (!r.ok) throw new Error("fixture 上傳失敗");
+  });
+
+  it("應該存下整段意見，重新打開還在；每一項都 OK 就照樣合格", async () => {
+    const notes = [{ target: "s2", text: "[05:00] 這段用詞太美式" }];
+    expect(await reviewFull({ notes })).toEqual({ ok: true });
+    expect((await open()).review).toMatchObject({ notes, decision: "approved" });
+  });
+
+  it("應該存下整段 AI 意見的原因和改寫", async () => {
+    const whole = (await open()).aiNotes.filter((n) => n.questionId === null);
+    expect(whole.length).toBeGreaterThanOrEqual(2);
+    const aiActions = [
+      { ref: whole[0].ref, action: "deleted" as const, text: "太嚴了" },
+      { ref: whole[1].ref, action: "edited" as const, text: "只改 t2" },
+    ];
+    expect(await reviewFull({ aiActions })).toEqual({ ok: true });
+    expect((await open()).review?.aiActions).toEqual(aiActions);
+  });
+
+  it("應該擋下沒有的段、對整段的判定", async () => {
+    expect(await reviewFull({ notes: [{ target: "s9", text: "x" }] })).toEqual({
+      ok: false,
+      problems: [{ code: "unknownQuestion", questionId: "s9" }],
+    });
+    expect(await reviewFull({}, [{ target: "s1", ok: true }])).toEqual({
+      ok: false,
+      problems: [{ code: "unknownQuestion", questionId: "s1" }],
+    });
+  });
+
+  it("應該擋下單段考卷的整段意見", async () => {
+    expect(await review(teacher, { notes: [{ target: "s1", text: "x" }] })).toEqual({
+      ok: false,
+      problems: [{ code: "unknownQuestion", questionId: "s1" }],
+    });
+  });
+});
+
 describe("parseReviewPayload", () => {
   it("應該讀出審稿頁送來的意見，格式不對回傳 null", () => {
     const ok = {

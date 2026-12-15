@@ -140,3 +140,103 @@ describe("reviewFeedback：完整考卷", () => {
     expect(text).toContain("### q31 · Q31 · Section 4");
   });
 });
+
+describe("reviewFeedback：整段意見", () => {
+  const load = async () => {
+    const { parseFullExam } = await import("@/application/examSet/fullExamJson");
+    const raw = JSON.parse(
+      readFileSync(
+        new URL("../../../tests/fixtures/exam.sample.json", import.meta.url),
+        "utf8",
+      ),
+    );
+    const r = parseFullExam(raw);
+    if (!r.ok) throw new Error("fixture 不合格");
+    const x = r.bundle;
+    const full: ExamSet = { ...set, setId: x.set_id, paper: x.paper };
+    const view = (rv: TeacherReview | null) =>
+      buildReviewView(
+        full,
+        {
+          setId: x.set_id,
+          answers: x.answers,
+          provenance: x.provenance,
+          transcript: null,
+        },
+        rv,
+      );
+    return view;
+  };
+  const part = (text: string, heading: string) => {
+    const rest = text.slice(text.indexOf(heading) + heading.length);
+    return rest.slice(0, rest.search(/\n## /));
+  };
+  const times = (text: string, s: string) => text.split(s).length - 1;
+
+  it("整段意見、整段 AI 意見的原因和改寫都在正確的 Section，只出現一次，不混在整套", async () => {
+    const view = await load();
+    const whole = view(null).aiNotes.filter((n) => n.questionId === null);
+    const [two, four] = [2, 4].map((s) => whole.find((n) => n.ieltsSection === s)!);
+    const text = reviewFeedback(
+      view({
+        ...review,
+        notes: [
+          { target: null, text: "整套的話" },
+          { target: "s2", text: "[05:00] 第二段的話" },
+          { target: "q11", text: "第十一題的話" },
+        ],
+        aiActions: [
+          { ref: two.ref, action: "deleted", text: "太嚴了" },
+          { ref: four.ref, action: "edited", text: "老師改寫的話" },
+        ],
+      }),
+      null,
+    );
+    const s2 = part(text, "## Section 2 (whole section)");
+    expect(s2).toContain("- [Teacher] [05:00] 第二段的話");
+    expect(s2).toContain("teacher says NOT a problem: 太嚴了]");
+    expect(s2).toContain(two.message);
+    const s4 = part(text, "## Section 4 (whole section)");
+    expect(s4).toContain(`Teacher: 老師改寫的話\n  AI original: ${four.message}`);
+    expect(part(text, "## Whole set / audio · teacher: OK")).toBe(
+      "\n- [Teacher] 整套的話\n",
+    );
+    for (const once of ["第二段的話", "太嚴了", "老師改寫的話", "第十一題的話"])
+      expect(times(text, once)).toBe(1);
+    for (const n of whole) expect(times(text, n.message)).toBe(1);
+    expect(text.match(/^## .*$/gm)).toEqual([
+      "## Whole set / audio · teacher: OK",
+      "## Section 1 (whole section)",
+      "## Section 2 (whole section)",
+      "## Section 3 (whole section)",
+      "## Section 4 (whole section)",
+      "## Questions",
+    ]);
+  });
+
+  it("沒有意見的段寫 (none)；段號對不到的 AI 意見留在整套", async () => {
+    const view = (await load())(null);
+    const note = view.aiNotes.find((n) => n.questionId === null)!;
+    const text = reviewFeedback(
+      { ...view, aiNotes: [{ ...note, ieltsSection: 9, message: "對不到的段" }] },
+      null,
+    );
+    expect(part(text, "## Whole set / audio · teacher: not checked")).toContain(
+      "對不到的段",
+    );
+    expect(times(text, "對不到的段")).toBe(1);
+    for (const n of [1, 2, 3, 4])
+      expect(part(text, `## Section ${n} (whole section)`)).toBe("\n- (none)\n");
+  });
+
+  it("單段考卷沒有 Section 段落，整套到題目之間和原本一樣", () => {
+    const text = reviewFeedback(
+      buildReviewView(set, { ...secret, transcript: null }, review),
+      null,
+    );
+    expect(text).not.toContain("whole section");
+    expect(text).toMatch(
+      /## Whole set \/ audio · teacher: OK\n(- .*\n(  .*\n)?)*- \[Teacher\] \[01:23\] too fast\n\n## Questions\n### q01/,
+    );
+  });
+});

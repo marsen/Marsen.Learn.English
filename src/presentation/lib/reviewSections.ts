@@ -1,3 +1,5 @@
+import { sectionsOf } from "@/domain/examSet/review";
+
 /**
  * 完整考卷的審稿：一段一段審（#288）。都是純函式，畫面狀態由 ReviewForm 持有。
  *
@@ -28,15 +30,6 @@ export type SectionState = {
 /** 一題還缺什麼 */
 export type Missing =
   { kind: "unjudged" } | { kind: "aiOpen"; count: number } | { kind: "confirmDefault" };
-
-/** 題組裡有哪幾段（照順序） */
-export function sectionsOf(questions: readonly SectionQuestion[]): number[] {
-  return [
-    ...new Set(
-      questions.flatMap((q) => (q.ieltsSection === null ? [] : [q.ieltsSection])),
-    ),
-  ].sort((a, b) => a - b);
-}
 
 export function sectionOfQuestion(
   questions: readonly SectionQuestion[],

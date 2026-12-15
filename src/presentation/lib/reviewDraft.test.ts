@@ -97,6 +97,7 @@ describe("reviewDraft", () => {
     baseReviewedAt: null,
     uploadedAt: "2026-11-01T00:00:00.000Z",
     targets: new Set(["set", "q01", "q02"]),
+    sectionTargets: new Set(["s1", "s2"]),
     refs: new Set(["finding:0"]),
   };
 
@@ -130,6 +131,34 @@ describe("reviewDraft", () => {
       notes: [{ target: null, text: "整套" }],
       seen: ["q02"],
     });
+  });
+
+  it("整段意見：認得的段留下、不認得的濾掉，不混進判定和看過的題目", () => {
+    const s = memoryStorage();
+    saveReviewDraft(s, {
+      ...draft,
+      verdicts: { q01: true, s1: true },
+      notes: [
+        { target: "s1", text: "[00:10] 用詞怪" },
+        { target: "s9", text: "x" },
+        { target: "set", text: "x" },
+      ],
+      seen: ["q01", "s1"],
+    });
+    const r = checkReviewDraft(loadReviewDraft(s, "a1", "s1")!, base);
+    expect(r.ok && r.content).toMatchObject({
+      verdicts: { q01: true },
+      notes: [{ target: "s1", text: "[00:10] 用詞怪" }],
+      seen: ["q01"],
+    });
+  });
+
+  it("單段考卷的暫存不收整段意見；沒有整段意見的舊暫存照樣能用", () => {
+    const d = { ...draft, savedAt: "x", notes: [{ target: "s1", text: "x" }] };
+    const single = checkReviewDraft(d, { ...base, sectionTargets: new Set() });
+    expect(single.ok && single.content.notes).toEqual([]);
+    const old = checkReviewDraft({ ...draft, savedAt: "x" }, base);
+    expect(old.ok && old.content.notes).toEqual(content.notes);
   });
 
   it("isoOf 接受 Date 和字串", () => {

@@ -11,6 +11,7 @@ import {
 import { useTranslations } from "next-intl";
 import { unstable_rethrow } from "next/navigation";
 import type { ReviewView } from "@/application/examSet/reviewView";
+import { sectionOfTarget, sectionsOf, sectionTarget } from "@/domain/examSet/review";
 import type { ReviewFormState } from "@/presentation/components/formStates";
 import { Alert } from "@/presentation/components/ui/Alert";
 import { Button } from "@/presentation/components/ui/Button";
@@ -45,7 +46,6 @@ import {
   sectionOfQuestion,
   sectionProgress,
   sectionStart,
-  sectionsOf,
   signature,
   type SectionState,
 } from "@/presentation/lib/reviewSections";
@@ -247,6 +247,7 @@ export function ReviewForm({ view, audioUrl, accountId, action, studio }: Props)
     );
     setEditing(null);
   };
+  /** 記下對 AI 意見的處理。不關意見框：開著的可能是別則的、裡面有沒存的字；存檔的框由 NoteList 自己關 */
   const setAi = (ref: string, a: DraftAiAction | null) => {
     setAiActions((m) => {
       const next = new Map(m);
@@ -254,8 +255,13 @@ export function ReviewForm({ view, audioUrl, accountId, action, studio }: Props)
       else next.delete(ref);
       return next;
     });
-    setEditing(null);
   };
+  const editAi = (ref: string, text: string | null) =>
+    setAi(ref, text === null ? null : { action: "edited", text });
+  const handleAi = (ref: string, reason: string) =>
+    setAi(ref, { action: "deleted", text: reason });
+  const restoreAi = (ref: string) => setAi(ref, null);
+  const removeNote = (key: string) => setNotes((ns) => ns.filter((n) => n.key !== key));
 
   const payload = JSON.stringify({
     verdicts: [...verdicts].map(([key, ok]) => ({ target: targetOf(key), ok })),
@@ -305,6 +311,7 @@ export function ReviewForm({ view, audioUrl, accountId, action, studio }: Props)
         baseReviewedAt,
         uploadedAt,
         targets: new Set([SET, ...view.questions.map((q) => q.questionId)]),
+        sectionTargets: new Set(sections.map(sectionTarget)),
         refs: new Set(view.aiNotes.map((n) => n.ref)),
       });
       if (!checked.ok) {
@@ -416,6 +423,7 @@ export function ReviewForm({ view, audioUrl, accountId, action, studio }: Props)
     () => new Map(view.questions.map((q) => [q.questionId, q])),
     [view.questions],
   );
+  const questionIds = view.questions.map((q) => q.questionId);
   const turnStarts = useMemo(
     () =>
       new Map(
@@ -481,6 +489,9 @@ export function ReviewForm({ view, audioUrl, accountId, action, studio }: Props)
   const showUnsaved = () => {
     setHintFor(editing);
     const el = openEditor();
+    // 意見框在收起來的小結裡：先展開才看得到、捲得過去
+    const box = el?.closest("details");
+    if (box) box.open = true;
     el?.scrollIntoView({ behavior: "smooth", block: "center" });
     el?.focus({ preventScroll: true });
   };
@@ -876,8 +887,19 @@ export function ReviewForm({ view, audioUrl, accountId, action, studio }: Props)
                 (n) => n.questionId === null && n.ieltsSection === sectionTab,
               )}
               aiActions={aiActions}
-              onHandle={(ref) => setAi(ref, { action: "deleted", text: "" })}
-              onRestore={(ref) => setAi(ref, null)}
+              notes={notes.filter(
+                (n) => sectionOfTarget(n.target, questionIds) === sectionTab,
+              )}
+              canAdd={!questionIds.includes(sectionTarget(sectionTab))}
+              editing={editing}
+              warnUnsaved={hintFor !== null && hintFor === editing}
+              setEditing={startEditing}
+              onSaveNote={saveNote}
+              onRemoveNote={removeNote}
+              onAiEdit={editAi}
+              onAiDelete={handleAi}
+              onAiRestore={restoreAi}
+              currentTime={currentTime}
               start={sectionStart(events, sectionTab)}
               onPlayStart={() => {
                 const start = sectionStart(events, sectionTab);
@@ -940,14 +962,10 @@ export function ReviewForm({ view, audioUrl, accountId, action, studio }: Props)
                   if (startEditing(e)) setActive(target);
                 }}
                 onSaveNote={saveNote}
-                onRemoveNote={(key) => setNotes((ns) => ns.filter((n) => n.key !== key))}
-                onAiEdit={(ref, text) =>
-                  setAi(ref, text === null ? null : { action: "edited", text })
-                }
-                onAiDelete={(ref, reason) =>
-                  setAi(ref, { action: "deleted", text: reason })
-                }
-                onAiRestore={(ref) => setAi(ref, null)}
+                onRemoveNote={removeNote}
+                onAiEdit={editAi}
+                onAiDelete={handleAi}
+                onAiRestore={restoreAi}
                 onSelect={() => select(target)}
                 onCollapse={collapse}
                 currentTime={currentTime}

@@ -23,14 +23,20 @@ export type Editing =
   | { kind: "aiEdit"; ref: string }
   | { kind: "aiDelete"; ref: string };
 
-type Props = {
-  /** 新增的意見記在哪裡：題號，或 "set"＝整套／錄音 */
+export type NoteListProps = {
+  /** 新增的意見記在哪裡：題號、段（s1…），或 "set"＝整套／錄音 */
   target: string;
   /** 這些意見屬於完整考卷的第幾段（句子編號只寫 t12 時用來對到那一段） */
   section: number | null;
   aiNotes: AiNote[];
   aiActions: ReadonlyMap<string, DraftAiAction>;
   notes: DraftNote[];
+  /** 新增鈕的字；null＝不能新增 */
+  addLabel: string | null;
+  /** 寫老師意見的輸入框提示 */
+  placeholder: string;
+  /** 一則意見都沒有時顯示的字；null＝不顯示 */
+  emptyText: string | null;
   /** 沒處理的 AI 意見要不要標「還沒處理」 */
   flagUnhandled?: boolean;
   editing: Editing | null;
@@ -58,7 +64,7 @@ const BAR: Record<Severity, string> = {
 };
 
 /** AI 的意見（可改寫、標為已處理、還原）和老師的意見（可新增、修改、刪除） */
-export function NoteList(p: Props) {
+export function NoteList(p: NoteListProps) {
   const t = useTranslations();
   const r = (key: string, values?: Record<string, string | number>) =>
     t(`review.${key}`, values);
@@ -89,7 +95,10 @@ export function NoteList(p: Props) {
               withTime
               currentTime={p.currentTime}
               onCancel={() => p.setEditing(null)}
-              onSave={(text) => p.onAiEdit(n.ref, text === n.message ? null : text)}
+              onSave={(text) => {
+                p.onAiEdit(n.ref, text === n.message ? null : text);
+                p.setEditing(null);
+              }}
             />
           );
         return (
@@ -150,7 +159,10 @@ export function NoteList(p: Props) {
                 allowEmpty
                 currentTime={p.currentTime}
                 onCancel={() => p.setEditing(null)}
-                onSave={(text) => p.onAiDelete(n.ref, text)}
+                onSave={(text) => {
+                  p.onAiDelete(n.ref, text);
+                  p.setEditing(null);
+                }}
               />
             ) : (
               <div className="flex flex-wrap gap-1.5">
@@ -201,7 +213,7 @@ export function NoteList(p: Props) {
             warn={p.warnUnsaved}
             key={n.key}
             initial={n.text}
-            placeholder={r("commentPlaceholder")}
+            placeholder={p.placeholder}
             withTime
             currentTime={p.currentTime}
             onCancel={() => p.setEditing(null)}
@@ -236,28 +248,28 @@ export function NoteList(p: Props) {
         ),
       )}
 
-      {p.aiNotes.length === 0 && p.notes.length === 0 && !isNew && (
-        <p className="text-xs text-muted-foreground">{r("noComments")}</p>
+      {p.aiNotes.length === 0 && p.notes.length === 0 && !isNew && p.emptyText && (
+        <p className="text-xs text-muted-foreground">{p.emptyText}</p>
       )}
 
       {p.readOnly ? null : isNew ? (
         <Editor
           warn={p.warnUnsaved}
           initial=""
-          placeholder={r("commentPlaceholder")}
+          placeholder={p.placeholder}
           withTime
           currentTime={p.currentTime}
           onCancel={() => p.setEditing(null)}
           onSave={(text) => p.onSaveNote(null, p.target, text)}
         />
-      ) : (
+      ) : p.addLabel === null ? null : (
         <div>
           <button
             type="button"
             onClick={() => p.setEditing({ kind: "new", target: p.target })}
             className="text-sm text-primary underline"
           >
-            {r("addComment")}
+            {p.addLabel}
           </button>
         </div>
       )}

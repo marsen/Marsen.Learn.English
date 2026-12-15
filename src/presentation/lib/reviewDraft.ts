@@ -12,7 +12,7 @@ export type ReviewContent = {
   verdicts: Record<string, boolean>;
   /** 對 AI 意見的處理；沒有＝保留 */
   aiActions: Record<string, { action: "edited" | "deleted"; text: string }>;
-  /** 老師的意見；target null＝整套 */
+  /** 老師的意見；target 是題號或段（s1…），null＝整套 */
   notes: { target: string | null; text: string }[];
   comment: string;
   /** 完整考卷：每段按「完成」時記下的 signature（key 是段號） */
@@ -162,6 +162,8 @@ export type DraftBase = {
   uploadedAt: string;
   /** 題號和 "set" */
   targets: ReadonlySet<string>;
+  /** 可以寫整段意見的段（s1…）；只用在意見，判定和看過的題目不收。單段考卷是空的 */
+  sectionTargets: ReadonlySet<string>;
   /** AI 意見的 ref */
   refs: ReadonlySet<string>;
 };
@@ -187,7 +189,10 @@ export function checkReviewDraft(
       verdicts: pick(draft.verdicts, base.targets),
       aiActions: pick(draft.aiActions, base.refs),
       notes: draft.notes.filter(
-        (n) => n.target === null || (n.target !== "set" && base.targets.has(n.target)),
+        (n) =>
+          n.target === null ||
+          (n.target !== "set" && base.targets.has(n.target)) ||
+          base.sectionTargets.has(n.target),
       ),
       comment: draft.comment,
       confirmed: draft.confirmed,

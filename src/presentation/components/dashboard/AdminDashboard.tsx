@@ -10,6 +10,8 @@ import type {
 import { statusTagsOf } from "@/domain/examSet/statusTags";
 import { StatusTags } from "@/presentation/components/admin/StatusTags";
 import { FullExamBadge } from "@/presentation/components/admin/FullExamBadge";
+import { sectionOfTarget } from "@/domain/examSet/review";
+import { blanksOf } from "@/domain/exam/paper";
 import { isFullExamPaper } from "@/domain/examSet/fullExam";
 import { CopyButton } from "./CopyButton";
 import { DeleteSetButton } from "./DeleteSetButton";
@@ -33,15 +35,20 @@ type Translate = (key: string, values?: Record<string, string | number>) => stri
 const who = (t: Translate, r: ReviewedSetView) => r.reviewerEmail ?? t("teacherFallback");
 
 /** 卡片上只列老師寫的意見；AI 的意見、題目、逐字稿在複製的完整回饋裡 */
-const teacherComments = (t: Translate, r: RejectedSetView) =>
-  [
+const teacherComments = (t: Translate, r: RejectedSetView) => {
+  const questionIds = blanksOf(r.set.paper);
+  const targetName = (target: string | null) => {
+    const section = sectionOfTarget(target, questionIds);
+    if (section !== null) return t("noteTargetSection", { n: section });
+    return target ?? t("noteTargetWhole");
+  };
+  return [
     r.comment && t("overallComment", { text: r.comment }),
-    ...r.notes.map((n) =>
-      t("noteLine", { target: n.target ?? t("noteTargetWhole"), text: n.text }),
-    ),
+    ...r.notes.map((n) => t("noteLine", { target: targetName(n.target), text: n.text })),
   ]
     .filter(Boolean)
     .join("\n");
+};
 
 /** 管理員總覽：可以上架、有問題、題目分類統計。 */
 export function AdminDashboard({ view, setAccessAction, deleteAction }: Props) {

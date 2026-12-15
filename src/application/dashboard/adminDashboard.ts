@@ -9,7 +9,12 @@ import {
 } from "@/domain/exam/weeklyActivity";
 import type { ExamSet, ExamSetPrivate } from "@/domain/examSet/examSet";
 import type { ExamSetRepository } from "@/domain/examSet/examSetRepository";
-import type { ReviewNote, TeacherReview } from "@/domain/examSet/review";
+import { blanksOf } from "@/domain/exam/paper";
+import {
+  sectionOfTarget,
+  type ReviewNote,
+  type TeacherReview,
+} from "@/domain/examSet/review";
 import { buildReviewView } from "@/application/examSet/reviewView";
 import { reviewFeedback } from "./reviewFeedback";
 
@@ -24,7 +29,7 @@ export type ReviewedSetView = {
 
 export type RejectedSetView = ReviewedSetView & {
   comment: string | null;
-  /** 老師的意見；target 是題號，null＝整套／錄音 */
+  /** 老師的意見；target 是題號、段（s1…），null＝整套／錄音 */
   notes: ReviewNote[];
 };
 
@@ -152,7 +157,11 @@ function feedbackOf(
   }
   const lines = [`# Teacher review: ${set.setId} (${set.title})`];
   if (review?.comment) lines.push(`Overall comment: ${review.comment}`);
-  for (const n of review?.notes ?? [])
-    lines.push(`- [${n.target ?? "whole set"}] ${n.text}`);
+  const questionIds = blanksOf(set.paper);
+  for (const n of review?.notes ?? []) {
+    const section = sectionOfTarget(n.target, questionIds);
+    const where = section !== null ? `section ${section}` : (n.target ?? "whole set");
+    lines.push(`- [${where}] ${n.text}`);
+  }
   return lines.join("\n");
 }

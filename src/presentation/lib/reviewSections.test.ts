@@ -9,10 +9,10 @@ import {
   sectionOfQuestion,
   sectionProgress,
   sectionStart,
-  sectionsOf,
   signature,
   type SectionState,
 } from "./reviewSections";
+import { sectionsOf } from "@/domain/examSet/review";
 
 const questions = [
   { questionId: "q01", ieltsSection: 1 },
@@ -205,5 +205,27 @@ describe("reviewSections", () => {
         questionId: "q11",
       });
     });
+  });
+});
+
+describe("整段的 AI 意見", () => {
+  it("處理或改寫都不改這段的 signature、完成狀態", () => {
+    const before = state({
+      verdicts: new Map([
+        ["q01", true],
+        ["q02", false],
+      ]),
+      seen: new Set(["q01", "q02"]),
+    });
+    const sig = signature(questions, aiNotes, before, 1);
+    const done = { ...before, confirmed: { "1": sig } };
+    expect(sectionProgress(questions, aiNotes, done, 1).status).toBe("done");
+    for (const action of ["deleted", "edited"] as const) {
+      const after = { ...done, aiActions: new Map([["finding:1", { action }]]) };
+      expect(signature(questions, aiNotes, after, 1)).toBe(sig);
+      expect(sectionProgress(questions, aiNotes, after, 1)).toEqual(
+        sectionProgress(questions, aiNotes, done, 1),
+      );
+    }
   });
 });
