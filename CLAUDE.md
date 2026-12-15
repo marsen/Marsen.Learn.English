@@ -37,6 +37,7 @@ Clean Architecture（Monolith，全在 Next.js 內）：`app（路由／Server A
 
 - **分支**：禁止直接 commit `main`，走 `feat|fix|docs|refactor|chore/<短名>`；Conventional Commits
 - **main**：沒有 Marsen 同意，不得 commit、合併或推送到 `main`
+- **交給團隊**：照 `Marsen.AI.Claude.Plugins/plugins/marsen-flow/team` 的角色分工（`roles/`、`lineup.md`）：兩位主管用不同模型各自判斷、工人實作、每次新開一個審查者只查成品（審查者和工人不得是同一個執行者）。本機模式（#278）也一樣，只是不開雲端工作階段。要省略任何角色，先問 Marsen
 - **驗收**：`pnpm lint` + `pnpm test` + `pnpm build` 都要過；改 generator 另跑 `cd generator && uv run ruff check . && uv run pytest -q`
 - **測試**：Vitest，測試檔跟原始碼放一起（`*.test.ts`），描述用中文；domain／application 必測
 - **格式**：Prettier（`pnpm format`）
