@@ -23,7 +23,7 @@
 - [ ] 登入碼寄送上限（#349）：`LOGIN_EMAIL_COOLDOWN_SECONDS=60`、`LOGIN_EMAIL_MAX_PER_HOUR=5`、`LOGIN_IP_MAX_PER_HOUR=20`。**必填，沒設新版會啟動失敗**（Cloud Run 保留舊版）；不要放寬，這是防灌信的設定
 - [ ] `SET_UNLIST_WAIT_SECONDS=3600`（#364）：題組下架後幾秒才能同編號覆蓋（3600＝1 小時）。**必填，沒設新版會啟動失敗**；不要調短，進行中的考試最晚約 50 分才結束
 - [ ] `SIGNUP_GRANT_COUNT=3`（#370）：新會員註冊送幾份考卷。**必填，沒設新版會啟動失敗**（Cloud Run 保留舊版）；調大之後，還沒拿滿的新會員下次看考卷時補到新份數，調小不收回。每週送 1 份是固定的，不用設定
-- [ ] `FEEDBACK_FORM_URL`：考生頁面「意見回饋」連到的 Google 表單網址（#333）。不設就不顯示連結；換表單時改這個值
+- [ ] `FEEDBACK_FORM_URL`：每個角色的頁面（首頁、考試、總覽、審稿、管理）「意見回饋」連到的 Google 表單網址（#333、#278）。不設就不顯示連結；換表單時改這個值
 - [ ] `SITE_URL`（#360）：確認是正式網站對外的網址（`https://…`，就是使用者在網址列看到的那個網域）。canonical、hreflang、Open Graph、`robots.txt`、`sitemap.xml` 的網址都用它，設錯搜尋引擎會收錄到錯的網址
 - [ ] Google Search Console（#360）：上線後提交 `<SITE_URL>/sitemap.xml`；網址改成帶語言（`/zh-TW/…`、`/en/…`），舊網址會 307 導到帶語言的網址
 
