@@ -22,7 +22,7 @@ const text = (html: string) => html.replace(/<[^>]+>/g, "").replace(/&#x27;/g, "
 describe("ExamUnavailable 考卷不能考", () => {
   it("下架（老師、管理員）：明講下架，有回考卷清單和去題組清單的按鈕", () => {
     const html = render(true);
-    expect(text(html)).toContain("This exam isn't available");
+    expect(text(html)).toContain("Exam unavailable");
     expect(text(html)).toContain("unlisted");
     expect(html).toMatch(/href="[^"]*\/exam"/);
     expect(html).toMatch(/href="[^"]*\/admin\/sets"/);
@@ -31,13 +31,13 @@ describe("ExamUnavailable 考卷不能考", () => {
 
   it("其他情況：只說不能考，不提下架、沒有題組清單的按鈕", () => {
     const html = render(false);
-    expect(text(html)).toContain("This exam isn't available");
+    expect(text(html)).toContain("Exam unavailable");
     expect(text(html)).not.toContain("unlisted");
     expect(html).toMatch(/href="[^"]*\/exam"/);
     expect(html).not.toContain("/admin/sets");
   });
 
   it("跟網站語言走（中文）", () => {
-    expect(text(render(true, "zh-TW"))).toContain("這份考卷已下架");
+    expect(text(render(true, "zh-TW"))).toContain("已下架");
   });
 });

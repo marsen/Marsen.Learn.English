@@ -666,11 +666,11 @@
       "bar": "Test controls"
     },
     "unavailable": {
-      "title": "This exam isn't available",
-      "body": "It may have been taken down, or it isn't in your exams yet. Pick another one from your exam list.",
-      "unlistedBody": "This exam is unlisted, so nobody can take it right now. To review it, open it from Sets & reviews.",
-      "toExams": "Back to exams",
-      "toSets": "Go to Sets & reviews"
+      "title": "Exam unavailable",
+      "body": "Locked or no longer offered.",
+      "unlistedBody": "It's unlisted. Review it from Sets & reviews.",
+      "toExams": "My exams",
+      "toSets": "Sets & reviews"
     }
   },
   "history": {
