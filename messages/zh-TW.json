@@ -322,7 +322,7 @@
     "transcriptSection": "Section {n}",
     "noTranscript": "這套題打包時還沒有逐字稿，所以沒有 ▶ 和逐字稿。",
     "audioMissing": "這份的錄音讀不到，請聯絡管理員重新上傳。",
-    "unsavedComment": "有一則意見還沒存，請先按「好」（或「取消」）。",
+    "unsavedComment": "有一則意見還沒存，請先存好或取消。",
     "close": "收起（Esc）",
     "showAiOriginal": "看 AI 原文",
     "chipAi": "AI {count}",
