@@ -39,6 +39,7 @@ import {
 import { installLeaveGuard } from "@/presentation/lib/leaveGuard";
 import { isAudioUnreadable } from "@/presentation/lib/audioStatus";
 import {
+  afterJudge,
   canComplete,
   isJudged,
   missingOf,
@@ -207,7 +208,10 @@ export function ReviewForm({ view, audioUrl, accountId, action, studio }: Props)
   );
   const sState: SectionState = { verdicts, aiActions, seen, confirmed };
 
-  /** 判一題（或整套）。一段一段審時記下看過；判過了就收起、展開這段下一題（AC-9） */
+  /**
+   * 判一題（或整套）。一段一段審時記下看過；判 OK 判完了就收起、展開這段下一題（AC-9）。
+   * 判「有問題」留在這題、打開這題的意見框寫建議（不跳到下一題，見 afterJudge）
+   */
   const judge = (target: string, ok: boolean) => {
     const nextVerdicts = new Map(verdicts).set(target, ok);
     setVerdicts(nextVerdicts);
@@ -215,20 +219,21 @@ export function ReviewForm({ view, audioUrl, accountId, action, studio }: Props)
     const nextSeen = new Set(seen).add(target);
     setSeen(nextSeen);
     const st = { ...sState, verdicts: nextVerdicts, seen: nextSeen };
-    // 判 OK 但還有 AI 意見沒處理：不收起，卡上會寫還要處理幾則
-    if (!isJudged(view.aiNotes, st, target)) return;
+    const after = afterJudge(view.questions, view.aiNotes, st, target, ok);
+    if (after.kind === "stay") return;
     if (editing !== null && hasUnsaved()) return;
-    const sec = sectionOfQuestion(view.questions, target);
-    const ids = sec === null ? [] : questionsIn(view.questions, sec);
-    const i = ids.indexOf(target);
-    const next = [...ids.slice(i + 1), ...ids.slice(0, i)].find(
-      (id) => !isJudged(view.aiNotes, st, id),
-    );
-    if (next === undefined) {
+    if (after.kind === "done") {
       setActive(null);
       setEditing(null);
       return;
     }
+    if (after.kind === "flag") {
+      setActive(target);
+      // 這題老師還沒寫過意見才打開新的意見框；寫過的就讓老師自己選要改哪一則
+      if (notesOf(target).length === 0) setEditing({ kind: "new", target });
+      return;
+    }
+    const next = after.questionId;
     setActive(next);
     setEditing(
       notesOf(next).length === 0 && aiOf(next).length === 0
