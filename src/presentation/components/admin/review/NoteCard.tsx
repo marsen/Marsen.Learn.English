@@ -40,7 +40,7 @@ type Props = {
   currentTime: () => number;
   turnStarts: ReadonlyMap<string, number>;
   onSeek: Seek;
-  /** 一段一段審（完整考卷）：判 OK 時，沒處理的 AI 意見要標「還沒處理」並提醒；預設 OK 要再按一次確認 */
+  /** 一段一段審（完整考卷）：判 OK 時，沒處理的 AI 意見要標「還沒回應」並提醒；預設 OK 要再按一次確認 */
   flow?: { openAi: number; needsConfirm: boolean };
   /** 只看不審（工作室，#291）：沒有判定、意見的按鈕，也不顯示判定記號 */
   readOnly?: boolean;

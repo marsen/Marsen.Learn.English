@@ -15,8 +15,8 @@ export type DraftNote = { key: string; target: string | null; text: string };
 /** 老師對 AI 意見的處理；沒有就是保留 */
 export type DraftAiAction = { action: "edited" | "deleted"; text: string };
 
-/** 正在編輯什麼：老師的意見、新增意見、改寫 AI 意見、把 AI 意見標為已處理（填說明）。
- * 「已處理」存的值沿用 "deleted"（不搬資料），畫面上不叫刪除，AI 原文照樣顯示。 */
+/** 正在編輯什麼：老師的意見、新增意見、改寫 AI 意見、把 AI 意見標「不用改」（填原因）。
+ * 「不用改」存的值沿用 "deleted"（不搬資料），畫面上不叫刪除，AI 原文照樣顯示。 */
 export type Editing =
   | { kind: "note"; key: string }
   | { kind: "new"; target: string }
@@ -37,7 +37,7 @@ export type NoteListProps = {
   placeholder: string;
   /** 一則意見都沒有時顯示的字；null＝不顯示 */
   emptyText: string | null;
-  /** 沒處理的 AI 意見要不要標「還沒處理」 */
+  /** 沒處理的 AI 意見要不要標「還沒回應」 */
   flagUnhandled?: boolean;
   editing: Editing | null;
   /** 打開的意見框有沒存的字，老師又想做別的事：在框下面提醒 */
@@ -63,7 +63,7 @@ const BAR: Record<Severity, string> = {
   block: "border-destructive",
 };
 
-/** AI 的意見（可改寫、標為已處理、還原）和老師的意見（可新增、修改、刪除） */
+/** AI 的意見（可改寫、標「不用改」、還原）和老師的意見（可新增、修改、刪除） */
 export function NoteList(p: NoteListProps) {
   const t = useTranslations();
   const r = (key: string, values?: Record<string, string | number>) =>
