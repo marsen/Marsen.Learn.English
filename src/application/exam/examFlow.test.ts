@@ -250,7 +250,13 @@ describe("OpenExam（考卷頁）", () => {
     expect(await open(teacher, "s1-rejected")).toEqual({ ok: false, reason: "notFound" });
   });
 
-  it("應該對登入後不能考的考卷一律回 notFound，不分不存在或沒權限", async () => {
+  it("應該讓老師、管理員打開不存在的考卷時回 missing，學生照舊回 notFound", async () => {
+    expect(await open(teacher, "nope")).toEqual({ ok: false, reason: "missing" });
+    expect(await open(admin, "nope")).toEqual({ ok: false, reason: "missing" });
+    expect(await open(student, "nope")).toEqual({ ok: false, reason: "notFound" });
+  });
+
+  it("應該對學生登入後不能考的考卷一律回 notFound，不分不存在或沒權限", async () => {
     const notFound = { ok: false, reason: "notFound" };
     expect(await open(student, "nope")).toEqual(notFound);
     expect(await open(student, "s1-pending")).toEqual(notFound);
@@ -283,10 +289,6 @@ describe("OpenExam（考卷頁）", () => {
 
     it("應該照樣要路人先登入，不透露考卷存不存在", async () => {
       expect(await open(guest, "s1-members")).toEqual({ ok: false, reason: "login" });
-    });
-
-    it("應該對老師打開不存在的編號照樣回 notFound", async () => {
-      expect(await open(teacher, "nope")).toEqual({ ok: false, reason: "notFound" });
     });
 
     it("應該在學生下架前開始考的那一場照樣能續交", async () => {
