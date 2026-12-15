@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import type { AiNote } from "@/application/examSet/reviewView";
 import { Button } from "@/presentation/components/ui/Button";
 import type { SectionProgress } from "@/presentation/lib/reviewSections";
-import type { DraftAiAction } from "./NoteCard";
+import type { DraftAiAction } from "./NoteList";
 import { TimeText, type Seek } from "./TimeText";
 
 type Props = {

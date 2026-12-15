@@ -16,13 +16,8 @@ import { Alert } from "@/presentation/components/ui/Alert";
 import { Button } from "@/presentation/components/ui/Button";
 import { reviewErrorText } from "@/presentation/lib/errorMessages";
 import { questionAt, stackCards, turnAt } from "@/presentation/lib/reviewTime";
-import {
-  NoteCard,
-  type DraftAiAction,
-  type DraftNote,
-  type Editing,
-  type Unfinished,
-} from "./review/NoteCard";
+import { NoteCard, type Unfinished } from "./review/NoteCard";
+import type { DraftAiAction, DraftNote, Editing } from "./review/NoteList";
 import { browserStorage } from "@/presentation/lib/examDraft";
 import {
   checkReviewDraft,
