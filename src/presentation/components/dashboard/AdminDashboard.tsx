@@ -205,6 +205,40 @@ export function AdminDashboard({ view, setAccessAction, deleteAction }: Props) {
         </div>
       )}
 
+      {view.listedReviewed.length > 0 && (
+        <>
+          <h2 className="mt-10 mb-1 text-lg font-semibold text-heading">
+            {t("listedHeading")}
+          </h2>
+          <p className="mb-3 text-sm text-muted-foreground">{t("listedHint")}</p>
+          <Table>
+            {view.listedReviewed.map((r) => (
+              <Tr key={r.set.setId}>
+                <Td mono className="whitespace-nowrap">
+                  <LocaleLink
+                    href={`/admin/sets/${r.set.setId}`}
+                    className="text-primary underline"
+                  >
+                    {r.set.setId}
+                  </LocaleLink>
+                  {isFullExamPaper(r.set.paper) && <FullExamBadge />}
+                </Td>
+                <Td>{r.set.title}</Td>
+                <Td className="whitespace-nowrap">
+                  <StatusTags tags={statusTagsOf(r.set)} />
+                </Td>
+                <Td tone="muted" size="xs" className="whitespace-nowrap">
+                  {t.rich("approvedBy", { who: who(t, r), day: () => day(r.reviewedAt) })}
+                </Td>
+                <Td align="right" className="whitespace-nowrap">
+                  <CopyButton text={r.feedback} label={t("copyFeedback")} />
+                </Td>
+              </Tr>
+            ))}
+          </Table>
+        </>
+      )}
+
       <h2 className="mt-10 mb-3 flex items-center gap-2 text-lg font-semibold text-heading">
         {t("topicsHeading")}
         <span className="rounded bg-muted px-1.5 py-0.5 text-xs font-normal text-muted-foreground">

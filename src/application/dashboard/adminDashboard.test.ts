@@ -134,6 +134,40 @@ describe("GetAdminDashboard", () => {
     expect(r.feedback).toContain("Decision: APPROVED");
   });
 
+  it("應該列出已上架（會員、公開）且老師通過的題組，附回饋，最近審的在前", async () => {
+    await addSet("s1-e");
+    await review("s1-e", "approved", "公開的這套很好");
+    await new SetExamAccess(sets).execute({
+      actor: admin,
+      setId: "s1-e",
+      access: "public",
+    });
+    for (const [setId, at] of [
+      ["s1-b", "2026-12-01T00:00:00Z"],
+      ["s1-e", "2026-12-02T00:00:00Z"],
+    ])
+      await sets.saveReview({
+        ...(await sets.findReview(setId))!,
+        reviewedAt: new Date(at),
+      });
+    const view = (await dashboard(admin))!;
+    expect(view.listedReviewed.map((r) => r.set.setId)).toEqual(["s1-e", "s1-b"]);
+    const [r] = view.listedReviewed;
+    expect(r.reviewerEmail).toBe("wang@marsen.me");
+    expect(r.feedback).toContain("# Teacher review: s1-e");
+    expect(r.feedback).toContain("Decision: APPROVED");
+    expect(r.feedback).toContain("Overall comment: 公開的這套很好");
+  });
+
+  it("應該不把待審的列進已上架的回饋，同一套也不會出現在兩個區塊", async () => {
+    const view = (await dashboard(admin))!;
+    const ids = [...view.readyToList, ...view.rejected, ...view.listedReviewed].map(
+      (r) => r.set.setId,
+    );
+    expect(ids).not.toContain("s1-d");
+    expect([...ids].sort()).toEqual(["s1-a", "s1-b", "s1-c"]);
+  });
+
   it("應該不給沒有上架權限的人看（老師）", async () => {
     expect(await dashboard(teacher)).toBeNull();
   });

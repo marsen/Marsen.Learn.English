@@ -510,6 +510,8 @@
     "rejectedHeading": "有問題",
     "rejectedHint": "老師退回的題組。修好就上傳新版本，修不了就刪掉。",
     "rejectedEmpty": "沒有被退回的題組。",
+    "listedHeading": "已上架的回饋",
+    "listedHint": "老師審過合格、已經上架的題組，最近審的在前。",
     "rejectedBy": "{who} <day></day> 退回",
     "overallComment": "整體意見：{text}",
     "noteTargetWhole": "整套／錄音",

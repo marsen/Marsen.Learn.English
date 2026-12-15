@@ -52,6 +52,8 @@ export type AdminDashboardView = {
   readyToList: ReviewedSetView[];
   /** 有問題：老師退回（最近退回的在前） */
   rejected: RejectedSetView[];
+  /** 上架中（會員或公開）、老師通過且有審稿紀錄：只給複製回饋用（最近審的在前） */
+  listedReviewed: ReviewedSetView[];
 };
 
 /** 管理員的總覽：有設定開放對象（上架）權限才看得到。 */
@@ -77,6 +79,7 @@ export class GetAdminDashboard {
     ]);
     const approved = all.filter((s) => s.status === "approved");
     const ready = approved.filter((s) => s.access === "unlisted");
+    const listed = approved.filter((s) => s.access !== "unlisted");
     const rejected = all.filter((s) => s.status === "rejected");
 
     const emails = new Map<string, string | null>();
@@ -121,6 +124,16 @@ export class GetAdminDashboard {
         notes: review?.notes ?? [],
       }));
 
+    const listedReviewed = (await Promise.all(listed.map(withReview)))
+      .filter((r) => r.review?.decision === "approved")
+      .sort((a, b) => time(b.reviewedAt) - time(a.reviewedAt))
+      .map(({ set, reviewerEmail, reviewedAt, feedback }) => ({
+        set,
+        reviewerEmail,
+        reviewedAt,
+        feedback,
+      }));
+
     return {
       counts: {
         pending: all.filter((s) => s.status === "pending_review").length,
@@ -137,6 +150,7 @@ export class GetAdminDashboard {
       }),
       readyToList,
       rejected: rejectedViews,
+      listedReviewed,
     };
   }
 }

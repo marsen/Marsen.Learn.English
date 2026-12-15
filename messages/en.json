@@ -510,6 +510,8 @@
     "rejectedHeading": "Has problems",
     "rejectedHint": "Sets rejected by a teacher. Upload a new version once fixed, or delete it if it can't be fixed.",
     "rejectedEmpty": "No rejected sets.",
+    "listedHeading": "Feedback on listed sets",
+    "listedHint": "Passed by a teacher and already listed, latest review first.",
     "rejectedBy": "Rejected by {who} on <day></day>",
     "overallComment": "Overall comment: {text}",
     "noteTargetWhole": "Whole set / audio",
