@@ -3,11 +3,12 @@ import { getTranslations } from "next-intl/server";
 import { Page } from "@/presentation/components/ui/Page";
 import { DocumentTitle } from "@/presentation/components/DocumentTitle";
 import { ExamRunner } from "@/presentation/components/exam/ExamRunner";
+import { ExamUnavailable } from "@/presentation/components/exam/ExamUnavailable";
 import { FixedLocale } from "@/presentation/components/LocaleProvider";
 import { EXAM_LOCALE } from "@/domain/i18n/locale";
 import { getCurrentAccount } from "@/infrastructure/auth/currentAccount";
 import { readGuestId } from "@/infrastructure/auth/guestKey";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 import { cache } from "react";
 import { openExam } from "@/infrastructure/di/examSetContainer";
 import { startExamAction, submitExamAction } from "@/app/actions/exam";
@@ -16,7 +17,8 @@ import { asLocale, seoMetadata } from "@/app/lib/seo";
 import { localePath } from "@/infrastructure/i18n/localePath";
 
 /**
- * 能不能看在 OpenExam 判斷：路人開非公開考卷先去登入；登入後不能考一律錯誤頁（不分不存在或沒權限）。
+ * 能不能看在 OpenExam 判斷：路人開非公開考卷先去登入；登入後不能考顯示「不能考」（ExamUnavailable），
+ * 不分不存在或沒權限，只有老師、管理員打開下架的會明講下架（#278）。
  * 開始後題組被下架、刪除：自己還有一場在考就只讓瀏覽器續交（#345）。
  * generateMetadata 和頁面共用同一次查詢（cache：同一個請求只查一次）
  */
@@ -42,7 +44,7 @@ export async function generateMetadata({
   const locale = asLocale(raw);
   const t = await getTranslations({ locale });
   const result = await loadExam(setId);
-  if (!result.ok) return { title: t("exam.metaTitle"), robots: { index: false } };
+  if (!result.ok) return { title: t("exam.unavailable.title"), robots: { index: false } };
   const title = result.exam.title;
   return seoMetadata({
     siteUrl: env.siteUrl,
@@ -66,7 +68,7 @@ export default async function ExamPage({
       redirect(
         await localePath(`/login?redirect=${encodeURIComponent(`/exam/${setId}`)}`),
       );
-    notFound();
+    return <ExamUnavailable unlisted={result.reason === "unlisted"} />;
   }
   const exam = result.exam;
 

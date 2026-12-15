@@ -1,7 +1,7 @@
 import { isInProgress, ownsAttempt } from "@/domain/exam/attempt";
 import type { AttemptRepository } from "@/domain/exam/attemptRepository";
 import type { HoldingRepository } from "@/domain/collection/holdingRepository";
-import { canTake } from "@/domain/examSet/access";
+import { canTake, seesUnlisted } from "@/domain/examSet/access";
 import type { ExamSetRepository } from "@/domain/examSet/examSetRepository";
 import { ownerOf, rolesOf, type ExamTaker } from "@/application/shared/actor";
 import type { AvailableExam } from "./examResult";
@@ -12,11 +12,12 @@ import { toAvailableExam } from "./listAvailableExams";
  * - ok：canStart＝能開始新的一場；false＝不能開始，但這個人在這套題有一場還在考的作答（#345），
  *   頁面只讓瀏覽器用暫存的答案把那一場交掉（續交），不顯示開始
  * - login：路人開的不是公開考卷（含不存在的編號）→ 先去登入，登入後回來再判斷
- * - notFound：登入了但不能考（不存在、沒開放、沒擁有、只有管理員身分…）→ 共用錯誤頁，不分是哪一種
+ * - unlisted：看得到題組清單的人（老師、管理員，seesUnlisted）打開下架的考卷 → 考卷頁明講下架了不能考
+ * - notFound：登入了但不能考（不存在、沒開放、沒擁有、只有管理員身分…）→ 考卷頁說「不能考」，不分是哪一種
  */
 export type OpenExamResult =
   | { ok: true; exam: AvailableExam; canStart: boolean }
-  | { ok: false; reason: "login" | "notFound" };
+  | { ok: false; reason: "login" | "unlisted" | "notFound" };
 
 /** 打開考卷頁：能不能看只在這裡判斷（#335）。 */
 export class OpenExam {
@@ -39,9 +40,14 @@ export class OpenExam {
       this.sets.findById(input.setId),
       this.holdings.activeSetIds(input.actor.id),
     ]);
-    if (set && canTake(rolesOf(input.actor), set, owned.has(input.setId)))
+    const roles = rolesOf(input.actor);
+    if (set && canTake(roles, set, owned.has(input.setId)))
       return { ok: true, exam: toAvailableExam(set), canStart: true };
-    return (await this.resumable(input)) ?? { ok: false, reason: "notFound" };
+    const resumable = await this.resumable(input);
+    if (resumable) return resumable;
+    if (set && !set.deletedAt && set.access === "unlisted" && seesUnlisted(roles))
+      return { ok: false, reason: "unlisted" };
+    return { ok: false, reason: "notFound" };
   }
 
   /**

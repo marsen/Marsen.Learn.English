@@ -28,3 +28,12 @@ export function canTake(
   if (can(roles, "takeAllExams")) return true;
   return roles.length > 0 && holds;
 }
+
+/**
+ * 看得到題組清單（含下架的）的角色：管理員（上傳）、老師（審稿）。
+ * 這些人打開下架的考卷時，考卷頁可以明講「下架了」（他們在 Sets 頁本來就看得到這張）；
+ * 其他人只說「不能考」，不分不存在、下架、沒擁有（#335）。
+ */
+export function seesUnlisted(roles: readonly Role[]): boolean {
+  return can(roles, "uploadSets") || can(roles, "reviewSets");
+}
