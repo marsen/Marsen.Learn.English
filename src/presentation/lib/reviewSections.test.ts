@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  afterJudge,
   canComplete,
   isJudged,
   missingOf,
@@ -159,5 +160,50 @@ describe("reviewSections", () => {
     expect(sectionStart(events, 3)).toBeNull();
     expect(sectionAt(events, [1, 2], 100)).toBe(1);
     expect(sectionAt(events, [1, 2], 500)).toBe(2);
+  });
+
+  describe("afterJudge（判完一題後意見卡怎麼走）", () => {
+    it("判第 1 題有問題：留在第 1 題寫建議，不跳到第 2 題", () => {
+      const s = state({ verdicts: new Map([["q01", false]]), seen: new Set(["q01"]) });
+      expect(afterJudge(questions, aiNotes, s, "q01", false)).toEqual({ kind: "flag" });
+    });
+
+    it("判有問題：同一段後面還有沒判的題目也不跳", () => {
+      const s = state({ verdicts: new Map([["q02", false]]), seen: new Set(["q02"]) });
+      expect(afterJudge(questions, aiNotes, s, "q02", false)).toEqual({ kind: "flag" });
+    });
+
+    it("判 OK 判完：展開這段下一個還沒判的題目", () => {
+      const s = state({ verdicts: new Map([["q01", true]]), seen: new Set(["q01"]) });
+      expect(afterJudge(questions, aiNotes, s, "q01", true)).toEqual({
+        kind: "next",
+        questionId: "q02",
+      });
+    });
+
+    it("判 OK 但 AI 意見沒處理：留著不收", () => {
+      const s = state({ verdicts: new Map([["q02", true]]), seen: new Set(["q02"]) });
+      expect(afterJudge(questions, aiNotes, s, "q02", true)).toEqual({ kind: "stay" });
+    });
+
+    it("判 OK 後這段都判完：收起；不會跳到別段", () => {
+      const s = state({
+        verdicts: new Map([
+          ["q01", false],
+          ["q02", true],
+        ]),
+        aiActions: new Map([["finding:0", { action: "deleted" as const }]]),
+        seen: new Set(["q01", "q02"]),
+      });
+      expect(afterJudge(questions, aiNotes, s, "q02", true)).toEqual({ kind: "done" });
+    });
+
+    it("往後找完繞回段首", () => {
+      const s = state({ verdicts: new Map([["q12", true]]), seen: new Set(["q12"]) });
+      expect(afterJudge(questions, aiNotes, s, "q12", true)).toEqual({
+        kind: "next",
+        questionId: "q11",
+      });
+    });
   });
 });

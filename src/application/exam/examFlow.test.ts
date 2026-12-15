@@ -250,13 +250,64 @@ describe("OpenExam（考卷頁）", () => {
     expect(await open(teacher, "s1-rejected")).toEqual({ ok: false, reason: "notFound" });
   });
 
-  it("應該對登入後不能考的考卷一律回 notFound，不分不存在或沒權限", async () => {
+  it("應該讓老師、管理員打開不存在的考卷時回 missing，學生照舊回 notFound", async () => {
+    expect(await open(teacher, "nope")).toEqual({ ok: false, reason: "missing" });
+    expect(await open(admin, "nope")).toEqual({ ok: false, reason: "missing" });
+    expect(await open(student, "nope")).toEqual({ ok: false, reason: "notFound" });
+  });
+
+  it("應該對學生登入後不能考的考卷一律回 notFound，不分不存在或沒權限", async () => {
     const notFound = { ok: false, reason: "notFound" };
     expect(await open(student, "nope")).toEqual(notFound);
     expect(await open(student, "s1-pending")).toEqual(notFound);
     expect(await open(student, "s1-rejected")).toEqual(notFound);
     expect(await open(admin, "s1-public")).toEqual(notFound);
     expect(await open(admin, "s1-members")).toEqual(notFound);
+  });
+
+  describe("下架的考卷（#278）", () => {
+    beforeEach(async () => {
+      await new SetExamAccess(sets).execute({
+        actor: admin,
+        setId: "s1-members",
+        access: "unlisted",
+      });
+    });
+
+    it("應該對老師、管理員明講下架了（他們在題組清單本來就看得到）", async () => {
+      const unlisted = { ok: false, reason: "unlisted" };
+      expect(await open(teacher, "s1-members")).toEqual(unlisted);
+      expect(await open(admin, "s1-members")).toEqual(unlisted);
+    });
+
+    it("應該對學生只說不能考，就算擁有也不說是下架（不分不存在、沒擁有）", async () => {
+      expect(await open(student, "s1-members")).toEqual({
+        ok: false,
+        reason: "notFound",
+      });
+    });
+
+    it("應該照樣要路人先登入，不透露考卷存不存在", async () => {
+      expect(await open(guest, "s1-members")).toEqual({ ok: false, reason: "login" });
+    });
+
+    it("應該在學生下架前開始考的那一場照樣能續交", async () => {
+      await new SetExamAccess(sets).execute({
+        actor: admin,
+        setId: "s1-members",
+        access: "members",
+      });
+      await start(student, "s1-members");
+      await new SetExamAccess(sets).execute({
+        actor: admin,
+        setId: "s1-members",
+        access: "unlisted",
+      });
+      expect(await open(student, "s1-members")).toMatchObject({
+        ok: true,
+        canStart: false,
+      });
+    });
   });
 });
 

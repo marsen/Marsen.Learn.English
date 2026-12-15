@@ -664,6 +664,14 @@
       "left": "{count} left blank",
       "allDone": "All answered ✓",
       "bar": "Test controls"
+    },
+    "unavailable": {
+      "title": "Exam unavailable",
+      "body": "Locked or no longer offered.",
+      "unlistedBody": "It's unlisted, but you can still review it.",
+      "missingBody": "No exam with this ID.",
+      "toExams": "My exams",
+      "toSets": "Review"
     }
   },
   "history": {

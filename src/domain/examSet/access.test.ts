@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { canTake } from "./access";
+import { canTake, seesUnlisted } from "./access";
 import { isUnlockable } from "@/domain/collection/pool";
 import { EXAM_ACCESSES, EXAM_SET_STATUSES } from "./examSet";
 
@@ -137,5 +137,15 @@ describe("canTake", () => {
         const set = { status, access };
         expect(canTake(["student"], set, true)).toBe(isUnlockable(set));
       }
+  });
+});
+
+describe("seesUnlisted", () => {
+  it("應該只有老師、管理員看得到下架的考卷，學生、路人看不到", () => {
+    expect(seesUnlisted(["teacher"])).toBe(true);
+    expect(seesUnlisted(["admin"])).toBe(true);
+    expect(seesUnlisted(["student", "teacher"])).toBe(true);
+    expect(seesUnlisted(["student"])).toBe(false);
+    expect(seesUnlisted([])).toBe(false);
   });
 });

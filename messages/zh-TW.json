@@ -664,6 +664,14 @@
       "left": "還剩 {count} 題沒填",
       "allDone": "都填了 ✓",
       "bar": "考試操作"
+    },
+    "unavailable": {
+      "title": "無法作答",
+      "body": "尚未解鎖或已停止提供。",
+      "unlistedBody": "已下架，但仍可審稿。",
+      "missingBody": "沒有這個編號的考卷。",
+      "toExams": "我的考卷",
+      "toSets": "去審稿"
     }
   },
   "history": {

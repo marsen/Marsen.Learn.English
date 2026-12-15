@@ -182,6 +182,37 @@ export function nextPending(
     : null;
 }
 
+/**
+ * 一段一段審：判完一題之後，意見卡怎麼走（state 是判完之後的）。
+ * - 判「有問題」→ flag：留在這題，打開這題的意見框寫建議（不往下跳，免得意見框出現在下一題，
+ *   老師看不出意見是哪一題的；意見也存到這題）
+ * - 判 OK 但還沒判完（AI 意見沒處理）→ stay：不收起，卡上會寫還要處理幾則
+ * - 判完 → next：展開這段下一個還沒判完的題目（從這題往後找、繞回段首）；這段都判完了 → done：收起
+ */
+export type AfterJudge =
+  | { kind: "flag" }
+  | { kind: "stay" }
+  | { kind: "next"; questionId: string }
+  | { kind: "done" };
+
+export function afterJudge(
+  questions: readonly SectionQuestion[],
+  aiNotes: readonly SectionAiNote[],
+  state: SectionState,
+  questionId: string,
+  ok: boolean,
+): AfterJudge {
+  if (!ok) return { kind: "flag" };
+  if (!isJudged(aiNotes, state, questionId)) return { kind: "stay" };
+  const sec = sectionOfQuestion(questions, questionId);
+  const ids = sec === null ? [] : questionsIn(questions, sec);
+  const i = ids.indexOf(questionId);
+  const next = [...ids.slice(i + 1), ...ids.slice(0, i)].find(
+    (id) => !isJudged(aiNotes, state, id),
+  );
+  return next === undefined ? { kind: "done" } : { kind: "next", questionId: next };
+}
+
 type TimingEvent = { id?: unknown; start?: unknown };
 
 /** 第 n 段開頭宣讀（sN-intro）的秒數；找不到是 null */
