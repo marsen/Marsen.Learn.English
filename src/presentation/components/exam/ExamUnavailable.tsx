@@ -7,11 +7,17 @@ import { DocumentTitle } from "@/presentation/components/DocumentTitle";
 
 /**
  * 登入後打開不能考的考卷（OpenExam 回 unlisted／notFound）：明講不能考，給回考卷清單的路，不丟錯誤頁。
- * - unlisted：老師、管理員打開下架的考卷 → 說下架了，多一個去題組清單的按鈕（老師從那裡審稿）
+ * - unlisted：老師、管理員打開下架的考卷 → 說下架了，多一個直接去這份審稿頁的按鈕（下架的照樣能審）
  * - 其他：不分不存在、下架、沒擁有（#335），只說這張現在不能考
  * 跟網站語言走（不是考試介面，不固定英文）。
  */
-export function ExamUnavailable({ unlisted }: { unlisted: boolean }) {
+export function ExamUnavailable({
+  setId,
+  unlisted,
+}: {
+  setId: string;
+  unlisted: boolean;
+}) {
   const t = useTranslations("exam.unavailable");
   return (
     <Page width="sm">
@@ -24,7 +30,10 @@ export function ExamUnavailable({ unlisted }: { unlisted: boolean }) {
         <div className="flex flex-wrap gap-3">
           <ButtonLink href="/exam">{t("toExams")}</ButtonLink>
           {unlisted && (
-            <ButtonLink href="/admin/sets" variant="secondary">
+            <ButtonLink
+              href={`/admin/sets/${encodeURIComponent(setId)}`}
+              variant="secondary"
+            >
               {t("toSets")}
             </ButtonLink>
           )}

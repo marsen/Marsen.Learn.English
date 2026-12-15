@@ -68,7 +68,7 @@ export default async function ExamPage({
       redirect(
         await localePath(`/login?redirect=${encodeURIComponent(`/exam/${setId}`)}`),
       );
-    return <ExamUnavailable unlisted={result.reason === "unlisted"} />;
+    return <ExamUnavailable setId={setId} unlisted={result.reason === "unlisted"} />;
   }
   const exam = result.exam;
 

@@ -668,9 +668,9 @@
     "unavailable": {
       "title": "Exam unavailable",
       "body": "Locked or no longer offered.",
-      "unlistedBody": "It's unlisted. Review it from Sets & reviews.",
+      "unlistedBody": "It's unlisted, but you can still review it.",
       "toExams": "My exams",
-      "toSets": "Sets & reviews"
+      "toSets": "Review"
     }
   },
   "history": {

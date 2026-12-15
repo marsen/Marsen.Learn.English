@@ -668,9 +668,9 @@
     "unavailable": {
       "title": "無法作答",
       "body": "尚未解鎖或已停止提供。",
-      "unlistedBody": "已下架。審稿請到「題組與審稿」。",
+      "unlistedBody": "已下架，但仍可審稿。",
       "toExams": "我的考卷",
-      "toSets": "題組與審稿"
+      "toSets": "去審稿"
     }
   },
   "history": {

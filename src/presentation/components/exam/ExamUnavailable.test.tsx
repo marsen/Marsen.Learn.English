@@ -12,7 +12,7 @@ function render(unlisted: boolean, locale: "zh-TW" | "en" = "en") {
       messages={locale === "en" ? en : zh}
       timeZone="UTC"
     >
-      <ExamUnavailable unlisted={unlisted} />
+      <ExamUnavailable setId="43452687" unlisted={unlisted} />
     </NextIntlClientProvider>,
   );
 }
@@ -20,12 +20,12 @@ function render(unlisted: boolean, locale: "zh-TW" | "en" = "en") {
 const text = (html: string) => html.replace(/<[^>]+>/g, "").replace(/&#x27;/g, "'");
 
 describe("ExamUnavailable 考卷不能考", () => {
-  it("下架（老師、管理員）：明講下架，有回考卷清單和去題組清單的按鈕", () => {
+  it("下架（老師、管理員）：明講下架，有回考卷清單和直接去這份審稿頁的按鈕", () => {
     const html = render(true);
     expect(text(html)).toContain("Exam unavailable");
     expect(text(html)).toContain("unlisted");
     expect(html).toMatch(/href="[^"]*\/exam"/);
-    expect(html).toMatch(/href="[^"]*\/admin\/sets"/);
+    expect(html).toMatch(/href="[^"]*\/admin\/sets\/43452687"/);
     expect(text(html)).not.toContain("Something went wrong");
   });
 
