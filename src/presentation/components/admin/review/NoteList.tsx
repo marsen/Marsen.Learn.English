@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import type { AiNote } from "@/application/examSet/reviewView";
 import { Button } from "@/presentation/components/ui/Button";
@@ -305,6 +305,12 @@ function Editor({
 }) {
   const t = useTranslations("review");
   const ref = useRef<HTMLTextAreaElement>(null);
+  // 小結有自己的捲動框，autoFocus 只捲到輸入框：打開時連下面的按鈕一起捲進來
+  const boxRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (boxRef.current?.closest("[data-section-summary]"))
+      boxRef.current.scrollIntoView({ block: "nearest" });
+  }, []);
   const insertTime = () => {
     const el = ref.current;
     if (!el) return;
@@ -320,7 +326,7 @@ function Editor({
     else onCancel();
   };
   return (
-    <div data-editing className="grid gap-1.5">
+    <div ref={boxRef} data-editing className="grid gap-1.5">
       <textarea
         ref={ref}
         rows={3}
