@@ -10,6 +10,8 @@ import type {
 import { statusTagsOf } from "@/domain/examSet/statusTags";
 import { StatusTags } from "@/presentation/components/admin/StatusTags";
 import { FullExamBadge } from "@/presentation/components/admin/FullExamBadge";
+import { sectionOfTarget } from "@/domain/examSet/review";
+import { blanksOf } from "@/domain/exam/paper";
 import { isFullExamPaper } from "@/domain/examSet/fullExam";
 import { CopyButton } from "./CopyButton";
 import { DeleteSetButton } from "./DeleteSetButton";
@@ -33,15 +35,20 @@ type Translate = (key: string, values?: Record<string, string | number>) => stri
 const who = (t: Translate, r: ReviewedSetView) => r.reviewerEmail ?? t("teacherFallback");
 
 /** 卡片上只列老師寫的意見；AI 的意見、題目、逐字稿在複製的完整回饋裡 */
-const teacherComments = (t: Translate, r: RejectedSetView) =>
-  [
+const teacherComments = (t: Translate, r: RejectedSetView) => {
+  const questionIds = blanksOf(r.set.paper);
+  const targetName = (target: string | null) => {
+    const section = sectionOfTarget(target, questionIds);
+    if (section !== null) return t("noteTargetSection", { n: section });
+    return target ?? t("noteTargetWhole");
+  };
+  return [
     r.comment && t("overallComment", { text: r.comment }),
-    ...r.notes.map((n) =>
-      t("noteLine", { target: n.target ?? t("noteTargetWhole"), text: n.text }),
-    ),
+    ...r.notes.map((n) => t("noteLine", { target: targetName(n.target), text: n.text })),
   ]
     .filter(Boolean)
     .join("\n");
+};
 
 /** 管理員總覽：可以上架、有問題、題目分類統計。 */
 export function AdminDashboard({ view, setAccessAction, deleteAction }: Props) {
@@ -196,6 +203,40 @@ export function AdminDashboard({ view, setAccessAction, deleteAction }: Props) {
             </article>
           ))}
         </div>
+      )}
+
+      {view.listedReviewed.length > 0 && (
+        <>
+          <h2 className="mt-10 mb-1 text-lg font-semibold text-heading">
+            {t("listedHeading")}
+          </h2>
+          <p className="mb-3 text-sm text-muted-foreground">{t("listedHint")}</p>
+          <Table>
+            {view.listedReviewed.map((r) => (
+              <Tr key={r.set.setId}>
+                <Td mono className="whitespace-nowrap">
+                  <LocaleLink
+                    href={`/admin/sets/${r.set.setId}`}
+                    className="text-primary underline"
+                  >
+                    {r.set.setId}
+                  </LocaleLink>
+                  {isFullExamPaper(r.set.paper) && <FullExamBadge />}
+                </Td>
+                <Td>{r.set.title}</Td>
+                <Td className="whitespace-nowrap">
+                  <StatusTags tags={statusTagsOf(r.set)} />
+                </Td>
+                <Td tone="muted" size="xs" className="whitespace-nowrap">
+                  {t.rich("approvedBy", { who: who(t, r), day: () => day(r.reviewedAt) })}
+                </Td>
+                <Td align="right" className="whitespace-nowrap">
+                  <CopyButton text={r.feedback} label={t("copyFeedback")} />
+                </Td>
+              </Tr>
+            ))}
+          </Table>
+        </>
       )}
 
       <h2 className="mt-10 mb-3 flex items-center gap-2 text-lg font-semibold text-heading">

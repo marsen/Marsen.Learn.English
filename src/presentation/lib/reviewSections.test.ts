@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   afterJudge,
   canComplete,
+  collapseAfterSave,
   isJudged,
   missingOf,
   nextPending,
@@ -9,10 +10,10 @@ import {
   sectionOfQuestion,
   sectionProgress,
   sectionStart,
-  sectionsOf,
   signature,
   type SectionState,
 } from "./reviewSections";
+import { sectionsOf } from "@/domain/examSet/review";
 
 const questions = [
   { questionId: "q01", ieltsSection: 1 },
@@ -205,5 +206,56 @@ describe("reviewSections", () => {
         questionId: "q11",
       });
     });
+  });
+});
+
+describe("collapseAfterSave（存好意見後要不要收起意見卡）", () => {
+  const judged = state({
+    verdicts: new Map([
+      ["q01", false],
+      ["q02", false],
+    ]),
+    seen: new Set(["q01", "q02"]),
+  });
+
+  it("這段都判完、還沒按完成：收起，露出完成鈕", () => {
+    expect(collapseAfterSave(questions, aiNotes, judged, "q02")).toBe(true);
+  });
+
+  it("這段還有沒判的題目：不收", () => {
+    const s = state({ verdicts: new Map([["q01", false]]), seen: new Set(["q01"]) });
+    expect(collapseAfterSave(questions, aiNotes, s, "q01")).toBe(false);
+  });
+
+  it("已完成的段回頭補意見：不收", () => {
+    const s = { ...judged, confirmed: { "1": signature(questions, aiNotes, judged, 1) } };
+    expect(collapseAfterSave(questions, aiNotes, s, "q02")).toBe(false);
+  });
+
+  it("整套、整段的意見：不收", () => {
+    expect(collapseAfterSave(questions, aiNotes, judged, "set")).toBe(false);
+    expect(collapseAfterSave(questions, aiNotes, judged, "s1")).toBe(false);
+  });
+});
+
+describe("整段的 AI 意見", () => {
+  it("處理或改寫都不改這段的 signature、完成狀態", () => {
+    const before = state({
+      verdicts: new Map([
+        ["q01", true],
+        ["q02", false],
+      ]),
+      seen: new Set(["q01", "q02"]),
+    });
+    const sig = signature(questions, aiNotes, before, 1);
+    const done = { ...before, confirmed: { "1": sig } };
+    expect(sectionProgress(questions, aiNotes, done, 1).status).toBe("done");
+    for (const action of ["deleted", "edited"] as const) {
+      const after = { ...done, aiActions: new Map([["finding:1", { action }]]) };
+      expect(signature(questions, aiNotes, after, 1)).toBe(sig);
+      expect(sectionProgress(questions, aiNotes, after, 1)).toEqual(
+        sectionProgress(questions, aiNotes, done, 1),
+      );
+    }
   });
 });

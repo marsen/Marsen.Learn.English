@@ -1,4 +1,5 @@
 import type { AiNote, ReviewView } from "@/application/examSet/reviewView";
+import { sectionOfTarget, sectionsOf, type ReviewNote } from "@/domain/examSet/review";
 
 /** [mm:ss] */
 const clock = (seconds: number) => {
@@ -10,7 +11,7 @@ const clock = (seconds: number) => {
  * 老師審稿的回饋，整理成給 AI 看的文字（管理員複製後貼給 AI 修題，或存成
  * Question.Generator 的 prompts/script.feedback.md）。給 AI 讀，所以標題用英文。
  *
- * 內容：判定、整體意見；整套／錄音的意見；每一題的題目、答案、陷阱、出處，
+ * 內容：判定、整體意見；整套／錄音的意見；完整考卷每一段的整段意見；每一題的題目、答案、陷阱、出處，
  * 以及 AI 的意見（老師同意、改寫、或認為不是問題）和老師的意見；最後附逐字稿。
  */
 export function reviewFeedback(view: ReviewView, reviewerEmail: string | null): string {
@@ -34,10 +35,20 @@ export function reviewFeedback(view: ReviewView, reviewerEmail: string | null): 
       return `- [${source} · teacher rewrote] Teacher: ${a.text}\n  AI original: ${n.message}${suggestion}`;
     return `- [${source} · teacher says NOT a problem${a.text ? `: ${a.text}` : ""}] ${n.message}${suggestion}`;
   };
-  const commentsFor = (target: string | null) => [
-    ...view.aiNotes.filter((n) => n.questionId === target).map(aiLine),
-    ...notes.filter((n) => n.target === target).map((n) => `- [Teacher] ${n.text}`),
+  const commentsFor = (
+    ofAi: (n: AiNote) => boolean,
+    ofTeacher: (n: ReviewNote) => boolean,
+  ) => [
+    ...view.aiNotes.filter(ofAi).map(aiLine),
+    ...notes.filter(ofTeacher).map((n) => `- [Teacher] ${n.text}`),
   ];
+  const questionIds = view.questions.map((q) => q.questionId);
+  const sections = sectionsOf(view.questions);
+  // 整段的 AI 意見屬於第幾段；段號對不到這份考卷的，留在整套
+  const aiSection = (n: AiNote) =>
+    n.questionId === null && n.ieltsSection !== null && sections.includes(n.ieltsSection)
+      ? n.ieltsSection
+      : null;
   const orNone = (lines: string[], none: string) => (lines.length > 0 ? lines : [none]);
 
   const decision = review
@@ -58,8 +69,27 @@ export function reviewFeedback(view: ReviewView, reviewerEmail: string | null): 
   lines.push(
     "",
     `## Whole set / audio · teacher: ${verdictOf(null)}`,
-    ...orNone(commentsFor(null), "- (none)"),
+    ...orNone(
+      commentsFor(
+        (n) => n.questionId === null && aiSection(n) === null,
+        (n) => n.target === null,
+      ),
+      "- (none)",
+    ),
   );
+
+  for (const section of sections)
+    lines.push(
+      "",
+      `## Section ${section} (whole section)`,
+      ...orNone(
+        commentsFor(
+          (n) => aiSection(n) === section,
+          (n) => sectionOfTarget(n.target, questionIds) === section,
+        ),
+        "- (none)",
+      ),
+    );
 
   lines.push("", "## Questions");
   for (const q of view.questions) {
@@ -79,7 +109,15 @@ export function reviewFeedback(view: ReviewView, reviewerEmail: string | null): 
     ];
     if (q.note) facts.push(`note: ${q.note}`);
     lines.push(facts.filter(Boolean).join(" · "));
-    lines.push(...orNone(commentsFor(q.questionId), "- no comments"));
+    lines.push(
+      ...orNone(
+        commentsFor(
+          (n) => n.questionId === q.questionId,
+          (n) => n.target === q.questionId,
+        ),
+        "- no comments",
+      ),
+    );
   }
 
   if (view.turns) {

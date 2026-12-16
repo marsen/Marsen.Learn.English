@@ -9,7 +9,12 @@ import {
 } from "@/domain/exam/weeklyActivity";
 import type { ExamSet, ExamSetPrivate } from "@/domain/examSet/examSet";
 import type { ExamSetRepository } from "@/domain/examSet/examSetRepository";
-import type { ReviewNote, TeacherReview } from "@/domain/examSet/review";
+import { blanksOf } from "@/domain/exam/paper";
+import {
+  sectionOfTarget,
+  type ReviewNote,
+  type TeacherReview,
+} from "@/domain/examSet/review";
 import { buildReviewView } from "@/application/examSet/reviewView";
 import { reviewFeedback } from "./reviewFeedback";
 
@@ -24,7 +29,7 @@ export type ReviewedSetView = {
 
 export type RejectedSetView = ReviewedSetView & {
   comment: string | null;
-  /** 老師的意見；target 是題號，null＝整套／錄音 */
+  /** 老師的意見；target 是題號、段（s1…），null＝整套／錄音 */
   notes: ReviewNote[];
 };
 
@@ -47,6 +52,8 @@ export type AdminDashboardView = {
   readyToList: ReviewedSetView[];
   /** 有問題：老師退回（最近退回的在前） */
   rejected: RejectedSetView[];
+  /** 上架中（會員或公開）、老師通過且有審稿紀錄：只給複製回饋用（最近審的在前） */
+  listedReviewed: ReviewedSetView[];
 };
 
 /** 管理員的總覽：有設定開放對象（上架）權限才看得到。 */
@@ -72,6 +79,7 @@ export class GetAdminDashboard {
     ]);
     const approved = all.filter((s) => s.status === "approved");
     const ready = approved.filter((s) => s.access === "unlisted");
+    const listed = approved.filter((s) => s.access !== "unlisted");
     const rejected = all.filter((s) => s.status === "rejected");
 
     const emails = new Map<string, string | null>();
@@ -116,6 +124,16 @@ export class GetAdminDashboard {
         notes: review?.notes ?? [],
       }));
 
+    const listedReviewed = (await Promise.all(listed.map(withReview)))
+      .filter((r) => r.review?.decision === "approved")
+      .sort((a, b) => time(b.reviewedAt) - time(a.reviewedAt))
+      .map(({ set, reviewerEmail, reviewedAt, feedback }) => ({
+        set,
+        reviewerEmail,
+        reviewedAt,
+        feedback,
+      }));
+
     return {
       counts: {
         pending: all.filter((s) => s.status === "pending_review").length,
@@ -132,6 +150,7 @@ export class GetAdminDashboard {
       }),
       readyToList,
       rejected: rejectedViews,
+      listedReviewed,
     };
   }
 }
@@ -152,7 +171,11 @@ function feedbackOf(
   }
   const lines = [`# Teacher review: ${set.setId} (${set.title})`];
   if (review?.comment) lines.push(`Overall comment: ${review.comment}`);
-  for (const n of review?.notes ?? [])
-    lines.push(`- [${n.target ?? "whole set"}] ${n.text}`);
+  const questionIds = blanksOf(set.paper);
+  for (const n of review?.notes ?? []) {
+    const section = sectionOfTarget(n.target, questionIds);
+    const where = section !== null ? `section ${section}` : (n.target ?? "whole set");
+    lines.push(`- [${where}] ${n.text}`);
+  }
   return lines.join("\n");
 }

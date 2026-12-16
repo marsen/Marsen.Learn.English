@@ -1,27 +1,13 @@
 "use client";
 
-import { useRef } from "react";
 import { useTranslations } from "next-intl";
 import type { AiNote, ReviewQuestion } from "@/application/examSet/reviewView";
 import { Button } from "@/presentation/components/ui/Button";
 import { examSetLabel } from "@/presentation/lib/examSetLabels";
 import { clock } from "@/presentation/lib/reviewTime";
 import { aiSeverity, chipSummary, type Severity } from "@/presentation/lib/reviewNotes";
-import { TimeButton, TimeText, type Seek } from "./TimeText";
-
-/** 老師的意見（畫面上的草稿；key 只給 React 用） */
-export type DraftNote = { key: string; target: string | null; text: string };
-
-/** 老師對 AI 意見的處理；沒有就是保留 */
-export type DraftAiAction = { action: "edited" | "deleted"; text: string };
-
-/** 正在編輯什麼：老師的意見、新增意見、改寫 AI 意見、把 AI 意見標為已處理（填說明）。
- * 「已處理」存的值沿用 "deleted"（不搬資料），畫面上不叫刪除，AI 原文照樣顯示。 */
-export type Editing =
-  | { kind: "note"; key: string }
-  | { kind: "new"; target: string }
-  | { kind: "aiEdit"; ref: string }
-  | { kind: "aiDelete"; ref: string };
+import { NoteList, type DraftAiAction, type DraftNote, type Editing } from "./NoteList";
+import { TimeButton, type Seek } from "./TimeText";
 
 type Props = {
   /** 題號，或 "set"＝整套／錄音 */
@@ -54,7 +40,7 @@ type Props = {
   currentTime: () => number;
   turnStarts: ReadonlyMap<string, number>;
   onSeek: Seek;
-  /** 一段一段審（完整考卷）：判 OK 時，沒處理的 AI 意見要標「還沒處理」並提醒；預設 OK 要再按一次確認 */
+  /** 一段一段審（完整考卷）：判 OK 時，沒處理的 AI 意見要標「還沒回應」並提醒；預設 OK 要再按一次確認 */
   flow?: { openAi: number; needsConfirm: boolean };
   /** 只看不審（工作室，#291）：沒有判定、意見的按鈕，也不顯示判定記號 */
   readOnly?: boolean;
@@ -132,12 +118,6 @@ export function PaperMark({
   return <VerdictMark verdict={verdict} unfinished={unfinished} />;
 }
 
-const BAR: Record<Severity, string> = {
-  info: "border-muted-foreground/40",
-  warn: "border-primary",
-  block: "border-destructive",
-};
-
 /**
  * 批註卡：一題（或整套）的 AI 意見與老師的意見。
  * 沒在看的時候縮成一個小標籤（幾則 AI、幾則老師，圓點顏色＝最嚴重的 AI 意見），點了才展開。
@@ -149,15 +129,6 @@ export function NoteCard(p: Props) {
   const label = (kind: Parameters<typeof examSetLabel>[1], v: string | null) =>
     examSetLabel(t, kind, v);
   const q = p.question;
-  const isNew = p.editing?.kind === "new" && p.editing.target === p.target;
-  const time = (text: string) => (
-    <TimeText
-      text={text}
-      turnStarts={p.turnStarts}
-      section={p.question?.ieltsSection ?? null}
-      onSeek={p.onSeek}
-    />
-  );
   const name = q ? r("questionN", { n: q.number }) : r("wholeSet");
   const severityOf = (n: AiNote) => aiSeverity(n);
   const isDeleted = (n: AiNote) => p.aiActions.get(n.ref)?.action === "deleted";
@@ -335,263 +306,29 @@ export function NoteCard(p: Props) {
         </>
       )}
 
-      {p.aiNotes.map((n) => {
-        const a = p.aiActions.get(n.ref);
-        const deleted = a?.action === "deleted";
-        const edited = a?.action === "edited";
-        const severity = severityOf(n);
-        if (p.editing?.kind === "aiEdit" && p.editing.ref === n.ref)
-          return (
-            <Editor
-              warn={p.warnUnsaved}
-              key={n.ref}
-              initial={edited ? a.text : n.message}
-              placeholder={r("commentPlaceholder")}
-              withTime
-              currentTime={p.currentTime}
-              onCancel={() => p.setEditing(null)}
-              onSave={(text) => p.onAiEdit(n.ref, text === n.message ? null : text)}
-            />
-          );
-        return (
-          <div
-            key={n.ref}
-            className={`grid gap-1 rounded-lg border-l-3 px-3 py-2 ${BAR[severity]} ${deleted ? "bg-muted" : "bg-card"}`}
-          >
-            <div className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
-              <span className="font-bold text-primary-hover">
-                {r("aiSeverity", { severity: label("severity", severity) })}
-              </span>
-              {edited && (
-                <span className="rounded bg-muted px-1.5">{r("editedTag")}</span>
-              )}
-              {deleted && (
-                <span className="rounded bg-surface px-1.5">{r("handledTag")}</span>
-              )}
-              {p.flow && p.verdict === true && !a && (
-                <span className="rounded bg-surface px-1.5 font-semibold text-destructive">
-                  {r("flow.notHandledTag")}
-                </span>
-              )}
-            </div>
-            <p>{time(edited ? a.text : n.message)}</p>
-            {n.suggestion && !edited && (
-              <p className="text-xs text-muted-foreground">
-                {r("suggestion", { text: "" })}
-                {time(n.suggestion)}
-              </p>
-            )}
-            {edited && (
-              <details className="text-xs text-muted-foreground">
-                <summary className="cursor-pointer text-primary-hover">
-                  {r("showAiOriginal")}
-                </summary>
-                {time(n.message)}
-                {n.suggestion && (
-                  <>
-                    {" "}
-                    {r("suggestion", { text: "" })}
-                    {time(n.suggestion)}
-                  </>
-                )}
-              </details>
-            )}
-            {deleted && a.text && (
-              <p className="border-t border-dashed border-border pt-1 text-xs">
-                {r("handledReason", { text: a.text })}
-              </p>
-            )}
-            {p.readOnly ? null : p.editing?.kind === "aiDelete" &&
-              p.editing.ref === n.ref ? (
-              <Editor
-                warn={p.warnUnsaved}
-                initial=""
-                placeholder={r("deleteReasonPlaceholder")}
-                saveLabel={r("markHandled")}
-                allowEmpty
-                currentTime={p.currentTime}
-                onCancel={() => p.setEditing(null)}
-                onSave={(text) => p.onAiDelete(n.ref, text)}
-              />
-            ) : (
-              <div className="flex flex-wrap gap-1.5">
-                {deleted ? (
-                  <Button
-                    variant="secondary"
-                    size="xs"
-                    onClick={() => p.onAiRestore(n.ref)}
-                  >
-                    {r("restore")}
-                  </Button>
-                ) : (
-                  <>
-                    <Button
-                      variant="secondary"
-                      size="xs"
-                      onClick={() => p.setEditing({ kind: "aiEdit", ref: n.ref })}
-                    >
-                      {r("edit")}
-                    </Button>
-                    {edited && (
-                      <Button
-                        variant="secondary"
-                        size="xs"
-                        onClick={() => p.onAiEdit(n.ref, null)}
-                      >
-                        {r("revertToAi")}
-                      </Button>
-                    )}
-                    <Button
-                      variant="secondary"
-                      size="xs"
-                      onClick={() => p.setEditing({ kind: "aiDelete", ref: n.ref })}
-                    >
-                      {r("markHandled")}
-                    </Button>
-                  </>
-                )}
-              </div>
-            )}
-          </div>
-        );
-      })}
-
-      {p.notes.map((n) =>
-        p.editing?.kind === "note" && p.editing.key === n.key ? (
-          <Editor
-            warn={p.warnUnsaved}
-            key={n.key}
-            initial={n.text}
-            placeholder={r("commentPlaceholder")}
-            withTime
-            currentTime={p.currentTime}
-            onCancel={() => p.setEditing(null)}
-            onSave={(text) => p.onSaveNote(n.key, p.target, text)}
-          />
-        ) : (
-          <div
-            key={n.key}
-            className="grid gap-1 rounded-lg border-l-3 border-accent bg-accent-soft px-3 py-2"
-          >
-            <span className="text-xs font-bold text-accent">{r("byTeacher")}</span>
-            <p className="whitespace-pre-wrap">{time(n.text)}</p>
-            {!p.readOnly && (
-              <div className="flex flex-wrap gap-1.5">
-                <Button
-                  variant="secondary"
-                  size="xs"
-                  onClick={() => p.setEditing({ kind: "note", key: n.key })}
-                >
-                  {r("edit")}
-                </Button>
-                <Button
-                  variant="dangerSecondary"
-                  size="xs"
-                  onClick={() => p.onRemoveNote(n.key)}
-                >
-                  {r("delete")}
-                </Button>
-              </div>
-            )}
-          </div>
-        ),
-      )}
-
-      {p.aiNotes.length === 0 && p.notes.length === 0 && !isNew && (
-        <p className="text-xs text-muted-foreground">{r("noComments")}</p>
-      )}
-
-      {p.readOnly ? null : isNew ? (
-        <Editor
-          warn={p.warnUnsaved}
-          initial=""
-          placeholder={r("commentPlaceholder")}
-          withTime
-          currentTime={p.currentTime}
-          onCancel={() => p.setEditing(null)}
-          onSave={(text) => p.onSaveNote(null, p.target, text)}
-        />
-      ) : (
-        <div>
-          <button
-            type="button"
-            onClick={() => p.setEditing({ kind: "new", target: p.target })}
-            className="text-sm text-primary underline"
-          >
-            {r("addComment")}
-          </button>
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** 寫意見的小框：可以插入錄音目前的時間 */
-function Editor({
-  initial,
-  placeholder,
-  onSave,
-  onCancel,
-  currentTime,
-  withTime = false,
-  saveLabel,
-  allowEmpty = false,
-  warn = false,
-}: {
-  initial: string;
-  placeholder: string;
-  onSave: (text: string) => void;
-  onCancel: () => void;
-  currentTime: () => number;
-  withTime?: boolean;
-  saveLabel?: string;
-  allowEmpty?: boolean;
-  warn?: boolean;
-}) {
-  const t = useTranslations("review");
-  const ref = useRef<HTMLTextAreaElement>(null);
-  const insertTime = () => {
-    const el = ref.current;
-    if (!el) return;
-    const mark = `${clock(currentTime())} `;
-    const at = el.selectionStart ?? el.value.length;
-    el.value = el.value.slice(0, at) + mark + el.value.slice(at);
-    el.focus();
-    el.selectionStart = el.selectionEnd = at + mark.length;
-  };
-  const save = () => {
-    const text = (ref.current?.value ?? "").trim();
-    if (text || allowEmpty) onSave(text);
-    else onCancel();
-  };
-  return (
-    <div data-editing className="grid gap-1.5">
-      <textarea
-        ref={ref}
-        rows={3}
-        autoFocus
-        defaultValue={initial}
-        placeholder={placeholder}
-        className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm"
+      <NoteList
+        target={p.target}
+        section={q?.ieltsSection ?? null}
+        aiNotes={p.aiNotes}
+        aiActions={p.aiActions}
+        notes={p.notes}
+        addLabel={r("addComment")}
+        placeholder={r("commentPlaceholder")}
+        emptyText={r("noComments")}
+        flagUnhandled={p.flow !== undefined && p.verdict === true}
+        editing={p.editing}
+        warnUnsaved={p.warnUnsaved}
+        setEditing={p.setEditing}
+        onSaveNote={p.onSaveNote}
+        onRemoveNote={p.onRemoveNote}
+        onAiEdit={p.onAiEdit}
+        onAiDelete={p.onAiDelete}
+        onAiRestore={p.onAiRestore}
+        currentTime={p.currentTime}
+        turnStarts={p.turnStarts}
+        onSeek={p.onSeek}
+        readOnly={p.readOnly}
       />
-      {warn && (
-        <p role="alert" className="text-xs text-destructive">
-          {t("unsavedComment")}
-        </p>
-      )}
-      <div className="flex flex-wrap gap-1.5">
-        {withTime && (
-          <Button variant="secondary" size="xs" onClick={insertTime}>
-            {t("insertTime")}
-          </Button>
-        )}
-        <Button variant="primary" size="xs" onClick={save}>
-          {saveLabel ?? t("ok")}
-        </Button>
-        <Button variant="secondary" size="xs" onClick={onCancel}>
-          {t("cancel")}
-        </Button>
-      </div>
     </div>
   );
 }

@@ -6,8 +6,37 @@ import type { ExamSetStatus } from "./examSet";
  */
 export type ReviewDecision = "approved" | "rejected";
 
-/** 老師自己寫的意見。target 是題號（q01…）；null＝整套／錄音，不屬於某一題 */
+/**
+ * 老師自己寫的意見。target 是題號（q01…）、段（s1～s4，完整考卷的整段意見，見 sectionTarget），
+ * 或 null＝整套／錄音
+ */
 export type ReviewNote = { target: string | null; text: string };
+
+/** 整段意見的 target：第 1 段 → s1 */
+export function sectionTarget(section: number): string {
+  return `s${section}`;
+}
+
+/** target 是第幾段；不是段就是 null。題號剛好也叫 s1 的話，算題號 */
+export function sectionOfTarget(
+  target: string | null,
+  questionIds: readonly string[] = [],
+): number | null {
+  if (target === null || questionIds.includes(target)) return null;
+  const m = /^s([1-9]\d*)$/.exec(target);
+  return m ? Number(m[1]) : null;
+}
+
+/** 這些題目分屬哪幾段（不重複、照順序）；單段考卷是空陣列 */
+export function sectionsOf(
+  questions: readonly { ieltsSection: number | null }[],
+): number[] {
+  return [
+    ...new Set(
+      questions.flatMap((q) => (q.ieltsSection === null ? [] : [q.ieltsSection])),
+    ),
+  ].sort((a, b) => a - b);
+}
 
 /**
  * 老師對一條 AI 意見的處理。沒有記錄就是「保留」（老師同意 AI 的說法）。
@@ -36,7 +65,7 @@ export type TeacherReview = {
   verdicts: ItemVerdict[];
   /** 整體意見 */
   comment: string | null;
-  /** 老師的意見（每題的、整套的；可含 [mm:ss] 時間標記） */
+  /** 老師的意見（每題的、整段的、整套的；可含 [mm:ss] 時間標記） */
   notes: ReviewNote[];
   /** 老師對 AI 意見的處理（保留的不記） */
   aiActions: AiNoteAction[];
@@ -108,6 +137,8 @@ export function reviewProblems(input: {
   notes: ReviewNote[];
   aiActions: AiNoteAction[];
   knownQuestionIds: readonly string[];
+  /** 認得的段：只有意見可以寫在整段，判定不行 */
+  knownSections: readonly number[];
   knownAiRefs: readonly string[];
 }): ReviewProblem[] {
   const max = MAX_NOTE_LENGTH;
@@ -124,7 +155,12 @@ export function reviewProblems(input: {
   const tooLong = (s: string | null) => s !== null && s.length > MAX_NOTE_LENGTH;
   if (tooLong(input.comment)) add({ code: "commentTooLong", max });
   for (const n of input.notes) {
-    if (n.target !== null && !input.knownQuestionIds.includes(n.target))
+    const section = sectionOfTarget(n.target, input.knownQuestionIds);
+    const known =
+      section !== null
+        ? input.knownSections.includes(section)
+        : n.target === null || input.knownQuestionIds.includes(n.target);
+    if (n.target !== null && !known)
       add({ code: "unknownQuestion", questionId: n.target });
     if (tooLong(n.text)) add({ code: "noteTooLong", max });
   }

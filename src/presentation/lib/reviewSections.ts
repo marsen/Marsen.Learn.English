@@ -1,3 +1,5 @@
+import { sectionsOf } from "@/domain/examSet/review";
+
 /**
  * 完整考卷的審稿：一段一段審（#288）。都是純函式，畫面狀態由 ReviewForm 持有。
  *
@@ -28,15 +30,6 @@ export type SectionState = {
 /** 一題還缺什麼 */
 export type Missing =
   { kind: "unjudged" } | { kind: "aiOpen"; count: number } | { kind: "confirmDefault" };
-
-/** 題組裡有哪幾段（照順序） */
-export function sectionsOf(questions: readonly SectionQuestion[]): number[] {
-  return [
-    ...new Set(
-      questions.flatMap((q) => (q.ieltsSection === null ? [] : [q.ieltsSection])),
-    ),
-  ].sort((a, b) => a - b);
-}
 
 export function sectionOfQuestion(
   questions: readonly SectionQuestion[],
@@ -211,6 +204,22 @@ export function afterJudge(
     (id) => !isJudged(aiNotes, state, id),
   );
   return next === undefined ? { kind: "done" } : { kind: "next", questionId: next };
+}
+
+/**
+ * 存好一則意見後要不要收起意見卡：這段每題都判過、只差按完成時才收，
+ * 免得最後一題判「有問題」留著的卡蓋住完成鈕。已完成的段回頭補意見不收。整套、整段的意見不算題目，不收。
+ */
+export function collapseAfterSave(
+  questions: readonly SectionQuestion[],
+  aiNotes: readonly SectionAiNote[],
+  state: SectionState,
+  target: string,
+): boolean {
+  const sec = sectionOfQuestion(questions, target);
+  if (sec === null) return false;
+  const p = sectionProgress(questions, aiNotes, state, sec);
+  return p.pending === 0 && p.status !== "done";
 }
 
 type TimingEvent = { id?: unknown; start?: unknown };

@@ -11,18 +11,14 @@ import {
 import { useTranslations } from "next-intl";
 import { unstable_rethrow } from "next/navigation";
 import type { ReviewView } from "@/application/examSet/reviewView";
+import { sectionOfTarget, sectionsOf, sectionTarget } from "@/domain/examSet/review";
 import type { ReviewFormState } from "@/presentation/components/formStates";
 import { Alert } from "@/presentation/components/ui/Alert";
 import { Button } from "@/presentation/components/ui/Button";
 import { reviewErrorText } from "@/presentation/lib/errorMessages";
 import { questionAt, stackCards, turnAt } from "@/presentation/lib/reviewTime";
-import {
-  NoteCard,
-  type DraftAiAction,
-  type DraftNote,
-  type Editing,
-  type Unfinished,
-} from "./review/NoteCard";
+import { NoteCard, type Unfinished } from "./review/NoteCard";
+import type { DraftAiAction, DraftNote, Editing } from "./review/NoteList";
 import { browserStorage } from "@/presentation/lib/examDraft";
 import {
   checkReviewDraft,
@@ -41,6 +37,7 @@ import { isAudioUnreadable } from "@/presentation/lib/audioStatus";
 import {
   afterJudge,
   canComplete,
+  collapseAfterSave,
   isJudged,
   missingOf,
   nextPending as nextPendingOf,
@@ -50,7 +47,6 @@ import {
   sectionOfQuestion,
   sectionProgress,
   sectionStart,
-  sectionsOf,
   signature,
   type SectionState,
 } from "@/presentation/lib/reviewSections";
@@ -251,7 +247,10 @@ export function ReviewForm({ view, audioUrl, accountId, action, studio }: Props)
         : ns.map((n) => (n.key === key ? { ...n, text } : n)),
     );
     setEditing(null);
+    if (paged && collapseAfterSave(view.questions, view.aiNotes, sState, target))
+      setActive(null);
   };
+  /** 記下對 AI 意見的處理。不關意見框：開著的可能是別則的、裡面有沒存的字；存檔的框由 NoteList 自己關 */
   const setAi = (ref: string, a: DraftAiAction | null) => {
     setAiActions((m) => {
       const next = new Map(m);
@@ -259,8 +258,13 @@ export function ReviewForm({ view, audioUrl, accountId, action, studio }: Props)
       else next.delete(ref);
       return next;
     });
-    setEditing(null);
   };
+  const editAi = (ref: string, text: string | null) =>
+    setAi(ref, text === null ? null : { action: "edited", text });
+  const handleAi = (ref: string, reason: string) =>
+    setAi(ref, { action: "deleted", text: reason });
+  const restoreAi = (ref: string) => setAi(ref, null);
+  const removeNote = (key: string) => setNotes((ns) => ns.filter((n) => n.key !== key));
 
   const payload = JSON.stringify({
     verdicts: [...verdicts].map(([key, ok]) => ({ target: targetOf(key), ok })),
@@ -310,6 +314,7 @@ export function ReviewForm({ view, audioUrl, accountId, action, studio }: Props)
         baseReviewedAt,
         uploadedAt,
         targets: new Set([SET, ...view.questions.map((q) => q.questionId)]),
+        sectionTargets: new Set(sections.map(sectionTarget)),
         refs: new Set(view.aiNotes.map((n) => n.ref)),
       });
       if (!checked.ok) {
@@ -421,6 +426,7 @@ export function ReviewForm({ view, audioUrl, accountId, action, studio }: Props)
     () => new Map(view.questions.map((q) => [q.questionId, q])),
     [view.questions],
   );
+  const questionIds = view.questions.map((q) => q.questionId);
   const turnStarts = useMemo(
     () =>
       new Map(
@@ -486,6 +492,9 @@ export function ReviewForm({ view, audioUrl, accountId, action, studio }: Props)
   const showUnsaved = () => {
     setHintFor(editing);
     const el = openEditor();
+    // 意見框在收起來的小結裡：先展開才看得到、捲得過去
+    const box = el?.closest("details");
+    if (box) box.open = true;
     el?.scrollIntoView({ behavior: "smooth", block: "center" });
     el?.focus({ preventScroll: true });
   };
@@ -656,7 +665,16 @@ export function ReviewForm({ view, audioUrl, accountId, action, studio }: Props)
       ?.scrollIntoView({ behavior: "smooth", block: "center" });
   });
 
+  // 寬螢幕：打開某一題時小結收成一行，免得蓋住那題的批註卡
+  useEffect(() => {
+    if (active === null || !window.matchMedia(SIDE_BY_SIDE).matches) return;
+    document
+      .querySelector<HTMLDetailsElement>("[data-section-summary]")
+      ?.removeAttribute("open");
+  }, [active]);
+
   // ---------- 排位置、拉線（寬螢幕） ----------
+  const barRef = useRef<HTMLDivElement>(null);
   const boardRef = useRef<HTMLDivElement>(null);
   const marginRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -673,6 +691,12 @@ export function ReviewForm({ view, audioUrl, accountId, action, studio }: Props)
         margin.style.height = "";
         svg.replaceChildren();
         return;
+      }
+      // 小結黏在錄音列下面：錄音列的高度會變（錄音讀不到、步驟條換行），量出來給 CSS 用
+      const bar = barRef.current;
+      if (bar) {
+        const top = parseFloat(getComputedStyle(bar).top) + bar.offsetHeight;
+        board.style.setProperty("--review-top", `${top}px`);
       }
       const B = board.getBoundingClientRect();
       const M = margin.getBoundingClientRect();
@@ -728,6 +752,7 @@ export function ReviewForm({ view, audioUrl, accountId, action, studio }: Props)
     const ro = new ResizeObserver(layout);
     if (marginRef.current) ro.observe(marginRef.current);
     if (boardRef.current) ro.observe(boardRef.current);
+    if (barRef.current) ro.observe(barRef.current);
     window.addEventListener("resize", layout);
     marginRef.current?.addEventListener("toggle", layout, true);
     const margin = marginRef.current;
@@ -737,6 +762,38 @@ export function ReviewForm({ view, audioUrl, accountId, action, studio }: Props)
       margin?.removeEventListener("toggle", layout, true);
     };
   });
+
+  const sectionCheck =
+    readOnly || sectionTab === null
+      ? null
+      : canComplete(view.questions, view.aiNotes, sState, sectionTab);
+  const sectionFooter = sectionCheck && sectionTab !== null && (
+    <SectionFooter
+      progress={progress.find((p) => p.section === sectionTab)!}
+      ready={sectionCheck.ok}
+      waitFor={sectionCheck.ok ? null : sectionCheck.waitFor}
+      next={nextSection(sectionTab)}
+      onComplete={() => completeSection(sectionTab)}
+    />
+  );
+
+  // 一段一段審：寬螢幕逐字稿排在左欄考卷下面，右欄的小結才能一路黏到底
+  // （不然捲到考卷尾端，小結和完成鈕會被推到錄音列後面）。工作室、單段考卷沒有這個需要，照舊整行
+  const transcriptBeside = !studio && sectionTab !== null;
+  const transcript = view.turns && !(paged && tab === "summary") && (
+    <Transcript
+      extra={studio?.turnExtra && ((id) => studio.turnExtra?.(id, player))}
+      renderText={studio?.turnText && ((id, text) => studio.turnText?.(id, text, player))}
+      turns={
+        sectionTab === null
+          ? view.turns
+          : view.turns.filter((x) => x.id.startsWith(`s${sectionTab}-`))
+      }
+      current={currentTurn}
+      focus={focusTurn}
+      onSeek={(s) => seek(s, true)}
+    />
+  );
 
   // 送出的結果：一般在錄音列，一段一段審時在總結分頁的送出旁邊
   const submitAlerts = (
@@ -773,7 +830,10 @@ export function ReviewForm({ view, audioUrl, accountId, action, studio }: Props)
       <input type="hidden" name="payload" value={payload} />
 
       {/* 錄音列黏在頂端列下面：手機頂端列 57px（共用頂列 MOBILE_BAR 的 h-14＋底線），電腦 h-14 */}
-      <div className="sticky top-[57px] z-10 -mx-4 border-b border-border bg-background/95 px-4 py-2 backdrop-blur md:top-14">
+      <div
+        ref={barRef}
+        className="sticky top-[57px] z-10 -mx-4 border-b border-border bg-background/95 px-4 py-2 backdrop-blur md:top-14"
+      >
         <audio
           ref={audioRef}
           controls
@@ -859,7 +919,7 @@ export function ReviewForm({ view, audioUrl, accountId, action, studio }: Props)
 
       <div
         ref={boardRef}
-        className="relative grid gap-4 xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start xl:gap-12"
+        className={`relative grid gap-4 xl:grid-cols-[minmax(0,1fr)_23rem] xl:items-start xl:gap-x-12 xl:gap-y-6 ${transcriptBeside ? "xl:grid-rows-[auto_1fr]" : ""}`}
       >
         {paged && tab === "summary" ? (
           <ReviewSummaryTab
@@ -873,41 +933,21 @@ export function ReviewForm({ view, audioUrl, accountId, action, studio }: Props)
             }}
           />
         ) : view.fullPaper && sectionTab !== null ? (
-          <div className="grid min-w-0 gap-4">
-            <SectionSummary
-              key={sectionTab}
-              progress={progress.find((p) => p.section === sectionTab)!}
-              aiNotes={view.aiNotes.filter(
-                (n) => n.questionId === null && n.ieltsSection === sectionTab,
-              )}
-              aiActions={aiActions}
-              onHandle={(ref) => setAi(ref, { action: "deleted", text: "" })}
-              onRestore={(ref) => setAi(ref, null)}
-              start={sectionStart(events, sectionTab)}
-              onPlayStart={() => {
-                const start = sectionStart(events, sectionTab);
-                if (start !== null) seek(start, true);
-              }}
-              turnStarts={turnStarts}
-              onSeek={seekFromNote}
-              readOnly={readOnly}
-            />
-            <FullReviewPaper
-              section={sectionTab}
-              paper={view.fullPaper}
-              questions={questions}
-              active={active}
-              verdicts={readOnly ? null : verdicts}
-              listening={listening}
-              unfinished={unfinished}
-              onConfirm={(id) => judge(id, true)}
-              onSelect={selectFromPaper}
-              onPlay={(id) => {
-                const start = questions.get(id)?.evidence?.start;
-                if (start != null) seek(start, true);
-              }}
-            />
-          </div>
+          <FullReviewPaper
+            section={sectionTab}
+            paper={view.fullPaper}
+            questions={questions}
+            active={active}
+            verdicts={readOnly ? null : verdicts}
+            listening={listening}
+            unfinished={unfinished}
+            onConfirm={(id) => judge(id, true)}
+            onSelect={selectFromPaper}
+            onPlay={(id) => {
+              const start = questions.get(id)?.evidence?.start;
+              if (start != null) seek(start, true);
+            }}
+          />
         ) : (
           <ReviewPaper
             paper={view.paper}
@@ -922,110 +962,113 @@ export function ReviewForm({ view, audioUrl, accountId, action, studio }: Props)
             }}
           />
         )}
-        <div ref={marginRef} className="relative grid min-w-0 gap-3 xl:block">
-          {cards.map((target) => (
-            <div
-              key={target}
-              data-card={target}
-              className={`rounded-2xl transition-shadow xl:absolute xl:inset-x-0 ${flash === target ? "ring-2 ring-primary ring-offset-2" : ""}`}
-            >
-              <NoteCard
-                target={target}
-                question={target === SET ? null : (questions.get(target) ?? null)}
-                aiNotes={aiOf(target)}
-                aiActions={aiActions}
-                notes={notesOf(target)}
-                active={active === target}
-                verdict={verdicts.get(target)}
-                unfinished={unfinished.get(target)}
-                onVerdict={(ok) => judge(target, ok)}
-                editing={editing}
-                warnUnsaved={hintFor !== null && hintFor === editing}
-                setEditing={(e) => {
-                  if (startEditing(e)) setActive(target);
-                }}
-                onSaveNote={saveNote}
-                onRemoveNote={(key) => setNotes((ns) => ns.filter((n) => n.key !== key))}
-                onAiEdit={(ref, text) =>
-                  setAi(ref, text === null ? null : { action: "edited", text })
-                }
-                onAiDelete={(ref, reason) =>
-                  setAi(ref, { action: "deleted", text: reason })
-                }
-                onAiRestore={(ref) => setAi(ref, null)}
-                onSelect={() => select(target)}
-                onCollapse={collapse}
-                currentTime={currentTime}
-                turnStarts={turnStarts}
-                onSeek={seekFromNote}
-                readOnly={readOnly}
-                flow={
-                  !readOnly && paged && target !== SET
-                    ? {
-                        openAi: openAiCount(view.aiNotes, sState, target),
-                        needsConfirm: verdicts.get(target) === true && !seen.has(target),
-                      }
-                    : undefined
-                }
-              />
-            </div>
-          ))}
+        {/* 右欄：左邊留給收起來的批註卡（✓ Q1），小結黏在它右邊，互不重疊；展開的批註卡蓋在小結上面。
+            窄螢幕拆開：小結在考卷上面、批註卡在下面 */}
+        <div
+          className={`contents xl:col-start-2 xl:row-start-1 xl:grid xl:min-w-0 xl:grid-cols-1 xl:self-stretch ${transcriptBeside ? "xl:row-span-2" : ""}`}
+        >
+          {view.fullPaper && sectionTab !== null && (
+            <SectionSummary
+              key={sectionTab}
+              footer={sectionFooter}
+              progress={progress.find((p) => p.section === sectionTab)!}
+              aiNotes={view.aiNotes.filter(
+                (n) => n.questionId === null && n.ieltsSection === sectionTab,
+              )}
+              aiActions={aiActions}
+              notes={notes.filter(
+                (n) => sectionOfTarget(n.target, questionIds) === sectionTab,
+              )}
+              canAdd={!questionIds.includes(sectionTarget(sectionTab))}
+              editing={editing}
+              warnUnsaved={hintFor !== null && hintFor === editing}
+              setEditing={(e) => {
+                // 展開的批註卡會蓋在小結上，寫整段意見時先收起來
+                if (startEditing(e) && e !== null) setActive(null);
+              }}
+              onSaveNote={saveNote}
+              onRemoveNote={removeNote}
+              onAiEdit={editAi}
+              onAiDelete={handleAi}
+              onAiRestore={restoreAi}
+              currentTime={currentTime}
+              start={sectionStart(events, sectionTab)}
+              onPlayStart={() => {
+                const start = sectionStart(events, sectionTab);
+                if (start !== null) seek(start, true);
+              }}
+              turnStarts={turnStarts}
+              onSeek={seekFromNote}
+              readOnly={readOnly}
+            />
+          )}
+          <div
+            ref={marginRef}
+            className="relative grid min-w-0 gap-3 xl:col-start-1 xl:row-start-1 xl:block"
+          >
+            {cards.map((target) => (
+              <div
+                key={target}
+                data-card={target}
+                className={`rounded-2xl transition-shadow xl:absolute xl:inset-x-0 ${active === target ? "xl:z-[6]" : ""} ${flash === target ? "ring-2 ring-primary ring-offset-2" : ""}`}
+              >
+                <NoteCard
+                  target={target}
+                  question={target === SET ? null : (questions.get(target) ?? null)}
+                  aiNotes={aiOf(target)}
+                  aiActions={aiActions}
+                  notes={notesOf(target)}
+                  active={active === target}
+                  verdict={verdicts.get(target)}
+                  unfinished={unfinished.get(target)}
+                  onVerdict={(ok) => judge(target, ok)}
+                  editing={editing}
+                  warnUnsaved={hintFor !== null && hintFor === editing}
+                  setEditing={(e) => {
+                    if (startEditing(e)) setActive(target);
+                  }}
+                  onSaveNote={saveNote}
+                  onRemoveNote={removeNote}
+                  onAiEdit={editAi}
+                  onAiDelete={handleAi}
+                  onAiRestore={restoreAi}
+                  onSelect={() => select(target)}
+                  onCollapse={collapse}
+                  currentTime={currentTime}
+                  turnStarts={turnStarts}
+                  onSeek={seekFromNote}
+                  readOnly={readOnly}
+                  flow={
+                    !readOnly && paged && target !== SET
+                      ? {
+                          openAi: openAiCount(view.aiNotes, sState, target),
+                          needsConfirm:
+                            verdicts.get(target) === true && !seen.has(target),
+                        }
+                      : undefined
+                  }
+                />
+              </div>
+            ))}
+          </div>
         </div>
         <svg
           ref={svgRef}
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 hidden h-full w-full overflow-visible xl:block"
         />
+        {/* 寬螢幕的完成鈕在右欄小結裡；窄螢幕小結在最上面，完成鈕留在考卷後面 */}
+        {sectionFooter && <div className="xl:hidden">{sectionFooter}</div>}
+        {transcriptBeside && (
+          <div className="min-w-0 xl:col-start-1 xl:row-start-2">{transcript}</div>
+        )}
       </div>
-
-      {!readOnly &&
-        sectionTab !== null &&
-        (() => {
-          const check = canComplete(view.questions, view.aiNotes, sState, sectionTab);
-          return (
-            <SectionFooter
-              key={sectionTab}
-              progress={progress.find((p) => p.section === sectionTab)!}
-              missing={questionsIn(view.questions, sectionTab).flatMap((id) => {
-                const m = missingOf(view.aiNotes, sState, id);
-                return m.length === 0
-                  ? []
-                  : [
-                      {
-                        questionId: id,
-                        number: questions.get(id)?.number ?? 0,
-                        missing: m,
-                      },
-                    ];
-              })}
-              waitFor={check.ok ? null : check.waitFor}
-              next={nextSection(sectionTab)}
-              onComplete={() => completeSection(sectionTab)}
-              onJump={goTo}
-            />
-          );
-        })()}
 
       {/* player 的函式只在按鈕的事件裡才讀 audioRef，畫面產生時不讀 */}
       {/* eslint-disable-next-line react-hooks/refs */}
       {studio?.panel(player)}
 
-      {view.turns && !(paged && tab === "summary") && (
-        <Transcript
-          extra={studio?.turnExtra && ((id) => studio.turnExtra?.(id, player))}
-          renderText={
-            studio?.turnText && ((id, text) => studio.turnText?.(id, text, player))
-          }
-          turns={
-            sectionTab === null
-              ? view.turns
-              : view.turns.filter((x) => x.id.startsWith(`s${sectionTab}-`))
-          }
-          current={currentTurn}
-          focus={focusTurn}
-          onSeek={(s) => seek(s, true)}
-        />
-      )}
+      {!transcriptBeside && transcript}
 
       {!readOnly && (!paged || tab === "summary") && (
         <section className="grid gap-3 rounded-xl border border-border bg-surface p-4">

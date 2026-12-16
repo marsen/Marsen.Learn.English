@@ -8,6 +8,9 @@ import {
   cleanNote,
   cleanNotes,
   reviewProblems,
+  sectionOfTarget,
+  sectionsOf,
+  sectionTarget,
   statusAfter,
   timeMark,
   MAX_NOTE_LENGTH,
@@ -24,6 +27,7 @@ const base = {
   notes: [],
   aiActions: [],
   knownQuestionIds: ["q01", "q02"],
+  knownSections: [1, 2],
   knownAiRefs: ["warning:w01", "finding:0"],
 };
 
@@ -96,6 +100,62 @@ describe("reviewProblems", () => {
       }),
     ).toEqual([
       { code: "commentTooLong", max: MAX_NOTE_LENGTH },
+      { code: "noteTooLong", max: MAX_NOTE_LENGTH },
+    ]);
+  });
+});
+
+describe("整段意見的 target", () => {
+  it("應該讓段號和 target 互轉", () => {
+    for (const n of [1, 2, 3, 4]) expect(sectionOfTarget(sectionTarget(n))).toBe(n);
+    expect(sectionTarget(1)).toBe("s1");
+  });
+
+  it("應該不把題號、整套當成段", () => {
+    for (const t of ["q01", null, "set", "s", "s0", "s1-t12"])
+      expect(sectionOfTarget(t)).toBeNull();
+  });
+
+  it("應該在題號本身就叫 s1 時算題號", () => {
+    expect(sectionOfTarget("s1", ["s1"])).toBeNull();
+    expect(sectionOfTarget("s2", ["s1"])).toBe(2);
+  });
+
+  it("應該列出不重複、照順序的段；單段考卷沒有段", () => {
+    expect(
+      sectionsOf([{ ieltsSection: 2 }, { ieltsSection: 1 }, { ieltsSection: 2 }]),
+    ).toEqual([1, 2]);
+    expect(sectionsOf([{ ieltsSection: null }])).toEqual([]);
+  });
+});
+
+describe("reviewProblems：整段意見", () => {
+  const note = (target: string, text = "x") =>
+    reviewProblems({ ...base, notes: [{ target, text }] });
+
+  it("應該接受認得的段，擋下不認得的段", () => {
+    expect(note("s2")).toEqual([]);
+    expect(note("s9")).toEqual([{ code: "unknownQuestion", questionId: "s9" }]);
+  });
+
+  it("應該擋下單段考卷寫整段意見", () => {
+    expect(
+      reviewProblems({
+        ...base,
+        knownSections: [],
+        notes: [{ target: "s1", text: "x" }],
+      }),
+    ).toEqual([{ code: "unknownQuestion", questionId: "s1" }]);
+  });
+
+  it("應該照樣擋下對整段的判定", () => {
+    expect(
+      reviewProblems({ ...base, verdicts: [...allOk, { target: "s1", ok: true }] }),
+    ).toEqual([{ code: "unknownQuestion", questionId: "s1" }]);
+  });
+
+  it("應該擋下太長的整段意見", () => {
+    expect(note("s1", "字".repeat(MAX_NOTE_LENGTH + 1))).toEqual([
       { code: "noteTooLong", max: MAX_NOTE_LENGTH },
     ]);
   });
