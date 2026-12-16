@@ -206,6 +206,22 @@ export function afterJudge(
   return next === undefined ? { kind: "done" } : { kind: "next", questionId: next };
 }
 
+/**
+ * 存好一則意見後要不要收起意見卡：這段每題都判過、只差按完成時才收，
+ * 免得最後一題判「有問題」留著的卡蓋住完成鈕。已完成的段回頭補意見不收。整套、整段的意見不算題目，不收。
+ */
+export function collapseAfterSave(
+  questions: readonly SectionQuestion[],
+  aiNotes: readonly SectionAiNote[],
+  state: SectionState,
+  target: string,
+): boolean {
+  const sec = sectionOfQuestion(questions, target);
+  if (sec === null) return false;
+  const p = sectionProgress(questions, aiNotes, state, sec);
+  return p.pending === 0 && p.status !== "done";
+}
+
 type TimingEvent = { id?: unknown; start?: unknown };
 
 /** 第 n 段開頭宣讀（sN-intro）的秒數；找不到是 null */

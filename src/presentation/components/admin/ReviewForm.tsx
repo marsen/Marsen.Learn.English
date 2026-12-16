@@ -37,6 +37,7 @@ import { isAudioUnreadable } from "@/presentation/lib/audioStatus";
 import {
   afterJudge,
   canComplete,
+  collapseAfterSave,
   isJudged,
   missingOf,
   nextPending as nextPendingOf,
@@ -246,6 +247,8 @@ export function ReviewForm({ view, audioUrl, accountId, action, studio }: Props)
         : ns.map((n) => (n.key === key ? { ...n, text } : n)),
     );
     setEditing(null);
+    if (paged && collapseAfterSave(view.questions, view.aiNotes, sState, target))
+      setActive(null);
   };
   /** 記下對 AI 意見的處理。不關意見框：開著的可能是別則的、裡面有沒存的字；存檔的框由 NoteList 自己關 */
   const setAi = (ref: string, a: DraftAiAction | null) => {
