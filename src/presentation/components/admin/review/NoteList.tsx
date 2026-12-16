@@ -4,6 +4,7 @@ import { useRef } from "react";
 import { useTranslations } from "next-intl";
 import type { AiNote } from "@/application/examSet/reviewView";
 import { Button } from "@/presentation/components/ui/Button";
+import { InfoTip } from "@/presentation/components/ui/InfoTip";
 import { examSetLabel } from "@/presentation/lib/examSetLabels";
 import { clock } from "@/presentation/lib/reviewTime";
 import { aiSeverity, type Severity } from "@/presentation/lib/reviewNotes";
@@ -33,6 +34,8 @@ export type NoteListProps = {
   notes: DraftNote[];
   /** 新增鈕的字；null＝不能新增 */
   addLabel: string | null;
+  /** 新增鈕旁邊 ⓘ 的說明；沒有就不顯示 ⓘ */
+  addHint?: React.ReactNode;
   /** 寫老師意見的輸入框提示 */
   placeholder: string;
   /** 一則意見都沒有時顯示的字；null＝不顯示 */
@@ -263,7 +266,7 @@ export function NoteList(p: NoteListProps) {
           onSave={(text) => p.onSaveNote(null, p.target, text)}
         />
       ) : p.addLabel === null ? null : (
-        <div>
+        <div className="flex items-center gap-1">
           <button
             type="button"
             onClick={() => p.setEditing({ kind: "new", target: p.target })}
@@ -271,6 +274,7 @@ export function NoteList(p: NoteListProps) {
           >
             {p.addLabel}
           </button>
+          {p.addHint && <InfoTip label={t("common.moreInfo")}>{p.addHint}</InfoTip>}
         </div>
       )}
     </>

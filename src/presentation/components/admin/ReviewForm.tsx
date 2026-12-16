@@ -662,7 +662,16 @@ export function ReviewForm({ view, audioUrl, accountId, action, studio }: Props)
       ?.scrollIntoView({ behavior: "smooth", block: "center" });
   });
 
+  // 寬螢幕：打開某一題時小結收成一行，免得蓋住那題的批註卡
+  useEffect(() => {
+    if (active === null || !window.matchMedia(SIDE_BY_SIDE).matches) return;
+    document
+      .querySelector<HTMLDetailsElement>("[data-section-summary]")
+      ?.removeAttribute("open");
+  }, [active]);
+
   // ---------- 排位置、拉線（寬螢幕） ----------
+  const barRef = useRef<HTMLDivElement>(null);
   const boardRef = useRef<HTMLDivElement>(null);
   const marginRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -679,6 +688,12 @@ export function ReviewForm({ view, audioUrl, accountId, action, studio }: Props)
         margin.style.height = "";
         svg.replaceChildren();
         return;
+      }
+      // 小結黏在錄音列下面：錄音列的高度會變（錄音讀不到、步驟條換行），量出來給 CSS 用
+      const bar = barRef.current;
+      if (bar) {
+        const top = parseFloat(getComputedStyle(bar).top) + bar.offsetHeight;
+        board.style.setProperty("--review-top", `${top}px`);
       }
       const B = board.getBoundingClientRect();
       const M = margin.getBoundingClientRect();
@@ -734,6 +749,7 @@ export function ReviewForm({ view, audioUrl, accountId, action, studio }: Props)
     const ro = new ResizeObserver(layout);
     if (marginRef.current) ro.observe(marginRef.current);
     if (boardRef.current) ro.observe(boardRef.current);
+    if (barRef.current) ro.observe(barRef.current);
     window.addEventListener("resize", layout);
     marginRef.current?.addEventListener("toggle", layout, true);
     const margin = marginRef.current;
@@ -743,6 +759,20 @@ export function ReviewForm({ view, audioUrl, accountId, action, studio }: Props)
       margin?.removeEventListener("toggle", layout, true);
     };
   });
+
+  const sectionCheck =
+    readOnly || sectionTab === null
+      ? null
+      : canComplete(view.questions, view.aiNotes, sState, sectionTab);
+  const sectionFooter = sectionCheck && sectionTab !== null && (
+    <SectionFooter
+      progress={progress.find((p) => p.section === sectionTab)!}
+      ready={sectionCheck.ok}
+      waitFor={sectionCheck.ok ? null : sectionCheck.waitFor}
+      next={nextSection(sectionTab)}
+      onComplete={() => completeSection(sectionTab)}
+    />
+  );
 
   // 送出的結果：一般在錄音列，一段一段審時在總結分頁的送出旁邊
   const submitAlerts = (
@@ -779,7 +809,10 @@ export function ReviewForm({ view, audioUrl, accountId, action, studio }: Props)
       <input type="hidden" name="payload" value={payload} />
 
       {/* 錄音列黏在頂端列下面：手機頂端列 57px（共用頂列 MOBILE_BAR 的 h-14＋底線），電腦 h-14 */}
-      <div className="sticky top-[57px] z-10 -mx-4 border-b border-border bg-background/95 px-4 py-2 backdrop-blur md:top-14">
+      <div
+        ref={barRef}
+        className="sticky top-[57px] z-10 -mx-4 border-b border-border bg-background/95 px-4 py-2 backdrop-blur md:top-14"
+      >
         <audio
           ref={audioRef}
           controls
@@ -865,7 +898,7 @@ export function ReviewForm({ view, audioUrl, accountId, action, studio }: Props)
 
       <div
         ref={boardRef}
-        className="relative grid gap-4 xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start xl:gap-12"
+        className="relative grid gap-4 xl:grid-cols-[minmax(0,1fr)_23rem] xl:items-start xl:gap-12"
       >
         {paged && tab === "summary" ? (
           <ReviewSummaryTab
@@ -879,9 +912,42 @@ export function ReviewForm({ view, audioUrl, accountId, action, studio }: Props)
             }}
           />
         ) : view.fullPaper && sectionTab !== null ? (
-          <div className="grid min-w-0 gap-4">
+          <FullReviewPaper
+            section={sectionTab}
+            paper={view.fullPaper}
+            questions={questions}
+            active={active}
+            verdicts={readOnly ? null : verdicts}
+            listening={listening}
+            unfinished={unfinished}
+            onConfirm={(id) => judge(id, true)}
+            onSelect={selectFromPaper}
+            onPlay={(id) => {
+              const start = questions.get(id)?.evidence?.start;
+              if (start != null) seek(start, true);
+            }}
+          />
+        ) : (
+          <ReviewPaper
+            paper={view.paper}
+            questions={questions}
+            active={active}
+            verdicts={readOnly ? null : verdicts}
+            listening={listening}
+            onSelect={selectFromPaper}
+            onPlay={(id) => {
+              const start = questions.get(id)?.evidence?.start;
+              if (start != null) seek(start, true);
+            }}
+          />
+        )}
+        {/* 右欄：左邊留給收起來的批註卡（✓ Q1），小結黏在它右邊，互不重疊；展開的批註卡蓋在小結上面。
+            窄螢幕拆開：小結在考卷上面、批註卡在下面 */}
+        <div className="contents xl:grid xl:min-w-0 xl:grid-cols-1 xl:self-stretch">
+          {view.fullPaper && sectionTab !== null && (
             <SectionSummary
               key={sectionTab}
+              footer={sectionFooter}
               progress={progress.find((p) => p.section === sectionTab)!}
               aiNotes={view.aiNotes.filter(
                 (n) => n.questionId === null && n.ieltsSection === sectionTab,
@@ -893,7 +959,10 @@ export function ReviewForm({ view, audioUrl, accountId, action, studio }: Props)
               canAdd={!questionIds.includes(sectionTarget(sectionTab))}
               editing={editing}
               warnUnsaved={hintFor !== null && hintFor === editing}
-              setEditing={startEditing}
+              setEditing={(e) => {
+                // 展開的批註卡會蓋在小結上，寫整段意見時先收起來
+                if (startEditing(e) && e !== null) setActive(null);
+              }}
               onSaveNote={saveNote}
               onRemoveNote={removeNote}
               onAiEdit={editAi}
@@ -909,80 +978,56 @@ export function ReviewForm({ view, audioUrl, accountId, action, studio }: Props)
               onSeek={seekFromNote}
               readOnly={readOnly}
             />
-            <FullReviewPaper
-              section={sectionTab}
-              paper={view.fullPaper}
-              questions={questions}
-              active={active}
-              verdicts={readOnly ? null : verdicts}
-              listening={listening}
-              unfinished={unfinished}
-              onConfirm={(id) => judge(id, true)}
-              onSelect={selectFromPaper}
-              onPlay={(id) => {
-                const start = questions.get(id)?.evidence?.start;
-                if (start != null) seek(start, true);
-              }}
-            />
+          )}
+          <div
+            ref={marginRef}
+            className="relative grid min-w-0 gap-3 xl:col-start-1 xl:row-start-1 xl:block"
+          >
+            {cards.map((target) => (
+              <div
+                key={target}
+                data-card={target}
+                className={`rounded-2xl transition-shadow xl:absolute xl:inset-x-0 ${active === target ? "xl:z-[6]" : ""} ${flash === target ? "ring-2 ring-primary ring-offset-2" : ""}`}
+              >
+                <NoteCard
+                  target={target}
+                  question={target === SET ? null : (questions.get(target) ?? null)}
+                  aiNotes={aiOf(target)}
+                  aiActions={aiActions}
+                  notes={notesOf(target)}
+                  active={active === target}
+                  verdict={verdicts.get(target)}
+                  unfinished={unfinished.get(target)}
+                  onVerdict={(ok) => judge(target, ok)}
+                  editing={editing}
+                  warnUnsaved={hintFor !== null && hintFor === editing}
+                  setEditing={(e) => {
+                    if (startEditing(e)) setActive(target);
+                  }}
+                  onSaveNote={saveNote}
+                  onRemoveNote={removeNote}
+                  onAiEdit={editAi}
+                  onAiDelete={handleAi}
+                  onAiRestore={restoreAi}
+                  onSelect={() => select(target)}
+                  onCollapse={collapse}
+                  currentTime={currentTime}
+                  turnStarts={turnStarts}
+                  onSeek={seekFromNote}
+                  readOnly={readOnly}
+                  flow={
+                    !readOnly && paged && target !== SET
+                      ? {
+                          openAi: openAiCount(view.aiNotes, sState, target),
+                          needsConfirm:
+                            verdicts.get(target) === true && !seen.has(target),
+                        }
+                      : undefined
+                  }
+                />
+              </div>
+            ))}
           </div>
-        ) : (
-          <ReviewPaper
-            paper={view.paper}
-            questions={questions}
-            active={active}
-            verdicts={readOnly ? null : verdicts}
-            listening={listening}
-            onSelect={selectFromPaper}
-            onPlay={(id) => {
-              const start = questions.get(id)?.evidence?.start;
-              if (start != null) seek(start, true);
-            }}
-          />
-        )}
-        <div ref={marginRef} className="relative grid min-w-0 gap-3 xl:block">
-          {cards.map((target) => (
-            <div
-              key={target}
-              data-card={target}
-              className={`rounded-2xl transition-shadow xl:absolute xl:inset-x-0 ${flash === target ? "ring-2 ring-primary ring-offset-2" : ""}`}
-            >
-              <NoteCard
-                target={target}
-                question={target === SET ? null : (questions.get(target) ?? null)}
-                aiNotes={aiOf(target)}
-                aiActions={aiActions}
-                notes={notesOf(target)}
-                active={active === target}
-                verdict={verdicts.get(target)}
-                unfinished={unfinished.get(target)}
-                onVerdict={(ok) => judge(target, ok)}
-                editing={editing}
-                warnUnsaved={hintFor !== null && hintFor === editing}
-                setEditing={(e) => {
-                  if (startEditing(e)) setActive(target);
-                }}
-                onSaveNote={saveNote}
-                onRemoveNote={removeNote}
-                onAiEdit={editAi}
-                onAiDelete={handleAi}
-                onAiRestore={restoreAi}
-                onSelect={() => select(target)}
-                onCollapse={collapse}
-                currentTime={currentTime}
-                turnStarts={turnStarts}
-                onSeek={seekFromNote}
-                readOnly={readOnly}
-                flow={
-                  !readOnly && paged && target !== SET
-                    ? {
-                        openAi: openAiCount(view.aiNotes, sState, target),
-                        needsConfirm: verdicts.get(target) === true && !seen.has(target),
-                      }
-                    : undefined
-                }
-              />
-            </div>
-          ))}
         </div>
         <svg
           ref={svgRef}
@@ -991,33 +1036,8 @@ export function ReviewForm({ view, audioUrl, accountId, action, studio }: Props)
         />
       </div>
 
-      {!readOnly &&
-        sectionTab !== null &&
-        (() => {
-          const check = canComplete(view.questions, view.aiNotes, sState, sectionTab);
-          return (
-            <SectionFooter
-              key={sectionTab}
-              progress={progress.find((p) => p.section === sectionTab)!}
-              missing={questionsIn(view.questions, sectionTab).flatMap((id) => {
-                const m = missingOf(view.aiNotes, sState, id);
-                return m.length === 0
-                  ? []
-                  : [
-                      {
-                        questionId: id,
-                        number: questions.get(id)?.number ?? 0,
-                        missing: m,
-                      },
-                    ];
-              })}
-              waitFor={check.ok ? null : check.waitFor}
-              next={nextSection(sectionTab)}
-              onComplete={() => completeSection(sectionTab)}
-              onJump={goTo}
-            />
-          );
-        })()}
+      {/* 寬螢幕的完成鈕在右欄小結裡；窄螢幕小結在最上面，完成鈕留在考卷後面 */}
+      {sectionFooter && <div className="xl:hidden">{sectionFooter}</div>}
 
       {/* player 的函式只在按鈕的事件裡才讀 audioRef，畫面產生時不讀 */}
       {/* eslint-disable-next-line react-hooks/refs */}

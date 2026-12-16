@@ -50,10 +50,11 @@ const r = messages.review;
 const button = (label: string) => new RegExp(`<button[^>]*>${label.replace("+", "\\+")}`);
 
 describe("SectionSummary 整段意見", () => {
-  it("還沒寫過：有新增鈕和說明，AI 意見可以修改", () => {
+  it("還沒寫過：有新增鈕和 ⓘ 說明，AI 意見可以修改", () => {
     const html = render();
     expect(html).toMatch(button(r.flow.addSectionComment));
     expect(html).toContain(r.flow.sectionCommentHint);
+    expect(html).toContain(r.flow.sectionAiHint);
     expect(html).toMatch(button(r.edit));
     expect(html).toMatch(button(r.markHandled));
   });
@@ -65,7 +66,7 @@ describe("SectionSummary 整段意見", () => {
     expect(render({ editing: { kind: "new", target: "s1" } })).not.toContain("<textarea");
   });
 
-  it("寫過的意見可以修改、刪除，說明收起來", () => {
+  it("寫過的意見可以修改、刪除；沒有 AI 意見就不說明 AI 意見", () => {
     const html = render({
       aiNotes: [],
       notes: [{ key: "n1", target: "s2", text: "用詞太美式" }],
@@ -73,7 +74,7 @@ describe("SectionSummary 整段意見", () => {
     expect(html).toContain("用詞太美式");
     expect(html).toMatch(button(r.edit));
     expect(html).toMatch(button(r.delete));
-    expect(html).not.toContain(r.flow.sectionCommentHint);
+    expect(html).not.toContain(r.flow.sectionAiHint);
   });
 
   it("處理整段 AI 意見時有原因框", () => {
