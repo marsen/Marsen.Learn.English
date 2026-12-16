@@ -777,6 +777,24 @@ export function ReviewForm({ view, audioUrl, accountId, action, studio }: Props)
     />
   );
 
+  // 一段一段審：寬螢幕逐字稿排在左欄考卷下面，右欄的小結才能一路黏到底
+  // （不然捲到考卷尾端，小結和完成鈕會被推到錄音列後面）。工作室、單段考卷沒有這個需要，照舊整行
+  const transcriptBeside = !studio && sectionTab !== null;
+  const transcript = view.turns && !(paged && tab === "summary") && (
+    <Transcript
+      extra={studio?.turnExtra && ((id) => studio.turnExtra?.(id, player))}
+      renderText={studio?.turnText && ((id, text) => studio.turnText?.(id, text, player))}
+      turns={
+        sectionTab === null
+          ? view.turns
+          : view.turns.filter((x) => x.id.startsWith(`s${sectionTab}-`))
+      }
+      current={currentTurn}
+      focus={focusTurn}
+      onSeek={(s) => seek(s, true)}
+    />
+  );
+
   // 送出的結果：一般在錄音列，一段一段審時在總結分頁的送出旁邊
   const submitAlerts = (
     <>
@@ -901,7 +919,7 @@ export function ReviewForm({ view, audioUrl, accountId, action, studio }: Props)
 
       <div
         ref={boardRef}
-        className="relative grid gap-4 xl:grid-cols-[minmax(0,1fr)_23rem] xl:items-start xl:gap-12"
+        className={`relative grid gap-4 xl:grid-cols-[minmax(0,1fr)_23rem] xl:items-start xl:gap-x-12 xl:gap-y-6 ${transcriptBeside ? "xl:grid-rows-[auto_1fr]" : ""}`}
       >
         {paged && tab === "summary" ? (
           <ReviewSummaryTab
@@ -946,7 +964,9 @@ export function ReviewForm({ view, audioUrl, accountId, action, studio }: Props)
         )}
         {/* 右欄：左邊留給收起來的批註卡（✓ Q1），小結黏在它右邊，互不重疊；展開的批註卡蓋在小結上面。
             窄螢幕拆開：小結在考卷上面、批註卡在下面 */}
-        <div className="contents xl:grid xl:min-w-0 xl:grid-cols-1 xl:self-stretch">
+        <div
+          className={`contents xl:col-start-2 xl:row-start-1 xl:grid xl:min-w-0 xl:grid-cols-1 xl:self-stretch ${transcriptBeside ? "xl:row-span-2" : ""}`}
+        >
           {view.fullPaper && sectionTab !== null && (
             <SectionSummary
               key={sectionTab}
@@ -1037,31 +1057,18 @@ export function ReviewForm({ view, audioUrl, accountId, action, studio }: Props)
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 hidden h-full w-full overflow-visible xl:block"
         />
+        {/* 寬螢幕的完成鈕在右欄小結裡；窄螢幕小結在最上面，完成鈕留在考卷後面 */}
+        {sectionFooter && <div className="xl:hidden">{sectionFooter}</div>}
+        {transcriptBeside && (
+          <div className="min-w-0 xl:col-start-1 xl:row-start-2">{transcript}</div>
+        )}
       </div>
-
-      {/* 寬螢幕的完成鈕在右欄小結裡；窄螢幕小結在最上面，完成鈕留在考卷後面 */}
-      {sectionFooter && <div className="xl:hidden">{sectionFooter}</div>}
 
       {/* player 的函式只在按鈕的事件裡才讀 audioRef，畫面產生時不讀 */}
       {/* eslint-disable-next-line react-hooks/refs */}
       {studio?.panel(player)}
 
-      {view.turns && !(paged && tab === "summary") && (
-        <Transcript
-          extra={studio?.turnExtra && ((id) => studio.turnExtra?.(id, player))}
-          renderText={
-            studio?.turnText && ((id, text) => studio.turnText?.(id, text, player))
-          }
-          turns={
-            sectionTab === null
-              ? view.turns
-              : view.turns.filter((x) => x.id.startsWith(`s${sectionTab}-`))
-          }
-          current={currentTurn}
-          focus={focusTurn}
-          onSeek={(s) => seek(s, true)}
-        />
-      )}
+      {!transcriptBeside && transcript}
 
       {!readOnly && (!paged || tab === "summary") && (
         <section className="grid gap-3 rounded-xl border border-border bg-surface p-4">
