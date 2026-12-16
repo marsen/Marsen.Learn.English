@@ -392,7 +392,7 @@
       "awaitingDone": "待按完成"
     },
     "voices": {
-      "title": "錄音旁白（只有管理員看得到）",
+      "title": "錄音資訊",
       "section": "Section {n}",
       "narrator": "旁白 {role}",
       "engine": "引擎",
