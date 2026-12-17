@@ -165,7 +165,6 @@
     },
     "fullExamBadge": "完整考卷",
     "statusTag": {
-      "FULL_PASS": "全 PASS：AI 與老師都通過",
       "AIP": "AI 審稿通過",
       "AI_WARN": "AI 有疑慮，請老師留意",
       "TP": "老師審稿通過",
@@ -287,7 +286,7 @@
     "wholeSet": "整套",
     "suggestion": "建議：{text}",
     "answer": "標準答案",
-    "accepted": "也算對的寫法",
+    "accepted": "其它答案",
     "answerType": "答案類型",
     "answerPolicy": "答案規則",
     "trap": "干擾陷阱",
@@ -345,9 +344,7 @@
     "resultFail": "→ 不合格",
     "full": {
       "answer": "答案：{answer}",
-      "section": "段落",
-      "options": "選項",
-      "sectionN": "Section {n}"
+      "options": "選項"
     },
     "draftHint": "判定暫存在這台瀏覽器，送出後才算正式。",
     "draftStale": "暫存已過期（這份審稿在別處送出過或題組重新上傳），已清除。",
