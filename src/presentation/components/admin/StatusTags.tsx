@@ -11,11 +11,6 @@ const WARN = "⚠︎";
 
 /** 說明文字在翻譯檔 examSet.statusTag.<代碼> */
 const TAGS: Record<StatusTag, { who: string; mark: string; className: string }> = {
-  FULL_PASS: {
-    who: "✅",
-    mark: "",
-    className: "bg-accent ring-accent",
-  },
   AIP: {
     who: "🤖",
     mark: CHECK,
@@ -78,7 +73,7 @@ function Tag({ tag }: { tag: StatusTag }) {
       className={`inline-flex h-7 cursor-help items-center gap-1 rounded-full px-2 text-sm leading-none font-bold whitespace-nowrap ring-1 ring-inset focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${className}`}
     >
       <span aria-hidden="true">{who}</span>
-      {mark && <span aria-hidden="true">{mark}</span>}
+      <span aria-hidden="true">{mark}</span>
       {pos && (
         <span
           aria-hidden="true"

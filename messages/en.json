@@ -165,7 +165,6 @@
     },
     "fullExamBadge": "Full test",
     "statusTag": {
-      "FULL_PASS": "All passed: AI and teacher both approved",
       "AIP": "Passed AI review",
       "AI_WARN": "AI has concerns, please take a closer look",
       "TP": "Approved by a teacher",
@@ -345,9 +344,7 @@
     "resultFail": "→ Fail",
     "full": {
       "answer": "Answer: {answer}",
-      "section": "Section",
-      "options": "Options",
-      "sectionN": "Section {n}"
+      "options": "Options"
     },
     "draftHint": "Your verdicts are kept in this browser; they count only after you submit.",
     "draftStale": "Your saved draft was out of date (the review was submitted elsewhere or the set was re-uploaded), so it was cleared.",

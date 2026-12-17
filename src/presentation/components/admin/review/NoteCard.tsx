@@ -241,12 +241,6 @@ export function NoteCard(p: Props) {
               {r("answerDetails")}
             </summary>
             <dl className="mt-1 grid grid-cols-[6.5rem_1fr] gap-x-2 gap-y-0.5">
-              {q.ieltsSection !== null && (
-                <>
-                  <dt className="text-muted-foreground">{r("full.section")}</dt>
-                  <dd>{r("full.sectionN", { n: q.ieltsSection })}</dd>
-                </>
-              )}
               {q.options && (
                 <>
                   <dt className="text-muted-foreground">{r("full.options")}</dt>
@@ -263,12 +257,12 @@ export function NoteCard(p: Props) {
                   </dd>
                 </>
               )}
-              <dt className="text-muted-foreground">{r("accepted")}</dt>
-              <dd>
-                {q.accepted.length > 0
-                  ? q.accepted.join(t("common.listSeparator"))
-                  : t("common.none")}
-              </dd>
+              {q.accepted.length > 0 && (
+                <>
+                  <dt className="text-muted-foreground">{r("accepted")}</dt>
+                  <dd>{q.accepted.join(t("common.listSeparator"))}</dd>
+                </>
+              )}
               <dt className="text-muted-foreground">{r("trap")}</dt>
               <dd>
                 {label("trap", q.trap)}
