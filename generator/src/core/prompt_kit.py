@@ -69,3 +69,13 @@ def speakers_text(topic, cast=None, locale=None):
 def printed_text(topic):
     lines = [f"  - {r['label']}: {r['printed']}" for r in topic["form"]["rows"] if r.get("printed") is not None]
     return "\n".join(lines) or "  (none)"
+
+
+def prompt_part(name, heading, section=1):
+    """AI 步驟 name 指示檔（見 step_prompt_file）裡「## heading」那一節的內文（不含標題，去掉頭尾空白）。
+    給別的步驟共用同一段規則（例如 review_filter 用 ai_review 的〈How answers are marked〉），文字只在一個地方維護。找不到就報錯。"""
+    text = read_step_prompt(name, section)
+    m = re.search(rf"^## {re.escape(heading)}[ \t]*\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+    if not m:
+        raise ValueError(f"{step_prompt_file(name, section)} 沒有「## {heading}」這一節")
+    return m.group(1).strip()

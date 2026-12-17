@@ -135,7 +135,9 @@ def test_bundle_warnings_are_english_but_report_stays_chinese(tmp_path):
     ws = collect_warnings(d, load_content())
     assert ws, "fixture 要有示警才測得到"
     assert all(w["message_en"] for w in ws)
-    assert assemble(d, tmp_path, ok_response(d))[0] == 0
+    real = ok_response(d)
+    real["warning_resolutions"] = [{**r, "ruling": "problem"} for r in real["warning_resolutions"]]
+    assert assemble(d, tmp_path, real)[0] == 0
     assert qgen("bundle", d, "--out", tmp_path / "out")[0] == 0
     prov = json.loads((tmp_path / "out" / d.name / "set.json").read_text())["provenance"]
     # 給網站上的老師看的是英文

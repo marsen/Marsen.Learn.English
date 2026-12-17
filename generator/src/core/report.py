@@ -9,6 +9,7 @@
               not_run       還沒做 AI 審稿，或 AI 審稿已過期
   gate      會擋下打包的 AI 發現：答案不唯一、對話前後矛盾。AI 審稿無效或人工放行（accept ai_review）時是空的；
             照規則不收的（over_limit，#309：建議的寫法只因為超字數不能補）不算
+  filter    篩選 AI 意見的結果（review_filter.json，#278）：{state, items}；不影響 verdict 和 gate（兩者看篩選前的全部意見）
   review_redo  審稿擋下後的自動處理紀錄（events.jsonl 的 review_redo，#302）：重抽、重寫、到上限停下，每條意見判在哪一邊
 """
 from pathlib import Path
@@ -98,7 +99,9 @@ def build_report(d, content):
     fix_file = d / "answer_fix.json"
     fixes = read_json(fix_file) if fix_file.exists() else None
     redo = [e for e in read_events(d) if e.get("step") == REVIEW_REDO]
-    return {"set_id": meta["set_id"], "answer_fix": fixes, "review_redo": redo, "over_limit": record.get("over_limit") or [], "verdict": verdict, "reasons": reasons, "gate": gate, "warnings": warnings, "ai": ai,
+    filt_file = d / "review_filter.json"
+    filt = {"state": state.get("review_filter"), "items": read_json(filt_file)["items"] if filt_file.exists() else None}
+    return {"set_id": meta["set_id"], "filter": filt, "answer_fix": fixes, "review_redo": redo, "over_limit": record.get("over_limit") or [], "verdict": verdict, "reasons": reasons, "gate": gate, "warnings": warnings, "ai": ai,
             "ai_meta": {k: record.get(k) for k in ("model", "mode", "at")} if record else None, "chain": {o["stage"]: o["state"] for o in chain}}
 
 
@@ -130,6 +133,7 @@ def to_markdown(r):
     for f in findings:
         q = f" {f['question_id']}" if f.get("question_id") else ""
         lines.append(f"- [{f.get('severity')}] {f.get('category', '')}{q}：{f.get('message', '')}" + (f"　建議：{f['suggestion']}" if f.get("suggestion") else ""))
+    lines += _filter_lines(r)
     if r.get("answer_fix"):
         lines += ["", "## AI 補上的可接受答案"]
         lines += [f"- {x['question_id']}：{'、'.join(x['accepted'])}" for x in r["answer_fix"]["added"]] or ["（沒有）"]
@@ -146,6 +150,23 @@ def to_markdown(r):
     if r.get("ai_meta"):
         lines += ["", f"（AI 審稿：{r['ai_meta'].get('mode')} / {r['ai_meta'].get('model')} / {r['ai_meta'].get('at')}）"]
     return "\n".join(lines) + "\n"
+
+
+def _filter_lines(r):
+    """篩選 AI 意見（#278）：老師看得到幾則；篩掉的逐則列出理由（只留在本機，不打包）。"""
+    f = r.get("filter") or {}
+    if not r["ai"] or not (r["ai"].get("findings")):
+        return []
+    if f.get("state") != "ok" or f.get("items") is None:
+        why = "還沒篩選" if f.get("state") in (None, "missing") else "篩選過期（AI 審稿重做過或篩選指示改過）"
+        return ["", f"## 篩選 AI 意見：{why}", "打包時 AI 意見全部帶走" if why == "還沒篩選" else "不能打包，先重跑 review_filter"]
+    items = f["items"]
+    dropped = [x for x in items if not x["keep"]]
+    lines = ["", f"## 篩選 AI 意見：老師看得到 {len(items) - len(dropped)} 則，篩掉 {len(dropped)} 則"]
+    lines += [f"- 留 [{x['severity']}]{' ' + x['question_id'] if x.get('question_id') else ''}：{x.get('zh') or x['message']}　（{x.get('why') or ''}）" for x in items if x["keep"]]
+    lines += ["", "## 篩掉的意見（不給老師看）"]
+    lines += [f"- [{x['severity']}]{' ' + x['question_id'] if x.get('question_id') else ''}：{x.get('zh') or x['message']}　→ {x.get('why') or ''}" for x in dropped] or ["（沒有）"]
+    return lines
 
 
 def write_report(d, content):

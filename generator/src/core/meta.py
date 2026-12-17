@@ -13,7 +13,7 @@ MAX_RETRIES = 2
 # 選擇題被 AI 審稿擋下後，一次 run 最多自動重抽 plan、重寫稿子各幾次（#302，Marsen 2026-11-27 核可各 1 次）
 REVIEW_REDO_LIMIT = {"plan": 1, "script": 1}
 STATUS_ORDER = ["drawn", "planned", "scripted", "papered", "validated", "blind_passed", "ai_reviewed", "voiced", "bundled"]
-FILES = {"skeleton": "skeleton.json", "plan": "plan.json", "script": "script.json", "paper": "paper.json", "check": "check.json", "ai_review": "ai_review.json", "answer_fix": "answer_fix.json", "voice": "voice.json"}
+FILES = {"skeleton": "skeleton.json", "plan": "plan.json", "script": "script.json", "paper": "paper.json", "check": "check.json", "ai_review": "ai_review.json", "review_filter": "review_filter.json", "answer_fix": "answer_fix.json", "voice": "voice.json"}
 
 
 def iso(now=None):
@@ -101,6 +101,8 @@ def stamp(meta, set_, stage, extra=None, now=None):
         "validate": lambda: {"from": {"plan": c["plan"], "script": c["script"], "paper": c["paper"]}},
         "blind": lambda: {"from": {"plan": c["plan"], "script": c["script"], "paper": c["paper"], "check": c["check"]}, "prompt": prompt_hash("blind", sec)},
         "ai_review": lambda: {"hash": c["ai_review"], "from": {"plan": c["plan"], "script": c["script"], "paper": c["paper"], "check": c["check"], "answer_fix": c["answer_fix"]}, "prompt": prompt_hash("ai_review", sec)},
+        # 篩選 AI 意見（#278）：只看審稿結果；計分規則讀的是 ai_review 的指示檔，那邊改了 ai_review 先過期，篩選再跟著過期
+        "review_filter": lambda: {"hash": c["review_filter"], "from": {"ai_review": c["ai_review"]}, "prompt": prompt_hash("review_filter", sec)},
         "speak": lambda: {"from": {"script": c["script"], "paper": c["paper"], "voice": c["voice"]}, "audio": c["audio"]},
     }[stage]()
     v = meta["stages"].get("validate")
@@ -278,6 +280,8 @@ def check_chain(meta, set_, content):
     else:
         add("ai_review", "ok")
 
+    simple("review_filter", "review_filter")         # 舊題組沒有這一步：missing，不影響進度（不在 STATUS_ORDER 裡）
+
     sp = S.get("speak")
     if not sp:
         add("speak", "missing", "有錄音但沒登記（舊題組，重錄即可）" if c["audio"] else "")
@@ -290,7 +294,7 @@ def check_chain(meta, set_, content):
 
     # 上游不是 ok，下游即使指紋對得上也要標「上游過期」
     by_stage = {o["stage"]: o for o in out}
-    deps = {"plan": ["skeleton"], "script": ["plan"], "paper": ["skeleton"], "validate": ["plan", "script", "paper"], "blind": ["validate"], "ai_review": ["validate"], "speak": ["script", "paper"]}
+    deps = {"plan": ["skeleton"], "script": ["plan"], "paper": ["skeleton"], "validate": ["plan", "script", "paper"], "blind": ["validate"], "ai_review": ["validate"], "review_filter": ["ai_review"], "speak": ["script", "paper"]}
     for o in out:
         if o["state"] not in ("ok", "warned"):
             continue

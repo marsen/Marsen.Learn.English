@@ -11,7 +11,7 @@ from .steps import AI_STEPS
 
 # prompt 的種類（給 AI 的）與組回檔案的種類（盲答的回覆存成 check）
 PROMPT_KINDS = list(AI_STEPS)
-ASSEMBLE_KINDS = ["plan", "script", "check", "ai_review"]
+ASSEMBLE_KINDS = ["plan", "script", "check", "ai_review", "review_filter"]
 
 
 def assemble_kind_of(prompt_kind):
@@ -72,6 +72,11 @@ def mark_applied(d, kind, data):
 def run_text_step(provider, kind, d, content, model=None, force=False):
     """用「文字提供者」跑一步：組 prompt → 交給提供者 → 有回覆就組回檔案；還在等（人工模式）就回報要做什麼。
     回傳的 event 是這次的用量（見 usage_event）；失敗時掛在例外的 event 上，一樣會記下來（失敗也花了 token）。"""
+    step = AI_STEPS.get(kind)
+    reply = step.local(lambda n: read_json(Path(d) / n)) if step and step.local else None
+    if reply is not None:                     # 不用問 AI（例如篩選時沒有 info 級的意見）：不呼叫、不花 token，照樣登記
+        file = apply_response(d, assemble_kind_of(kind), reply, model="none", mode="program", force=force)
+        return {"status": "done", "file": file, "provider": "program", "event": {"usage": None, "local": True}}
     prompt = build_prompt(kind, d, content)
     try:
         out = provider["generate"](kind, prompt, d)

@@ -44,7 +44,8 @@ USAGE = f"""用法：run <set 資料夾> [--from 步驟] [--until 步驟] [--dry
   第一次要抽籤：run results/sets/<id> --seed 42 [--topic 主題] [--variant 情境] [--section 4]
   不想自己取名：run --new [--section 4] [--topic 主題] [--seed 42]   抽一套新題、自動取名（s<section>-<主題簡稱>-NNNN），接著一路跑
   AI 回覆：預設手動（停下來等你放 responses/*.json）；--text claude 自動呼叫 claude -p（--model 指定模型），驗證沒過自動重寫最多 2 次
-  沒有人工審稿：AI 審稿（--text claude 時預設會做，--no-ai-review 關掉）的結論與所有示警隨成品帶走
+  沒有人工審稿：AI 審稿（--text claude 時預設會做，--no-ai-review 關掉）的結論隨成品帶走；AI 審稿後另一個 AI 篩選意見（review_filter），
+    只帶值得老師看的意見和 AI 認為是真問題的示警，篩掉的留在 review-report.md
   AI 審稿報出答案不唯一或對話矛盾時：答案清單的問題自動補答案，對話的問題自動重寫 1 次，還是有問題就不打包，停下來等你處理（accept ai_review 可放行）；其他疑慮照樣打包
     單選、配對：先判斷問題在選項還是稿子，選項的問題退回 plan 重抽、稿子的問題重寫，各最多 1 次
   打包：預設放 results/out，--out 指定別處
@@ -91,8 +92,16 @@ def decide(d, stage, content, flags):
     if stage["kind"] == "ai":
         if _unapplied_response(d, stage, meta):
             return "apply", "有新的回覆檔"
-        if name == "ai_review" and not (flags.get("ai-review") is True or (is_auto(flags) and flags.get("no-ai-review") is not True)):
+        if name == "ai_review" and not _ai_review_on(flags):
             return "skip", "手動模式不做 AI 審稿（用 --text claude 預設會做；或加 --ai-review）"
+        if name == "review_filter":                    # 篩選 AI 審稿的意見（#278）：跟著 AI 審稿走
+            if not _ai_review_on(flags):
+                return "skip", "沒做 AI 審稿，也不篩選它的意見"
+            review = st.get("ai_review", (None, ""))[0]
+            if review == "missing":
+                return "skip", "沒有 AI 審稿，不用篩選"
+            if review != "ok":
+                return "blocked", "AI 審稿不是最新，先重做 ai_review 再篩選"
         if force:
             return "run", "--force"
         if name == "blind":
@@ -144,6 +153,11 @@ def _archive_response(d, stage):
         bak = f.with_name(f"{stage['response']}.{stamp}-{n}.bak.json")
     f.rename(bak)
     return bak
+
+
+def _ai_review_on(flags):
+    """這次 run 要不要做 AI 審稿（和篩選它的意見）：自動模式預設做（--no-ai-review 關掉），手動模式要加 --ai-review。"""
+    return flags.get("ai-review") is True or (is_auto(flags) and flags.get("no-ai-review") is not True)
 
 
 def is_auto(flags):

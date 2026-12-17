@@ -46,3 +46,4 @@ class Step:
     prompt: Optional[Callable] = None      # (load, topic, profile) -> str；with_content 時多收 content、d
     with_content: bool = False             # prompt 需要整份內容（例如要算驗證示警）
     assemble: Optional[Callable] = None    # (load, input, set_id) -> dict
+    local: Optional[Callable] = None       # (load) -> 回覆或 None：不用問 AI 就知道答案時（例如沒有要篩的意見）直接當回覆用，不呼叫

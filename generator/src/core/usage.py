@@ -15,7 +15,7 @@ from .jsonio import read_json
 from .meta import read_set, section_of_set
 
 TOKENS = ("input", "cache_write", "cache_read", "output")
-ORDER = ("plan", "script", "blind", "ai_review", "answer_fix", "choice_fix", "listen")
+ORDER = ("plan", "script", "blind", "ai_review", "review_filter", "answer_fix", "choice_fix", "listen")
 NO_RECORD = "沒有記錄"
 CSV_FIELDS = ["at", "set_id", "section", "kind", "attempt", "code", "reused", *TOKENS, "cost_usd", "seconds", "api_seconds", "model", "prompt_hash", "claude_version", "claude_args",
               "cache_write_5m", "cache_write_1h", "claude_env"]
@@ -37,7 +37,7 @@ def calls(d):
     d = Path(d)
     seen, out = {}, []
     for e in read_events(d):
-        if e.get("step") != "generate" or not e.get("kind") or e.get("code") == PENDING:
+        if e.get("step") != "generate" or not e.get("kind") or e.get("code") == PENDING or e.get("local") is True:   # local：不用問 AI 就有答案（#278 篩選沒有 info 級意見），沒呼叫
             continue
         kind, reused = e["kind"], e.get("reused") is True
         if not reused:
