@@ -5,9 +5,9 @@
 - `set.json` — 題目卷、標準答案、時間軸（不含逐字稿）、來源紀錄
 - `audio.mp3` — 錄音
 
-流程：抽籤 → plan（AI）→ 題目卷 → script（AI）→ 驗證 → 盲答（AI）→ 比對 → AI 審稿 → 錄音 → 打包。
+流程：抽籤 → plan（AI）→ 題目卷 → script（AI）→ 驗證 → 盲答（AI）→ 比對 → AI 審稿 → 篩選審稿意見（AI）→ 錄音 → 打包。
 
-**這個 repo 只負責生成，沒有人工審稿。** AI 審稿（獨立的新對話）的結論 `provenance.ai_review.verdict`（`pass`／`needs_human`，由程式依規則判定）與程式的所有示警 `provenance.warnings`（附 AI 對每條的裁決）隨成品帶走；答案不唯一、對話前後矛盾的題組不打包（見 AI 審稿一節），其他疑慮（`needs_human`）照樣打包，由下游決定要不要採用。
+**這個 repo 只負責生成，沒有人工審稿。** AI 審稿（獨立的新對話）的結論 `provenance.ai_review.verdict`（`pass`／`needs_human`，由程式依規則判定）隨成品帶走；給老師看的 AI 意見和程式示警只帶值得看的（篩選過的意見、AI 認為是真問題的示警，見〈篩選 AI 審稿的意見〉）；答案不唯一、對話前後矛盾的題組不打包（見 AI 審稿一節），其他疑慮（`needs_human`）照樣打包，由下游決定要不要採用。
 
 ## 快速開始
 
@@ -294,7 +294,7 @@ effort = "low"
 model = "claude-sonnet-5-5"
 ```
 
-- 步驟：`plan`、`script`、`blind`、`ai_review`、`answer_fix`、`choice_fix`
+- 步驟：`plan`、`script`、`blind`、`ai_review`、`review_filter`、`answer_fix`、`choice_fix`、`listen`
 - `effort` 只收 `low`、`medium`、`high`、`xhigh`、`max`。`claude` 收到不認得的值只印警告、照預設跑（照樣花錢），所以步驟名、欄位、值寫錯，自動模式一開始就報錯
 - 每次呼叫帶這一步的 `--model`，有設 effort 才帶 `--effort`；`stats --csv` 的 `claude_args` 看得到每一步帶了什麼。`doctor` 會列出每一步的設定
 - 目前 `qgen.toml` 只有盲答改用 Sonnet 5.5（11 套全對、和 Opus 一樣，價錢約一半），其他步驟都是 Opus 5.5、模型預設 effort；寫稿試過 `low`，V 規則一次過變少，沒採用。數字和理由見 `docs/308-*/reviews/acceptance-effort-20261201.md`
@@ -358,6 +358,19 @@ plan 回覆有超字數的可接受答案時：標準答案本身在上限內（
 4. Section 2、3（單選、配對）：停下來的訊息和 `review-report.md`〈AI 審稿擋下後的處理〉寫了每條意見判在選項還是稿子、哪個額度用完。稿子的問題照第 2 步重寫稿子；選項本身有問題（兩個選項意思重疊）就重出題 `run <set> --from plan --force --text claude`，或重抽一套。人工重跑時額度重新算。
 5. 人工確認其實沒問題才用 `accept <set> ai_review --note "理由"` 放行。
 
+### 篩選 AI 審稿的意見（#278）
+
+AI 審稿很嚴格，一套四段常常十幾則意見，老師會被淹沒。老師審的是考卷合不合理、聽起來怪不怪（用詞、邏輯、前後文、英美用語）。所以審稿之後多一步 `review_filter`：另一個全新的 AI 對話逐則判斷「值不值得老師看」，**只能留或刪，不能新增或改寫**。審稿的指示（`ai_review/prompt*.md`）不改，現有題組的 AI 審稿不會因此過期。
+
+- **只篩 info 級**：warn、block 由程式一律保留，不送 AI；整段沒有 info 級意見就不呼叫 AI，直接登記「全部保留」
+- **看得到計分規則**：提示詞（`src/steps/review_filter/prompt.md`，四個 section 共用）放進該段的題目卷、逐字稿、要打包出去的答案清單，和 AI 審稿指示檔裡〈How answers are marked〉那一節（程式讀同一個檔，不另外複製）。規則已經接受、或照規則本來就算錯的寫法，意見會被刪
+- **結果**：`review_filter.json` 一則一筆（`keep`、`by` 是 ai 或 program、中文摘要 `zh`、理由 `why`），`review-report.md` 列出老師看得到的和〈篩掉的意見（不給老師看）〉
+- **打包**：篩選是最新的就只帶留下的意見；沒篩選過的舊題組照舊全部帶，印「注意：AI 意見沒有篩選過」；篩選過期（AI 審稿重做過、篩選指示改過）就不打包，照訊息重跑 `run <set> --from review_filter --until review_filter --force --text claude`。程式示警只帶 AI 裁決不是誤報（`ai_ruling` 不是 `ok`）的，誤報留在 `review-report.md`
+- **結論不變**：`verdict` 和會擋下打包的 gate 照篩選前的全部意見算。它們只看 warn 以上，而 warn 以上一律保留，所以篩選前後一定相同
+- **什麼時候跑**：跟著 AI 審稿。自動模式預設做（`--no-ai-review` 一起關掉），手動模式加 `--ai-review` 才做。失敗或回覆格式不對（則數、編號、keep 不是 true／false）當成這一步失敗，不默默刪意見
+- **指紋鏈**：`meta.json` 多一個 `review_filter` 階段（來自 ai_review 的雜湊、自己指示檔的雜湊）。不在進度裡，舊題組沒有這一步，進度和 AI 審稿都不受影響
+- **已經打包好的完整考卷**（不重審、不重錄）：`uv run python -m src.backfill_filter <考卷資料夾>… --out <repo 外的資料夾> --text claude`。每份考卷一次呼叫，意見取自成品本身；輸出 `<out>/<考卷編號>/` 的 `set.json`、`audio.mp3`（原檔複製）、`review_filter.json`。寫檔前自檢：除了 AI 意見和示警，其他內容逐位元相同、留下的是原本的子序列、錄音 sha256 相同；`--out` 在 git repo 底下就拒絕；失敗的那份意見全部保留並記錄。已經有回覆而且提示詞沒變就沿用，不再呼叫
+
 ## 資料夾
 
 ```
@@ -389,7 +402,7 @@ notebooks/          pipeline.py／.ipynb
 tests/              測試（fixtures 測試資料、golden 回歸基準；golden/content 是產生基準時的題庫凍結版，改 content/ 不影響回歸測試）
 ```
 
-每套題一個資料夾 `results/sets/<id>/`：`skeleton.json`、`plan.json`、`paper.json`、`script.json`、`check.json`（盲答比對結果）、`ai_review.json`（AI 審稿）、`review-report.md`（審稿報告）、`content.json`（抽題當時的主題、配方、設定快照，較舊的題組沒有）、`voice.json`（`revoice` 換過的錄音聲音，沒換過就沒有；`--role` 只換一個角色，格式一樣）、`meta.json`、`events.jsonl`（每次執行的記錄）、`preview.html`、`prompts/`、`responses/`、`audio/`（`full.mp3`、`timing.json`、`speech_check.json`，一句一片之後錄的另有片段紀錄 `takes.json` 與每一片的每一版 `takes/<片段編號>/<n>.npy`，見〈錄音放哪〉；試聽聲音的 `auditions/<聲音>.npy`，#327）。
+每套題一個資料夾 `results/sets/<id>/`：`skeleton.json`、`plan.json`、`paper.json`、`script.json`、`check.json`（盲答比對結果）、`ai_review.json`（AI 審稿）、`review_filter.json`（篩選審稿意見，#278）、`review-report.md`（審稿報告）、`content.json`（抽題當時的主題、配方、設定快照，較舊的題組沒有）、`voice.json`（`revoice` 換過的錄音聲音，沒換過就沒有；`--role` 只換一個角色，格式一樣）、`meta.json`、`events.jsonl`（每次執行的記錄）、`preview.html`、`prompts/`、`responses/`、`audio/`（`full.mp3`、`timing.json`、`speech_check.json`，一句一片之後錄的另有片段紀錄 `takes.json` 與每一片的每一版 `takes/<片段編號>/<n>.npy`，見〈錄音放哪〉；試聽聲音的 `auditions/<聲音>.npy`，#327）。
 
 ### 進度
 
@@ -537,9 +550,9 @@ results/out/<set_id>/audio.mp3
 `provenance` 怎麼看：
 
 - `ai_review.verdict`：`pass` 表示驗證、盲答、AI 審稿都沒有疑慮；`needs_human` 表示有疑慮，要不要採用由下游決定。`null` 表示沒有審稿。
-- `warnings[]`：程式所有示警，每條有 `id`（w01…）、`source`（`validate` 驗證或 `blind` 盲答）、`rule`（規則編號）、`question_id`、`message`，以及 AI 的裁決 `ai_ruling`：`ok` 是誤報、`problem` 是真問題。
+- `warnings[]`：程式示警（AI 裁決為誤報的不帶，#278），每條有 `id`（w01…）、`source`（`validate` 驗證或 `blind` 盲答）、`rule`（規則編號）、`question_id`、`message`，以及 AI 的裁決 `ai_ruling`：`ok` 是誤報、`problem` 是真問題。
 - `plan`、`script`、`blind`、`validate`、`ai_review` 各記錄是誰做的（`model`、`mode`：手動或自動）與時間；`validate` 另有 `ok`、`block`、`warn` 計數。
-- `ai_review.findings[]`：AI 審稿發現的其他問題（例如答案卡缺少可接受寫法），每條有 `question_id`（整套的問題是 `null`）、`category`（ambiguity 模糊、evidence 證據、trap 陷阱、naturalness 自然度、consistency 一致性、difficulty 難度、other）、`severity`（info／warn／block）、`message`、`suggestion`。
+- `ai_review.findings[]`：AI 審稿發現的其他問題（例如答案卡缺少可接受寫法；篩選過的只帶留下的，#278），每條有 `question_id`（整套的問題是 `null`）、`category`（ambiguity 模糊、evidence 證據、trap 陷阱、naturalness 自然度、consistency 一致性、difficulty 難度、other）、`severity`（info／warn／block）、`message`、`suggestion`。
 - 版本目前是 **2.2**（`schema_version` 2、`schema_minor` 2）：2.0 起才有 `findings`，2.1 起才有 `transcript`，2.2 起才有 `ielts_section`。舊的打包檔重新跑一次 `bundle` 就會升級，不用重新出題。
 
 ## 錄音

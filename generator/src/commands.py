@@ -51,7 +51,7 @@ def _assemble(ctx):
     args, flags = ctx["args"], ctx["flags"]
     kind, d, file = (args + [None, None, None])[:3]
     if kind not in ASSEMBLE_KINDS or not d or not file:
-        raise StepError("用法：assemble plan|script|check|ai_review <set 資料夾> <AI 回覆.json> [--model 名稱] [--force]", 2)
+        raise StepError("用法：assemble plan|script|check|ai_review|review_filter <set 資料夾> <AI 回覆.json> [--model 名稱] [--force]", 2)
     out = apply_response(Path(d).resolve(), kind, read_json(Path(file).resolve()), model=flags.get("model", "unspecified"), mode="manual", force=flags.get("force") is True)
     return {"stdout": f"已寫入 {out}" + _dropped_note(out)}
 
@@ -71,7 +71,7 @@ def _generate(ctx):
     kind = args[0] if args else None
     d = args[1] if len(args) > 1 else None
     if kind not in PROMPT_KINDS or not d:
-        raise StepError("用法：generate plan|script|blind|ai_review <set 資料夾> [--text manual] [--model 名稱] [--force]", 2)
+        raise StepError("用法：generate plan|script|blind|ai_review|review_filter <set 資料夾> [--text manual] [--model 名稱] [--force]", 2)
     try:
         provider = get_text_provider(flags.get("text", "manual"), model=flags.get("model"))
     except ValueError as e:

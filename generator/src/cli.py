@@ -46,8 +46,8 @@ USAGE = """用法：
   python -m src paper <set 資料夾>
   python -m src preview <set 資料夾> [--open]   產生 preview.html（題目卷、答案、逐字稿，有錄音就有播放器）；--open 直接用瀏覽器打開
   python -m src prompt plan|script|blind <set 資料夾>   印出給 AI 的 prompt
-  python -m src assemble plan|script|check|ai_review <set 資料夾> <AI 回覆.json>
-  python -m src generate plan|script|blind|ai_review <set 資料夾> [--text manual]   透過文字提供者跑一步
+  python -m src assemble plan|script|check|ai_review|review_filter <set 資料夾> <AI 回覆.json>
+  python -m src generate plan|script|blind|ai_review|review_filter <set 資料夾> [--text manual]   透過文字提供者跑一步
   python -m src speak <set 資料夾> [--speech mixed|kokoro] [--pause 20]   產生 audio/full.mp3 與 timing.json
   python -m src bundle <set 資料夾> [--out <資料夾>]   輸出 set.json + audio.mp3
   python -m src slices <set 資料夾> [<片段編號>] [--play 第幾版]   列出錄音的每一片（一句一片）；給片段編號列它的所有版本（只讀）

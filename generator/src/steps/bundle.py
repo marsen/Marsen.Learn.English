@@ -4,7 +4,9 @@
 規則：驗證要是最新且通過；有 audio/full.mp3 與 timing.json，且時間軸的每一輪都對得上逐字稿；
       完整答案清單（要寫進 set.json 的那一份）沒有超過說明字數上限的可接受答案（#312，最後一道關卡）；
       不經人工審稿：AI 審稿的結論（provenance.ai_review.verdict）、AI 的其他發現（provenance.ai_review.findings）
-      與程式的所有示警（provenance.warnings，附 AI 的裁決）隨成品帶走，有疑慮的題組照樣打包，由下游決定。
+      與程式的示警（provenance.warnings，附 AI 的裁決）隨成品帶走，有疑慮的題組照樣打包，由下游決定。
+      給老師看的只帶值得看的（#278）：AI 的發現篩選過（review_filter）就只帶留下的；示警不帶 AI 裁決為誤報（ok）的。
+      篩掉的留在題組資料夾（review_filter.json、review-report.md）。結論照篩選前的全部意見算，篩選不改變結論。
 版本：大版號 schema_version ＋ 小版號 schema_minor，合起來寫成 2.2。
   - 大版號：不相容的改動（改名、刪除、改變意思）才升；下游要先能收新的大版號，才開始產出
   - 小版號：相容的改動（加欄位）才升；讀的一方不認得的欄位略過，新欄位當作可有可無
@@ -24,6 +26,7 @@ from ..core.report import build_report, gate_line
 from ..errors import StepError
 from ..paths import out_dir
 from .base import Step
+from .review_filter import kept
 
 BUNDLE_SCHEMA_VERSION = 2
 BUNDLE_SCHEMA_MINOR = 2
@@ -38,9 +41,21 @@ def _ruling(report, wid):
 
 
 def _findings(report):
-    """AI 審稿的其他發現（例如答案卡缺少可接受寫法），原樣保留給下游的老師看。"""
+    """AI 審稿的其他發現（例如答案卡缺少可接受寫法），給下游的老師看。
+    篩選過（review_filter 是最新的，#278）就只帶留下的；沒篩選過的舊題組全部帶走（prepare_bundle 會提醒）。"""
     keys = ["question_id", "category", "severity", "message", "suggestion"]
-    return [{k: f.get(k) for k in keys} for f in (report["ai"] or {}).get("findings", [])]
+    findings = (report["ai"] or {}).get("findings", [])
+    f = report.get("filter") or {}
+    if f.get("state") == "ok" and f.get("items") is not None:
+        findings = kept(findings, f["items"])
+    return [{k: x.get(k) for k in keys} for x in findings]
+
+
+def _warnings(report):
+    """程式示警（給網站上的老師看，用英文）。AI 審稿已裁決為沒問題（誤報）的不帶（#278），留在本機的 review-report.md；
+    AI 認為是真問題的、還沒裁決的、沒做 AI 審稿的照樣帶走。"""
+    out = [{**_pick(w, ["id", "source", "rule", "question_id"]), "message": w["message_en"], "ai_ruling": _ruling(report, w["id"])} for w in report["warnings"]]
+    return [w for w in out if w["ai_ruling"] != "ok"]
 
 
 def _pick(obj, keys):
@@ -118,9 +133,7 @@ def build_set_json(meta, set_, st, paper, plan, script, timing, key, transcript,
                 if st["ai_review"]["state"] == "ok"
                 else None
             ),
-            # 示警給網站上的老師看，用英文
-            "warnings": [{**_pick(w, ["id", "source", "rule", "question_id"]), "message": w["message_en"], "ai_ruling": _ruling(report, w["id"])}
-                         for w in report["warnings"]],
+            "warnings": _warnings(report),
         },
     }
 
@@ -178,6 +191,14 @@ def prepare_bundle(d, content):
         return {"ok": False, "warnings": warnings, "problems": [
             *[f"AI 審稿擋下：{gate_line(f)}" for f in report["gate"]],
             f"確認沒問題的話：python -m src accept {d} ai_review --note \"理由\""]}
+    filt = st.get("review_filter", {}).get("state")
+    if st["ai_review"]["state"] == "ok" and (report["ai"] or {}).get("findings"):
+        if filt == "missing":
+            warnings.append("AI 意見沒有篩選過（舊題組），全部帶走；要篩選：python -m src run " + f"{d} --from review_filter --until bundle --text claude")
+        elif filt != "ok":
+            return {"ok": False, "warnings": warnings, "problems": [
+                f"AI 意見的篩選不是最新（{st['review_filter']['reason']}）",
+                f"重新篩選：python -m src run {d} --from review_filter --until review_filter --force --text claude"]}
     set_json = build_set_json(meta, set_, st, paper, plan, script, timing, key, transcript, report, audio)
     return {"ok": True, "problems": problems, "warnings": warnings, "set_json": set_json, "audio": audio}
 
