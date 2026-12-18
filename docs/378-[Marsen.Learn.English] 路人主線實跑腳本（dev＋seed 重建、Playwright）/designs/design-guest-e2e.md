@@ -109,7 +109,7 @@ README 寫明要在 worktree 跑，不要在平常開發的目錄跑。
 - 沒有 `pageerror`（瀏覽器端沒接住的例外）
 - 沒有 Next 的錯誤覆蓋層（`nextjs-portal [data-nextjs-dialog]`；開發工具小圖示本身不算）
 - 網站自己的錯誤頁沒有特徵標記，由「該出現的東西出現」擋下（錯誤頁不會有開始按鈕、輸入框）；該出現的沒出現時，若已經收集到上面的錯誤，失敗訊息直接寫錯誤（例如「頁面回 HTTP 500」），不只寫找不到元素
-- 375px 另檢查 `document.documentElement.scrollWidth <= innerWidth`（AC-4）
+- 375px 另檢查 `document.documentElement.scrollWidth <= document.documentElement.clientWidth`（AC-4，`e2e/overflow.ts`）。不跟 `innerWidth` 比：`isMobile` 時內容比畫面寬，瀏覽器會縮小頁面，`innerWidth` 跟著變大，永遠不會失敗（第 2 次把關退回）
 
 **手動交卷**：錄音播完會自動交卷，跟手動交卷互搶，結果會不固定（記憶「單元測試不能偶爾失敗」）。所以用 `addInitScript` 把 `HTMLMediaElement.prototype.play` 換成什麼都不做的版本：錄音不會播，就不會自動交卷；錄音拿不拿得到另外用 HTTP 200 斷言。手機版輸入框有焦點時底部交卷列會藏起來（`ExamBottomBar`），所以先 blur 再找「看得到的」`Submit`（電腦是考卷下面那顆，手機是底部列那顆）。`confirm` 用 `page.once('dialog', d => d.accept())`。
 

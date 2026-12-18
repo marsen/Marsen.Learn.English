@@ -34,22 +34,30 @@ pnpm build
 
 一行跑完：（第一次）把 Chromium 裝進 `node_modules` → 檢查連線是 dev → 確認 3378 沒人用、這個目錄沒有別的 `next dev` → **清空資料庫**、migration、seed → 在 **3378** 起網站 → 桌面與 375px 各跑一遍「考卷清單 → 開考 → 作答 → 交卷 → 成績頁」→ 印摘要 → 關掉網站（失敗也會關）。
 
-**要在 worktree 跑，不要在平常開發（3100）的目錄跑**：Next 16 同一個目錄只能跑一個 `next dev`（`.next/dev/lock`），同目錄已經有 `next dev` 時 3378 起不來。腳本會在清資料庫之前檢查，有就中止、不碰資料庫。
+**同一個目錄不能同時有別的 `next dev`**：Next 16 同一個目錄只能跑一個 `next dev`（`.next/dev/lock`），平常目錄的 3100 還開著時 3378 起不來。腳本會在清資料庫之前檢查，有就中止、不碰資料庫。
 
-步驟（以 worktree `/Users/marsen/Repo/Marsen/Marsen.Learn.English/.claude/worktrees/team-378` 為例，每一步都在這個目錄）：
+兩種做法擇一：
+
+**(a) 另開一個 checkout 跑**（平常的 3100 不用關）。`<平常目錄>` 是平常跑 `pnpm dev` 的目錄（例如 `/Users/marsen/Repo/Marsen/Marsen.Learn.English`），`<新目錄>` 是一個還不存在的資料夾，放在平常目錄外面：
 
 ```bash
-cd /Users/marsen/Repo/Marsen/Marsen.Learn.English/.claude/worktrees/team-378
+cd <平常目錄>
+git worktree add --detach <新目錄> <要測的分支>   # 分支已經在別的目錄 checkout 時 git 不准再 checkout 一次，所以用 --detach；本機沒有這個分支就先 git fetch origin，改用 origin/<要測的分支>
+cd <新目錄>
 pnpm install
-# 第一次：在這個目錄建 .env.local（cp .env.example .env.local 再填，或複製平常用的再照下面改）
+cp <平常目錄>/.env.local .env.local   # 再照下面「.env.local 要有」改
 pnpm e2e:guest
+# 用完：
+cd <平常目錄> && git worktree remove <新目錄>   # node_modules、.env.local、.data/、.next/ 都是不進 git 的檔案，會一起刪
 ```
 
-`.env.local`（這個 worktree 自己的那份）要有：
+**(b) 在平常目錄跑**：先關掉這個目錄的 `pnpm dev`（3100），`.env.local` 照下面改，再 `pnpm e2e:guest`。跑完 dev 資料庫只剩 seed 的資料，`AUDIO_LOCAL_DIR` 的錄音資料夾會多一份範例考卷的錄音。
+
+`.env.local` 要有（跑的那個目錄自己的那份）：
 
 - `DATABASE_URL`：**只准 Neon 的 dev branch**。腳本會把它指的資料庫整個砍掉重建（3100 的登入也會失效）
 - `E2E_RESET_DB_HOST`：dev branch 的主機名稱，只填主機名稱（`DATABASE_URL` 裡 `@` 後面、第一個 `:` 或 `/` 前面那段，不含 `:port`）。跟 `DATABASE_URL` 的主機名稱完全相同才會跑；沒設、不相符、`NODE_ENV=production`、有 `R2_*` 設定都會中止，不碰資料庫
-- `AUDIO_LOCAL_DIR`：用**相對路徑**（例如 `.data/audio`）。相對路徑以執行的目錄為準，範例考卷的錄音就寫在 worktree 自己的 `.data/`；寫成絕對路徑指到主目錄的話，錄音會寫進主目錄
+- `AUDIO_LOCAL_DIR`：用**相對路徑**（例如 `.data/audio`）。相對路徑以執行的目錄為準，做法 (a) 的錄音就寫在 `<新目錄>/.data/`、跟著 `git worktree remove` 一起刪；寫成絕對路徑指到平常目錄的話，錄音會寫進平常目錄
 - 不能有 `R2_*`（註解掉）；其他網站必填的變數照 `.env.example`
 
 會中止、不碰資料庫的情況（結束碼 1，訊息寫原因和怎麼處理）：上面的設定不對；port 3378 已經有程序在 listen（只綁 `127.0.0.1` 或只綁 `::`/`::1` 的也算，用 `lsof -nP -iTCP:3378 -sTCP:LISTEN` 找）；這個目錄已經有別的 `next dev`（訊息會寫 pid）。
@@ -66,7 +74,8 @@ pnpm e2e:guest
 - dotenv 的 `◇ injected env (N) from .env.local // tip: …`（tip 的內容每次不一樣）
 - drizzle-kit 的 `Warning  '@neondatabase/serverless' can only connect to remote Neon/Vercel Postgres/Supabase instances through a websocket`
 - `pnpm install` 的 `Ignored build scripts: @parcel/watcher, @swc/core, esbuild…`
-- 第一次跑時 Playwright 下載 Chromium 的進度條
+- 第一次跑時 Playwright 下載 Chromium（Chrome Headless Shell、FFmpeg）的進度條
+- `next dev` 印到 stderr 的 `⚠ Warning: Next.js inferred your workspace root, but it may not be correct. We detected multiple lockfiles and selected the directory of …/pnpm-workspace.yaml as the root directory. …`（checkout 放在平常目錄底下時才出現，例如 `.claude/worktrees/` 裡）
 
 不進 `pnpm test`、不進 CI。只裝瀏覽器：`pnpm e2e:install`。設計：`docs/378-…/designs/design-guest-e2e.md`
 

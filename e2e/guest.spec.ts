@@ -1,6 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { neon } from "@neondatabase/serverless";
+import { pageWidths } from "./overflow";
 
 /**
  * 路人主線（#378）：考卷清單 → 開考 → 作答 → 手動交卷 → 成績頁。桌面與 375px 各跑一遍（playwright.config.ts 的 projects）。
@@ -61,11 +62,8 @@ function watchErrors(page: Page) {
     // Next 的錯誤覆蓋層（開發模式）；開發工具小圖示本身不算
     await expect(page.locator("nextjs-portal [data-nextjs-dialog]")).toHaveCount(0);
     if (isMobile) {
-      const { scrollWidth, innerWidth } = await page.evaluate(() => ({
-        scrollWidth: document.documentElement.scrollWidth,
-        innerWidth: window.innerWidth,
-      }));
-      expect(scrollWidth, "沒有東西超出畫面寬度").toBeLessThanOrEqual(innerWidth);
+      const { scrollWidth, clientWidth } = await page.evaluate(pageWidths);
+      expect(scrollWidth, "沒有東西超出畫面寬度").toBeLessThanOrEqual(clientWidth);
     }
   };
   return { see, healthy };
