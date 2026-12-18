@@ -231,3 +231,20 @@ def test_ai_review_never_sees_forms_over_the_word_limit(tmp_path):
     (d / "plan.json").write_text(json.dumps(plan))
     prompt = build_ai_review_prompt(lambda name: read_json(d / name), load_content(), d)
     assert "near the old bus shelter" not in prompt and "do not report it" in prompt
+
+
+def test_bundle_leaves_out_warnings_the_ai_ruled_false_alarms(tmp_path):
+    """一般打包（不是回填）：AI 裁決為誤報（ok）的程式示警不進 set.json，只留在 review-report.md（#278）。"""
+    d = with_blind_warning(tmp_path)
+    ws = collect_warnings(d, load_content())
+    assert len(ws) >= 2, "fixture 要有兩則以上示警，才分得出誤報和真問題"
+    resp = ok_response(d)
+    false_alarm, *real = [w["id"] for w in ws]
+    resp["warning_resolutions"] = [{**r, "ruling": "ok" if r["id"] == false_alarm else "problem"} for r in resp["warning_resolutions"]]
+    assert assemble(d, tmp_path, resp)[0] == 0
+    assert qgen("bundle", d, "--out", tmp_path / "out")[0] == 0
+    prov = json.loads((tmp_path / "out" / d.name / "set.json").read_text())["provenance"]
+    assert [w["id"] for w in prov["warnings"]] == real
+    assert all(w["ai_ruling"] == "problem" for w in prov["warnings"])
+    # 誤報留在本機的審稿報告
+    assert ws[0]["message"] in to_markdown(build_report(d, load_content()))
