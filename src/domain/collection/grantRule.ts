@@ -118,7 +118,7 @@ export const weeklyRule: GrantRule = {
 /**
  * 滿分送（#381）：學生第一次交某份完整考卷就全對，從可解鎖池隨機送 1 份。
  * 鍵是那份考卷，一輩子一次；之後重考全對不送（不是第一次）。
- * 拿到的時間記那筆作答的交卷時間，成績頁靠它判斷「這次」有送（GrantHoldings.perfectGrantFor）。
+ * 拿到的時間記那筆作答的交卷時間，成績頁靠它判斷「這次」有送（RewardFirstPerfect，application/collection/rewardFirstPerfect.ts）。
  */
 export const perfectRule: GrantRule = {
   id: "perfect",
@@ -138,7 +138,11 @@ export const perfectRule: GrantRule = {
   },
 };
 
-/** 滿分送的冪等鍵前段：每份考卷一個 */
+/**
+ * 滿分送的冪等鍵前段：每份考卷一個。
+ * source_ref＝eventKey＋`#`＋k，跟 HoldingRepository.grantRandom 的 SQL（`eventKey || '#' || k`）一致；
+ * 這個格式重複在兩處（另一處是 RewardFirstPerfect 查 `${perfectEventKey(setId)}#1`），改格式兩邊要一起改。
+ */
 export const perfectEventKey = (setId: string) => `set:${setId}`;
 
 /** 全部的規則，照這個順序跑（註冊送先） */
