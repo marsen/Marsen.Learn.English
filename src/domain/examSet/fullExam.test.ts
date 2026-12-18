@@ -4,6 +4,7 @@ import {
   estimatedBand,
   fullExamGradeOf,
   isFullExamPaper,
+  isPerfectFullExam,
   questionNumberOf,
   sectionRangesOf,
   sectionTitlesOf,
@@ -21,6 +22,15 @@ describe("完整考卷", () => {
   it("題目卷有 sections 才是完整考卷", () => {
     expect(isFullExamPaper(paper)).toBe(true);
     expect(isFullExamPaper({ type: "form_table", rows: [] })).toBe(false);
+  });
+
+  it("完整考卷全對才算 isPerfectFullExam；差一題、單段考卷、沒有題目都不算（#381）", () => {
+    expect(isPerfectFullExam(paper, { score: 40, total: 40 })).toBe(true);
+    expect(isPerfectFullExam(paper, { score: 39, total: 40 })).toBe(false);
+    expect(isPerfectFullExam(paper, { score: 0, total: 0 })).toBe(false);
+    expect(
+      isPerfectFullExam({ type: "form_table", rows: [] }, { score: 10, total: 10 }),
+    ).toBe(false);
   });
 
   it("讀出各段的題號範圍；2.x 是空的", () => {

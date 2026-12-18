@@ -4,7 +4,7 @@ import { weekKeyOf, weekStartOf } from "./week";
 
 /**
  * 發放規則（#370）：觸發事件＋條件＋給什麼＋限制。
- * - 觸發事件：on＋GrantEvent
+ * - 觸發事件：on＋GrantEvent（看考卷 visit、交卷 handIn）
  * - 條件：plan 回不回 null，加上 unlessHolds
  * - 給什麼：count 份、pick 怎麼挑（目前只有從可解鎖池隨機挑）
  * - 限制：eventKey 決定頻率（一輩子一次＝固定鍵、每週一次＝週的鍵），冪等靠資料庫的唯一索引
@@ -12,13 +12,32 @@ import { weekKeyOf, weekStartOf } from "./week";
  */
 
 /** 觸發事件：會員看自己的考卷（考卷清單、學生總覽） */
-export type GrantEvent = {
+export type VisitEvent = {
   type: "visit";
   accountId: string;
   roles: readonly Role[];
   accountCreatedAt: Date;
   at: Date;
 };
+
+/**
+ * 觸發事件：交卷（#381）。不分手動交卷、逾時結算、回來看時補結算，
+ * application 在打開成績頁時拿那一筆作答算出來（見 rewardFirstPerfect.ts）。
+ */
+export type HandInEvent = {
+  type: "handIn";
+  accountId: string;
+  roles: readonly Role[];
+  setId: string;
+  /** 這筆作答的交卷時間 */
+  at: Date;
+  /** 完整考卷全對（domain/examSet/fullExam.ts 的 isPerfectFullExam） */
+  perfectFullExam: boolean;
+  /** 這筆是這個帳號對這份考卷最早交的一筆 */
+  firstHandIn: boolean;
+};
+
+export type GrantEvent = VisitEvent | HandInEvent;
 
 /** 規則用到的可調參數（application 從環境變數注入；domain 不讀環境變數） */
 export type GrantConfig = {
@@ -60,7 +79,7 @@ export const signupRule: GrantRule = {
   id: "signup",
   on: "visit",
   plan(event, config) {
-    if (!isStudent(event.roles)) return null;
+    if (event.type !== "visit" || !isStudent(event.roles)) return null;
     return {
       accountId: event.accountId,
       source: "signup",
@@ -82,7 +101,7 @@ export const weeklyRule: GrantRule = {
   id: "weekly",
   on: "visit",
   plan(event) {
-    if (!isStudent(event.roles)) return null;
+    if (event.type !== "visit" || !isStudent(event.roles)) return null;
     if (event.accountCreatedAt.getTime() >= weekStartOf(event.at).getTime()) return null;
     return {
       accountId: event.accountId,
@@ -96,8 +115,34 @@ export const weeklyRule: GrantRule = {
   },
 };
 
+/**
+ * 滿分送（#381）：學生第一次交某份完整考卷就全對，從可解鎖池隨機送 1 份。
+ * 鍵是那份考卷，一輩子一次；之後重考全對不送（不是第一次）。
+ * 拿到的時間記那筆作答的交卷時間，成績頁靠它判斷「這次」有送（GrantHoldings.perfectGrantFor）。
+ */
+export const perfectRule: GrantRule = {
+  id: "perfect",
+  on: "handIn",
+  plan(event) {
+    if (event.type !== "handIn" || !isStudent(event.roles)) return null;
+    if (!event.perfectFullExam || !event.firstHandIn) return null;
+    return {
+      accountId: event.accountId,
+      source: "perfect",
+      eventKey: perfectEventKey(event.setId),
+      count: 1,
+      pick: "random",
+      acquiredAt: event.at,
+      unlessHolds: [],
+    };
+  },
+};
+
+/** 滿分送的冪等鍵前段：每份考卷一個 */
+export const perfectEventKey = (setId: string) => `set:${setId}`;
+
 /** 全部的規則，照這個順序跑（註冊送先） */
-export const GRANT_RULES: readonly GrantRule[] = [signupRule, weeklyRule];
+export const GRANT_RULES: readonly GrantRule[] = [signupRule, weeklyRule, perfectRule];
 
 /** 這個事件要做的發放（照規則順序；條件不成立的不列） */
 export function plansFor(event: GrantEvent, config: GrantConfig): GrantPlan[] {
