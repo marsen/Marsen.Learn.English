@@ -4,7 +4,9 @@
 
 ## 0. 一句話
 
-學生**第一次**交某份**完整考卷**就 40/40 → 打開成績頁時，從可解鎖池隨機送 1 份沒擁有的考卷（`source = 'perfect'`，冪等鍵 `set:<setId>#1`），成績頁顯示「你得到一份新考卷」。
+學生**第一次**交某份**完整考卷**就 40/40 → **交卷那一刻**從可解鎖池隨機送 1 份沒擁有的考卷（`source = 'perfect'`，冪等鍵 `set:<setId>#1`），成績頁顯示「你得到一份新考卷」。
+
+**不補送（Marsen 2026-12-19，PR #94 確認 ③）**：獎勵只在該學生對這份考卷的第一次交卷那一刻判定。當時池子空、或當時帳號不是學生角色 → 不送；之後打開成績頁、新考卷上架、加上學生角色都不補送。
 
 ## 1. 觸發事件：交卷（`handIn`）
 
@@ -20,39 +22,43 @@
 
 `perfectFullExam` 由 domain 純函式 `isPerfectFullExam(paper, result)`（`domain/examSet/fullExam.ts`）算：`isFullExamPaper(paper) && total > 0 && score === total`。單段考卷一律 false。
 
-## 2. 三個觸發點 → 一個地方：打開成績頁
+## 2. 觸發點：交卷那一刻（SubmitExam）
 
-交卷有三條路：手動交卷（`SubmitExam`）、逾時結算（`SettleOverdueAttempts`）、回來看時補結算（`SettleAttemptOnView`）。三條都會落在成績頁，所以**發放不放在交卷流程**，放在成績頁：
+交卷有三條路：手動交卷／錄音播完自動交卷／回來續交（都走 `SubmitExam`）、逾時結算（`SettleOverdueAttempts`）、回來看時補結算（`SettleAttemptOnView`）。後兩條一律記白卷（`handIn.ts` 的 `normalizeAnswers(overdue ? {} : …)`，#293），不可能全對，所以**只接 SubmitExam**（PR #94 確認 ①）。
 
 ```
+SubmitExam
+  handIn()                       ← 存答案、批改（原有）；條件式寫入，一筆作答只會成功一次
+  r === "submitted" 才往下         ← 已交過、白卷都不跑
+  RewardFirstPerfect.execute()   ← 新增：判定並發放，一筆作答最多一次
 成績頁 page.tsx
-  settleAttemptOnView()      ← 沒交的先結算（原有）
-  rewardFirstPerfect()       ← 新增：只看存好的作答，跑 handIn 事件
-  getAttemptResult()         ← 取成績（原有）
+  settleAttemptOnView()          ← 沒交的先結算（原有）
+  PerfectGrantNotice.execute()   ← 新增：只讀，看那次有沒有送
+  getAttemptResult()             ← 取成績（原有）
 ```
 
-`SubmitExam`、`handIn`、兩個結算 use case **都不改**。逾時結算後學生沒回來看成績頁 → 不送，下次打開那筆成績頁才送（冪等，見 5）。
-
-新 use case：`application/collection/rewardFirstPerfect.ts`（`RewardFirstPerfect`），DI 在 `infrastructure/di/examSetContainer.ts` 的 `rewardFirstPerfect()`。
+- `RewardFirstPerfect`（`application/collection/rewardFirstPerfect.ts`）由 `SubmitExam` 的建構參數 `HandInReward` 注入；DI 在 `examSetContainer.ts` 的 `submitExam()`
+- `PerfectGrantNotice`（`application/collection/perfectGrantNotice.ts`）只讀，DI `perfectGrantNotice()`
+- 成績頁、路人認領、新考卷上架、加角色都**不會**呼叫 `RewardFirstPerfect`，所以不會補送
 
 ## 3. 「第一次交卷」怎麼判
 
-不新增欄位。`attempts.listSubmittedByAccount(accountId)` 篩出同一個 setId，交卷時間最早的那一筆（同時交卷再比開始時間、id，結果固定）就是第一次；這次打開的作答 id 等於它才算 `firstHandIn`。
+不新增欄位。交卷寫入後，`attempts.listSubmittedByAccount(accountId)` 篩出同一個 setId，交卷時間最早的那一筆（同時交卷再比開始時間、id，結果固定）就是第一次；這次交的作答 id 等於它才算 `firstHandIn`。
 
-- 路人交卷後認領到帳號的作答算在內（它是那個帳號的作答）；認領動作本身不觸發，之後打開那筆成績頁才跑
-- 路人（沒登入）不跑：成績頁的 actor 是 null 直接回 `granted: false`
-- 別人的作答：`attempt.accountId !== actor.id` 直接回 `granted: false`，不透露
+- 路人（沒登入）交卷：actor 是 null，不判。之後認領到帳號也不送（交卷那一刻不是學生帳號）；那筆認領的作答仍算這個帳號對這份考卷的第一次，所以之後再考全對也不送
+- 角色用**交卷當下**的 actor：只有老師時考出 40/40 不送，之後加學生角色也不補
 
 ## 4. 失敗隔離
 
-- 交卷、成績在進成績頁前已經存好（交卷流程完全沒碰發放）
-- 發放丟例外（資料庫錯誤）**不接**（憲章 VIII），交給最終防線：成績頁顯示共用錯誤頁；重新整理就再跑一次，冪等所以只送一次（AC-8）
+- `handIn` 先把答案、成績存好，才跑發放
+- 已定「發放失敗不能讓交卷失敗」：`SubmitExam` 包住 `RewardFirstPerfect`，例外 `console.error` 後回交卷成功（`rewardOnce`）。這是業務規則要求的隔離，有明確理由（憲章 VIII 的例外：記 log、不靜默），不是怕當掉
+- 失敗就是這次沒送：不補送（③），成績頁也不會顯示提示（AC-8）
 
 ## 5. 冪等鍵與併發
 
-- 沿用 `HoldingRepository.grantRandom`（一句 INSERT…ON CONFLICT DO NOTHING＋`exam_set_holdings_grant_uq`：帳號、來源、source_ref 唯一）
-- source_ref＝`set:<setId>#1`：每份考卷每個帳號一輩子只送一次；同時開兩次、交卷後重新整理也只寫 1 筆（AC-10，PGlite 上同時跑兩次驗過）
-- 池子空：`grantRandom` 什麼都不寫、鍵沒用掉，不報錯（AC-6）。之後有新考卷上架、再打開那筆成績頁會補送
+- 「判定」只在 `handIn` 條件式寫入成功（`r === "submitted"`）的那一個請求跑，同一筆作答重按交卷會拿到 `already_submitted`、不跑
+- 發放沿用 `HoldingRepository.grantRandom`（一句 INSERT…ON CONFLICT DO NOTHING＋`exam_set_holdings_grant_uq`：帳號、來源、source_ref 唯一），source_ref＝`set:<setId>#1`：每份考卷每個帳號一輩子只送一次（AC-10，PGlite 上同時跑兩次驗過）
+- 判定結果＝資料庫有沒有那一筆。池子空：`grantRandom` 什麼都不寫、不報錯（AC-6）；之後沒有任何路徑會再判，所以不補送
 - 不改 SQL、不改 schema（`source` 是 text；schema.ts 只更新註解）
 
 ## 6. 成績頁怎麼知道「這次」有送
@@ -80,17 +86,17 @@ findGrant(accountId, source, sourceRef): Promise<{ setId; acquiredAt } | null>
 
 ## 8. AC-7 與程式的差異
 
-AC-7 寫「逾時自動交卷、補結算拿到 40/40（且是第一次）→ 照樣送」。**目前逾時一律記成白卷**（`handIn.ts` 的 `normalizeAnswers(overdue ? {} : …)`，0 分），實際不會發生結算交出 40/40。
-
-本設計不分交卷方式（只看存好的作答），所以邏輯上涵蓋；驗證用假資料：直接寫一筆交卷時間＝期限、40/40 的作答，打開成績頁照樣送（`rewardFirstPerfect.test.ts` 的 AC-7 案例）。日後若改成逾時用暫存答案批分，不用改這裡。
+AC-7 寫「逾時自動交卷、補結算拿到 40/40（且是第一次）→ 照樣送」。**目前逾時一律記成白卷**，實際不會發生結算交出 40/40；Marsen 2026-12-19 確認接受現況（PR #94 ①，保留答案另開 marsen/Marsen.Backlog#382）。錄音播完自動交卷、回來續交走 `SubmitExam`，照常判定。日後 #382 讓逾時用暫存答案批分時，要在結算路徑也接 `RewardFirstPerfect`。
 
 ## 9. 測試對照
 
 | AC | 測試 |
 |---|---|
-| 1 | `rewardFirstPerfect.test.ts`（送 1 份、source、新考卷通知）、`fullExamFlow.test.ts`（真的完整考卷交 40/40） |
-| 2 | `RichMsg.test.tsx`（文案、連結）；`messages.test.ts`（各語言 key 一樣） |
-| 3、4、5、6、7、11、12、13 | `rewardFirstPerfect.test.ts`；`grantRule.test.ts`（規則條件、事件不互相觸發） |
-| 8 | `rewardFirstPerfect.test.ts`、`fullExamFlow.test.ts`（grantRandom 丟例外：SubmitExam ok、分數 40/40；之後補送一次） |
+| 1 | `rewardFirstPerfect.test.ts`（送 1 份、source、新考卷通知）、`fullExamFlow.test.ts`（真的完整考卷經 SubmitExam 交 40/40，當下就送；再按交卷不多送） |
+| 2 | `RichMsg.test.tsx`（文案、連結）；`messages.test.ts`（各語言 key 一樣）；`PerfectGrantNotice` 在 `rewardFirstPerfect.test.ts` |
+| 3、4、5、6、11、12、13 | `rewardFirstPerfect.test.ts`；`grantRule.test.ts`（規則條件、事件不互相觸發） |
+| 7 | `fullExamFlow.test.ts`（超過期限交：白卷、不判、不送） |
+| 8 | `fullExamFlow.test.ts`（grantRandom 丟例外：SubmitExam ok、分數 40/40、記 log；成績頁不顯示、之後不補送） |
 | 10 | `holdingRepository.cases.ts`（記憶體版＋PGlite 同時跑兩次只有 1 筆）、`rewardFirstPerfect.test.ts` |
+| 不補送（③） | `rewardFirstPerfect.test.ts`「不補送」：池子空後上架、非學生後加學生角色、第一次交卷沒送（發放失敗）→ 成績頁、重考都不送 |
 | domain | `fullExam.test.ts`（`isPerfectFullExam`）、`grantRule.test.ts` |

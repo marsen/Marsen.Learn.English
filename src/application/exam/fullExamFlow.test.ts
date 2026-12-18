@@ -20,6 +20,7 @@ import { verdictsFor } from "../../../tests/reviewVerdicts";
 import { InMemoryHoldingRepository } from "@/infrastructure/persistence/inMemoryHoldingRepository";
 import { GrantHoldings } from "@/application/collection/grantHoldings";
 import { RewardFirstPerfect } from "@/application/collection/rewardFirstPerfect";
+import { PerfectGrantNotice } from "@/application/collection/perfectGrantNotice";
 import type { ExamSet } from "@/domain/examSet/examSet";
 
 /** 下架後多久才能覆蓋（#364；正式環境由 SET_UNLIST_WAIT_SECONDS 設定） */
@@ -340,74 +341,111 @@ describe("完整考卷：考試與成績", () => {
     expect(v?.results.every((x) => x.evidence === null)).toBe(true);
   });
 
-  it("滿分送 AC-8（#381）：發放丟例外時交卷照樣成功、成績存好；之後打開成績頁補送、只送一次", async () => {
-    // 送的那份從這個 repo 的池子挑：多放一份學生沒擁有的會員考卷
-    const gifts = new InMemoryHoldingRepository({
-      list: async () => [
-        ...(await sets.list()),
-        {
-          setId: "gift",
-          status: "approved",
-          access: "members",
-          deletedAt: null,
-        } as ExamSet,
-      ],
+  describe("滿分送：交卷那一刻判定（#381）", () => {
+    /** 送的那份從這個 repo 的池子挑：多放一份學生沒擁有的會員考卷 gift；考的那份學生已經擁有 */
+    async function giftsRepo() {
+      const gifts = new InMemoryHoldingRepository({
+        list: async () => [
+          ...(await sets.list()),
+          {
+            setId: "gift",
+            status: "approved",
+            access: "members",
+            deletedAt: null,
+          } as ExamSet,
+        ],
+      });
+      await gifts.grant({
+        accountId: student.id,
+        setId: SET_ID,
+        scope: "full",
+        source: "legacy",
+        sourceRef: null,
+        acquiredAt: new Date(0),
+        maxUses: null,
+      });
+      return gifts;
+    }
+
+    async function takeFull(
+      gifts: InMemoryHoldingRepository,
+      answers: Record<string, string>,
+      now?: () => Date,
+    ) {
+      const started = await new StartExam(sets, attempts, holdings).execute({
+        actor: student,
+        guestId: null,
+        setId: SET_ID,
+      });
+      if (!started.ok) throw new Error(started.reason);
+      const attemptId = started.sheet.attemptId;
+      const submit = new SubmitExam(
+        sets,
+        attempts,
+        now,
+        new RewardFirstPerfect(
+          sets,
+          attempts,
+          new GrantHoldings(gifts, { signupCount: 3 }),
+        ),
+      );
+      const sub = await submit.execute({
+        actor: student,
+        guestId: null,
+        attemptId,
+        answers,
+      });
+      return { attemptId, sub, submit };
+    }
+
+    const seen = (gifts: InMemoryHoldingRepository, attemptId: string) =>
+      new PerfectGrantNotice(attempts, gifts).execute({ actor: student, attemptId });
+
+    beforeEach(studentOwnsAll);
+
+    it("AC-1：真的完整考卷交 40/40 → 交卷當下就送 1 份，成績頁顯示；再按一次交卷不會多送", async () => {
+      const gifts = await giftsRepo();
+      const { attemptId, sub, submit } = await takeFull(gifts, key);
+      expect(sub).toEqual({ ok: true, overdue: false, attemptId });
+      expect(gifts.all().filter((h) => h.source === "perfect")).toMatchObject([
+        { setId: "gift", sourceRef: `set:${SET_ID}#1` },
+      ]);
+      expect(await seen(gifts, attemptId)).toEqual({ granted: true });
+      expect(
+        await submit.execute({ actor: student, guestId: null, attemptId, answers: key }),
+      ).toEqual({ ok: false, reason: "already_submitted" });
+      expect(gifts.all().filter((h) => h.source === "perfect")).toHaveLength(1);
     });
-    // 學生已經擁有考的那份（跟 studentOwnsAll 一樣），所以池子裡只剩 gift
-    await gifts.grant({
-      accountId: student.id,
-      setId: SET_ID,
-      scope: "full",
-      source: "legacy",
-      sourceRef: null,
-      acquiredAt: new Date(0),
-      maxUses: null,
+
+    it("AC-8：發放丟例外 → 交卷照樣成功、成績存好；這次沒送，之後打開成績頁也不補送", async () => {
+      const gifts = await giftsRepo();
+      const real = gifts.grantRandom.bind(gifts);
+      gifts.grantRandom = async () => {
+        throw new Error("資料庫連不上");
+      };
+      const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+      const { attemptId, sub } = await takeFull(gifts, key);
+      expect(sub).toEqual({ ok: true, overdue: false, attemptId });
+      expect(log).toHaveBeenCalledOnce();
+      log.mockRestore();
+      const v = await new GetAttemptResult(sets, attempts).execute({
+        actor: student,
+        guestId: null,
+        attemptId,
+      });
+      expect(v).toMatchObject({ score: 40, total: 40, band: 9 });
+      gifts.grantRandom = real;
+      expect(await seen(gifts, attemptId)).toEqual({ granted: false });
+      expect(gifts.all().filter((h) => h.source === "perfect")).toEqual([]);
     });
-    const realGrant = gifts.grantRandom.bind(gifts);
-    gifts.grantRandom = async () => {
-      throw new Error("資料庫連不上");
-    };
-    const reward = new RewardFirstPerfect(
-      sets,
-      attempts,
-      gifts,
-      new GrantHoldings(gifts, { signupCount: 3 }),
-    );
-    const started = await new StartExam(sets, attempts, holdings).execute({
-      actor: student,
-      guestId: null,
-      setId: SET_ID,
+
+    it("超過期限才交（白卷）→ 不判、不送", async () => {
+      const gifts = await giftsRepo();
+      const late = () => new Date(Date.now() + 24 * 60 * 60 * 1000);
+      const { attemptId, sub } = await takeFull(gifts, key, late);
+      expect(sub).toEqual({ ok: true, overdue: true, attemptId });
+      expect(gifts.all().filter((h) => h.source === "perfect")).toEqual([]);
     });
-    if (!started.ok) throw new Error(started.reason);
-    const attemptId = started.sheet.attemptId;
-    const sub = await new SubmitExam(sets, attempts).execute({
-      actor: student,
-      guestId: null,
-      attemptId,
-      answers: key,
-    });
-    expect(sub).toEqual({ ok: true, overdue: false, attemptId });
-    // 成績頁：發放那一步丟例外往外丟（交給錯誤頁），作答、分數已經存好
-    await expect(reward.execute({ actor: student, attemptId })).rejects.toThrow(
-      "資料庫連不上",
-    );
-    const v = await new GetAttemptResult(sets, attempts).execute({
-      actor: student,
-      guestId: null,
-      attemptId,
-    });
-    expect(v).toMatchObject({ score: 40, total: 40, band: 9 });
-    // 重新整理：補送，只送一次
-    gifts.grantRandom = realGrant;
-    expect(await reward.execute({ actor: student, attemptId })).toEqual({
-      granted: true,
-    });
-    expect(await reward.execute({ actor: student, attemptId })).toEqual({
-      granted: true,
-    });
-    expect(gifts.all().filter((h) => h.source === "perfect")).toMatchObject([
-      { setId: "gift", sourceRef: `set:${SET_ID}#1` },
-    ]);
   });
 
   describe("考過的紀錄看級分（#337）", () => {

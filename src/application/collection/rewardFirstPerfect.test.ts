@@ -8,10 +8,12 @@ import { InMemoryAttemptRepository } from "@/infrastructure/persistence/inMemory
 import { InMemoryHoldingRepository } from "@/infrastructure/persistence/inMemoryHoldingRepository";
 import { GrantHoldings } from "./grantHoldings";
 import { GetNewExams } from "./newExams";
+import { PerfectGrantNotice } from "./perfectGrantNotice";
 import { RewardFirstPerfect } from "./rewardFirstPerfect";
 
-// #381 第一次交卷 100% 送 1 份考卷。作答直接寫進記憶體 repo（交卷流程本身另有測試），
-// 這裡只測打開成績頁時那一步：送不送、送哪裡來的、成績頁知不知道這次有送。
+// #381 第一次交卷 100% 送 1 份考卷。作答直接寫進記憶體 repo（交卷流程本身另有測試，見 fullExamFlow.test.ts），
+// reward.execute＝交卷那一刻的判定（SubmitExam 只在真的交出去時呼叫一次）；
+// notice.execute＝成績頁看那次有沒有送（只讀，不補送）。
 
 const FULL = { sections: [{ ielts_section: 1 }] };
 const SINGLE = { type: "form_table", rows: [] };
@@ -20,6 +22,7 @@ let sets: ExamSet[];
 let attempts: InMemoryAttemptRepository;
 let holdings: InMemoryHoldingRepository;
 let reward: RewardFirstPerfect;
+let notice: PerfectGrantNotice;
 
 /** 只用到 findForAttempt、list 的題組 repository（找得到已刪除的，跟正式版一樣） */
 const setRepo = {
@@ -72,6 +75,17 @@ async function handIn(
   return a.id;
 }
 
+/** 交卷那一刻：寫入作答＋判定（SubmitExam 的順序） */
+async function handInAndReward(who: Account, setId: string, score: number, total = 40) {
+  const id = await handIn(who, setId, score, total);
+  await reward.execute({ actor: who, attemptId: id });
+  return id;
+}
+
+/** 成績頁：那次有沒有送 */
+const seen = async (attemptId: string, who: Account | null = student) =>
+  (await notice.execute({ actor: who, attemptId })).granted;
+
 const perfectGrants = () => holdings.all().filter((h) => h.source === "perfect");
 
 beforeEach(() => {
@@ -81,9 +95,9 @@ beforeEach(() => {
   reward = new RewardFirstPerfect(
     setRepo,
     attempts,
-    holdings,
     new GrantHoldings(holdings, { signupCount: 3 }),
   );
+  notice = new PerfectGrantNotice(attempts, holdings);
   addSet("full-01");
   for (const id of ["p1", "p2", "p3"]) addSet(id);
 });
@@ -102,21 +116,18 @@ beforeEach(async () => {
 });
 
 describe("第一次交卷 100% 送 1 份考卷（#381）", () => {
-  it("AC-1：學生第一次交完整考卷 40/40 → 從池子多 1 份，source＝perfect，成績頁知道這次有送", async () => {
-    const id = await handIn(student, "full-01", 40);
-    expect(await reward.execute({ actor: student, attemptId: id })).toEqual({
-      granted: true,
-    });
+  it("AC-1：學生第一次交完整考卷 40/40 → 交卷時從池子多 1 份，source＝perfect，成績頁知道這次有送", async () => {
+    const id = await handInAndReward(student, "full-01", 40);
     const [g] = perfectGrants();
     expect(perfectGrants()).toHaveLength(1);
     expect(g).toMatchObject({ accountId: "a1", sourceRef: "set:full-01#1" });
     expect(["p1", "p2", "p3"]).toContain(g.setId);
     expect((await attempts.findById(id))?.submittedAt).toEqual(g.acquiredAt);
+    expect(await seen(id)).toBe(true);
   });
 
   it("AC-1：送的考卷出現在新考卷通知（紅點、「新」）", async () => {
-    const id = await handIn(student, "full-01", 40);
-    await reward.execute({ actor: student, attemptId: id });
+    await handInAndReward(student, "full-01", 40);
     const view = await new GetNewExams(setRepo, attempts, holdings).execute({
       actor: student,
     });
@@ -125,34 +136,23 @@ describe("第一次交卷 100% 送 1 份考卷（#381）", () => {
   });
 
   it("AC-3：第一次不是 100%，之後重考 100% → 不送", async () => {
-    await handIn(student, "full-01", 39);
-    const second = await handIn(student, "full-01", 40);
-    expect(await reward.execute({ actor: student, attemptId: second })).toEqual({
-      granted: false,
-    });
+    await handInAndReward(student, "full-01", 39);
+    const second = await handInAndReward(student, "full-01", 40);
     expect(perfectGrants()).toEqual([]);
+    expect(await seen(second)).toBe(false);
   });
 
   it("AC-4：同一份考卷再考 100% → 不再送；回頭看第一次的成績頁還是顯示有送", async () => {
-    const first = await handIn(student, "full-01", 40);
-    await reward.execute({ actor: student, attemptId: first });
-    const second = await handIn(student, "full-01", 40);
-    expect(await reward.execute({ actor: student, attemptId: second })).toEqual({
-      granted: false,
-    });
+    const first = await handInAndReward(student, "full-01", 40);
+    const second = await handInAndReward(student, "full-01", 40);
     expect(perfectGrants()).toHaveLength(1);
-    expect(await reward.execute({ actor: student, attemptId: first })).toEqual({
-      granted: true,
-    });
+    expect(await seen(second)).toBe(false);
+    expect(await seen(first)).toBe(true);
   });
 
   it("AC-4：不同考卷第一次全對各送 1 份", async () => {
     addSet("full-02");
-    for (const setId of ["full-01", "full-02"])
-      await reward.execute({
-        actor: student,
-        attemptId: await handIn(student, setId, 40),
-      });
+    for (const setId of ["full-01", "full-02"]) await handInAndReward(student, setId, 40);
     expect(perfectGrants().map((h) => h.sourceRef)).toEqual([
       "set:full-01#1",
       "set:full-02#1",
@@ -161,95 +161,65 @@ describe("第一次交卷 100% 送 1 份考卷（#381）", () => {
 
   it("AC-5：不到 100%、單段考卷全對 → 不送", async () => {
     addSet("single-01", { paper: SINGLE });
-    const low = await handIn(student, "full-01", 39);
-    const single = await handIn(student, "single-01", 10, 10);
-    for (const attemptId of [low, single])
-      expect(await reward.execute({ actor: student, attemptId })).toEqual({
-        granted: false,
-      });
+    const low = await handInAndReward(student, "full-01", 39);
+    const single = await handInAndReward(student, "single-01", 10, 10);
     expect(perfectGrants()).toEqual([]);
+    for (const id of [low, single]) expect(await seen(id)).toBe(false);
   });
 
   it("AC-5：老師、管理員、沒有角色的帳號全對 → 不送；老師兼學生照送", async () => {
     for (const [i, roles] of ([["teacher"], ["admin"], []] as Role[][]).entries()) {
       const who = account(roles, `x${i}`);
-      const id = await handIn(who, "full-01", 40);
-      expect(await reward.execute({ actor: who, attemptId: id })).toEqual({
-        granted: false,
-      });
+      const id = await handInAndReward(who, "full-01", 40);
+      expect(await seen(id, who)).toBe(false);
     }
     expect(perfectGrants()).toEqual([]);
     const both = account(["teacher", "student"], "both");
-    const id = await handIn(both, "full-01", 40);
-    expect(await reward.execute({ actor: both, attemptId: id })).toEqual({
-      granted: true,
-    });
+    const id = await handInAndReward(both, "full-01", 40);
+    expect(await seen(id, both)).toBe(true);
   });
 
-  it("AC-5：路人全對 → 不送（成績頁沒有帳號）", async () => {
+  it("AC-5：路人全對 → 不送", async () => {
     const id = await handIn(null, "full-01", 40, 40, "guest-1");
-    expect(await reward.execute({ actor: null, attemptId: id })).toEqual({
-      granted: false,
-    });
+    await reward.execute({ actor: null, attemptId: id });
     expect(perfectGrants()).toEqual([]);
+    expect(await seen(id, null)).toBe(false);
   });
 
-  it("路人全對後認領到帳號、再打開成績頁 → 照樣送（認領本身不送）", async () => {
+  it("路人全對後認領到帳號 → 不送（交卷那一刻不是學生帳號）", async () => {
     const id = await handIn(null, "full-01", 40, 40, "guest-1");
+    await reward.execute({ actor: null, attemptId: id });
     await attempts.claimGuestAttempts("guest-1", student.id);
+    expect(await seen(id)).toBe(false);
     expect(perfectGrants()).toEqual([]);
-    expect(await reward.execute({ actor: student, attemptId: id })).toEqual({
-      granted: true,
-    });
   });
 
   it("別人的作答 → 不送、不透露", async () => {
     const other = account(["student"], "other");
     const id = await handIn(other, "full-01", 40);
-    expect(await reward.execute({ actor: student, attemptId: id })).toEqual({
-      granted: false,
-    });
-    expect(await reward.execute({ actor: student, attemptId: "nope" })).toEqual({
-      granted: false,
-    });
+    await reward.execute({ actor: student, attemptId: id });
+    await reward.execute({ actor: student, attemptId: "nope" });
     expect(perfectGrants()).toEqual([]);
+    expect(await seen(id)).toBe(false);
+    expect(await seen("nope")).toBe(false);
   });
 
   it("AC-6：池子空 → 不送、不報錯", async () => {
     // 唯一一份是自己考的那份，學生已經擁有：池子是空的
     sets = sets.filter((s) => s.setId === "full-01");
-    const id = await handIn(student, "full-01", 40);
-    expect(await reward.execute({ actor: student, attemptId: id })).toEqual({
-      granted: false,
-    });
+    const id = await handInAndReward(student, "full-01", 40);
     expect(perfectGrants()).toEqual([]);
+    expect(await seen(id)).toBe(false);
   });
 
-  it("AC-7：結算交出（逾時、回來看時補結算）的作答第一次 40/40 → 照樣送", async () => {
-    // 目前逾時一律記白卷，實際不會 40/40；這裡放假資料驗證「不分交卷方式」
-    const a = await attempts.create({
-      setId: "full-01",
-      accountId: student.id,
-      guestId: null,
-      startedAt: new Date("2026-12-18T00:00:00Z"),
-    });
-    const deadline = new Date("2026-12-18T00:40:00Z");
-    await attempts.submit(a.id, {}, result(40), deadline);
-    expect(await reward.execute({ actor: student, attemptId: a.id })).toEqual({
-      granted: true,
-    });
-    expect(perfectGrants()[0].acquiredAt).toEqual(deadline);
-  });
-
-  it("AC-10：同一場重新整理、同時打開兩次 → 只送 1 份，兩次都顯示有送", async () => {
+  it("AC-10：同一筆作答被判兩次（同時）→ 只送 1 份", async () => {
     const id = await handIn(student, "full-01", 40);
-    const [x, y] = await Promise.all([
+    await Promise.all([
       reward.execute({ actor: student, attemptId: id }),
       reward.execute({ actor: student, attemptId: id }),
     ]);
-    const z = await reward.execute({ actor: student, attemptId: id });
-    expect([x, y, z]).toEqual([{ granted: true }, { granted: true }, { granted: true }]);
     expect(perfectGrants()).toHaveLength(1);
+    expect(await seen(id)).toBe(true);
   });
 
   it("AC-11：只從可解鎖池送：公開、下架、刪除、退回、已擁有的不送", async () => {
@@ -271,30 +241,25 @@ describe("第一次交卷 100% 送 1 份考卷（#381）", () => {
       maxUses: null,
     });
     // 公開考卷第一次 40/40 也送（送的那份從池子挑）
-    const id = await handIn(student, "full-01", 40);
-    expect(await reward.execute({ actor: student, attemptId: id })).toEqual({
-      granted: true,
-    });
+    await handInAndReward(student, "full-01", 40);
     expect(perfectGrants().map((h) => h.setId)).toEqual(["pending"]);
   });
 
   it("AC-12：成績頁只知道有沒有送，不知道是哪一份", async () => {
-    const id = await handIn(student, "full-01", 40);
-    expect(Object.keys(await reward.execute({ actor: student, attemptId: id }))).toEqual([
+    const id = await handInAndReward(student, "full-01", 40);
+    expect(Object.keys(await notice.execute({ actor: student, attemptId: id }))).toEqual([
       "granted",
     ]);
   });
 
   it("AC-13：不影響註冊送、每週送（交卷不會觸發它們）", async () => {
-    const id = await handIn(student, "full-01", 40);
-    await reward.execute({ actor: student, attemptId: id });
+    await handInAndReward(student, "full-01", 40);
     expect(holdings.all().map((h) => h.source)).toEqual(["legacy", "perfect"]);
   });
 
-  it("AC-8：發放丟例外 → 往外丟（交給錯誤頁），作答原封不動；之後再打開會送、只送一次", async () => {
+  it("AC-8：發放丟例外 → 往外丟（SubmitExam 負責隔離），作答原封不動", async () => {
     const id = await handIn(student, "full-01", 40);
     const before = await attempts.findById(id);
-    const real = holdings.grantRandom.bind(holdings);
     holdings.grantRandom = async () => {
       throw new Error("資料庫連不上");
     };
@@ -303,11 +268,46 @@ describe("第一次交卷 100% 送 1 份考卷（#381）", () => {
     );
     expect(await attempts.findById(id)).toEqual(before);
     expect(perfectGrants()).toEqual([]);
+  });
+});
+
+describe("不補送：只在交卷那一刻判定（#381，Marsen 2026-12-19 ③）", () => {
+  it("池子空時交卷沒送 → 之後新考卷上架，打開成績頁、重考全對都不補送", async () => {
+    sets = sets.filter((s) => s.setId === "full-01");
+    const first = await handInAndReward(student, "full-01", 40);
+    expect(perfectGrants()).toEqual([]);
+    addSet("new-1");
+    addSet("new-2");
+    expect(await seen(first)).toBe(false);
+    const again = await handInAndReward(student, "full-01", 40);
+    expect(await seen(again)).toBe(false);
+    expect(perfectGrants()).toEqual([]);
+  });
+
+  it("非學生角色時滿分沒送 → 之後加學生角色，打開成績頁、重考全對都不補送", async () => {
+    const teacher = account(["teacher"], "t1");
+    const first = await handInAndReward(teacher, "full-01", 40);
+    expect(perfectGrants()).toEqual([]);
+    const nowStudent = account(["teacher", "student"], "t1");
+    expect(await seen(first, nowStudent)).toBe(false);
+    const again = await handInAndReward(nowStudent, "full-01", 40);
+    expect(await seen(again, nowStudent)).toBe(false);
+    expect(perfectGrants()).toEqual([]);
+  });
+
+  it("第一次交卷那一刻沒送（例如發放失敗）→ 之後打開成績頁、重考全對都永遠不送", async () => {
+    const id = await handIn(student, "full-01", 40);
+    const real = holdings.grantRandom.bind(holdings);
+    holdings.grantRandom = async () => {
+      throw new Error("資料庫連不上");
+    };
+    await expect(reward.execute({ actor: student, attemptId: id })).rejects.toThrow();
     holdings.grantRandom = real;
-    expect(await reward.execute({ actor: student, attemptId: id })).toEqual({
-      granted: true,
-    });
-    await reward.execute({ actor: student, attemptId: id });
-    expect(perfectGrants()).toHaveLength(1);
+    // 成績頁只讀：開幾次都不會送
+    expect(await seen(id)).toBe(false);
+    expect(await seen(id)).toBe(false);
+    const again = await handInAndReward(student, "full-01", 40);
+    expect(await seen(again)).toBe(false);
+    expect(perfectGrants()).toEqual([]);
   });
 });

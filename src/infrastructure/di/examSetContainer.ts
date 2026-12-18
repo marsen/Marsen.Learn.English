@@ -13,6 +13,7 @@ import { GetStudentDashboard } from "@/application/dashboard/studentDashboard";
 import { GrantHoldings } from "@/application/collection/grantHoldings";
 import { GetNewExams, MarkNewExamsSeen } from "@/application/collection/newExams";
 import { RewardFirstPerfect } from "@/application/collection/rewardFirstPerfect";
+import { PerfectGrantNotice } from "@/application/collection/perfectGrantNotice";
 import { ClaimGuestAttempts } from "@/application/exam/claimGuestAttempts";
 import { GetAttemptAudio } from "@/application/exam/getAttemptAudio";
 import { GetAttemptResult } from "@/application/exam/getAttemptResult";
@@ -144,7 +145,13 @@ export function startExam(): StartExam {
 
 export function submitExam(): SubmitExam {
   const c = container();
-  return new SubmitExam(c.sets, c.attempts);
+  // 交卷那一刻判定第一次全對送 1 份（#381）
+  return new SubmitExam(
+    c.sets,
+    c.attempts,
+    undefined,
+    new RewardFirstPerfect(c.sets, c.attempts, c.grants),
+  );
 }
 
 export function getAttemptResult(): GetAttemptResult {
@@ -157,10 +164,10 @@ export function settleAttemptOnView(): SettleAttemptOnView {
   return new SettleAttemptOnView(c.sets, c.attempts);
 }
 
-/** 第一次交卷 100% 送 1 份考卷（#381）：成績頁在結算之後、取成績之前跑 */
-export function rewardFirstPerfect(): RewardFirstPerfect {
+/** 成績頁看這筆作答交卷時有沒有換到滿分送（#381，只讀） */
+export function perfectGrantNotice(): PerfectGrantNotice {
   const c = container();
-  return new RewardFirstPerfect(c.sets, c.attempts, c.holdings, c.grants);
+  return new PerfectGrantNotice(c.attempts, c.holdings);
 }
 
 export function settleOverdueAttempts(): SettleOverdueAttempts {

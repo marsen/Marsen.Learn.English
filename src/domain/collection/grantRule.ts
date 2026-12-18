@@ -21,8 +21,8 @@ export type VisitEvent = {
 };
 
 /**
- * 觸發事件：交卷（#381）。不分手動交卷、逾時結算、回來看時補結算，
- * application 在打開成績頁時拿那一筆作答算出來（見 rewardFirstPerfect.ts）。
+ * 觸發事件：交卷（#381）。只在交卷那一刻發生一次（SubmitExam 寫入成功之後，見 rewardFirstPerfect.ts），
+ * 之後不再補判；逾時結算、補結算一律白卷，不會全對。
  */
 export type HandInEvent = {
   type: "handIn";
@@ -118,7 +118,7 @@ export const weeklyRule: GrantRule = {
 /**
  * 滿分送（#381）：學生第一次交某份完整考卷就全對，從可解鎖池隨機送 1 份。
  * 鍵是那份考卷，一輩子一次；之後重考全對不送（不是第一次）。
- * 拿到的時間記那筆作答的交卷時間，成績頁靠它判斷「這次」有送（RewardFirstPerfect，application/collection/rewardFirstPerfect.ts）。
+ * 拿到的時間記那筆作答的交卷時間，成績頁靠它判斷「這次」有送（PerfectGrantNotice，application/collection/perfectGrantNotice.ts）。
  */
 export const perfectRule: GrantRule = {
   id: "perfect",
@@ -141,7 +141,7 @@ export const perfectRule: GrantRule = {
 /**
  * 滿分送的冪等鍵前段：每份考卷一個。
  * source_ref＝eventKey＋`#`＋k，跟 HoldingRepository.grantRandom 的 SQL（`eventKey || '#' || k`）一致；
- * 這個格式重複在兩處（另一處是 RewardFirstPerfect 查 `${perfectEventKey(setId)}#1`），改格式兩邊要一起改。
+ * 這個格式重複在兩處（另一處是 PerfectGrantNotice 查 `${perfectEventKey(setId)}#1`），改格式兩邊要一起改。
  */
 export const perfectEventKey = (setId: string) => `set:${setId}`;
 

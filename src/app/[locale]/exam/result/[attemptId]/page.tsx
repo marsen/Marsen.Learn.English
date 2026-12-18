@@ -18,7 +18,7 @@ import { notFound, redirect } from "next/navigation";
 import {
   getAttemptResult,
   openExam,
-  rewardFirstPerfect,
+  perfectGrantNotice,
   settleAttemptOnView,
 } from "@/infrastructure/di/examSetContainer";
 import { requestLoginCodeAction, verifyLoginCodeAction } from "@/app/actions/auth";
@@ -46,8 +46,8 @@ export default async function ResultPage({
   const landing = await settleAttemptOnView().execute({ actor, guestId, attemptId });
   if (landing.kind === "notFound") notFound();
   if (landing.kind === "resume") redirect(await localePath(`/exam/${landing.setId}`));
-  // 第一次交完整考卷就全對送 1 份（#381）：交卷、成績已經存好才發；發放失敗交給錯誤頁，重新整理再跑（冪等）
-  const reward = await rewardFirstPerfect().execute({ actor, attemptId });
+  // 第一次交完整考卷就全對送 1 份（#381）：發放只在交卷那一刻，這裡只看那次有沒有送，不補送
+  const reward = await perfectGrantNotice().execute({ actor, attemptId });
   const result = await getAttemptResult().execute({ actor, guestId, attemptId });
   // 不存在、不是你的：共用錯誤頁（#335），兩者回應一致
   if (!result) notFound();

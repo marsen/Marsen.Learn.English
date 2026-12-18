@@ -1,47 +1,41 @@
 import type { Attempt } from "@/domain/exam/attempt";
 import type { AttemptRepository } from "@/domain/exam/attemptRepository";
 import type { ExamSetRepository } from "@/domain/examSet/examSetRepository";
-import type { HoldingRepository } from "@/domain/collection/holdingRepository";
-import { perfectEventKey } from "@/domain/collection/grantRule";
 import { isPerfectFullExam } from "@/domain/examSet/fullExam";
 import type { Actor } from "@/application/shared/actor";
 import type { GrantHoldings } from "./grantHoldings";
 
 /**
- * 第一次交卷 100% 送 1 份考卷（#381）：打開成績頁時跑，不在交卷流程裡。
- * - 不分手動交卷、逾時結算、回來看時補結算：成績頁前面已經結算好，這裡只看存好的作答
- * - 發放失敗（資料庫錯誤）不接，交給最終防線；交卷和成績早就存好，重新整理再跑一次（冪等）
- * - 「第一次」＝這個帳號這份考卷已交卷的作答裡，交卷時間最早的那筆（路人作答認領過來的也算）
- * - 回傳這筆作答有沒有換到滿分送：冪等鍵那一筆存在，而且拿到時間＝這筆的交卷時間
- *   （重新整理、別的作答的成績頁都判得一樣）
+ * 第一次交卷 100% 送 1 份考卷（#381）：只在**交卷那一刻**判定一次，之後不補送（Marsen 2026-12-19 ③）。
+ * - 由 SubmitExam 在這筆作答真的交出去（寫入成功）的那一次呼叫；成績頁、認領、新考卷上架、加角色都不會再跑
+ * - 判定用的是當下的狀態：當時的角色（要有學生）、當時的可解鎖池（空了就不送）
+ * - 判定結果就是資料庫裡有沒有那一筆（冪等鍵 `set:<setId>#1`）；沒寫就是沒送，不會有人回頭再判
+ * - 逾時結算、回來看時補結算一律記白卷（handIn.ts，#293），不會全對，所以不接（PR #94 ①）
+ * - 「第一次」＝這個帳號這份考卷已交卷的作答裡，交卷時間最早的那筆
+ * - 發放失敗（資料庫錯誤）往外丟；SubmitExam 決定不讓它弄壞交卷
  */
 export class RewardFirstPerfect {
   constructor(
     private readonly sets: ExamSetRepository,
     private readonly attempts: AttemptRepository,
-    private readonly holdings: HoldingRepository,
     private readonly grants: GrantHoldings,
   ) {}
 
-  async execute(input: {
-    actor: Actor;
-    attemptId: string;
-  }): Promise<{ granted: boolean }> {
-    const none = { granted: false };
+  async execute(input: { actor: Actor; attemptId: string }): Promise<void> {
     const actor = input.actor;
-    if (!actor) return none;
+    if (!actor) return;
     const attempt = await this.attempts.findById(input.attemptId);
-    if (!attempt || attempt.accountId !== actor.id) return none;
-    if (!attempt.result || !attempt.submittedAt) return none;
+    if (!attempt || attempt.accountId !== actor.id) return;
+    if (!attempt.result || !attempt.submittedAt) return;
     const set = await this.sets.findForAttempt(attempt.setId);
-    if (!set) return none;
+    if (!set) return;
     const perfectFullExam = isPerfectFullExam(set.paper, attempt.result);
-    if (!perfectFullExam) return none;
+    if (!perfectFullExam) return;
     const mine = (await this.attempts.listSubmittedByAccount(actor.id)).filter(
       (a) => a.setId === attempt.setId,
     );
     const firstHandIn = earliest(mine)?.id === attempt.id;
-    if (!firstHandIn) return none;
+    if (!firstHandIn) return;
     await this.grants.handle({
       type: "handIn",
       accountId: actor.id,
@@ -51,15 +45,6 @@ export class RewardFirstPerfect {
       perfectFullExam,
       firstHandIn,
     });
-    const grant = await this.holdings.findGrant(
-      actor.id,
-      "perfect",
-      `${perfectEventKey(attempt.setId)}#1`,
-    );
-    return {
-      granted:
-        grant !== null && grant.acquiredAt.getTime() === attempt.submittedAt.getTime(),
-    };
   }
 }
 
