@@ -6,8 +6,8 @@ import { spawnSync } from "node:child_process";
 import { rmSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { readEnvFiles } from "./e2e/envFiles.mjs";
-import { checkResetTarget, prepareE2eEnv } from "./e2e/resetGuard.mjs";
+import { nextDevEnvLeaks, readEnvFiles } from "./e2e/envFiles.mjs";
+import { DROPPED_KEYS, checkResetTarget, prepareE2eEnv } from "./e2e/resetGuard.mjs";
 import { resetDatabase } from "./e2e/resetDb.mjs";
 import { busyAddresses, devLockStatus, preflightProblems } from "./e2e/preflight.mjs";
 
@@ -36,6 +36,13 @@ for (const k of Object.keys(process.env)) if (!(k in env)) delete process.env[k]
 Object.assign(process.env, env);
 const target = checkResetTarget(process.env);
 if (!target.ok) fail(target.reason);
+// next dev 會自己讀這個目錄的 .env*，把拿掉的 R2 設定補回去：這個目錄自己的檔不能有
+const leaks = nextDevEnvLeaks(root, DROPPED_KEYS);
+if (leaks.length > 0)
+  fail(
+    `這個目錄（${root}）自己的 ${leaks.map((l) => `${l.file}（${l.keys.join("、")}）`).join("、")} 有 R2 設定，` +
+      "next dev 會把它讀回網站、錄音會去找 R2。請改在沒有自己 .env.local 的 worktree 跑（設定會從主 checkout 讀），或把那幾行註解掉",
+  );
 
 // 3. 網站起得來嗎：起不來就不要先把資料庫砍掉（port 要跟 e2e/playwright.config.ts 一樣）
 const PORT = 3378;

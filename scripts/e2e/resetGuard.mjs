@@ -18,8 +18,7 @@ export const DEFAULT_AUDIO_DIR = ".data/audio";
 /**
  * 這次要用的環境變數：shell 的環境 ← .env.local 覆蓋 ← .env.e2e.local 覆蓋；
  * 再拿掉 R2 設定、補 AUDIO_LOCAL_DIR 預設值。
- * __NEXT_PROCESSED_ENV 讓 next dev 不再自己讀執行目錄的 .env*（@next/env 的內部旗標），
- * 網站拿到的就是這裡檢查過的這一份，不會把 R2 設定讀回去。
+ * 注意：next dev 仍會自己讀執行目錄的 .env*，把這裡拿掉的 key 補回去；所以執行目錄自己的 .env* 不能有這些 key（e2e-guest.mjs 會先檢查）。
  * @param {{ shell: Record<string, string | undefined>; local: Record<string, string>; e2e: Record<string, string> }} input
  * @returns {Record<string, string>}
  */
@@ -30,7 +29,6 @@ export function prepareE2eEnv({ shell, local, e2e }) {
     if (v !== undefined) env[k] = v;
   for (const k of DROPPED_KEYS) delete env[k];
   if (!env.AUDIO_LOCAL_DIR?.trim()) env.AUDIO_LOCAL_DIR = DEFAULT_AUDIO_DIR;
-  env.__NEXT_PROCESSED_ENV = "true";
   return env;
 }
 

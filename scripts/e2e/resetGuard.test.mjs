@@ -71,12 +71,6 @@ describe("組出這次要用的設定（#378）", () => {
     ).toBe(".data/audio");
   });
 
-  it("讓 next dev 不再自己讀 .env*（設 __NEXT_PROCESSED_ENV）", () => {
-    expect(prepareE2eEnv({ shell: {}, local: {}, e2e: {} }).__NEXT_PROCESSED_ENV).toBe(
-      "true",
-    );
-  });
-
   it("只有 .env.local 加一行 E2E_RESET_DB_HOST 的 .env.e2e.local：放行", () => {
     const env = prepareE2eEnv({
       shell: {},

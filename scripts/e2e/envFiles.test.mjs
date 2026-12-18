@@ -8,6 +8,7 @@ import {
   LOCAL_FILE,
   findFirst,
   mainCheckoutDir,
+  nextDevEnvLeaks,
   readEnvFiles,
 } from "./envFiles.mjs";
 
@@ -86,5 +87,27 @@ describe("找設定檔（#378）", () => {
     expect(r.e2ePath).toBeNull();
     expect(Object.keys(r.local)).toHaveLength(0);
     expect(Object.keys(r.e2e)).toHaveLength(0);
+  });
+
+  it("執行目錄自己的 .env* 有 R2 的 key：列出檔名和 key（不含值），註解掉的不算", () => {
+    const root = tempDir();
+    writeFileSync(
+      join(root, LOCAL_FILE),
+      "A=1\nR2_BUCKET=secret-value\n# R2_ACCOUNT_ID=x\n",
+    );
+    writeFileSync(join(root, ".env"), "AUDIO_CDN_BASE=https://x\n");
+    const leaks = nextDevEnvLeaks(root, ["R2_BUCKET", "R2_ACCOUNT_ID", "AUDIO_CDN_BASE"]);
+    expect(leaks).toEqual([
+      { file: ".env.local", keys: ["R2_BUCKET"] },
+      { file: ".env", keys: ["AUDIO_CDN_BASE"] },
+    ]);
+    expect(JSON.stringify(leaks)).not.toContain("secret-value");
+  });
+
+  it("沒有 .env* 或沒有那些 key：空陣列", () => {
+    const root = tempDir();
+    expect(nextDevEnvLeaks(root, ["R2_BUCKET"])).toEqual([]);
+    writeFileSync(join(root, ".env.development"), "A=1\n");
+    expect(nextDevEnvLeaks(root, ["R2_BUCKET"])).toEqual([]);
   });
 });

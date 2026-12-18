@@ -41,7 +41,8 @@ pnpm e2e:guest
 
 - 讀 `.env.local`，再用 `.env.e2e.local` 覆蓋（`scripts/e2e/envFiles.mjs`）。`.env.e2e.local` 是 e2e 專用、只需要一行 `E2E_RESET_DB_HOST`，被 `.gitignore` 的 `.env*.local` 擋掉
 - 每個檔各自先找執行的目錄，沒有就找主 checkout（`git rev-parse --git-common-dir` 所在的目錄）。腳本通常在另一個 worktree 跑（平常目錄的 3100 有 `next dev`，同目錄不能再起一個），這樣就讀得到平常目錄的設定，不用複製
-- 整理（純函式 `prepareE2eEnv`，`scripts/e2e/resetGuard.mjs`）：`R2_*` 和要先有 R2 的 `AUDIO_CDN_BASE`、`AUDIO_PASS_SECRET` 一律拿掉；`AUDIO_LOCAL_DIR` 沒設用 `.data/audio`（相對執行的目錄）；設 `__NEXT_PROCESSED_ENV=true`，`next dev` 就不再自己讀執行目錄的 `.env*`（`@next/env` 的內部旗標），網站拿到的就是防呆檢查過的這一份
+- 整理（純函式 `prepareE2eEnv`，`scripts/e2e/resetGuard.mjs`）：`R2_*` 和要先有 R2 的 `AUDIO_CDN_BASE`、`AUDIO_PASS_SECRET` 一律拿掉；`AUDIO_LOCAL_DIR` 沒設用 `.data/audio`（相對執行的目錄）
+- `next dev` 會自己讀執行目錄的 `.env.development.local`、`.env.local`、`.env.development`、`.env`，把拿掉的 key 補回去（`@next/env` 第一次編譯完、檔案改動時 `forceReload` 重讀，擋不掉）。所以清資料庫前先查這些檔（`nextDevEnvLeaks`，`scripts/e2e/envFiles.mjs`，只看 key 名稱）：有 `R2_*`、`AUDIO_CDN_BASE`、`AUDIO_PASS_SECRET` 就中止，請改在沒有自己 `.env.local` 的 worktree 跑。平常目錄的 `.env.local` 有 R2，所以只能在另一個 worktree 跑
 - 之後的子程序（drizzle-kit、seed、Playwright、`next dev`）都用這一份。腳本只印兩個檔的路徑，不印值
 
 

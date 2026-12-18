@@ -40,7 +40,7 @@ pnpm build
 
 - 拿掉 `R2_*`（以及要先有 R2 的 `AUDIO_CDN_BASE`、`AUDIO_PASS_SECRET`），錄音放本機
 - `AUDIO_LOCAL_DIR` 沒設時用 `.data/audio`；相對路徑以執行的目錄為準（寫成絕對路徑的話，範例錄音會寫到那裡）
-- 讓 `next dev` 不再自己讀執行目錄的 `.env*`，網站用的就是檢查過的這一份
+- `next dev` 會自己讀執行目錄的 `.env*`，會把 R2 讀回去，所以**執行目錄自己的 `.env*` 不能有 `R2_*`**（有就中止，不碰資料庫）。平常目錄的 `.env.local` 有 R2，所以一律在另一個 worktree 跑
 - 只准 `DATABASE_URL` 的主機名稱等於 `E2E_RESET_DB_HOST`：沒設、不相符、`NODE_ENV=production` 都中止，不碰資料庫。**`DATABASE_URL` 只准 Neon 的 dev branch**，腳本會把它指的資料庫整個砍掉重建（3100 的登入也會失效）
 
 **第一次**：在平常目錄建 `.env.e2e.local`（不進 git），只要一行，填 dev branch 的主機名稱（`DATABASE_URL` 裡 `@` 後面、第一個 `:` 或 `/` 前面那段）：
@@ -59,11 +59,9 @@ cd /Users/marsen/Repo/Marsen/Marsen.Learn.English-e2e && pnpm install && pnpm e2
 git -C /Users/marsen/Repo/Marsen/Marsen.Learn.English worktree remove /Users/marsen/Repo/Marsen/Marsen.Learn.English-e2e
 ```
 
-worktree 已經在了就不用 `add`，改成 `git -C /Users/marsen/Repo/Marsen/Marsen.Learn.English-e2e checkout --detach origin/<要測的分支>`。worktree 裡自己有 `.env.local` 時用它的（不用刪，R2 一樣會被拿掉）。
+worktree 已經在了就不用 `add`，改成 `git -C /Users/marsen/Repo/Marsen/Marsen.Learn.English-e2e checkout --detach origin/<要測的分支>`。worktree 裡自己有 `.env.local` 時用它的；裡面不能有沒註解的 `R2_*`，有就刪掉那個 `.env.local`（設定改從平常目錄讀）。
 
-也可以在平常目錄跑：先關掉那裡的 `pnpm dev`（3100），再 `pnpm e2e:guest`。跑完 dev 資料庫只剩 seed 的資料。
-
-會中止、不碰資料庫的情況（結束碼 1，訊息寫原因和怎麼處理）：上面的設定不對；port 3378 已經有程序在 listen（只綁 `127.0.0.1` 或只綁 `::`/`::1` 的也算，用 `lsof -nP -iTCP:3378 -sTCP:LISTEN` 找）；這個目錄已經有別的 `next dev`（訊息會寫 pid）。
+會中止、不碰資料庫的情況（結束碼 1，訊息寫原因和怎麼處理）：上面的設定不對；執行目錄自己的 `.env*` 有 `R2_*`；port 3378 已經有程序在 listen（只綁 `127.0.0.1` 或只綁 `::`/`::1` 的也算，用 `lsof -nP -iTCP:3378 -sTCP:LISTEN` 找）；這個目錄已經有別的 `next dev`（訊息會寫 pid）。
 
 看結果：
 

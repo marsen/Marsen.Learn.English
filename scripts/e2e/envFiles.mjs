@@ -60,3 +60,30 @@ export function readEnvFiles(root, main = mainCheckoutDir(root)) {
   const read = (p) => (p ? parseEnv(readFileSync(p, "utf8")) : {});
   return { local: read(localPath), e2e: read(e2ePath), localPath, e2ePath };
 }
+
+/** next dev 在開發模式會自己讀的檔（@next/env），在執行的目錄找 */
+export const NEXT_DEV_ENV_FILES = [
+  ".env.development.local",
+  ".env.local",
+  ".env.development",
+  ".env",
+];
+
+/**
+ * 執行的目錄自己的 .env* 裡，有寫到 keys 的檔（只回檔名和 key 名稱，不回值）。
+ * next dev 會把腳本拿掉的 key 從這些檔補回去（第一次編譯完、或檔案改動時 @next/env 會重讀），所以有就要中止。
+ * @param {string} root
+ * @param {string[]} keys
+ * @returns {{ file: string; keys: string[] }[]}
+ */
+export function nextDevEnvLeaks(root, keys) {
+  const leaks = [];
+  for (const file of NEXT_DEV_ENV_FILES) {
+    const p = join(root, file);
+    if (!existsSync(p)) continue;
+    const parsed = parseEnv(readFileSync(p, "utf8"));
+    const found = keys.filter((k) => k in parsed);
+    if (found.length > 0) leaks.push({ file, keys: found });
+  }
+  return leaks;
+}
