@@ -21,3 +21,6 @@ next-env.d.ts
 
 # Cloudflare wrangler 的暫存
 .wrangler/
+
+# 路人主線實跑（pnpm e2e:guest，#378）的截圖與失敗紀錄
+/e2e/.output/

@@ -30,6 +30,25 @@ pnpm lint     # 含分層規則檢查
 pnpm build
 ```
 
+## 路人主線實跑（Playwright，#378）
+
+```bash
+pnpm e2e:guest
+```
+
+一行跑完：（第一次）把 Chromium 裝進 `node_modules` → 檢查連線是 dev → **清空資料庫**、migration、seed → 在 **3378** 起網站 → 桌面與 375px 各跑一遍「考卷清單 → 開考 → 作答 → 交卷 → 成績頁」→ 印摘要 → 關掉網站（失敗也會關）。
+
+- **只准連 Neon 的 dev branch**：會把 `DATABASE_URL` 指的資料庫整個砍掉重建（3100 的登入也會失效）
+- 前置條件（`.env.local`）：
+  - `E2E_RESET_DB_HOST` 填 dev branch 的主機名稱（`DATABASE_URL` 裡 `@` 後面、`/` 前面那段）。跟 `DATABASE_URL` 的主機名稱完全相同才會跑；沒設、不相符、`NODE_ENV=production`、有 `R2_*` 設定都會中止，不碰資料庫
+  - `AUDIO_LOCAL_DIR` 要設（範例考卷的錄音複製到這裡）
+  - 3378 不能被佔用（被佔用就直接失敗，不會拿別的網站來測）
+- 資料：只有管理員 `admin@marsen.me` 和一份公開考卷 `s1-sample-0001`（`tests/fixtures/set.sample.json`，錄音用首頁範例的）。主線填 7 對 3 錯，成績要是 7/10
+- 截圖：`e2e/.output/<desktop|mobile-375>/01～05-*.png`（每次開跑先清掉；不進 git）。失敗當下的截圖在 `e2e/.output/test-results/`
+- 摘要：每個尺寸一行通過／失敗；失敗時寫出哪一步、桌面或 375px。結束碼全過 0、否則 1
+- 不進 `pnpm test`、不進 CI。只裝瀏覽器：`pnpm e2e:install`
+- 設計：`docs/378-…/designs/design-guest-e2e.md`
+
 ## 接上 Neon 與 Resend（上線前）
 
 1. Neon 建專案，把連線網址填進 `.env.local` 的 `DATABASE_URL`
