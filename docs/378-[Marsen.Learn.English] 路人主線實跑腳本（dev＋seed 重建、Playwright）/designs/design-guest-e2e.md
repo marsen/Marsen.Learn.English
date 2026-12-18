@@ -1,0 +1,173 @@
+# Design: 路人主線實跑腳本（dev＋seed 重建、Playwright）
+
+**來源**：marsen/Marsen.Backlog#378 的驗收條件（判級 `build`，不寫 spec）；#366 第一小步。本機模式（團隊在 worktree 做，只連 dev），做法照主管的決定（決定紀錄 1～12）
+
+| AC | 內容 |
+|---|---|
+| AC-1 | 一行指令完成：重建 DB → 起網站 → 跑主線 → 輸出通過／失敗摘要 |
+| AC-2 | 重建前檢查連線不是正式環境，是就中止 |
+| AC-3 | 每步斷言：頁面出現、沒有錯誤畫面 |
+| AC-4 | 375px 版面沒有元素超出畫面寬度 |
+| AC-5 | 開始考試連按兩次只建一筆作答 |
+| AC-6 | 成績頁分數等於 seed 預期 |
+| AC-7 | 桌面與 375px 每步截圖存到不進 git 的資料夾 |
+| AC-8 | 不檢查文字、顏色、樣式；不做截圖比對 |
+| AC-9 | `pnpm lint`、`pnpm test`、`pnpm build` 通過；腳本不加進 `pnpm test` |
+| AC-10 | 截圖資料夾已列入 `.gitignore`，跑完 `git status` 乾淨 |
+| AC-11 | 一行指令的入口與用法寫進 README（script 名稱、前置條件、只准連 dev） |
+| AC-12 | 跑完即使失敗也關掉自己起的網站程序 |
+| AC-13 | 連跑兩次結果相同 |
+| AC-14 | 失敗時摘要說出哪一步、桌面或 375px |
+| AC-15 | PR 的驗收報告附一次實跑的摘要與截圖 |
+
+## 內容
+
+### 1. 一行指令與流程
+
+```bash
+pnpm e2e:guest
+```
+
+＝ `node --env-file-if-exists=.env.local scripts/e2e-guest.mjs`，依序：
+
+1. **瀏覽器**：`PLAYWRIGHT_BROWSERS_PATH=0`（裝在 `node_modules` 裡，不裝全域）。每次都跑 `pnpm e2e:install`（`playwright install --only-shell chromium`）：已經裝好 Playwright 自己會跳過，不另外判斷
+2. **防呆**（第 3 節）：不過就中止，不連資料庫
+3. **重建 DB**（第 2 節）
+4. **跑 Playwright**：`playwright test -c e2e/playwright.config.ts`。網站由 Playwright 的 `webServer` 起（`next dev -p 3378`，`reuseExistingServer: false`：3378 被佔用就直接失敗，不會拿別人的網站來測；等 `/robots.txt` 回應就算起來了，它不連資料庫、會跑環境變數檢查）；跑完不論成敗 Playwright 都會關掉它（AC-12）
+5. **摘要**：自訂 reporter（`e2e/summaryReporter.ts`）印「桌面／375px 各自通過或失敗」；失敗時印出失敗的步驟名稱與尺寸（AC-14）。結束碼：全過 0，否則 1
+
+`.env.local` 的值只由腳本自己讀（`--env-file-if-exists`），檔案不存在時防呆會說 `DATABASE_URL` 沒設定，不會冒出 Node 的原生錯誤。
+
+### 2. seed 內容與載入方式、重建指令
+
+**重建**（決定 3）：在防呆放行的那個 `DATABASE_URL` 上依序執行
+
+```sql
+DROP SCHEMA IF EXISTS drizzle CASCADE;
+DROP SCHEMA IF EXISTS public CASCADE;
+CREATE SCHEMA public;
+```
+
+接著 `drizzle-kit migrate`（`drizzle.config.ts` 用 dotenv 讀 `.env.local`，dotenv 不覆蓋已經有的變數，子程序明確帶入檢查過的 `DATABASE_URL`），再跑 seed。
+
+**seed**（決定 2，缺了才補最小必需）：
+
+| 資料 | 來源 | 為什麼要 |
+|---|---|---|
+| 管理員帳號 `admin@marsen.me` | 沿用 `scripts/db-seed.mjs` | `exam_sets.uploaded_by` 外鍵 |
+| 公開考卷 `s1-sample-0001` | `tests/fixtures/set.sample.json`：`status='approved'`、`access='public'` | 路人只看得到公開考卷（`canTake`），10 題、答案已知 |
+| 錄音 | 複製 `public/landing-demo/audio.mp3` 到 `AUDIO_LOCAL_DIR/<set_id>/audio-<sha 前 8 碼>.mp3` | 不用 R2；考試頁要拿得到錄音 |
+
+- 不建 holdings、不建其他帳號（路人不需要擁有）
+- 寫入方式跟網站上傳一樣：`exam_sets` 與 `exam_set_privates` 用 Neon 的 `transaction`（同一個交易）寫入；時間軸照 `toPublicTiming` 只留播放需要的欄位；`audio_key` 照 `audioKeyFor` 的格式
+- 不走網站的上傳流程：上傳會檢查錄音雜湊要等於 set.json 宣告的值，範例考卷的錄音不在 repo 裡
+- 每次都先砍光重建，所以連跑兩次的起點一樣（AC-13）
+
+### 3. 正式環境防呆（AC-2，決定 4）
+
+純函式 `checkResetTarget(env)`（`scripts/e2e/resetGuard.mjs`，vitest 測試），任一條不合就中止、說明原因，不印出連線字串、主機名稱等設定值：
+
+| 條件 | 中止訊息要說的 |
+|---|---|
+| 沒有 `DATABASE_URL` | 沒設定（`.env.local` 不存在或沒填） |
+| 沒有 `E2E_RESET_DB_HOST` | 要填 dev branch 的主機名稱才放行 |
+| `DATABASE_URL` 解析不了 | 格式不對 |
+| `DATABASE_URL` 的主機名稱 ≠ `E2E_RESET_DB_HOST`（完全相同，不分大小寫，前後空白去掉） | 不相符，可能連到別的資料庫 |
+| `NODE_ENV=production` | 正式環境不跑 |
+| 有任一 `R2_*` | 會動到正式的錄音儲存，不跑 |
+| 沒有 `AUDIO_LOCAL_DIR` | seed 的錄音要放本機 |
+
+Neon 的主機名稱看不出是哪個 branch，所以不用「名稱裡有沒有 dev」去猜，改成明確允許：`E2E_RESET_DB_HOST` 沒設就不放行，等於由 Marsen 自己在 `.env.local` 填的那一刻確認。`.env.example` 補這個變數與說明。
+
+### 4. 主線、斷言與手動交卷（決定 6、7）
+
+`e2e/guest.spec.ts` 一個測試、五個步驟（`test.step`），兩個 project 各跑一遍：`desktop`（1280×800）、`mobile-375`（375×812、`isMobile`、`hasTouch`）。`workers: 1`、`retries: 0`（決定 11：不自動重試）。
+
+| # | 步驟 | 做什麼 | 斷言 |
+|---|---|---|---|
+| 01 | 考卷清單 | 開 `/zh-TW/exam` | 指到 `s1-sample-0001` 的連結看得到 |
+| 02 | 考試說明 | 點那張考卷 | 開始按鈕（`START`）看得到 |
+| 03 | 開始考試 | 對開始按鈕 `dblclick` | `Question 1` 輸入框看得到；DB `exam_attempts`（這套題）筆數剛好 +1（AC-5）；`/exam/<set>/audio?attempt=<id>` 回 200 |
+| 04 | 作答 | 填 7 對 3 錯 → 讓輸入框失去焦點 | 10 格都有值；交卷按鈕看得到 |
+| 05 | 交卷、成績頁 | 先接受 `confirm`，按看得到的那顆 `Submit` | 網址到 `/exam/result/<id>`；DB 這筆作答 `score/total` = 7/10（AC-6）；成績卡（`main ol > li`）10 張 |
+
+每一步共同的「沒有錯誤畫面」（AC-3）：
+
+- 主文件（主框架的導覽）HTTP 狀態 < 400
+- 沒有 `pageerror`（瀏覽器端沒接住的例外）
+- 沒有 Next 的錯誤覆蓋層（`nextjs-portal [data-nextjs-dialog]`；開發工具小圖示本身不算）
+- 網站自己的錯誤頁沒有特徵標記，由「該出現的東西出現」擋下（錯誤頁不會有開始按鈕、輸入框）；該出現的沒出現時，若已經收集到上面的錯誤，失敗訊息直接寫錯誤（例如「頁面回 HTTP 500」），不只寫找不到元素
+- 375px 另檢查 `document.documentElement.scrollWidth <= innerWidth`（AC-4）
+
+**手動交卷**：錄音播完會自動交卷，跟手動交卷互搶，結果會不固定（記憶「單元測試不能偶爾失敗」）。所以用 `addInitScript` 把 `HTMLMediaElement.prototype.play` 換成什麼都不做的版本：錄音不會播，就不會自動交卷；錄音拿不拿得到另外用 HTTP 200 斷言。手機版輸入框有焦點時底部交卷列會藏起來（`ExamBottomBar`），所以先 blur 再找「看得到的」`Submit`（電腦是考卷下面那顆，手機是底部列那顆）。`confirm` 用 `page.once('dialog', d => d.accept())`。
+
+**定位方式**（AC-8）：用角色＋名稱（`START`、`Submit`，考試介面固定英文，#341）、`aria-label`（`Question N`）、連結網址；不比對說明文字、顏色、樣式，不做截圖比對。
+
+### 5. 截圖輸出位置（AC-7、AC-10，決定 5）
+
+- `e2e/.output/<desktop|mobile-375>/<NN-步驟>.png`（整頁），每步斷言過了才拍
+- 失敗時 Playwright 另存失敗當下的截圖到 `e2e/.output/test-results/`
+- 每次開跑先清掉 `e2e/.output/`，資料夾裡只會有這一次的結果
+- `.gitignore` 加 `/e2e/.output/`；Playwright 的 HTML 報告不開（只用摘要＋list reporter）
+
+### 6. 不進 `pnpm test`（AC-9）
+
+- vitest 的 `include` 只收 `*.test.*`；e2e 檔名是 `e2e/*.spec.ts`，不會被收進去
+- 防呆的單元測試放 `scripts/e2e/resetGuard.test.mjs`，vitest `include` 加 `scripts/**/*.test.mjs`（純函式，不連線）
+- CI 不加 e2e 的步驟
+
+### 7. 分層
+
+全部在 `src/` 外（`scripts/`、`e2e/`），不改網站程式。`process.env` 只在腳本讀（eslint 的 `envOnlyInConfig` 只管 `src/`）。
+
+## 任務
+
+- [x] T1：防呆純函式＋單元測試；`.env.example` 加 `E2E_RESET_DB_HOST`
+  - 影響：`scripts/e2e/resetGuard.mjs`、`scripts/e2e/resetGuard.test.mjs`、`vitest.config.ts`、`.env.example`
+  - 驗證：`pnpm test`（每條中止條件一個案例＋放行案例）；不帶 `.env.local` 跑 `pnpm e2e:guest` 會中止且訊息清楚
+  - 對應：AC-2
+- [x] T2：重建＋seed
+  - 影響：`scripts/e2e/resetDb.mjs`（重建＋seed 放同一個檔）
+  - 驗證：實跑（要 `.env.local`）；兩次重建後考卷清單一樣只有一張
+  - 實際：團隊的 worktree 沒有 `.env.local`（本機模式不讀、不複製），**還沒在 dev branch 實跑**，要 Marsen 填好 `E2E_RESET_DB_HOST` 後跑
+  - 對應：AC-1、AC-13
+- [x] T3：Playwright 設定＋主線 spec
+  - 影響：`package.json`（`@playwright/test`）、`e2e/playwright.config.ts`、`e2e/guest.spec.ts`
+  - 驗證：實跑桌面主線
+  - 實際：用假的資料庫連線跑過（網站起得來、第一步因為連不到資料庫回 500 而失敗、摘要正確、網站有關掉）；完整主線同 T2，**還沒實跑**
+  - 對應：AC-3、AC-5、AC-6、AC-8
+- [x] T4：375px project＋寬度檢查
+  - 影響：`e2e/playwright.config.ts`、`e2e/guest.spec.ts`
+  - 驗證：實跑 375px 主線
+  - 對應：AC-4
+- [x] T5：截圖與 `.gitignore`
+  - 影響：`e2e/guest.spec.ts`、`.gitignore`
+  - 驗證：跑完 `e2e/.output/` 有兩個尺寸各 5 張；`git status` 乾淨
+  - 對應：AC-7、AC-10
+- [x] T6：一行指令＋摘要 reporter
+  - 影響：`scripts/e2e-guest.mjs`、`e2e/summaryReporter.ts`、`package.json`（`e2e:install`、`e2e:guest`）
+  - 驗證：實跑；用假的 `DATABASE_URL`（`db.invalid`，不會連線）跑 Playwright，第一步就失敗，看摘要說出步驟與尺寸；跑完 `lsof -i :3378` 沒有程序
+  - 對應：AC-1、AC-12、AC-14
+- [x] T7：README 用法
+  - 影響：`README.md`
+  - 驗證：照 README 從頭做一次
+  - 對應：AC-11
+- [x] T8：驗收
+  - 影響：—
+  - 驗證：`pnpm lint`、`pnpm type-check`、`pnpm test`、`pnpm build`、`pnpm format:check` 都過；實跑一次的摘要＋截圖附在 PR
+  - 對應：AC-9、AC-15
+
+### 產出前對照
+- 未被任務負責的 AC：無
+- 對不到 AC 的任務：無（T8 是驗收關卡）
+
+## 已定（2026-12-18，主管決定）
+
+- seed 只補最小必需：沿用 admin＋一份公開、合格考卷；不建 holdings、不建其他帳號
+- 重建：drop schema → migrate → seed
+- 防呆：`E2E_RESET_DB_HOST` 明確允許，主機名稱完全相同才放行；`NODE_ENV=production`、有 `R2_*` 都中止
+- 不自動重試；錄音不播、手動交卷
+- AC-5／AC-6 查 DB 驗證，不看畫面文字
+
+## 待釐清
+- （無）
