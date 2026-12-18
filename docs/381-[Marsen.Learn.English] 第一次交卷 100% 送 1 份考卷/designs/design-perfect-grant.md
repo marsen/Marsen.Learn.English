@@ -76,6 +76,8 @@ findGrant(accountId, source, sourceRef): Promise<{ setId; acquiredAt } | null>
 - `HoldingSource`、`GrantSource`、`GRANT_SOURCES` 加 `"perfect"` → 新考卷通知（紅點、「新」標籤）自動列入
 - 管理員帳號頁的「各來源幾份」加 `perfect`（翻譯 `examSet.holdingSource.perfect`：滿分送／Perfect score gift），不加的話那個來源不會列在明細裡
 
+- 邊角情況：老師兼學生可能抽到剛考完、本來沒擁有的那份；只多一筆擁有，不影響能考的範圍，不處理（主管決定，依憲章 IV、AC-13；`unlessHolds` 比的是 source 不是 setId，排除要改共用的 grantRandom SQL）
+
 ## 8. AC-7 與程式的差異
 
 AC-7 寫「逾時自動交卷、補結算拿到 40/40（且是第一次）→ 照樣送」。**目前逾時一律記成白卷**（`handIn.ts` 的 `normalizeAnswers(overdue ? {} : …)`，0 分），實際不會發生結算交出 40/40。
