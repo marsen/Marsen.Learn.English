@@ -14,7 +14,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e:install": "PLAYWRIGHT_BROWSERS_PATH=0 playwright install --only-shell chromium",
-    "e2e:guest": "node --env-file-if-exists=.env.local scripts/e2e-guest.mjs",
+    "e2e:guest": "node scripts/e2e-guest.mjs",
     "feature-map": "vitest run src/app/lib/featureMap.test.ts -u",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",

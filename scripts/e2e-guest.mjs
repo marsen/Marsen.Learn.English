@@ -1,11 +1,13 @@
 // 路人主線實跑（#378）的一行指令：pnpm e2e:guest
 // 裝瀏覽器（需要時）→ 防呆 → 確認 3378 沒人用、這個目錄沒有別的 next dev → 重建 dev 資料庫＋seed → Playwright（自己起網站在 3378、跑桌面與 375px、跑完關掉）→ 摘要。
-// 設定由 package.json 的 node --env-file-if-exists=.env.local 讀進來；這裡不印任何設定值。
+// 設定：.env.local 再用 .env.e2e.local 覆蓋（各自先找這個目錄，沒有就找主 checkout，見 e2e/envFiles.mjs）；
+// R2 設定一律拿掉、AUDIO_LOCAL_DIR 沒設用 .data/audio（e2e/resetGuard.mjs）。只印檔案路徑，不印任何設定值。
 import { spawnSync } from "node:child_process";
 import { rmSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { checkResetTarget } from "./e2e/resetGuard.mjs";
+import { readEnvFiles } from "./e2e/envFiles.mjs";
+import { checkResetTarget, prepareE2eEnv } from "./e2e/resetGuard.mjs";
 import { resetDatabase } from "./e2e/resetDb.mjs";
 import { busyAddresses, devLockStatus, preflightProblems } from "./e2e/preflight.mjs";
 
@@ -25,7 +27,13 @@ const install = spawnSync("pnpm", ["--silent", "e2e:install"], {
 });
 if (install.status !== 0) fail("安裝 Chromium 失敗（pnpm e2e:install）");
 
-// 2. 防呆：只准 dev
+// 2. 設定與防呆：只准 dev。之後的子程序（drizzle-kit、seed、Playwright、next dev）都用這一份
+const files = readEnvFiles(root);
+console.log(`[e2e] 設定：${files.localPath ?? "（找不到 .env.local）"}`);
+console.log(`[e2e] 覆蓋：${files.e2ePath ?? "（找不到 .env.e2e.local）"}`);
+const env = prepareE2eEnv({ shell: process.env, local: files.local, e2e: files.e2e });
+for (const k of Object.keys(process.env)) if (!(k in env)) delete process.env[k];
+Object.assign(process.env, env);
 const target = checkResetTarget(process.env);
 if (!target.ok) fail(target.reason);
 

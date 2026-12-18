@@ -28,16 +28,22 @@
 pnpm e2e:guest
 ```
 
-＝ `node --env-file-if-exists=.env.local scripts/e2e-guest.mjs`，依序：
+＝ `node scripts/e2e-guest.mjs`，依序：
 
 1. **瀏覽器**：`PLAYWRIGHT_BROWSERS_PATH=0`（裝在 `node_modules` 裡，不裝全域）。每次都跑 `pnpm e2e:install`（`playwright install --only-shell chromium`）：已經裝好 Playwright 自己會跳過，不另外判斷
-2. **防呆**（第 3 節）：不過就中止，不連資料庫
+2. **設定與防呆**（第 3 節）：組出這次的設定（下面「設定從哪裡來」），不過就中止，不連資料庫
 3. **網站起得來嗎**（第 3.1 節）：3378 被佔用、這個目錄已經有別的 `next dev`，就中止，不碰資料庫
 4. **重建 DB**（第 2 節）
 5. **跑 Playwright**：`playwright test -c e2e/playwright.config.ts`。網站由 Playwright 的 `webServer` 起（`next dev -p 3378`，`reuseExistingServer: false`：3378 被佔用就直接失敗，不會拿別人的網站來測；等 `/robots.txt` 回應就算起來了，它不連資料庫、會跑環境變數檢查）；跑完不論成敗 Playwright 都會關掉它（AC-12）
 6. **摘要**：自訂 reporter（`e2e/summaryReporter.ts`）印「桌面／375px 各自通過或失敗」；失敗時印出失敗的步驟名稱與尺寸（AC-14）。結束碼：全過 0，否則 1
 
-`.env.local` 的值只由腳本自己讀（`--env-file-if-exists`），檔案不存在時防呆會說 `DATABASE_URL` 沒設定，不會冒出 Node 的原生錯誤。
+**設定從哪裡來**（Marsen 2026-12-19 同意：本機測試一行指令，不複製 `.env.local`、不手動改設定）：
+
+- 讀 `.env.local`，再用 `.env.e2e.local` 覆蓋（`scripts/e2e/envFiles.mjs`）。`.env.e2e.local` 是 e2e 專用、只需要一行 `E2E_RESET_DB_HOST`，被 `.gitignore` 的 `.env*.local` 擋掉
+- 每個檔各自先找執行的目錄，沒有就找主 checkout（`git rev-parse --git-common-dir` 所在的目錄）。腳本通常在另一個 worktree 跑（平常目錄的 3100 有 `next dev`，同目錄不能再起一個），這樣就讀得到平常目錄的設定，不用複製
+- 整理（純函式 `prepareE2eEnv`，`scripts/e2e/resetGuard.mjs`）：`R2_*` 和要先有 R2 的 `AUDIO_CDN_BASE`、`AUDIO_PASS_SECRET` 一律拿掉；`AUDIO_LOCAL_DIR` 沒設用 `.data/audio`（相對執行的目錄）；設 `__NEXT_PROCESSED_ENV=true`，`next dev` 就不再自己讀執行目錄的 `.env*`（`@next/env` 的內部旗標），網站拿到的就是防呆檢查過的這一份
+- 之後的子程序（drizzle-kit、seed、Playwright、`next dev`）都用這一份。腳本只印兩個檔的路徑，不印值
+
 
 ### 2. seed 內容與載入方式、重建指令
 
@@ -70,15 +76,15 @@ CREATE SCHEMA public;
 
 | 條件 | 中止訊息要說的 |
 |---|---|
-| 沒有 `DATABASE_URL` | 沒設定（`.env.local` 不存在或沒填） |
-| 沒有 `E2E_RESET_DB_HOST` | 要填 dev branch 的主機名稱才放行 |
+| 沒有 `DATABASE_URL` | 沒設定（找不到 `.env.local` 或沒填） |
+| 沒有 `E2E_RESET_DB_HOST` | 要在平常目錄建 `.env.e2e.local` 填 dev branch 的主機名稱才放行 |
 | `DATABASE_URL` 解析不了 | 格式不對 |
 | `DATABASE_URL` 的主機名稱 ≠ `E2E_RESET_DB_HOST`（完全相同，不分大小寫，前後空白去掉） | 不相符，可能連到別的資料庫 |
 | `NODE_ENV=production` | 正式環境不跑 |
-| 有任一 `R2_*` | 會動到正式的錄音儲存，不跑 |
-| 沒有 `AUDIO_LOCAL_DIR` | seed 的錄音要放本機 |
+| 有任一 `R2_*`、`AUDIO_CDN_BASE`、`AUDIO_PASS_SECRET` | 會動到正式的錄音儲存，不跑（整理過就不會有，防萬一） |
+| 沒有 `AUDIO_LOCAL_DIR` | seed 的錄音要放本機（整理過就一定有，防萬一） |
 
-Neon 的主機名稱看不出是哪個 branch，所以不用「名稱裡有沒有 dev」去猜，改成明確允許：`E2E_RESET_DB_HOST` 沒設就不放行，等於由 Marsen 自己在 `.env.local` 填的那一刻確認。`.env.example` 補這個變數與說明。
+Neon 的主機名稱看不出是哪個 branch，所以不用「名稱裡有沒有 dev」去猜，改成明確允許：`E2E_RESET_DB_HOST` 沒設就不放行，等於由 Marsen 自己在 `.env.e2e.local` 填的那一刻確認。`.env.example` 補這個變數與說明。
 
 ### 3.1 清資料庫前確認網站起得來（第 1 次把關退回補上）
 
