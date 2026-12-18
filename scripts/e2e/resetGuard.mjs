@@ -36,7 +36,7 @@ export function checkResetTarget(env) {
     return {
       ok: false,
       reason:
-        "DATABASE_URL 的主機名稱跟 E2E_RESET_DB_HOST 不相符，可能連到別的資料庫（例如正式環境），不重建",
+        "DATABASE_URL 的主機名稱跟 E2E_RESET_DB_HOST 不相符，可能連到別的資料庫（例如正式環境），不重建。E2E_RESET_DB_HOST 只填主機名稱，不含 postgresql://、帳號密碼、:port、/資料庫名稱",
     };
   if (env.NODE_ENV === "production")
     return { ok: false, reason: "NODE_ENV=production：正式環境不跑" };

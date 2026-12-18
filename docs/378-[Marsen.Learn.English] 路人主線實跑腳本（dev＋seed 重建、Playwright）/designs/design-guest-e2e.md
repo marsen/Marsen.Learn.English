@@ -32,9 +32,10 @@ pnpm e2e:guest
 
 1. **瀏覽器**：`PLAYWRIGHT_BROWSERS_PATH=0`（裝在 `node_modules` 裡，不裝全域）。每次都跑 `pnpm e2e:install`（`playwright install --only-shell chromium`）：已經裝好 Playwright 自己會跳過，不另外判斷
 2. **防呆**（第 3 節）：不過就中止，不連資料庫
-3. **重建 DB**（第 2 節）
-4. **跑 Playwright**：`playwright test -c e2e/playwright.config.ts`。網站由 Playwright 的 `webServer` 起（`next dev -p 3378`，`reuseExistingServer: false`：3378 被佔用就直接失敗，不會拿別人的網站來測；等 `/robots.txt` 回應就算起來了，它不連資料庫、會跑環境變數檢查）；跑完不論成敗 Playwright 都會關掉它（AC-12）
-5. **摘要**：自訂 reporter（`e2e/summaryReporter.ts`）印「桌面／375px 各自通過或失敗」；失敗時印出失敗的步驟名稱與尺寸（AC-14）。結束碼：全過 0，否則 1
+3. **網站起得來嗎**（第 3.1 節）：3378 被佔用、這個目錄已經有別的 `next dev`，就中止，不碰資料庫
+4. **重建 DB**（第 2 節）
+5. **跑 Playwright**：`playwright test -c e2e/playwright.config.ts`。網站由 Playwright 的 `webServer` 起（`next dev -p 3378`，`reuseExistingServer: false`：3378 被佔用就直接失敗，不會拿別人的網站來測；等 `/robots.txt` 回應就算起來了，它不連資料庫、會跑環境變數檢查）；跑完不論成敗 Playwright 都會關掉它（AC-12）
+6. **摘要**：自訂 reporter（`e2e/summaryReporter.ts`）印「桌面／375px 各自通過或失敗」；失敗時印出失敗的步驟名稱與尺寸（AC-14）。結束碼：全過 0，否則 1
 
 `.env.local` 的值只由腳本自己讀（`--env-file-if-exists`），檔案不存在時防呆會說 `DATABASE_URL` 沒設定，不會冒出 Node 的原生錯誤。
 
@@ -78,6 +79,17 @@ CREATE SCHEMA public;
 | 沒有 `AUDIO_LOCAL_DIR` | seed 的錄音要放本機 |
 
 Neon 的主機名稱看不出是哪個 branch，所以不用「名稱裡有沒有 dev」去猜，改成明確允許：`E2E_RESET_DB_HOST` 沒設就不放行，等於由 Marsen 自己在 `.env.local` 填的那一刻確認。`.env.example` 補這個變數與說明。
+
+### 3.1 清資料庫前確認網站起得來（第 1 次把關退回補上）
+
+起網站在清資料庫之後；網站起不來時資料庫已經被砍了。所以清之前先檢查（`scripts/e2e/preflight.mjs`，判斷寫成純函式 `preflightProblems`，vitest 測試）：
+
+| 檢查 | 怎麼查 | 不過時 |
+|---|---|---|
+| 3378 有沒有人在 listen | 連 `127.0.0.1`、`::1`；都連不上再試著自己在 `::` 獨佔開一次。只綁 `127.0.0.1` 或只綁 `::`／`::1` 的都抓得到 | 中止，寫出被佔用的位置與 `lsof -nP -iTCP:3378 -sTCP:LISTEN` |
+| 這個目錄有沒有別的 `next dev` | Next 16 的 `next dev` 會鎖 `.next/dev/lock`（`node_modules/next/dist/build/lockfile.js`），同目錄只能跑一個。用 Next 自己的 `Lockfile.tryAcquire` 試著拿一次，拿到就馬上放掉；拿不到就讀鎖檔內容（pid、網址） | 中止，寫出 pid、網址、`kill <pid>`，請改在 worktree 跑 |
+
+README 寫明要在 worktree 跑，不要在平常開發的目錄跑。
 
 ### 4. 主線、斷言與手動交卷（決定 6、7）
 
@@ -126,6 +138,10 @@ Neon 的主機名稱看不出是哪個 branch，所以不用「名稱裡有沒�
   - 影響：`scripts/e2e/resetGuard.mjs`、`scripts/e2e/resetGuard.test.mjs`、`vitest.config.ts`、`.env.example`
   - 驗證：`pnpm test`（每條中止條件一個案例＋放行案例）；不帶 `.env.local` 跑 `pnpm e2e:guest` 會中止且訊息清楚
   - 對應：AC-2
+- [x] T1.1：清資料庫前確認網站起得來（第 1 次把關退回）
+  - 影響：`scripts/e2e/preflight.mjs`、`scripts/e2e/preflight.test.mjs`、`scripts/e2e-guest.mjs`、`README.md`
+  - 驗證：`pnpm test`；worktree 起 `next dev -p 3379` 後跑 `pnpm e2e:guest`（假的連線、`E2E_RESET_DB_HOST` 相符）→ 中止、結束碼 1、沒有呼叫 fetch；只綁 `127.0.0.1:3378`、只綁 `[::]:3378`（ipv6Only）各跑一次 → 中止
+  - 對應：AC-1、AC-12
 - [x] T2：重建＋seed
   - 影響：`scripts/e2e/resetDb.mjs`（重建＋seed 放同一個檔）
   - 驗證：實跑（要 `.env.local`）；兩次重建後考卷清單一樣只有一張

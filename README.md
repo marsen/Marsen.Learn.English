@@ -32,22 +32,43 @@ pnpm build
 
 ## 路人主線實跑（Playwright，#378）
 
+一行跑完：（第一次）把 Chromium 裝進 `node_modules` → 檢查連線是 dev → 確認 3378 沒人用、這個目錄沒有別的 `next dev` → **清空資料庫**、migration、seed → 在 **3378** 起網站 → 桌面與 375px 各跑一遍「考卷清單 → 開考 → 作答 → 交卷 → 成績頁」→ 印摘要 → 關掉網站（失敗也會關）。
+
+**要在 worktree 跑，不要在平常開發（3100）的目錄跑**：Next 16 同一個目錄只能跑一個 `next dev`（`.next/dev/lock`），同目錄已經有 `next dev` 時 3378 起不來。腳本會在清資料庫之前檢查，有就中止、不碰資料庫。
+
+步驟（以 worktree `/Users/marsen/Repo/Marsen/Marsen.Learn.English/.claude/worktrees/team-378` 為例，每一步都在這個目錄）：
+
 ```bash
+cd /Users/marsen/Repo/Marsen/Marsen.Learn.English/.claude/worktrees/team-378
+pnpm install
+# 第一次：在這個目錄建 .env.local（cp .env.example .env.local 再填，或複製平常用的再照下面改）
 pnpm e2e:guest
 ```
 
-一行跑完：（第一次）把 Chromium 裝進 `node_modules` → 檢查連線是 dev → **清空資料庫**、migration、seed → 在 **3378** 起網站 → 桌面與 375px 各跑一遍「考卷清單 → 開考 → 作答 → 交卷 → 成績頁」→ 印摘要 → 關掉網站（失敗也會關）。
+`.env.local`（這個 worktree 自己的那份）要有：
 
-- **只准連 Neon 的 dev branch**：會把 `DATABASE_URL` 指的資料庫整個砍掉重建（3100 的登入也會失效）
-- 前置條件（`.env.local`）：
-  - `E2E_RESET_DB_HOST` 填 dev branch 的主機名稱（`DATABASE_URL` 裡 `@` 後面、`/` 前面那段）。跟 `DATABASE_URL` 的主機名稱完全相同才會跑；沒設、不相符、`NODE_ENV=production`、有 `R2_*` 設定都會中止，不碰資料庫
-  - `AUDIO_LOCAL_DIR` 要設（範例考卷的錄音複製到這裡）
-  - 3378 不能被佔用（被佔用就直接失敗，不會拿別的網站來測）
-- 資料：只有管理員 `admin@marsen.me` 和一份公開考卷 `s1-sample-0001`（`tests/fixtures/set.sample.json`，錄音用首頁範例的）。主線填 7 對 3 錯，成績要是 7/10
+- `DATABASE_URL`：**只准 Neon 的 dev branch**。腳本會把它指的資料庫整個砍掉重建（3100 的登入也會失效）
+- `E2E_RESET_DB_HOST`：dev branch 的主機名稱，只填主機名稱（`DATABASE_URL` 裡 `@` 後面、第一個 `:` 或 `/` 前面那段，不含 `:port`）。跟 `DATABASE_URL` 的主機名稱完全相同才會跑；沒設、不相符、`NODE_ENV=production`、有 `R2_*` 設定都會中止，不碰資料庫
+- `AUDIO_LOCAL_DIR`：用**相對路徑**（例如 `.data/audio`）。相對路徑以執行的目錄為準，範例考卷的錄音就寫在 worktree 自己的 `.data/`；寫成絕對路徑指到主目錄的話，錄音會寫進主目錄
+- 不能有 `R2_*`（註解掉）；其他網站必填的變數照 `.env.example`
+
+會中止、不碰資料庫的情況（結束碼 1，訊息寫原因和怎麼處理）：上面的設定不對；port 3378 已經有程序在 listen（只綁 `127.0.0.1` 或只綁 `::`/`::1` 的也算，用 `lsof -nP -iTCP:3378 -sTCP:LISTEN` 找）；這個目錄已經有別的 `next dev`（訊息會寫 pid）。
+
+看結果：
+
+- 最後的「路人主線摘要」：桌面、375px 各一行 ✓ 就是通過，結束碼 0。失敗時寫出哪一步、桌面或 375px，結束碼 1
 - 截圖：`e2e/.output/<desktop|mobile-375>/01～05-*.png`（每次開跑先清掉；不進 git）。失敗當下的截圖在 `e2e/.output/test-results/`
-- 摘要：每個尺寸一行通過／失敗；失敗時寫出哪一步、桌面或 375px。結束碼全過 0、否則 1
-- 不進 `pnpm test`、不進 CI。只裝瀏覽器：`pnpm e2e:install`
-- 設計：`docs/378-…/designs/design-guest-e2e.md`
+- 資料：只有管理員 `admin@marsen.me` 和一份公開考卷 `s1-sample-0001`（`tests/fixtures/set.sample.json`，錄音用首頁範例的）。主線填 7 對 3 錯，成績要是 7/10
+
+照做會出現、不用理的提示：
+
+- `.env.local not found. Continuing without it.`（沒有 `.env.local` 時，接著會中止說 `DATABASE_URL` 沒設定）
+- dotenv 的 `◇ injected env (N) from .env.local // tip: …`（tip 的內容每次不一樣）
+- drizzle-kit 的 `Warning  '@neondatabase/serverless' can only connect to remote Neon/Vercel Postgres/Supabase instances through a websocket`
+- `pnpm install` 的 `Ignored build scripts: @parcel/watcher, @swc/core, esbuild…`
+- 第一次跑時 Playwright 下載 Chromium 的進度條
+
+不進 `pnpm test`、不進 CI。只裝瀏覽器：`pnpm e2e:install`。設計：`docs/378-…/designs/design-guest-e2e.md`
 
 ## 接上 Neon 與 Resend（上線前）
 
