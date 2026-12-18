@@ -88,6 +88,19 @@ beforeEach(() => {
   for (const id of ["p1", "p2", "p3"]) addSet(id);
 });
 
+/** 學生要擁有才考得到：考的那份先算擁有（不然它自己也在可解鎖池裡，會被抽中） */
+beforeEach(async () => {
+  await holdings.grant({
+    accountId: student.id,
+    setId: "full-01",
+    scope: "full",
+    source: "legacy",
+    sourceRef: null,
+    acquiredAt: new Date(0),
+    maxUses: null,
+  });
+});
+
 describe("第一次交卷 100% 送 1 份考卷（#381）", () => {
   it("AC-1：學生第一次交完整考卷 40/40 → 從池子多 1 份，source＝perfect，成績頁知道這次有送", async () => {
     const id = await handIn(student, "full-01", 40);
@@ -178,7 +191,7 @@ describe("第一次交卷 100% 送 1 份考卷（#381）", () => {
     expect(await reward.execute({ actor: null, attemptId: id })).toEqual({
       granted: false,
     });
-    expect(holdings.all()).toEqual([]);
+    expect(perfectGrants()).toEqual([]);
   });
 
   it("路人全對後認領到帳號、再打開成績頁 → 照樣送（認領本身不送）", async () => {
@@ -203,17 +216,8 @@ describe("第一次交卷 100% 送 1 份考卷（#381）", () => {
   });
 
   it("AC-6：池子空 → 不送、不報錯", async () => {
-    sets = sets.filter((s) => s.setId === "full-01");
     // 唯一一份是自己考的那份，學生已經擁有：池子是空的
-    await holdings.grant({
-      accountId: student.id,
-      setId: "full-01",
-      scope: "full",
-      source: "legacy",
-      sourceRef: null,
-      acquiredAt: new Date(0),
-      maxUses: null,
-    });
+    sets = sets.filter((s) => s.setId === "full-01");
     const id = await handIn(student, "full-01", 40);
     expect(await reward.execute({ actor: student, attemptId: id })).toEqual({
       granted: false,
@@ -284,7 +288,7 @@ describe("第一次交卷 100% 送 1 份考卷（#381）", () => {
   it("AC-13：不影響註冊送、每週送（交卷不會觸發它們）", async () => {
     const id = await handIn(student, "full-01", 40);
     await reward.execute({ actor: student, attemptId: id });
-    expect(holdings.all().map((h) => h.source)).toEqual(["perfect"]);
+    expect(holdings.all().map((h) => h.source)).toEqual(["legacy", "perfect"]);
   });
 
   it("AC-8：發放丟例外 → 往外丟（交給錯誤頁），作答原封不動；之後再打開會送、只送一次", async () => {
