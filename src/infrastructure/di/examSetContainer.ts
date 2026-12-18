@@ -12,6 +12,7 @@ import { GetReviewLog } from "@/application/dashboard/reviewLog";
 import { GetStudentDashboard } from "@/application/dashboard/studentDashboard";
 import { GrantHoldings } from "@/application/collection/grantHoldings";
 import { GetNewExams, MarkNewExamsSeen } from "@/application/collection/newExams";
+import { RewardFirstPerfect } from "@/application/collection/rewardFirstPerfect";
 import { ClaimGuestAttempts } from "@/application/exam/claimGuestAttempts";
 import { GetAttemptAudio } from "@/application/exam/getAttemptAudio";
 import { GetAttemptResult } from "@/application/exam/getAttemptResult";
@@ -154,6 +155,12 @@ export function getAttemptResult(): GetAttemptResult {
 export function settleAttemptOnView(): SettleAttemptOnView {
   const c = container();
   return new SettleAttemptOnView(c.sets, c.attempts);
+}
+
+/** 第一次交卷 100% 送 1 份考卷（#381）：成績頁在結算之後、取成績之前跑 */
+export function rewardFirstPerfect(): RewardFirstPerfect {
+  const c = container();
+  return new RewardFirstPerfect(c.sets, c.attempts, c.holdings, c.grants);
 }
 
 export function settleOverdueAttempts(): SettleOverdueAttempts {

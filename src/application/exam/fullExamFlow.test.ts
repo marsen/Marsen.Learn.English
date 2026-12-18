@@ -19,6 +19,8 @@ import { NodeSha256 } from "@/infrastructure/crypto/nodeSha256";
 import { verdictsFor } from "../../../tests/reviewVerdicts";
 import { InMemoryHoldingRepository } from "@/infrastructure/persistence/inMemoryHoldingRepository";
 import { GrantHoldings } from "@/application/collection/grantHoldings";
+import { RewardFirstPerfect } from "@/application/collection/rewardFirstPerfect";
+import type { ExamSet } from "@/domain/examSet/examSet";
 
 /** 下架後多久才能覆蓋（#364；正式環境由 SET_UNLIST_WAIT_SECONDS 設定） */
 const UNLIST_WAIT_MS = 60 * 60 * 1000;
@@ -336,6 +338,66 @@ describe("完整考卷：考試與成績", () => {
     expect(v?.results.every((x) => x.prompt === null && x.section === null)).toBe(true);
     // 逐字稿也是新的那份：不配依據
     expect(v?.results.every((x) => x.evidence === null)).toBe(true);
+  });
+
+  it("滿分送 AC-8（#381）：發放丟例外時交卷照樣成功、成績存好；之後打開成績頁補送、只送一次", async () => {
+    // 送的那份從這個 repo 的池子挑：多放一份學生沒擁有的會員考卷
+    const gifts = new InMemoryHoldingRepository({
+      list: async () => [
+        ...(await sets.list()),
+        {
+          setId: "gift",
+          status: "approved",
+          access: "members",
+          deletedAt: null,
+        } as ExamSet,
+      ],
+    });
+    const realGrant = gifts.grantRandom.bind(gifts);
+    gifts.grantRandom = async () => {
+      throw new Error("資料庫連不上");
+    };
+    const reward = new RewardFirstPerfect(
+      sets,
+      attempts,
+      gifts,
+      new GrantHoldings(gifts, { signupCount: 3 }),
+    );
+    const started = await new StartExam(sets, attempts, holdings).execute({
+      actor: student,
+      guestId: null,
+      setId: SET_ID,
+    });
+    if (!started.ok) throw new Error(started.reason);
+    const attemptId = started.sheet.attemptId;
+    const sub = await new SubmitExam(sets, attempts).execute({
+      actor: student,
+      guestId: null,
+      attemptId,
+      answers: key,
+    });
+    expect(sub).toEqual({ ok: true, overdue: false, attemptId });
+    // 成績頁：發放那一步丟例外往外丟（交給錯誤頁），作答、分數已經存好
+    await expect(reward.execute({ actor: student, attemptId })).rejects.toThrow(
+      "資料庫連不上",
+    );
+    const v = await new GetAttemptResult(sets, attempts).execute({
+      actor: student,
+      guestId: null,
+      attemptId,
+    });
+    expect(v).toMatchObject({ score: 40, total: 40, band: 9 });
+    // 重新整理：補送，只送一次
+    gifts.grantRandom = realGrant;
+    expect(await reward.execute({ actor: student, attemptId })).toEqual({
+      granted: true,
+    });
+    expect(await reward.execute({ actor: student, attemptId })).toEqual({
+      granted: true,
+    });
+    expect(gifts.all().filter((h) => h.source === "perfect")).toMatchObject([
+      { setId: "gift", sourceRef: `set:${SET_ID}#1` },
+    ]);
   });
 
   describe("考過的紀錄看級分（#337）", () => {
