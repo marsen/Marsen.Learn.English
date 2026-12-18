@@ -353,6 +353,16 @@ describe("完整考卷：考試與成績", () => {
         } as ExamSet,
       ],
     });
+    // 學生已經擁有考的那份（跟 studentOwnsAll 一樣），所以池子裡只剩 gift
+    await gifts.grant({
+      accountId: student.id,
+      setId: SET_ID,
+      scope: "full",
+      source: "legacy",
+      sourceRef: null,
+      acquiredAt: new Date(0),
+      maxUses: null,
+    });
     const realGrant = gifts.grantRandom.bind(gifts);
     gifts.grantRandom = async () => {
       throw new Error("資料庫連不上");
