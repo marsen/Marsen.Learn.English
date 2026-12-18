@@ -151,6 +151,59 @@ export function holdingRepositoryCases(
     });
   });
 
+  // #381
+  describe(`${name}：滿分送（每份考卷一輩子 1 份）`, () => {
+    let f: HoldingFixture;
+    let a: string;
+    beforeEach(async () => {
+      f = await make();
+      a = await f.addAccount();
+    });
+
+    const perfect = (accountId: string, setId = "full-01") =>
+      plan(accountId, {
+        source: "perfect",
+        eventKey: `set:${setId}`,
+        count: 1,
+        unlessHolds: [],
+      });
+
+    it("應該照冪等鍵找得到送的那一筆（考卷、拿到時間），沒送過是 null", async () => {
+      await f.addSet("s1");
+      expect(await f.repo.findGrant(a, "perfect", "set:full-01#1")).toBeNull();
+      expect(await f.repo.grantRandom(perfect(a))).toEqual(["s1"]);
+      const g = await f.repo.findGrant(a, "perfect", "set:full-01#1");
+      expect(g?.setId).toBe("s1");
+      expect(g?.acquiredAt.toISOString()).toBe(AT.toISOString());
+      // 別的來源、別的考卷、別的帳號都找不到
+      expect(await f.repo.findGrant(a, "weekly", "set:full-01#1")).toBeNull();
+      expect(await f.repo.findGrant(a, "perfect", "set:full-02#1")).toBeNull();
+      expect(
+        await f.repo.findGrant(await f.addAccount(), "perfect", "set:full-01#1"),
+      ).toBeNull();
+    });
+
+    it("應該在同時跑兩次時只送 1 份（AC-10）", async () => {
+      for (const id of ["s1", "s2", "s3", "s4"]) await f.addSet(id);
+      await Promise.all([f.repo.grantRandom(perfect(a)), f.repo.grantRandom(perfect(a))]);
+      expect((await f.repo.activeSetIds(a)).size).toBe(1);
+      expect(await f.repo.grantRandom(perfect(a))).toEqual([]);
+    });
+
+    it("應該讓不同考卷的滿分各送各的；池子空了不寫、不報錯", async () => {
+      await f.addSet("s1");
+      expect(await f.repo.grantRandom(perfect(a, "full-01"))).toEqual(["s1"]);
+      expect(await f.repo.grantRandom(perfect(a, "full-02"))).toEqual([]);
+      expect(await f.repo.findGrant(a, "perfect", "set:full-02#1")).toBeNull();
+    });
+
+    it("應該讓滿分送出現在新考卷通知裡", async () => {
+      await f.addSet("s1");
+      await f.repo.grantRandom(perfect(a));
+      expect(await f.repo.activeGrants(a)).toEqual([{ setId: "s1", notifiedAt: null }]);
+    });
+  });
+
   describe(`${name}：新考卷通知`, () => {
     let f: HoldingFixture;
     let a: string;

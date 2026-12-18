@@ -1,6 +1,10 @@
 import type { HeldExam } from "@/domain/collection/accountHoldings";
 import type { GrantPlan } from "@/domain/collection/grantRule";
-import { GRANT_SOURCES, type NewHolding } from "@/domain/collection/holding";
+import {
+  GRANT_SOURCES,
+  type GrantSource,
+  type NewHolding,
+} from "@/domain/collection/holding";
 import type { GrantedHolding } from "@/domain/collection/newExams";
 import type { HoldingRepository } from "@/domain/collection/holdingRepository";
 import { isUnlockable } from "@/domain/collection/pool";
@@ -85,6 +89,18 @@ export class InMemoryHoldingRepository implements HoldingRepository {
       if (ok) given.push(setId);
     }
     return given;
+  }
+
+  async findGrant(
+    accountId: string,
+    source: GrantSource,
+    sourceRef: string,
+  ): Promise<{ setId: string; acquiredAt: Date } | null> {
+    const h = this.holdings.find(
+      (x) =>
+        x.accountId === accountId && x.source === source && x.sourceRef === sourceRef,
+    );
+    return h ? { setId: h.setId, acquiredAt: h.acquiredAt } : null;
   }
 
   async hasUnlockable(accountId: string): Promise<boolean> {

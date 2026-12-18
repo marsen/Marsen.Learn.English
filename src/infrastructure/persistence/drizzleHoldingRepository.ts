@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { HeldExam } from "@/domain/collection/accountHoldings";
 import type { GrantPlan } from "@/domain/collection/grantRule";
-import type { HoldingSource, NewHolding } from "@/domain/collection/holding";
+import type { GrantSource, HoldingSource, NewHolding } from "@/domain/collection/holding";
 import type { HoldingRepository } from "@/domain/collection/holdingRepository";
 import type { GrantedHolding } from "@/domain/collection/newExams";
 import { GRANT_SOURCES } from "@/domain/collection/holding";
@@ -89,6 +89,26 @@ export class DrizzleHoldingRepository implements HoldingRepository {
       ON CONFLICT DO NOTHING
       RETURNING set_id`);
     return result.rows.map((r) => r.set_id);
+  }
+
+  async findGrant(
+    accountId: string,
+    source: GrantSource,
+    sourceRef: string,
+  ): Promise<{ setId: string; acquiredAt: Date } | null> {
+    // 冪等鍵（帳號、來源、source_ref）有唯一索引，最多一筆
+    const rows = await this.db
+      .select({ setId: examSetHoldings.setId, acquiredAt: examSetHoldings.acquiredAt })
+      .from(examSetHoldings)
+      .where(
+        and(
+          eq(examSetHoldings.accountId, accountId),
+          eq(examSetHoldings.source, source),
+          eq(examSetHoldings.sourceRef, sourceRef),
+        ),
+      )
+      .limit(1);
+    return rows[0] ?? null;
   }
 
   async hasUnlockable(accountId: string): Promise<boolean> {
