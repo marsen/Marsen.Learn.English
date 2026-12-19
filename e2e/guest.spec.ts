@@ -5,7 +5,7 @@ import { pageWidths } from "./overflow";
 
 /**
  * 路人主線（#378）：考卷清單 → 開考 → 作答 → 手動交卷 → 成績頁。桌面與 375px 各跑一遍（playwright.config.ts 的 projects）。
- * 資料由 scripts/e2e/resetDb.mjs 重建：只有一份公開考卷 s1-sample-0001（10 題）。
+ * 資料由 dev 種子資料重建（scripts/db-seed.mts，跟 pnpm db:seed 同一支，#384）：公開考卷只有 s1-sample-0001（10 題），其他是會員才看得到的完整考卷。
  * 不看文字、顏色、樣式，不做截圖比對（AC-8）：找東西用角色＋名稱（考試介面固定英文）、aria-label、連結網址；
  * 分數、作答筆數查資料庫。
  */
