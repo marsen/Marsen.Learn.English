@@ -37,6 +37,8 @@ pnpm e2e:guest
 5. **跑 Playwright**：`playwright test -c e2e/playwright.config.ts`。網站由 Playwright 的 `webServer` 起（`next dev -p 3378`，`reuseExistingServer: false`：3378 被佔用就直接失敗，不會拿別人的網站來測；等 `/robots.txt` 回應就算起來了，它不連資料庫、會跑環境變數檢查）；跑完不論成敗 Playwright 都會關掉它（AC-12）
 6. **摘要**：自訂 reporter（`e2e/summaryReporter.ts`）印「桌面／375px 各自通過或失敗」；失敗時印出失敗的步驟名稱與尺寸（AC-14）。結束碼：全過 0，否則 1
 
+**在平常目錄呼叫時自己開暫時 worktree**（Marsen 2026-12-19 要求：真正一行 `cd <平常目錄> && pnpm e2e:guest`）：`scripts/e2e/isolated.mjs` 的 `runIsolated`。呼叫的目錄就是主 checkout、而且沒有 `E2E_ENV_DIR` 時：在系統暫存資料夾 `mkdtemp`（`marsen-e2e-guest-*`）→ `git worktree add --detach <temp> <HEAD>` → `pnpm install --frozen-lockfile --prefer-offline`（`HUSKY=0`）→ 在裡面跑 `node scripts/e2e-guest.mjs`，帶 `E2E_ENV_DIR=<平常目錄>`（只讀平常目錄的 `.env.local`／`.env.e2e.local`，不把設定寫進暫時 worktree）和 `PLAYWRIGHT_BROWSERS_PATH=<平常目錄>/node_modules/.cache/ms-playwright`（瀏覽器不用每次下載）→ `finally`：把 `e2e/.output/` 複製回平常目錄、`git worktree remove --force`、只刪自己建的暫存資料夾、`git worktree prune`。失敗、丟例外、Ctrl-C（父程序忽略 SIGINT／SIGTERM／SIGHUP，等子程序結束再清）都會移除。平常目錄只多出不進 git 的 `e2e/.output/` 和 `node_modules/.cache/`，不 build。單元測試用真的 git repo、假的 pnpm／node 固定這段（`isolated.test.mjs`）。
+
 **設定從哪裡來**（Marsen 2026-12-19 同意：本機測試一行指令，不複製 `.env.local`、不手動改設定）：
 
 - 讀 `.env.local`，再用 `.env.e2e.local` 覆蓋（`scripts/e2e/envFiles.mjs`）。`.env.e2e.local` 是 e2e 專用、只需要一行 `E2E_RESET_DB_HOST`，被 `.gitignore` 的 `.env*.local` 擋掉
@@ -96,7 +98,7 @@ Neon 的主機名稱看不出是哪個 branch，所以不用「名稱裡有沒�
 | 3378 有沒有人在 listen | 連 `127.0.0.1`、`::1`；都連不上再試著自己在 `::` 獨佔開一次。只綁 `127.0.0.1` 或只綁 `::`／`::1` 的都抓得到 | 中止，寫出被佔用的位置與 `lsof -nP -iTCP:3378 -sTCP:LISTEN` |
 | 這個目錄有沒有別的 `next dev` | Next 16 的 `next dev` 會鎖 `.next/dev/lock`（`node_modules/next/dist/build/lockfile.js`），同目錄只能跑一個。用 Next 自己的 `Lockfile.tryAcquire` 試著拿一次，拿到就馬上放掉；拿不到就讀鎖檔內容（pid、網址） | 中止，寫出 pid、網址、`kill <pid>`，請改在 worktree 跑 |
 
-README 寫明要在 worktree 跑，不要在平常開發的目錄跑。
+在平常目錄呼叫時會自動改到暫時 worktree 跑（見上面），所以這兩項檢查在暫時 worktree 裡做。
 
 ### 4. 主線、斷言與手動交卷（決定 6、7）
 

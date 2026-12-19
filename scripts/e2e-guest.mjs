@@ -1,4 +1,5 @@
 // 路人主線實跑（#378）的一行指令：pnpm e2e:guest
+// 在主 checkout（平常目錄，3100 有 next dev）呼叫時，自己開暫時 worktree 在那裡跑完再移除（e2e/isolated.mjs）。
 // 裝瀏覽器（需要時）→ 防呆 → 確認 3378 沒人用、這個目錄沒有別的 next dev → 重建 dev 資料庫＋seed → Playwright（自己起網站在 3378、跑桌面與 375px、跑完關掉）→ 摘要。
 // 設定：.env.local 再用 .env.e2e.local 覆蓋（各自先找這個目錄，沒有就找主 checkout，見 e2e/envFiles.mjs）；
 // R2 設定一律拿掉、AUDIO_LOCAL_DIR 沒設用 .data/audio（e2e/resetGuard.mjs）。只印檔案路徑，不印任何設定值。
@@ -6,14 +7,24 @@ import { spawnSync } from "node:child_process";
 import { rmSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { nextDevEnvLeaks, readEnvFiles } from "./e2e/envFiles.mjs";
+import { mainCheckoutDir, nextDevEnvLeaks, readEnvFiles } from "./e2e/envFiles.mjs";
+import { runIsolated } from "./e2e/isolated.mjs";
 import { DROPPED_KEYS, checkResetTarget, prepareE2eEnv } from "./e2e/resetGuard.mjs";
 import { resetDatabase } from "./e2e/resetDb.mjs";
 import { busyAddresses, devLockStatus, preflightProblems } from "./e2e/preflight.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-// 瀏覽器裝在 node_modules 裡（不裝全域）；Playwright 的子程序也要帶著
-process.env.PLAYWRIGHT_BROWSERS_PATH = "0";
+
+// 0. 在平常目錄：改到暫時 worktree 跑（E2E_ENV_DIR 有設代表已經是暫時 worktree 裡那一次）
+const envDir = process.env.E2E_ENV_DIR;
+if (!envDir && mainCheckoutDir(root) === root) {
+  // Ctrl-C 時子程序自己會停；這裡不跟著死，才能把暫時 worktree 清掉
+  for (const sig of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(sig, () => {});
+  process.exit(runIsolated({ mainDir: root }));
+}
+
+// 瀏覽器預設裝在 node_modules 裡（不裝全域）；暫時 worktree 會指到平常目錄的快取。Playwright 的子程序也要帶著
+process.env.PLAYWRIGHT_BROWSERS_PATH ||= "0";
 
 const fail = (message) => {
   console.error(`\n[e2e] 中止：${message}\n`);
@@ -21,14 +32,16 @@ const fail = (message) => {
 };
 
 // 1. 瀏覽器：已經裝好就什麼都不做（Playwright 自己會判斷），第一次跑才會下載
-const install = spawnSync("pnpm", ["--silent", "e2e:install"], {
-  cwd: root,
-  stdio: "inherit",
-});
+const install = spawnSync(
+  resolve(root, "node_modules/.bin/playwright"),
+  ["install", "--only-shell", "chromium"],
+  { cwd: root, stdio: "inherit" },
+);
 if (install.status !== 0) fail("安裝 Chromium 失敗（pnpm e2e:install）");
 
 // 2. 設定與防呆：只准 dev。之後的子程序（drizzle-kit、seed、Playwright、next dev）都用這一份
-const files = readEnvFiles(root);
+// 暫時 worktree 裡：只讀平常目錄的設定（不讀、不複製暫時 worktree 的 .env*）
+const files = envDir ? readEnvFiles(envDir, null) : readEnvFiles(root);
 console.log(`[e2e] 設定：${files.localPath ?? "（找不到 .env.local）"}`);
 console.log(`[e2e] 覆蓋：${files.e2ePath ?? "（找不到 .env.e2e.local）"}`);
 const env = prepareE2eEnv({ shell: process.env, local: files.local, e2e: files.e2e });
