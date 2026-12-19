@@ -3,7 +3,6 @@
 // 防呆順序：讀設定 → 只准 dev（checkResetTarget）→ 找到考卷、合格的夠份數 → 才清空、migration、寫入（src/infrastructure/seed/runSeed.ts）。
 // 只印檔案路徑和種子帳號，不印任何設定值。
 import { spawnSync } from "node:child_process";
-import { readFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { mainCheckoutDir, readEnvFiles } from "./e2e/envFiles.mjs";
@@ -12,8 +11,6 @@ import { runSeed } from "@/infrastructure/seed/runSeed";
 import { loadCandidates, readExamFiles } from "@/infrastructure/seed/seedSource";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const SAMPLE_SET_JSON = "tests/fixtures/set.sample.json";
-const SAMPLE_AUDIO = "public/landing-demo/audio.mp3";
 
 const fail = (message: string): never => {
   console.error(`\n[seed] 中止：${message}\n`);
@@ -93,10 +90,6 @@ const result = await runSeed(process.env, mainDir, {
         picks: plan.picks,
         studentHolds: plan.studentHolds,
         readPick: (p) => readExamFiles(p.dir),
-        sample: {
-          setJsonText: await readFile(resolve(root, SAMPLE_SET_JSON), "utf8"),
-          audio: new Uint8Array(await readFile(resolve(root, SAMPLE_AUDIO))),
-        },
       },
     );
   },

@@ -3,9 +3,6 @@
 import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
 
-/** 公開考卷（e2e/guest.spec.ts 也用這個編號；種子程式的 SEED_PUBLIC_SET_ID） */
-export const SEED_SET_ID = "s1-sample-0001";
-
 /**
  * 跑種子程式：設定沿用呼叫端整理好的 process.env，連線字串和錄音的絕對路徑明確帶入。
  * @param {{ root: string; databaseUrl: string; audioDir: string }} opts

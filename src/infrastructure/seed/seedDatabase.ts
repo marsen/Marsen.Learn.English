@@ -2,11 +2,9 @@ import type { Account } from "@/domain/account/account";
 import type { AccountRepository } from "@/domain/account/accountRepository";
 import type { Role } from "@/domain/account/role";
 import type { HoldingRepository } from "@/domain/collection/holdingRepository";
-import { audioKeyFor, isAiVerdict, toPublicTiming } from "@/domain/examSet/bundle";
 import type { ExamSetRepository } from "@/domain/examSet/examSetRepository";
 import type { AttemptRepository } from "@/domain/exam/attemptRepository";
 import type { AudioStorage } from "@/application/examSet/ports";
-import { parseSetJson, transcriptOf } from "@/application/examSet/parseSetJson";
 import { ReviewExamSet } from "@/application/examSet/reviewExamSet";
 import { buildReviewView } from "@/application/examSet/reviewView";
 import { SetExamAccess } from "@/application/examSet/setExamAccess";
@@ -19,9 +17,6 @@ import type { SeedFiles } from "./seedSource";
  * dev 種子資料（#384）寫進資料庫：重用網站的 use case（上傳、審稿、設開放對象）和 repository，
  * 不另寫一份 SQL 版的規則。呼叫前資料庫要是剛清空、跑完 migration 的。
  */
-
-/** 公開考卷（路人主線 e2e 用，#378；e2e/guest.spec.ts 也用這個編號） */
-export const SEED_PUBLIC_SET_ID = "s1-sample-0001";
 
 export type SeedDeps = {
   accounts: AccountRepository;
@@ -39,8 +34,6 @@ export type SeedInput = {
   studentHolds: readonly string[];
   /** 挑中的考卷讀檔（照 pick.dir） */
   readPick: (pick: SeedPick) => Promise<SeedFiles>;
-  /** 公開範例考卷（tests/fixtures/set.sample.json＋首頁範例錄音） */
-  sample: SeedFiles;
 };
 
 export type SeedSummary = {
@@ -77,46 +70,7 @@ export async function seedDatabase(
     studentHolds: [...input.studentHolds],
   };
 
-  // 公開範例考卷：錄音是首頁範例的，跟 set.json 宣告的雜湊不同，上傳檢查不會過；照 #378 直接寫入（公開＋合格）
-  const parsed = parseSetJson(JSON.parse(input.sample.setJsonText));
-  if (!parsed.ok) return fail("範例考卷格式不對", parsed.problems);
-  const b = parsed.bundle;
-  const sampleKey = audioKeyFor(b.set_id, deps.sha256.hex(input.sample.audio));
-  await deps.storage.put(sampleKey, input.sample.audio, "audio/mpeg");
-  const verdict = b.provenance.ai_review?.verdict;
-  await deps.sets.save(
-    {
-      setId: b.set_id,
-      title: b.title,
-      topic: b.topic,
-      questionCount: b.question_count,
-      paper: b.paper,
-      timing: toPublicTiming(b.timing),
-      audioKey: sampleKey,
-      aiVerdict: isAiVerdict(verdict) ? verdict : "pass",
-      schemaMinor: b.schema_minor ?? 0,
-      status: "approved",
-      access: "public",
-      uploadedBy: owner.id,
-      uploadedAt: now(),
-      deletedAt: null,
-      unlistedAt: null,
-    },
-    {
-      setId: b.set_id,
-      answers: b.answers,
-      provenance: b.provenance,
-      transcript: transcriptOf(b),
-    },
-  );
-  summary.sets.push({
-    setId: b.set_id,
-    title: b.title,
-    status: "approved",
-    access: "public",
-  });
-
-  // 完整考卷：照網站的流程上傳 → 審稿（全部 OK＝合格）→ 上架
+  // 完整考卷：照網站的流程上傳 → 審稿（全部 OK＝合格）→ 公開或上架
   const upload = new UploadExamSet(
     deps.sets,
     deps.attempts,

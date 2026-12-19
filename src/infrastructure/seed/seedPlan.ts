@@ -2,11 +2,12 @@ import type { ExamAccess, ExamSetStatus } from "@/domain/examSet/examSet";
 
 /**
  * dev 種子資料（#384）：挑哪幾份完整考卷、怎麼分配。純函式，不讀檔、不連線。
- * 公開考卷是範例 s1-sample-0001（路人主線 e2e 用，#378）；完整考卷全上架，最後一份留待審。
+ * 第 1 份公開（路人主線 e2e 用，#378），中間上架，最後一份上架＋待審。
+ * 公開的不在可解鎖池（pool.ts），所以挑 7 份：池子 6 份，學生擁有 2 份＋註冊送 3 份後還剩。
  */
 
 /** 要挑幾份完整考卷 */
-export const SEED_EXAM_COUNT = 6;
+export const SEED_EXAM_COUNT = 7;
 
 /** 測試學生已經擁有第幾份（1 起算，照挑出來的順序） */
 export const STUDENT_HELD_POSITIONS = [2, 3] as const;
@@ -29,7 +30,7 @@ export type SeedPick = {
   setId: string;
   title: string;
   status: Extract<ExamSetStatus, "approved" | "pending_review">;
-  access: Extract<ExamAccess, "members">;
+  access: Extract<ExamAccess, "public" | "members">;
 };
 
 export type SeedPlan =
@@ -41,7 +42,7 @@ const byTitle = (a: SeedCandidate, b: SeedCandidate) =>
 
 /**
  * 照標題排序，取前 SEED_EXAM_COUNT 份合格的；不合格的列在 skipped。
- * 分配：前 5 份上架＋合格，第 6 份上架＋待審；測試學生擁有第 2、3 份。
+ * 分配：第 1 份公開＋合格，第 2～6 份上架＋合格，第 7 份上架＋待審；測試學生擁有第 2、3 份。
  * 只看排在挑中最後一份之前的候選（之後的沒檢查，不算跳過）。
  */
 export function planSeed(candidates: readonly SeedCandidate[]): SeedPlan {
@@ -64,7 +65,7 @@ export function planSeed(candidates: readonly SeedCandidate[]): SeedPlan {
     setId: c.setId,
     title: c.title,
     status: i === SEED_EXAM_COUNT - 1 ? "pending_review" : "approved",
-    access: "members",
+    access: i === 0 ? "public" : "members",
   }));
   return {
     ok: true,

@@ -14,7 +14,7 @@ import { DrizzleHoldingRepository } from "@/infrastructure/persistence/drizzleHo
 import { LocalAudioStorage } from "@/infrastructure/storage/localAudioStorage";
 import { fakeTests, makeFakeResults } from "./fakeExamResults";
 import { runSeed } from "./runSeed";
-import { SEED_PUBLIC_SET_ID, seedDatabase } from "./seedDatabase";
+import { seedDatabase } from "./seedDatabase";
 import { SEED_STUDENT_EMAIL, SEED_TEACHER_EMAIL } from "./seedPlan";
 import { loadCandidates, readExamFiles } from "./seedSource";
 
@@ -59,10 +59,6 @@ afterAll(async () => {
 });
 
 const OWNER = "owner@example.com";
-const sample = {
-  setJsonText: readFileSync(new URL("tests/fixtures/set.sample.json", ROOT), "utf8"),
-  audio: new Uint8Array(readFileSync(new URL("public/landing-demo/audio.mp3", ROOT))),
-};
 
 /** 跑一次完整的種子（清空＝換一個新的 PGlite），回傳資料庫的內容（不含 id、時間） */
 async function seedOnce(results: string, audioDir: string) {
@@ -94,7 +90,6 @@ async function seedOnce(results: string, audioDir: string) {
             picks: plan.picks,
             studentHolds: plan.studentHolds,
             readPick: (p) => readExamFiles(p.dir),
-            sample,
           },
         );
       },
@@ -136,7 +131,7 @@ async function seedOnce(results: string, audioDir: string) {
 
 describe("dev 種子資料（PGlite）", () => {
   const results = makeFakeResults([
-    ...fakeTests(7),
+    ...fakeTests(8),
     { setId: "90000099", title: "Test 000 壞掉", broken: "audio" },
   ]);
   const audioDir = mkdtempSync(join(tmpdir(), "seed-audio-"));
@@ -150,13 +145,13 @@ describe("dev 種子資料（PGlite）", () => {
       { email: SEED_TEACHER_EMAIL, roles: "teacher" },
     ]);
     expect(got.sets).toEqual([
-      { set_id: "90000001", status: "approved", access: "members", n: 40 },
+      { set_id: "90000001", status: "approved", access: "public", n: 40 },
       { set_id: "90000002", status: "approved", access: "members", n: 40 },
       { set_id: "90000003", status: "approved", access: "members", n: 40 },
       { set_id: "90000004", status: "approved", access: "members", n: 40 },
       { set_id: "90000005", status: "approved", access: "members", n: 40 },
-      { set_id: "90000006", status: "pending_review", access: "members", n: 40 },
-      { set_id: SEED_PUBLIC_SET_ID, status: "approved", access: "public", n: 10 },
+      { set_id: "90000006", status: "approved", access: "members", n: 40 },
+      { set_id: "90000007", status: "pending_review", access: "members", n: 40 },
     ]);
     expect(got.holdings).toEqual([
       {

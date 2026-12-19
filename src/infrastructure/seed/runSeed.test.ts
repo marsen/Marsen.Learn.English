@@ -38,13 +38,13 @@ describe("runSeed：防呆順序（不過就不清空資料庫）", () => {
     expect(reset).not.toHaveBeenCalled();
   });
 
-  it("合格的考卷不夠 6 份：中止、寫出份數，沒有清空資料庫", async () => {
-    const dir = makeFakeResults(fakeTests(5));
+  it("合格的考卷不夠 7 份：中止、寫出份數，沒有清空資料庫", async () => {
+    const dir = makeFakeResults(fakeTests(6));
     made.push(dir);
     const { s, reset } = steps();
     const r = await runSeed(env(dir), "/repo", s);
     expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.reason).toMatch(/5 份/);
+    if (!r.ok) expect(r.reason).toMatch(/6 份/);
     expect(reset).not.toHaveBeenCalled();
   });
 
@@ -69,8 +69,8 @@ describe("runSeed：防呆順序（不過就不清空資料庫）", () => {
     expect(reset).not.toHaveBeenCalled();
   });
 
-  it("都過了：先清空再寫入，交給 seed 的是 6 份", async () => {
-    const dir = makeFakeResults(fakeTests(7));
+  it("都過了：先清空再寫入，交給 seed 的是 7 份", async () => {
+    const dir = makeFakeResults(fakeTests(8));
     made.push(dir);
     const order: string[] = [];
     const { s } = steps({
@@ -84,6 +84,6 @@ describe("runSeed：防呆順序（不過就不清空資料庫）", () => {
     });
     const r = await runSeed(env(dir), "/repo", s);
     expect(r.ok).toBe(true);
-    expect(order).toEqual(["reset", "seed:6"]);
+    expect(order).toEqual(["reset", "seed:7"]);
   });
 });
