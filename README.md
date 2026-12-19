@@ -30,6 +30,55 @@ pnpm lint     # 含分層規則檢查
 pnpm build
 ```
 
+## 路人主線實跑（Playwright，#378）
+
+**第一次**（已經有就略過）：在平常目錄建 `.env.e2e.local`（被 `.gitignore` 的 `.env*.local` 擋掉），一行，填 dev branch 的主機名稱（`DATABASE_URL` 裡 `@` 後面、第一個 `:` 或 `/` 前面那段）：
+
+```bash
+echo 'E2E_RESET_DB_HOST=<dev branch 的主機名稱>' > /Users/marsen/Repo/Marsen/Marsen.Learn.English/.env.e2e.local
+```
+
+**每次跑**（3100 不用關）：
+
+```bash
+cd /Users/marsen/Repo/Marsen/Marsen.Learn.English && pnpm e2e:guest
+```
+
+在平常目錄呼叫時，腳本自己在系統暫存資料夾開一個暫時的 worktree（detached，目前的 HEAD；沒 commit 的改動不算）→ `pnpm install` → 在裡面跑完整流程 → 截圖複製回平常目錄的 `e2e/.output/` → 移除暫時 worktree（成功、失敗、Ctrl-C 都移除）。平常目錄只多出不進 git 的 `e2e/.output/` 和瀏覽器快取 `node_modules/.cache/ms-playwright/`，`git status` 保持乾淨，也不在平常目錄 build。要測別的分支，先在平常目錄切過去再跑。
+
+完整流程：（第一次）裝 Chromium → 檢查連線是 dev → 確認 3378 沒人用、執行目錄沒有別的 `next dev` → **清空資料庫**、migration、seed → 在 **3378** 起網站 → 桌面與 375px 各跑一遍「考卷清單 → 開考 → 作答 → 交卷 → 成績頁」→ 印摘要 → 關掉網站（失敗也會關）。
+
+**設定**（不用複製、不用改 `.env.local`）：讀平常目錄的 `.env.local`，再用平常目錄的 `.env.e2e.local` 覆蓋（暫時 worktree 裡不放、也不讀任何 `.env*`，用環境變數 `E2E_ENV_DIR` 指回平常目錄）。腳本自己會：
+
+- 拿掉 `R2_*`（以及要先有 R2 的 `AUDIO_CDN_BASE`、`AUDIO_PASS_SECRET`），錄音放本機
+- `AUDIO_LOCAL_DIR` 沒設時用 `.data/audio`；相對路徑以執行的目錄（暫時 worktree）為準，跑完跟著刪（寫成絕對路徑的話，範例錄音會寫到那裡）
+- `next dev` 會自己讀執行目錄的 `.env*`，所以**執行目錄自己的 `.env*` 不能有 `R2_*`**（有就中止，不碰資料庫）。暫時 worktree 是新 checkout，沒有 `.env.local`
+- 只准 `DATABASE_URL` 的主機名稱等於 `E2E_RESET_DB_HOST`：沒設、不相符、`NODE_ENV=production` 都中止，不碰資料庫。**`DATABASE_URL` 只准 Neon 的 dev branch**，腳本會把它指的資料庫整個砍掉重建（3100 的登入也會失效）
+
+在別的 worktree（不是平常目錄）呼叫時，就直接在那個目錄跑，不再開暫時 worktree；設定一樣先找那個目錄、沒有再找平常目錄。
+
+會中止、不碰資料庫的情況（結束碼 1，訊息寫原因和怎麼處理）：上面的設定不對；執行目錄自己的 `.env*` 有 `R2_*`；port 3378 已經有程序在 listen（只綁 `127.0.0.1` 或只綁 `::`/`::1` 的也算，用 `lsof -nP -iTCP:3378 -sTCP:LISTEN` 找）；執行目錄已經有別的 `next dev`（訊息會寫 pid）。
+
+看結果：
+
+- 最後的「路人主線摘要」：桌面、375px 各一行 ✓ 就是通過，結束碼 0。失敗時寫出哪一步、桌面或 375px，結束碼 1
+- 截圖：平常目錄的 `e2e/.output/<desktop|mobile-375>/01～05-*.png`（跑到 Playwright 才會覆蓋，結尾印 `[e2e] 截圖：…`；在那之前就中止的話，留著的是上一次的，不進 git）。失敗當下的截圖在 `e2e/.output/test-results/`
+- 資料：只有管理員 `admin@marsen.me` 和一份公開考卷 `s1-sample-0001`（`tests/fixtures/set.sample.json`，錄音用首頁範例的）。主線填 7 對 3 錯，成績要是 7/10
+
+照做會出現、不用理的提示：
+
+- `[e2e] 在暫時 worktree 跑：…`、`[e2e] 截圖：…`：暫時 worktree 和截圖的位置
+- `git worktree add` 的 `Preparing worktree (detached HEAD …)`、`HEAD is now at …`
+- `[e2e] 設定：…`、`[e2e] 覆蓋：…`：讀了哪兩個檔（只印路徑）。寫「找不到」時接著會中止說缺哪個設定
+- dotenv 的 `◇ injected env (N) from .env.local // tip: …`（tip 的內容每次不一樣；在暫時 worktree 裡可能是 0 或不出現，設定已經用環境變數帶進去）
+- drizzle-kit 的 `Warning  '@neondatabase/serverless' can only connect to remote Neon/Vercel Postgres/Supabase instances through a websocket`
+- `pnpm install` 的 `Ignored build scripts: @parcel/watcher, @swc/core, esbuild…`
+- 第一次跑時 Playwright 下載 Chromium（Chrome Headless Shell、FFmpeg）的進度條
+- `pnpm install` 在暫時 worktree 的安裝輸出（套件從 pnpm 的快取連過去，通常幾秒）
+- `next dev` 印到 stderr 的 `⚠ Warning: Next.js inferred your workspace root, but it may not be correct. We detected multiple lockfiles and selected the directory of …/pnpm-workspace.yaml as the root directory. …`（checkout 放在平常目錄底下時才出現，例如 `.claude/worktrees/` 裡）
+
+不進 `pnpm test`、不進 CI。只裝瀏覽器：`pnpm e2e:install`（裝進執行目錄的 `node_modules`；在平常目錄跑 `pnpm e2e:guest` 時用的是 `node_modules/.cache/ms-playwright`，第一次會自己下載）。設計：`docs/378-…/designs/design-guest-e2e.md`
+
 ## 接上 Neon 與 Resend（上線前）
 
 1. Neon 建專案，把連線網址填進 `.env.local` 的 `DATABASE_URL`
