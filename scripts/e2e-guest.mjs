@@ -1,11 +1,11 @@
 // 路人主線實跑（#378）的一行指令：pnpm e2e:guest
 // 在主 checkout（平常目錄，3100 有 next dev）呼叫時，自己開暫時 worktree 在那裡跑完再移除（e2e/isolated.mjs）。
-// 裝瀏覽器（需要時）→ 防呆 → 確認 3378 沒人用、這個目錄沒有別的 next dev → 重建 dev 資料庫＋seed → Playwright（自己起網站在 3378、跑桌面與 375px、跑完關掉）→ 摘要。
+// 裝瀏覽器（需要時）→ 防呆 → 確認 3378 沒人用、這個目錄沒有別的 next dev → 重建 dev 資料庫（pnpm db:seed 同一支，#384）→ Playwright（自己起網站在 3378、跑桌面與 375px、跑完關掉）→ 摘要。
 // 設定：.env.local 再用 .env.e2e.local 覆蓋（各自先找這個目錄，沒有就找主 checkout，見 e2e/envFiles.mjs）；
 // R2 設定一律拿掉、AUDIO_LOCAL_DIR 沒設用 .data/audio（e2e/resetGuard.mjs）。只印檔案路徑，不印任何設定值。
 import { spawnSync } from "node:child_process";
 import { rmSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { dirname, isAbsolute, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { mainCheckoutDir, nextDevEnvLeaks, readEnvFiles } from "./e2e/envFiles.mjs";
 import { runIsolated, shouldIsolate } from "./e2e/isolated.mjs";
@@ -74,13 +74,14 @@ const problems = preflightProblems({
 });
 if (problems.length > 0) fail(problems.join("\n[e2e] 中止："));
 
-// 4. 重建資料庫
+// 4. 重建資料庫（dev 種子資料，#384）。錄音放平常目錄（相對路徑以它為準），3378 的網站也讀同一個絕對路徑
+const mainDir = envDir ?? mainCheckoutDir(root) ?? root;
+const audioDir = isAbsolute(target.audioDir)
+  ? target.audioDir
+  : resolve(mainDir, target.audioDir);
+process.env.AUDIO_LOCAL_DIR = audioDir;
 try {
-  await resetDatabase({
-    root,
-    databaseUrl: target.databaseUrl,
-    audioDir: target.audioDir,
-  });
+  await resetDatabase({ root, databaseUrl: target.databaseUrl, audioDir });
 } catch (e) {
   fail(`重建資料庫失敗：${e instanceof Error ? e.message : String(e)}`);
 }

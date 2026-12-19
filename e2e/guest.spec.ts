@@ -1,33 +1,33 @@
 import { mkdirSync } from "node:fs";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { neon } from "@neondatabase/serverless";
+import { guestPlan, type GuestFill, type GuestPlan } from "./guestAnswers";
 import { pageWidths } from "./overflow";
 
 /**
- * 路人主線（#378）：考卷清單 → 開考 → 作答 → 手動交卷 → 成績頁。桌面與 375px 各跑一遍（playwright.config.ts 的 projects）。
- * 資料由 scripts/e2e/resetDb.mjs 重建：只有一份公開考卷 s1-sample-0001（10 題）。
+ * 路人主線（#378）：考卷清單 → 開考 → 四段翻頁作答 → 交卷頁確認交卷 → 成績頁。桌面與 375px 各跑一遍（playwright.config.ts 的 projects）。
+ * 資料由 dev 種子資料重建（scripts/db-seed.mts，跟 pnpm db:seed 同一支，#384）：公開考卷只有一份完整考卷（照標題排序的第 1 份，四段 40 題），
+ * 其他是會員才看得到的。編號跟著出題工具的資料走，所以從資料庫找「公開」的那一份（全站只有一張公開，SetExamAccess 保證）。
+ * 要填什麼、預期分數從資料庫的答案卡算（guestAnswers.ts，有單元測試）。
  * 不看文字、顏色、樣式，不做截圖比對（AC-8）：找東西用角色＋名稱（考試介面固定英文）、aria-label、連結網址；
  * 分數、作答筆數查資料庫。
  */
-const SET_ID = "s1-sample-0001";
-// 前 7 題填對、後 3 題填錯：成績應該是 7/10
-const ANSWERS = [
-  "37",
-  "Maple Court",
-  "Brantwood",
-  "07700 123 456",
-  "12",
-  "Friday",
-  "morning",
-  "wrong",
-  "wrong",
-  "wrong",
-];
-const EXPECTED = { score: 7, total: 10 };
-
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) throw new Error("DATABASE_URL 沒設定：請用 pnpm e2e:guest 跑");
 const sql = neon(databaseUrl);
+
+let SET_ID = "";
+let PLAN: GuestPlan;
+
+test.beforeAll(async () => {
+  const rows = await sql`
+    SELECT s.set_id, s.paper, p.answers
+    FROM exam_sets s JOIN exam_set_privates p ON p.set_id = s.set_id
+    WHERE s.access = 'public' AND s.deleted_at IS NULL`;
+  expect(rows, "種子資料只有一份公開考卷").toHaveLength(1);
+  SET_ID = rows[0].set_id as string;
+  PLAN = guestPlan(rows[0].answers, rows[0].paper);
+});
 
 const attemptCount = async () => {
   const [row] =
@@ -87,6 +87,30 @@ test("路人主線：清單 → 開考 → 作答 → 交卷 → 成績頁", asy
   const examLink = page.locator(`a[href$="/exam/${SET_ID}"]`);
   const start = page.getByRole("button", { name: "START", exact: true });
   const question = (n: number) => page.getByLabel(`Question ${n}`, { exact: true });
+  /** 翻到下一頁：電腦是內容下面的翻頁列，手機是底部列 */
+  const nextPage = (to: number | "submit") =>
+    isMobile
+      ? page
+          .getByRole("region", { name: "Test controls" })
+          .getByRole("button", { name: to === "submit" ? "Submit ›" : `S${to} ›` })
+      : page.getByRole("navigation", { name: "Pages" }).getByRole("button", {
+          name: to === "submit" ? "Next: Submit →" : `Next: Section ${to} →`,
+        });
+  /** 單選題：單選鈕（name＝題目 id）；配對題：下拉選單（aria-label Question n）；填空：輸入框 */
+  const radio = (f: GuestFill) =>
+    page.locator(`input[type="radio"][name="${f.questionId}"][value="${f.value}"]`);
+  const fill = async (f: GuestFill) => {
+    if (!f.letter) return question(f.number).fill(f.value);
+    if ((await radio(f).count()) > 0) return radio(f).check();
+    await question(f.number).selectOption(f.value);
+  };
+  /** 一題的作答元件（填空、下拉選單或單選鈕）：確認那一段畫出來了 */
+  const answerOf = (f: GuestFill) => question(f.number).or(radio(f)).first();
+  const expectFilled = async (f: GuestFill) => {
+    if (!f.letter) return expect(question(f.number)).toHaveValue(f.value);
+    if ((await radio(f).count()) > 0) return expect(radio(f)).toBeChecked();
+    await expect(question(f.number)).toHaveValue(f.value);
+  };
 
   await test.step("01 考卷清單", async () => {
     await page.goto("/zh-TW/exam");
@@ -107,7 +131,7 @@ test("路人主線：清單 → 開考 → 作答 → 交卷 → 成績頁", asy
   await test.step("03 開始考試（連按兩次只建一筆作答）", async () => {
     const before = await attemptCount();
     await start.dblclick();
-    await see(question(1));
+    await see(answerOf(PLAN.pages[0].fills[0]));
     // 開考的請求都回來之後才數：等一下再數一次，確定沒有第二筆晚到
     await expect.poll(attemptCount).toBe(before + 1);
     await page.waitForTimeout(1_000);
@@ -123,32 +147,41 @@ test("路人主線：清單 → 開考 → 作答 → 交卷 → 成績頁", asy
     await shot("03-exam-started");
   });
 
-  const submit = page
-    .getByRole("button", { name: "Submit", exact: true })
-    .filter({ visible: true });
-  await test.step("04 作答", async () => {
-    for (const [i, value] of ANSWERS.entries()) await question(i + 1).fill(value);
-    // 手機版輸入框有焦點時底部交卷列會藏起來：先讓輸入框失去焦點
-    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-    for (const [i, value] of ANSWERS.entries())
-      await expect(question(i + 1)).toHaveValue(value);
-    await see(submit);
-    await healthy(isMobile);
-    await shot("04-answered");
+  await test.step("04 四段翻頁作答", async () => {
+    for (const [i, p] of PLAN.pages.entries()) {
+      await see(answerOf(p.fills[0]));
+      for (const f of p.fills) await fill(f);
+      // 手機版輸入框有焦點時底部列會藏起來：先讓輸入框失去焦點
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+      for (const f of p.fills) await expectFilled(f);
+      await healthy(isMobile);
+      await shot(`04-section-${p.section}`);
+      const to = PLAN.pages[i + 1]?.section ?? "submit";
+      await see(nextPage(to));
+      await nextPage(to).click();
+    }
   });
 
+  // 交卷頁（ExamSubmitPage）：標題 Submit 的那一區，按 Submit 再確認 Yes, submit
+  const submitPage = page
+    .locator("section")
+    .filter({ has: page.getByRole("heading", { name: "Submit", exact: true }) });
   await test.step("05 交卷、成績頁", async () => {
-    page.once("dialog", (d) => void d.accept());
-    await submit.click();
+    await see(submitPage.getByRole("button", { name: "Submit", exact: true }));
+    await submitPage.getByRole("button", { name: "Submit", exact: true }).click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Yes, submit", exact: true })
+      .click();
     await expect(page).toHaveURL(new RegExp(`/exam/result/${attemptId}$`));
     await page.waitForLoadState("load");
     const [row] =
       await sql`SELECT score, total FROM exam_attempts WHERE id = ${attemptId}`;
-    expect({ score: row.score, total: row.total }, "成績等於 seed 預期").toEqual(
-      EXPECTED,
+    expect({ score: row.score, total: row.total }, "成績等於答案卡算出的預期").toEqual(
+      PLAN.expected,
     );
-    // 成績頁一題一張卡（#334）：10 張都出現
-    await expect(page.locator("main ol > li")).toHaveCount(EXPECTED.total);
+    // 成績頁一題一張卡（#334）：40 張都出現
+    await expect(page.locator("main ol > li")).toHaveCount(PLAN.expected.total);
     await healthy(isMobile);
     await shot("05-result");
   });
