@@ -62,21 +62,22 @@ cd /Users/marsen/Repo/Marsen/Marsen.Learn.English && pnpm e2e:guest
 看結果：
 
 - 最後的「路人主線摘要」：桌面、375px 各一行 ✓ 就是通過，結束碼 0。失敗時寫出哪一步、桌面或 375px，結束碼 1
-- 截圖：平常目錄的 `e2e/.output/<desktop|mobile-375>/01～05-*.png`（每次覆蓋；不進 git，結尾會印路徑）。失敗當下的截圖在 `e2e/.output/test-results/`
+- 截圖：平常目錄的 `e2e/.output/<desktop|mobile-375>/01～05-*.png`（跑到 Playwright 才會覆蓋，結尾印 `[e2e] 截圖：…`；在那之前就中止的話，留著的是上一次的，不進 git）。失敗當下的截圖在 `e2e/.output/test-results/`
 - 資料：只有管理員 `admin@marsen.me` 和一份公開考卷 `s1-sample-0001`（`tests/fixtures/set.sample.json`，錄音用首頁範例的）。主線填 7 對 3 錯，成績要是 7/10
 
 照做會出現、不用理的提示：
 
 - `[e2e] 在暫時 worktree 跑：…`、`[e2e] 截圖：…`：暫時 worktree 和截圖的位置
+- `git worktree add` 的 `Preparing worktree (detached HEAD …)`、`HEAD is now at …`
 - `[e2e] 設定：…`、`[e2e] 覆蓋：…`：讀了哪兩個檔（只印路徑）。寫「找不到」時接著會中止說缺哪個設定
-- dotenv 的 `◇ injected env (N) from .env.local // tip: …`（tip 的內容每次不一樣）
+- dotenv 的 `◇ injected env (N) from .env.local // tip: …`（tip 的內容每次不一樣；在暫時 worktree 裡可能是 0 或不出現，設定已經用環境變數帶進去）
 - drizzle-kit 的 `Warning  '@neondatabase/serverless' can only connect to remote Neon/Vercel Postgres/Supabase instances through a websocket`
 - `pnpm install` 的 `Ignored build scripts: @parcel/watcher, @swc/core, esbuild…`
 - 第一次跑時 Playwright 下載 Chromium（Chrome Headless Shell、FFmpeg）的進度條
 - `pnpm install` 在暫時 worktree 的安裝輸出（套件從 pnpm 的快取連過去，通常幾秒）
 - `next dev` 印到 stderr 的 `⚠ Warning: Next.js inferred your workspace root, but it may not be correct. We detected multiple lockfiles and selected the directory of …/pnpm-workspace.yaml as the root directory. …`（checkout 放在平常目錄底下時才出現，例如 `.claude/worktrees/` 裡）
 
-不進 `pnpm test`、不進 CI。只裝瀏覽器：`pnpm e2e:install`。設計：`docs/378-…/designs/design-guest-e2e.md`
+不進 `pnpm test`、不進 CI。只裝瀏覽器：`pnpm e2e:install`（裝進執行目錄的 `node_modules`；在平常目錄跑 `pnpm e2e:guest` 時用的是 `node_modules/.cache/ms-playwright`，第一次會自己下載）。設計：`docs/378-…/designs/design-guest-e2e.md`
 
 ## 接上 Neon 與 Resend（上線前）
 

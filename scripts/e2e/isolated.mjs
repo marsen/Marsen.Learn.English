@@ -42,6 +42,14 @@ const defaultExec = (cmd, args, { cwd, env, capture = false }) => {
 const defaultMakeTempDir = () => realpathSync(mkdtempSync(join(tmpdir(), TEMP_PREFIX)));
 
 /**
+ * 要不要改到暫時 worktree 跑：呼叫的目錄就是主 checkout，而且還不是暫時 worktree 裡那一次（沒有 E2E_ENV_DIR）。
+ * @param {{ root: string; main: string | null; envDir?: string }} input
+ */
+export function shouldIsolate({ root, main, envDir }) {
+  return !envDir && main !== null && main === root;
+}
+
+/**
  * 只刪這個流程自己建的暫時資料夾：名稱開頭要是 TEMP_PREFIX、上一層要是系統暫存資料夾。
  * @param {string} dir
  */
@@ -110,14 +118,15 @@ export function runIsolated({
     log(`[e2e] 失敗：${e instanceof Error ? e.message : String(e)}`);
     return (status = 1);
   } finally {
-    cleanup({ mainDir, temp, git, log });
-    if (status !== 0) log("[e2e] 暫時 worktree 已移除（失敗也會移除）");
+    const removed = cleanup({ mainDir, temp, git, log });
+    if (status !== 0 && removed) log("[e2e] 暫時 worktree 已移除（失敗也會移除）");
   }
 }
 
 /**
  * 截圖複製回平常目錄、移除暫時 worktree。每一步各自處理錯誤，前一步壞了後面照做。
  * @param {{ mainDir: string; temp: string; git: (args: string[]) => { status: number }; log: (line: string) => void }} input
+ * @returns {boolean} 暫時 worktree 是否已經刪掉
  */
 function cleanup({ mainDir, temp, git, log }) {
   try {
@@ -132,9 +141,27 @@ function cleanup({ mainDir, temp, git, log }) {
   } catch (e) {
     log(`[e2e] 截圖複製失敗：${e instanceof Error ? e.message : String(e)}`);
   }
-  git(["worktree", "remove", "--force", temp]);
-  if (existsSync(temp) && isOwnTempDir(temp))
-    rmSync(temp, { recursive: true, force: true });
-  git(["worktree", "prune"]);
-  if (existsSync(temp)) log(`[e2e] 暫時 worktree 沒刪乾淨，請手動刪：${temp}`);
+  try {
+    git(["worktree", "remove", "--force", temp]);
+  } catch {
+    // 下面 rmSync＋prune 補
+  }
+  try {
+    if (existsSync(temp) && isOwnTempDir(temp))
+      rmSync(temp, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
+  } catch (e) {
+    log(`[e2e] 刪暫時 worktree 失敗：${e instanceof Error ? e.message : String(e)}`);
+  }
+  try {
+    git(["worktree", "prune"]);
+  } catch {
+    // 留給下面的提示
+  }
+  if (existsSync(temp)) {
+    log(
+      `[e2e] 暫時 worktree 沒刪乾淨，請手動刪：rm -rf ${temp} && git -C ${mainDir} worktree prune`,
+    );
+    return false;
+  }
+  return true;
 }

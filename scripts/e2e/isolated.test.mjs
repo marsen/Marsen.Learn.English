@@ -1,19 +1,35 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import {
   BROWSERS_DIR,
   OUTPUT_DIR,
   TEMP_PREFIX,
   isOwnTempDir,
   runIsolated,
+  shouldIsolate,
 } from "./isolated.mjs";
 
 // 只碰系統暫存資料夾；pnpm install、e2e 本身一律換成假的，不連資料庫、不起網站
-const tempDir = (prefix = "e2e-iso-") =>
-  realpathSync(mkdtempSync(join(tmpdir(), prefix)));
+// 測試建的暫存資料夾都記下來，每個測試完刪掉（不留垃圾，也不跟真的殘留 worktree 混在一起）
+const created = [];
+const tempDir = (prefix = "e2e-iso-") => {
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), prefix)));
+  created.push(dir);
+  return dir;
+};
+afterEach(() => {
+  for (const dir of created.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
 
 const cleanGitEnv = () => {
   const env = { ...process.env };
@@ -81,6 +97,21 @@ const fakeExec = (fake = {}) => {
 };
 
 const quiet = () => {};
+
+describe("要不要開暫時 worktree（#378）", () => {
+  it("在主 checkout 呼叫：要", () => {
+    expect(shouldIsolate({ root: "/main", main: "/main" })).toBe(true);
+  });
+  it("在別的 worktree 呼叫：不要，就地跑", () => {
+    expect(shouldIsolate({ root: "/wt", main: "/main" })).toBe(false);
+  });
+  it("已經是暫時 worktree 裡那一次（有 E2E_ENV_DIR）：不要，不會遞迴", () => {
+    expect(shouldIsolate({ root: "/main", main: "/main", envDir: "/main" })).toBe(false);
+  });
+  it("不是 git 目錄：不要", () => {
+    expect(shouldIsolate({ root: "/x", main: null })).toBe(false);
+  });
+});
 
 describe("暫時 worktree（#378）", () => {
   it("成功：建 detached worktree（HEAD）→ 裝套件 → 跑 → 截圖複製回平常目錄 → 移除 worktree，平常目錄 git status 乾淨", () => {

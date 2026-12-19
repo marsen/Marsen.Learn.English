@@ -8,18 +8,20 @@ import { rmSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { mainCheckoutDir, nextDevEnvLeaks, readEnvFiles } from "./e2e/envFiles.mjs";
-import { runIsolated } from "./e2e/isolated.mjs";
+import { runIsolated, shouldIsolate } from "./e2e/isolated.mjs";
 import { DROPPED_KEYS, checkResetTarget, prepareE2eEnv } from "./e2e/resetGuard.mjs";
 import { resetDatabase } from "./e2e/resetDb.mjs";
 import { busyAddresses, devLockStatus, preflightProblems } from "./e2e/preflight.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
+// Ctrl-C：子程序（drizzle-kit、seed、Playwright）自己會停，這裡不跟著死，等它收完尾（Playwright 會關掉 next dev）。
+// 每一步的結束碼都有檢查，被中斷的那一步不是 0 就會中止；外層等裡面結束才清暫時 worktree
+for (const sig of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(sig, () => {});
+
 // 0. 在平常目錄：改到暫時 worktree 跑（E2E_ENV_DIR 有設代表已經是暫時 worktree 裡那一次）
 const envDir = process.env.E2E_ENV_DIR;
-if (!envDir && mainCheckoutDir(root) === root) {
-  // Ctrl-C 時子程序自己會停；這裡不跟著死，才能把暫時 worktree 清掉
-  for (const sig of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(sig, () => {});
+if (shouldIsolate({ root, main: mainCheckoutDir(root), envDir })) {
   process.exit(runIsolated({ mainDir: root }));
 }
 
@@ -37,7 +39,12 @@ const install = spawnSync(
   ["install", "--only-shell", "chromium"],
   { cwd: root, stdio: "inherit" },
 );
-if (install.status !== 0) fail("安裝 Chromium 失敗（pnpm e2e:install）");
+if (install.status !== 0)
+  fail(
+    process.env.PLAYWRIGHT_BROWSERS_PATH === "0"
+      ? "安裝 Chromium 失敗（pnpm e2e:install）"
+      : `安裝 Chromium 失敗（裝在 ${process.env.PLAYWRIGHT_BROWSERS_PATH}）`,
+  );
 
 // 2. 設定與防呆：只准 dev。之後的子程序（drizzle-kit、seed、Playwright、next dev）都用這一份
 // 暫時 worktree 裡：只讀平常目錄的設定（不讀、不複製暫時 worktree 的 .env*）
