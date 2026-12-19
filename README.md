@@ -29,12 +29,12 @@ pnpm db:migrate   # 在 Neon 建好所有資料表（不動資料）
 cd /Users/marsen/Repo/Marsen/Marsen.Learn.English && pnpm db:seed
 ```
 
-**要準備的設定**（放平常目錄的 `.env.e2e.local`，不進 git；`SEED_OWNER_EMAIL` 也可以用 shell 環境變數）：
+**要準備的設定**（放平常目錄的 `.env.e2e.local`，不進 git；也可以用 shell 環境變數）：
 
 - `SEED_OWNER_EMAIL`：你登入用的 email，建成管理員＋老師。沒設就中止（不寫預設值）
 - `E2E_RESET_DB_HOST`：dev branch 的主機名稱（同 `pnpm e2e:guest`，見下一節）。`DATABASE_URL` 的主機名稱要跟它一樣才放行
 - `SEED_QG_RESULTS`（可不設）：出題工具的 results 資料夾，沒設用平常目錄的 `generator/results`。只讀 `out/exams/*/{set.json,audio.mp3}`，不改、不搬、不上傳
-- 設定一樣讀 `.env.local` 再用 `.env.e2e.local` 覆蓋（先找執行的目錄，沒有再找平常目錄）；`R2_*`、`AUDIO_CDN_BASE`、`AUDIO_PASS_SECRET` 一律拿掉，錄音放本機
+- 設定的順序（`prepareE2eEnv`）：shell 環境變數 ← `.env.local` 覆蓋 ← `.env.e2e.local` 覆蓋（各自先找執行的目錄，沒有再找平常目錄）。所以 `SEED_QG_RESULTS`、`SEED_OWNER_EMAIL` 寫在設定檔時，shell 給的同名變數**沒有效果**（例如 `SEED_QG_RESULTS=/別的路徑 pnpm db:seed` 不會蓋過檔案裡的）；要臨時換就先改檔案；`R2_*`、`AUDIO_CDN_BASE`、`AUDIO_PASS_SECRET` 一律拿掉，錄音放本機
 
 **會建出來的資料**：
 
@@ -44,17 +44,17 @@ cd /Users/marsen/Repo/Marsen/Marsen.Learn.English && pnpm db:seed
 | `seed-teacher@example.com`  | 老師         |                                                           |
 | `seed-student@example.com`  | 學生         | 已擁有 Test 002、003（第一次看考卷清單時註冊送補到 3 份） |
 
-| 考卷                                                        | 狀態 | 開放對象 |
-| ----------------------------------------------------------- | ---- | -------- |
-| `s1-sample-0001`（範例，10 題，路人主線用）                 | 合格 | 公開     |
-| Test 001～005（照標題排序的前幾份合格完整考卷，四段 40 題） | 合格 | 上架     |
-| Test 006                                                    | 待審 | 上架     |
+| 考卷                                                                | 狀態 | 開放對象 |
+| ------------------------------------------------------------------- | ---- | -------- |
+| Test 001（照標題排序的第 1 份合格完整考卷，四段 40 題，路人主線用） | 合格 | 公開     |
+| Test 002～006                                                       | 合格 | 上架     |
+| Test 007                                                            | 待審 | 上架     |
 
 **登入**：到 `/login` 輸入上面的 email →「寄登入碼給我」→ 沒設 `RESEND_API_KEY` 時登入碼直接顯示在登入頁（也印在 dev server 終端機的 `[dev-mail] 登入碼 → …`）。有設 Resend 會真的寄信，`example.com` 收不到。跑完會印出各帳號（你的那個只寫「SEED_OWNER_EMAIL 設定的 email」）。
 
 **錄音**：寫到平常目錄的 `AUDIO_LOCAL_DIR`（沒設用 `.data/audio`；相對路徑以平常目錄為準）。同一份考卷每次的檔名一樣，重跑會覆蓋，不會越堆越多。**3100 要播得到這些錄音**：平常目錄的 `.env.local` 要拿掉（或註解）`R2_*`、`AUDIO_CDN_BASE`、`AUDIO_PASS_SECRET`，並設 `AUDIO_LOCAL_DIR`，改完重開 `pnpm dev`。
 
-**會中止、不碰資料庫的情況**（結束碼 1）：`SEED_OWNER_EMAIL` 沒設；連線不是 dev（同 `pnpm e2e:guest` 的防呆）；找不到 `<results>/out/exams`（印出找的路徑）；合格的完整考卷不到 6 份（印出份數和每份跳過的原因）。
+**會中止、不碰資料庫的情況**（結束碼 1）：`SEED_OWNER_EMAIL` 沒設；連線不是 dev（同 `pnpm e2e:guest` 的防呆）；找不到 `<results>/out/exams`（印出找的路徑）；合格的完整考卷不到 7 份（印出份數和每份跳過的原因）。
 
 照做會出現、不用理的提示：`[seed] 設定：…`／`[seed] 覆蓋：…`（只印讀了哪個檔）、drizzle-kit 的 `Warning  '@neondatabase/serverless' can only connect to remote Neon…`、dotenv 的 `◇ injected env (N) from .env.local // tip: …`。設計：`docs/384-…/designs/design-dev-seed.md`
 
@@ -97,7 +97,7 @@ cd /Users/marsen/Repo/Marsen/Marsen.Learn.English && pnpm e2e:guest
 
 - 最後的「路人主線摘要」：桌面、375px 各一行 ✓ 就是通過，結束碼 0。失敗時寫出哪一步、桌面或 375px，結束碼 1
 - 截圖：平常目錄的 `e2e/.output/<desktop|mobile-375>/01～05-*.png`（跑到 Playwright 才會覆蓋，結尾印 `[e2e] 截圖：…`；在那之前就中止的話，留著的是上一次的，不進 git）。失敗當下的截圖在 `e2e/.output/test-results/`
-- 資料：dev 種子資料（上一節 `pnpm db:seed` 那一套，所以也要設 `SEED_OWNER_EMAIL`、考卷來源要找得到）。路人看得到的只有公開考卷 `s1-sample-0001`（`tests/fixtures/set.sample.json`，錄音用首頁範例的）。主線填 7 對 3 錯，成績要是 7/10
+- 資料：dev 種子資料（上一節 `pnpm db:seed` 那一套，所以也要設 `SEED_OWNER_EMAIL`、考卷來源要找得到）。路人看得到的只有公開的那份完整考卷（Test 001，編號跟著出題工具的資料，spec 從資料庫找公開的那一份）。四段翻頁作答，要填的答案和預期分數從資料庫的答案卡算（`e2e/guestAnswers.ts`：題號 4 的倍數填錯，其他填對，40 題預期 30/40），成績頁 40 張卡
 
 照做會出現、不用理的提示：
 
