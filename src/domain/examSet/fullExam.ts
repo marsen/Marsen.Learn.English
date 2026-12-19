@@ -13,6 +13,17 @@ export function isFullExamPaper(paper: JsonObject): boolean {
   return Array.isArray(paper.sections);
 }
 
+/**
+ * 完整考卷全對（#381 第一次交卷 100% 送 1 份考卷的條件）：
+ * 題目卷是完整考卷，而且答對題數＝總題數（總題數要大於 0）。單段考卷一律不算。
+ */
+export function isPerfectFullExam(
+  paper: JsonObject,
+  result: { score: number; total: number },
+): boolean {
+  return isFullExamPaper(paper) && result.total > 0 && result.score === result.total;
+}
+
 /** 題目卷各段的題號範圍；不是完整考卷就是空陣列 */
 export function sectionRangesOf(paper: JsonObject): SectionRange[] {
   if (!Array.isArray(paper.sections)) return [];

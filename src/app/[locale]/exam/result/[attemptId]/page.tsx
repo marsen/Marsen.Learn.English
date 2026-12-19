@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { Page, PageHeader } from "@/presentation/components/ui/Page";
 import { Alert } from "@/presentation/components/ui/Alert";
 import { Msg } from "@/presentation/components/Msg";
+import { RichMsg } from "@/presentation/components/RichMsg";
 import { DocumentTitle } from "@/presentation/components/DocumentTitle";
 import { ExamResult } from "@/presentation/components/exam/ExamResult";
 import {
@@ -17,6 +18,7 @@ import { notFound, redirect } from "next/navigation";
 import {
   getAttemptResult,
   openExam,
+  perfectGrantNotice,
   settleAttemptOnView,
 } from "@/infrastructure/di/examSetContainer";
 import { requestLoginCodeAction, verifyLoginCodeAction } from "@/app/actions/auth";
@@ -44,6 +46,8 @@ export default async function ResultPage({
   const landing = await settleAttemptOnView().execute({ actor, guestId, attemptId });
   if (landing.kind === "notFound") notFound();
   if (landing.kind === "resume") redirect(await localePath(`/exam/${landing.setId}`));
+  // 第一次交完整考卷就全對送 1 份（#381）：發放只在交卷那一刻，這裡只看那次有沒有送，不補送
+  const reward = await perfectGrantNotice().execute({ actor, attemptId });
   const result = await getAttemptResult().execute({ actor, guestId, attemptId });
   // 不存在、不是你的：共用錯誤頁（#335），兩者回應一致
   if (!result) notFound();
@@ -72,6 +76,11 @@ export default async function ResultPage({
       {leftNotice && (
         <Alert className="mb-6">
           <Msg id={leftNotice} values={{ minutes: EXAM_GRACE_SECONDS / 60 }} />
+        </Alert>
+      )}
+      {reward.granted && (
+        <Alert className="mb-6">
+          <RichMsg id="result.perfectGrant" />
         </Alert>
       )}
       {guest && (

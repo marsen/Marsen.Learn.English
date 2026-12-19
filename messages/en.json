@@ -217,7 +217,8 @@
       "legacy": "Existing member",
       "trial": "Claimed trial",
       "signup": "Sign-up gift",
-      "weekly": "Weekly gift"
+      "weekly": "Weekly gift",
+      "perfect": "Perfect score gift"
     }
   },
   "sets": {
@@ -711,7 +712,8 @@
     "nextSteps": "What's next",
     "retake": "Take it again",
     "examList": "All tests",
-    "backToExamList": "Back to tests"
+    "backToExamList": "Back to tests",
+    "perfectGrant": "Perfect score! You got a new exam. <exams>See it in your exam list</exams>."
   },
   "landing": {
     "metaTitle": "ListenMore — Free English Listening Mock Tests for IELTS Practice",

@@ -41,4 +41,12 @@ describe("RichMsg 連結", () => {
     const cls = classesOf(render("dashboard.noTrialWarning"), "/admin/sets");
     expect(cls).toEqual(["underline"]);
   });
+
+  it("應該讓滿分送的提示連到考卷清單，手機點擊區跟登入連結一樣（#381）", () => {
+    const html = render("result.perfectGrant");
+    expect(html).toContain("你得到一份新考卷");
+    expect(classesOf(html, "/exam")).toEqual(
+      classesOf(render("examList.guestHint"), "/login"),
+    );
+  });
 });

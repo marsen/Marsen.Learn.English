@@ -156,7 +156,7 @@ export const examSetHoldings = pgTable(
       .references(() => accounts.id, { onDelete: "cascade" }),
     setId: text("set_id").notNull(),
     scope: text("scope").notNull(), // 'full' | 's1' | 's2' | 's3' | 's4'
-    // 'legacy' | 'trial' | 發放規則 id（'signup' | 'weekly'，#370）
+    // 'legacy' | 'trial' | 發放規則 id（'signup' | 'weekly'，#370；'perfect'，#381）
     source: text("source").notNull(),
     // 這次發放的冪等鍵（事件鍵＋第幾份）；legacy、trial 是 null
     sourceRef: text("source_ref"),

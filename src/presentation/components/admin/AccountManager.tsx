@@ -55,7 +55,13 @@ function RoleCheckboxes({ checked }: { checked: readonly string[] }) {
   );
 }
 
-const SOURCE_ORDER: readonly HoldingSource[] = ["signup", "weekly", "trial", "legacy"];
+const SOURCE_ORDER: readonly HoldingSource[] = [
+  "signup",
+  "weekly",
+  "perfect",
+  "trial",
+  "legacy",
+];
 
 /** 擁有幾份考卷、各來源幾份，展開看是哪幾份（#376） */
 function Holdings({ holdings }: { holdings: AccountHoldings }) {
