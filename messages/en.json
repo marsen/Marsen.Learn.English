@@ -20,6 +20,7 @@
     "copied": "Copied ✓",
     "problemSeparator": "; ",
     "feedback": "Feedback",
+    "privacy": "Privacy Policy",
     "moreInfo": "More info"
   },
   "roles": {
@@ -963,6 +964,211 @@
       "running": {
         "audition": "Recording a sample (loading the speech model, about 20 seconds)…",
         "revoice": "Changing voice: re-recording this speaker's lines, then rebuilding the whole recording (may take a few minutes; keep this page open)…"
+      }
+    }
+  },
+  "privacy": {
+    "title": "Privacy Policy",
+    "metaTitle": "Privacy Policy — ListenMore",
+    "metaDescription": "What data ListenMore collects, what it is used for, which services process it, how long it is kept, and how to ask for deletion.",
+    "intro": "This page explains what data {brand} collects, what it is used for, who can see it, and how to ask for deletion.",
+    "updated": "Last updated: {date}",
+    "sections": {
+      "collect": {
+        "title": "Data we collect",
+        "items": {
+          "email": {
+            "label": "Email",
+            "text": "The one you enter to log in, or the one Google provides when you log in with Google. We do not collect your name, a password, or a profile picture."
+          },
+          "loginCode": {
+            "label": "Login code records",
+            "text": "Each time we send a login code, we record the email, when the code was requested and used, the number of wrong attempts, and hashes of the code, your IP address, and your browser identifier (if there is one). We do not store the original code or IP address, but a hash could still be worked back to the original. This record is kept even if you only enter an email and never finish logging in."
+          },
+          "attempts": {
+            "label": "Answers and results",
+            "text": "Which test you took, your answer to each question and whether it was right, your score, and when you started and submitted. The record is created as soon as you start. Tests taken without logging in are recorded too, with a hash of a browser identifier to recognize the same browser. If you log in later, they move to your account."
+          },
+          "account": {
+            "label": "Account data",
+            "text": "Account ID, creation time, roles (student, teacher, admin), and which tests you own, how you got them, and when you got them and saw the notification."
+          },
+          "invite": {
+            "label": "Invitations",
+            "text": "Each student has an invite code. When a new friend signs up through an invite link, we record who invited whom, the code used, and the time."
+          },
+          "staff": {
+            "label": "Review and upload records",
+            "text": "Teachers' review decisions, comments, and times, and which admin uploaded each test."
+          },
+          "feedback": {
+            "label": "Feedback",
+            "text": "What you enter in our Google Form."
+          },
+          "connection": {
+            "label": "Connection data",
+            "text": "When you use the site or download audio, our hosting providers receive your IP address, browser information, the URL, and the time. If something goes wrong, error logs may contain the data being processed, such as an email."
+          }
+        }
+      },
+      "use": {
+        "title": "How we use it",
+        "items": {
+          "login": {
+            "label": "Logging in",
+            "text": "Sending login codes, confirming it is you, and creating your account."
+          },
+          "exam": {
+            "label": "Tests",
+            "text": "Marking, showing your results and test history, and giving you tests and invite rewards."
+          },
+          "protect": {
+            "label": "Preventing abuse",
+            "text": "Limiting how often login codes are sent and audio is requested."
+          },
+          "operate": {
+            "label": "Running the site",
+            "text": "Managing accounts and tests, calculating teachers' fees, fixing problems, sending system notices to admins, and handling your requests."
+          },
+          "never": {
+            "label": "What we do not do",
+            "text": "We do not sell your data or use it for advertising. The site has no ads or analytics tools, and your answers are not sent to any AI service."
+          }
+        }
+      },
+      "google": {
+        "title": "Data from Google login",
+        "items": {
+          "access": {
+            "label": "Access",
+            "text": "We only request the openid and email permissions, and read your email and whether Google has verified it."
+          },
+          "use": {
+            "label": "Use",
+            "text": "Only to log you in and create your account."
+          },
+          "store": {
+            "label": "Storage",
+            "text": "We store only the email. We do not store your Google account ID, the login tokens Google issues, your name, or your profile picture."
+          },
+          "share": {
+            "label": "Sharing",
+            "text": "We do not sell it or use it for advertising. Like any other account email, it is handled by the providers under “Services that process data” below, and the site's admins can see it."
+          },
+          "delete": {
+            "label": "Deletion",
+            "text": "It is deleted together with your other account data on request. See “Storage and deletion” below."
+          }
+        }
+      },
+      "services": {
+        "title": "Services that process data",
+        "lead": "The site runs on these services, and data passes through them:",
+        "items": {
+          "cloudRun": {
+            "label": "Google Cloud Run",
+            "text": "Web hosting, in Taiwan. All traffic between you and the site goes through it."
+          },
+          "neon": {
+            "label": "Neon",
+            "text": "Database, in Singapore. Stores accounts, login code records, answers, invitations, and other data."
+          },
+          "resend": {
+            "label": "Resend",
+            "text": "Sends email. It receives your email address and the message, including the login code."
+          },
+          "googleLogin": {
+            "label": "Google login",
+            "text": "Used only if you choose to log in with Google."
+          },
+          "cloudflare": {
+            "label": "Cloudflare",
+            "text": "Stores and delivers test audio. When you download audio, it can see your IP address, browser information, and which recording you download. Your account and answers are not stored there."
+          },
+          "googleForms": {
+            "label": "Google Forms",
+            "text": "The feedback and contact form. What you enter goes directly to Google."
+          }
+        }
+      },
+      "browser": {
+        "title": "Cookies and browser storage",
+        "lead": "All of these are needed to run the site. There are no advertising or analytics cookies. The last two are kept in your browser's localStorage and are not cookies.",
+        "items": {
+          "session": "Keeps you logged in. Up to 7 days; deleted when you log out.",
+          "guestKey": "Set only when you start or submit a test without logging in. Used to find your answers again and to limit audio requests. 90 days; it is not deleted early when you log in.",
+          "inviteCode": "Set when you open an invite link, to remember the invite code. 14 days; deleted once you log in.",
+          "googleLogin": "Set when you select “Continue with Google”, to confirm the login was started by the same browser. 10 minutes; deleted when you return from Google.",
+          "locale": "Set when you switch languages, to remember your choice. 1 year.",
+          "tz": "Set when a teacher opens the dashboard or an admin opens the review log. Remembers the time zone, to work out “this month”. 1 year.",
+          "examDraft": "Your answers during a test, so they are not lost if you reload. No time limit; deleted when you submit or start another test.",
+          "reviewDraft": "A teacher's unfinished review. No time limit; deleted once it is submitted."
+        },
+        "note": "You can clear these in your browser yourself. If you clear guest_key, you can no longer open the tests you took without logging in."
+      },
+      "access": {
+        "title": "Who can see your data",
+        "items": {
+          "operator": {
+            "label": "Operator",
+            "text": "Can directly view everything in the database."
+          },
+          "admin": {
+            "label": "Admins",
+            "text": "On the site, they can see every account's email, roles, and tests owned, but not anyone's answers or results."
+          },
+          "teacher": {
+            "label": "Teachers",
+            "text": "Cannot see students' emails, answers, or results."
+          },
+          "inviter": {
+            "label": "The friend who invited you",
+            "text": "Cannot see your email or results, but may be able to tell from the reward that a friend signed up."
+          },
+          "others": {
+            "label": "Everyone else",
+            "text": "Cannot see it. Only you can open your results page. If you were not logged in, only the browser you used for the test can open it."
+          }
+        }
+      },
+      "retention": {
+        "title": "Storage and deletion",
+        "items": {
+          "keep": {
+            "label": "How long we keep it",
+            "text": "Data in the database has no time limit and is not deleted automatically. It is kept until you ask us to delete it. This includes tests taken without logging in and records of logins that were never finished."
+          },
+          "how": {
+            "label": "How deletion works",
+            "text": "The site has no self-service account deletion. The operator does it by hand. Include the email you log in with in the request; the operator will first write to that email to confirm it is you, then delete the data."
+          },
+          "howForm": {
+            "label": "Where to ask",
+            "text": "Use the form under “Operator and contact” below."
+          },
+          "howNone": {
+            "label": "Where to ask",
+            "text": "There is no way to send a request yet. See “Operator and contact” below."
+          },
+          "scope": {
+            "label": "What is deleted",
+            "text": "Your account, roles, tests owned, invite code and invitation records, the answers and results in your account, and the login code records for that email. Teachers' review records and admins' upload records are tied to tests and fee calculations, so they are handled case by case."
+          },
+          "guest": {
+            "label": "Tests taken without logging in",
+            "text": "We cannot tell whose they are, so we cannot delete them on request. Only those moved to your account after you log in can be deleted with it."
+          },
+          "providers": {
+            "label": "Providers' own records",
+            "text": "Records such as hosting connection logs and email delivery logs are kept by each provider under its own rules and are not covered by the deletion above."
+          }
+        }
+      },
+      "contact": {
+        "title": "Operator and contact",
+        "operator": "{brand} is run by Marsen, an individual.",
+        "form": "If you have questions about this policy or want your data deleted, fill in the <form>contact form</form> (Google Forms).",
+        "none": "The contact form is not open yet."
       }
     }
   }
