@@ -147,13 +147,13 @@ describe.each(LOCALES)("隱私權政策（%s）", (locale, messages) => {
           "freely choose",
           "unable to log in",
           "without logging in are not affected",
-          "block or clear the browser identifier",
+          "block the browser identifier",
         ]
       : [
           "自由選擇是否提供",
           "將無法登入",
           "無須登入即可使用之功能不受影響",
-          "封鎖或清除瀏覽器識別碼",
+          "封鎖瀏覽器識別碼",
         ])
       expect(collect.items.voluntary.text).toContain(part);
   });

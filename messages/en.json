@@ -1015,7 +1015,7 @@
           },
           "voluntary": {
             "label": "Voluntary provision",
-            "text": "You may freely choose whether to provide personal data. If you do not provide an email address, you will be unable to log in or use features that require login; features available without logging in are not affected. If you block or clear the browser identifier, you will be unable to listen to the audio, submit a test, or view your results without logging in."
+            "text": "You may freely choose whether to provide personal data. If you do not provide an email address, you will be unable to log in or use features that require login; features available without logging in are not affected. If you block the browser identifier, you will be unable to listen to the audio, submit a test, or view your results without logging in. If you clear it, tests taken without logging in before it was cleared can no longer be continued or opened."
           },
           "minors": {
             "label": "Minors",
@@ -1200,7 +1200,7 @@
           },
           "scope": {
             "label": "Scope of deletion",
-            "text": "Your account, roles, tests owned, invite code and invitation records, the answers and results in your account, the login code records for that email address, and any tests taken without logging in that can be linked to you. Teachers' review records and administrators' upload records are associated with tests and fee calculations and are therefore handled on a case-by-case basis. You may also request deletion of your feedback and correspondence. Error logs and content already provided to third-party services will be handled to the extent within the Site's control."
+            "text": "Your account, roles, tests owned, invite code and invitation records, the answers and results in your account, the login code records for that email address, and any tests taken without logging in that can be linked to you. Teachers' review records and administrators' upload records are associated with tests and fee calculations and are therefore handled on a case-by-case basis. You may also request deletion of your feedback and correspondence. Error logs and content already provided to the email and AI services will be handled to the extent within the Site's control."
           },
           "guest": {
             "label": "Tests taken without logging in",

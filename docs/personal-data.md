@@ -1,4 +1,4 @@
-# 個人資料：刪除申請和定期清理（人工）
+# 個人資料：刪除、查詢申請和定期清理（人工）
 
 隱私權政策（`/privacy`，#392）承諾的事，程式不會自動做，照這裡人工處理。SQL 到 Neon 的 SQL Editor 執行，**先確認選的是正式資料庫的分支**。
 
@@ -47,6 +47,7 @@ SELECT
 FROM accounts a WHERE a.email = 'user@example.com';
 ```
 
+- `other_emails` 沒有值，也可能是別人的：沒登入過、或用 Google 登入的人看不出來。筆數或時間不合理就先問申請人
 - `other_emails` 有值：共用的瀏覽器，作答可能是別人的。先問申請人是哪幾次，下一步第一段改成只刪確定的那幾筆（`WHERE id IN (…)`）
 - 第三段有任何一個不是 0：先不要做下一步，個別處理。題組和費用紀錄還要用，不能直接刪（政策 7.5 寫明個別處理）
 
@@ -80,6 +81,29 @@ COMMIT;
 
 最後回信告訴申請人處理好了。之後同一個 email 再登入，會是新的帳號。
 
+## 收到查詢、複製本的申請
+
+一樣先確認是本人（上面第 1 步）。先跑「先查」的三段，再跑下面這段，整理後回信。未登入的作答可能是別人的，確定是申請人的才給。雜湊過的代碼（登入碼、IP、瀏覽器）不用給，邀請紀錄不要給對方的 email。
+
+```sql
+SELECT 'attempt' AS kind, to_jsonb(t) - 'guest_id' AS data FROM exam_attempts t
+WHERE t.account_id = (SELECT id FROM accounts WHERE email = 'user@example.com')
+UNION ALL
+SELECT 'holding', to_jsonb(h) FROM exam_set_holdings h
+WHERE h.account_id = (SELECT id FROM accounts WHERE email = 'user@example.com')
+UNION ALL
+SELECT 'invite_code', to_jsonb(c) FROM invite_codes c
+WHERE c.account_id = (SELECT id FROM accounts WHERE email = 'user@example.com')
+UNION ALL
+SELECT 'invitation', to_jsonb(i) FROM invitations i
+WHERE (SELECT id FROM accounts WHERE email = 'user@example.com') IN (i.invitee_id, i.inviter_id)
+UNION ALL
+SELECT 'login_code', to_jsonb(k) - 'token_hash' - 'code_hash' - 'guest_id' - 'ip_hash' FROM login_tokens k
+WHERE k.email = 'user@example.com';
+```
+
+老師、管理員另外查審稿紀錄（`exam_set_reviews`、`exam_review_log`）和上傳紀錄（`exam_sets.uploaded_by`）。意見回饋和來信到 Google 表單、信箱找。
+
 ## 定期清理
 
 程式目前不會自動清，登入碼紀錄和路人作答只增不減。清理機制做好之前（marsen/Marsen.Backlog#342），定期（例如每月一次）人工清。
@@ -95,6 +119,8 @@ SELECT
   (SELECT count(*) FROM login_tokens
    WHERE expires_at < now() - interval '1 day') AS expired_login_tokens;
 ```
+
+登入碼紀錄實際清掉的會比較少：還對得到未登入作答的先留著。
 
 再清：
 
