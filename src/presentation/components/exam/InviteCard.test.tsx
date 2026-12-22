@@ -7,22 +7,24 @@ import { InviteCard } from "./InviteCard";
 
 const URL = "https://listen.example/invite/abcDEF012_-z";
 
-const render = (locale: "zh-TW" | "en", max = 5) =>
+const render = (locale: "zh-TW" | "en") =>
   renderToString(
     <NextIntlClientProvider
       locale={locale}
       messages={locale === "en" ? en : zh}
       timeZone="UTC"
     >
-      <InviteCard url={URL} max={max} />
+      <InviteCard url={URL} />
     </NextIntlClientProvider>,
   );
 
 describe("邀請朋友區塊（#354）", () => {
-  it("應該寫明最多可以拿幾份，份數照設定", () => {
-    expect(render("zh-TW")).toContain("你最多拿 5 份。");
-    expect(render("zh-TW", 3)).toContain("你最多拿 3 份。");
-    expect(render("en")).toContain("You can earn up to 5 tests.");
+  it("應該把說明收在標題旁、點了才展開", () => {
+    const html = render("zh-TW");
+    expect(html).toContain("邀朋友得獎勵");
+    expect(html).toMatch(
+      /<details[^>]*>[\s\S]*朋友用連結註冊，你們都能獲得獎勵[\s\S]*<\/details>/,
+    );
   });
 
   it("應該把連結當文字顯示、不能點，而且不帶語言", () => {

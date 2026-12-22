@@ -44,10 +44,7 @@ export default async function ExamListPage() {
       <DocumentTitle id="examList.metaTitle" />
       <PageHeader title={<Msg id="examList.title" />} />
       {inviteCode && (
-        <InviteCard
-          url={absoluteUrl(env.siteUrl, `/invite/${inviteCode}`)}
-          max={env.inviteGrantMax}
-        />
+        <InviteCard url={absoluteUrl(env.siteUrl, `/invite/${inviteCode}`)} />
       )}
       <ExamList exams={exams} newSetIds={fresh?.exams.map((e) => e.setId)} />
       {!actor && <GuestHint />}

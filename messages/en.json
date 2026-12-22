@@ -64,7 +64,7 @@
     "changeEmail": "Use a different email",
     "invite": {
       "title": "A friend invited you",
-      "description": "Sign up for 1 extra test. Enter your email to get a login code. No password.",
+      "description": "Sign up to get a reward. Enter your email to get a login code. No password.",
       "member": "Already a member? Just log in.",
       "trial": "Try a free test first",
       "invalid": "Invalid invite link. You can still sign up."
@@ -591,11 +591,12 @@
     "badge": "New"
   },
   "inviteCard": {
-    "title": "Invite a friend, both get 1 test",
-    "description": "Your friend signs up with your link. You can earn up to {max, plural, one {# test} other {# tests}}.",
+    "title": "Invite friends, get rewards",
+    "description": "When a friend signs up with your link, you both get a reward",
+    "info": "Details",
     "copy": "Copy link",
     "share": "Share",
-    "shareText": "Practice English listening on ListenMore. Sign up with my link for 1 extra test."
+    "shareText": "Practice English listening on ListenMore. Sign up with my link to get a reward."
   },
   "exam": {
     "metaTitle": "Test",

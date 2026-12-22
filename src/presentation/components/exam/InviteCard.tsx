@@ -18,9 +18,9 @@ const useCanShare = () =>
 
 /**
  * 考卷清單上方的「邀請朋友」（#354）：自己的邀請連結、複製、系統分享（支援的裝置才有）。
- * 文字固定，拿滿之後也不變。連結只當文字顯示（可以整段選取），不能點：自己點了會進登入頁。
+ * 文字固定，拿滿之後也不變；說明收在標題旁的 ⓘ，點了才展開。連結只當文字顯示（可以整段選取），不能點：自己點了會進登入頁。
  */
-export function InviteCard({ url, max }: { url: string; max: number }) {
+export function InviteCard({ url }: { url: string }) {
   const t = useTranslations("inviteCard");
   const canShare = useCanShare();
   return (
@@ -28,10 +28,21 @@ export function InviteCard({ url, max }: { url: string; max: number }) {
       aria-labelledby="invite-card-title"
       className="mb-6 rounded-xl border border-border bg-surface px-4 py-3"
     >
-      <h2 id="invite-card-title" className="font-semibold">
-        {t("title")}
-      </h2>
-      <p className="mt-0.5 text-sm text-muted-foreground">{t("description", { max })}</p>
+      {/* 說明收在 ⓘ 裡（點開／收起），手機沒有滑鼠移上去也看得到 */}
+      <details className="group">
+        <summary className="flex cursor-pointer list-none items-center gap-1.5 [&::-webkit-details-marker]:hidden">
+          <h2 id="invite-card-title" className="font-semibold">
+            {t("title")}
+          </h2>
+          <span
+            aria-label={t("info")}
+            className="flex size-5 items-center justify-center rounded-full border border-border text-xs text-muted-foreground"
+          >
+            i
+          </span>
+        </summary>
+        <p className="mt-0.5 text-sm text-muted-foreground">{t("description")}</p>
+      </details>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <p className="min-w-0 basis-full rounded-lg bg-card px-3 py-2 text-sm break-all select-all md:flex-1 md:basis-0">
           {url}

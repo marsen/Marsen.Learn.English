@@ -62,7 +62,7 @@ describe("考卷清單頁的邀請區塊（#354）", () => {
       expect(link).toMatch(/\/invite\/[A-Za-z0-9_-]{12}$/);
       expect(html.indexOf(messages.examList.title)).toBeLessThan(html.indexOf(link!));
       expect(html.indexOf(link!)).toBeLessThan(html.indexOf(messages.examList.empty));
-      expect(html).toContain(`你最多拿 ${env.inviteGrantMax} 份。`);
+      expect(html).toContain(messages.inviteCard.description);
       expect(linkIn(await render(roles))).toBe(link);
     },
   );

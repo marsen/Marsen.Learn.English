@@ -64,7 +64,7 @@
     "changeEmail": "換一個 email",
     "invite": {
       "title": "朋友邀你練聽力",
-      "description": "註冊多送 1 份考卷。輸入 email 收登入碼，免密碼。",
+      "description": "註冊就有獎勵。輸入 email 收登入碼，免密碼。",
       "member": "已是會員？直接登入。",
       "trial": "先試考一份",
       "invalid": "邀請連結無效，仍可註冊。"
@@ -591,11 +591,12 @@
     "badge": "新"
   },
   "inviteCard": {
-    "title": "邀朋友，各送 1 份考卷",
-    "description": "朋友用連結註冊即可，你最多拿 {max} 份。",
+    "title": "邀朋友得獎勵",
+    "description": "朋友用連結註冊，你們都能獲得獎勵",
+    "info": "說明",
     "copy": "複製連結",
     "share": "分享",
-    "shareText": "來「多練」練英文聽力，用這個連結註冊多送 1 份考卷。"
+    "shareText": "來「多練」練英文聽力，用這個連結註冊有獎勵。"
   },
   "exam": {
     "metaTitle": "考試",
