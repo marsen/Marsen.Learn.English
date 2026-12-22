@@ -22,6 +22,7 @@ import {
   settleAttemptOnView,
 } from "@/infrastructure/di/examSetContainer";
 import { requestLoginCodeAction, verifyLoginCodeAction } from "@/app/actions/auth";
+import { googleStart } from "@/app/lib/googleStart";
 import { localePath } from "@/infrastructure/i18n/localePath";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -67,6 +68,9 @@ export default async function ResultPage({
     ? null
     : await openExam().execute({ actor, guestId: null, setId: result.setId });
   const canRetake = !!opened && opened.ok && opened.canStart;
+  // 註冊框的「用 Google 繼續」（路人才有註冊框）
+  const start = guest ? await googleStart() : undefined;
+  const google = start && { start };
   const steps = nextStepsFor({ guest, canRetake });
 
   return (
@@ -89,6 +93,7 @@ export default async function ResultPage({
             attemptId={result.attemptId}
             requestCode={requestLoginCodeAction}
             verifyCode={verifyLoginCodeAction}
+            google={google}
           />
         </div>
       )}
@@ -100,6 +105,7 @@ export default async function ResultPage({
         wrong={wrongCount(result.results)}
         requestCode={requestLoginCodeAction}
         verifyCode={verifyLoginCodeAction}
+        google={google}
       />
     </Page>
   );

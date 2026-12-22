@@ -50,7 +50,7 @@ cd /Users/marsen/Repo/Marsen/Marsen.Learn.English && pnpm db:seed
 | Test 002～006                                                       | 合格 | 上架     |
 | Test 007                                                            | 待審 | 上架     |
 
-**登入**：到 `/login` 輸入上面的 email →「寄登入碼給我」→ 沒設 `RESEND_API_KEY` 時登入碼直接顯示在登入頁（也印在 dev server 終端機的 `[dev-mail] 登入碼 → …`）。有設 Resend 會真的寄信，`example.com` 收不到。跑完會印出各帳號（你的那個只寫「SEED_OWNER_EMAIL 設定的 email」）。
+**登入**：到 `/login` 輸入上面的 email →「寄登入碼」→ 沒設 `RESEND_API_KEY` 時登入碼直接顯示在登入頁（也印在 dev server 終端機的 `[dev-mail] 登入碼 → …`）。有設 Resend 會真的寄信，`example.com` 收不到。跑完會印出各帳號（你的那個只寫「SEED_OWNER_EMAIL 設定的 email」）。
 
 **錄音**：寫到平常目錄的 `AUDIO_LOCAL_DIR`（沒設用 `.data/audio`；相對路徑以平常目錄為準）。同一份考卷每次的檔名一樣，重跑會覆蓋，不會越堆越多。**3100 要播得到這些錄音**：平常目錄的 `.env.local` 要拿掉（或註解）`R2_*`、`AUDIO_CDN_BASE`、`AUDIO_PASS_SECRET`，並設 `AUDIO_LOCAL_DIR`，改完重開 `pnpm dev`。
 

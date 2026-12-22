@@ -32,6 +32,10 @@
   ); /* 跟 Tailwind 的 yellow-100 同一個值：考卷上這一段要作答的空格（範圍標亮） */
   --destructive: #dc2626;
   --destructive-foreground: #ffffff;
+  /* 「用 Google 繼續」：Google 品牌規範的淺色按鈕，不跟網站色系走（#386） */
+  --google-surface: #ffffff;
+  --google-border: #747775;
+  --google-foreground: #1f1f1f;
   --font-sans:
     ui-sans-serif, system-ui, -apple-system, "PingFang TC", "Noto Sans TC",
     "Microsoft JhengHei", sans-serif;
@@ -58,6 +62,9 @@
   --color-highlight: var(--highlight);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-google-surface: var(--google-surface);
+  --color-google-border: var(--google-border);
+  --color-google-foreground: var(--google-foreground);
   --font-sans: var(--font-sans);
   --font-display: var(--font-sans);
 }

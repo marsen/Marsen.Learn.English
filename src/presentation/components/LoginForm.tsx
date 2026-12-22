@@ -5,8 +5,10 @@ import { useTranslations } from "next-intl";
 import type { LoginFormState, VerifyCodeFormState } from "./formStates";
 import { Alert } from "./ui/Alert";
 import { Button } from "./ui/Button";
+import { GoogleLogo } from "./GoogleLogo";
 import { CodeInput } from "./CodeInput";
 import { LOGIN_CODE_LENGTH, LOGIN_TOKEN_TTL_MINUTES } from "@/domain/auth/loginToken";
+import type { LoginError } from "@/application/auth/authResult";
 import { loginErrorText } from "@/presentation/lib/errorMessages";
 
 type RequestAction = (
@@ -18,13 +20,22 @@ type VerifyAction = (
   formData: FormData,
 ) => Promise<VerifyCodeFormState>;
 
+/** 「用 Google 繼續」（#386）；沒設金鑰、在 App 內建瀏覽器裡就沒有 */
+export type GoogleLogin = {
+  /** 按下去：導去 Google */
+  start: (formData: FormData) => Promise<void>;
+  /** 從 Google 回來但沒登入成功的原因 */
+  error?: LoginError;
+};
+
 type Props = {
   requestCode: RequestAction;
   verifyCode: VerifyAction;
-  /** 第一步按鈕文字的翻譯 key；沒給就用 login.sendCode（寄登入碼給我） */
+  /** 第一步按鈕文字的翻譯 key；沒給就用 login.sendCode（寄登入碼） */
   submitLabelId?: string;
   /** 登入後要回去的站內路徑；跟登入碼一起送到伺服器，伺服器端再驗一次 */
   redirectTo?: string;
+  google?: GoogleLogin;
 };
 
 // 手機輸入框高一點（48px）好點；電腦照舊
@@ -36,10 +47,16 @@ const textAction =
 
 /**
  * 登入／註冊：兩步驟。
- * 1. 輸入 email → 寄一組 6 位數登入碼
+ * 1. 用 Google 繼續（有的話，直接登入，沒有第 2 步），或輸入 email → 寄一組 6 位數登入碼
  * 2. 在同一個畫面輸入登入碼 → 登入（第一次用的 email 會自動建立帳號）
  */
-export function LoginForm({ requestCode, verifyCode, submitLabelId, redirectTo }: Props) {
+export function LoginForm({
+  requestCode,
+  verifyCode,
+  submitLabelId,
+  redirectTo,
+  google,
+}: Props) {
   const t = useTranslations();
   // 同一頁可能有兩個表單（成績頁上下各一個註冊框，#353）：id 不能撞
   const emailId = `${useId()}email`;
@@ -90,28 +107,59 @@ export function LoginForm({ requestCode, verifyCode, submitLabelId, redirectTo }
     );
   }
 
+  const error = sent.error ?? google?.error;
   return (
-    <form action={requestAction} className="grid gap-4">
-      {sent.error && <Alert tone="error">{loginErrorText(t, sent.error)}</Alert>}
-      <div>
-        <label htmlFor={emailId} className="mb-1 block font-medium">
-          {t("login.email")}
-        </label>
-        <input
-          id={emailId}
-          name="email"
-          type="email"
-          required
-          autoComplete="email"
-          // 送出後 React 會把表單重設回 defaultValue：失敗時要留著剛剛輸入的 email
-          defaultValue={sent.email ?? sent.sentTo}
-          className={field}
-        />
-      </div>
-      <Button type="submit" touch disabled={requesting}>
-        {requesting ? t("common.sending") : t(submitLabelId ?? "login.sendCode")}
-      </Button>
-    </form>
+    <div className="grid gap-4">
+      {error && (
+        <Alert tone="error">
+          {/* email 註冊滿了還可以用 Google（不寄信，不受這個上限限制） */}
+          {google && error.code === "signupsFull"
+            ? t("login.signupsFullWithGoogle")
+            : loginErrorText(t, error)}
+        </Alert>
+      )}
+      {google && (
+        <>
+          <form action={google.start}>
+            {redirectTo && <input type="hidden" name="redirect" value={redirectTo} />}
+            <Button type="submit" variant="google" touch className="w-full">
+              <GoogleLogo />
+              {t("login.google")}
+            </Button>
+          </form>
+          <div className="flex items-center gap-3 text-sm text-muted-foreground">
+            <span aria-hidden="true" className="h-px flex-1 bg-border" />
+            {t("login.or")}
+            <span aria-hidden="true" className="h-px flex-1 bg-border" />
+          </div>
+        </>
+      )}
+      <form action={requestAction} className="grid gap-4">
+        <div>
+          <label htmlFor={emailId} className="mb-1 block font-medium">
+            {t("login.email")}
+          </label>
+          <input
+            id={emailId}
+            name="email"
+            type="email"
+            required
+            autoComplete="email"
+            // 送出後 React 會把表單重設回 defaultValue：失敗時要留著剛剛輸入的 email
+            defaultValue={sent.email ?? sent.sentTo}
+            className={field}
+          />
+        </div>
+        <Button
+          type="submit"
+          variant={google ? "secondary" : "primary"}
+          touch
+          disabled={requesting}
+        >
+          {requesting ? t("common.sending") : t(submitLabelId ?? "login.sendCode")}
+        </Button>
+      </form>
+    </div>
   );
 }
 

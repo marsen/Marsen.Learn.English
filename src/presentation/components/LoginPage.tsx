@@ -5,7 +5,7 @@ import { CardPage } from "./ui/Page";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { Brand } from "./shell/TopBar";
 import { LocaleLink } from "./LocaleLink";
-import { LoginForm } from "./LoginForm";
+import { LoginForm, type GoogleLogin } from "./LoginForm";
 import { Alert } from "./ui/Alert";
 import type { LoginFormState, VerifyCodeFormState } from "./formStates";
 
@@ -26,17 +26,26 @@ type Props = {
   ) => Promise<VerifyCodeFormState>;
   /** 登入後要回去的站內路徑（頁面驗過才傳進來；伺服器端送出時會再驗一次） */
   redirectTo?: string;
+  google?: GoogleLogin;
   invite?: LoginInvite;
 };
 
 /** 登入頁的內容（文字在瀏覽器產生，切換語言時跟著變） */
-export function LoginPage({ requestCode, verifyCode, redirectTo, invite }: Props) {
+export function LoginPage({
+  requestCode,
+  verifyCode,
+  redirectTo,
+  google,
+  invite,
+}: Props) {
   const t = useTranslations("login");
   const invited = invite?.status === "valid";
   return (
     <CardPage
       title={t(invited ? "invite.title" : "title")}
-      description={t(invited ? "invite.description" : "description")}
+      description={t(
+        `${invited ? "invite." : ""}${google ? "descriptionWithGoogle" : "description"}`,
+      )}
       corner={<LanguageSwitcher />}
       brand={<Brand href="/" />}
       back={{ href: "/", label: t("backHome") }}
@@ -48,6 +57,7 @@ export function LoginPage({ requestCode, verifyCode, redirectTo, invite }: Props
         requestCode={requestCode}
         verifyCode={verifyCode}
         redirectTo={redirectTo}
+        google={google}
       />
       {invited && (
         <div className="mt-6 text-sm text-muted-foreground">

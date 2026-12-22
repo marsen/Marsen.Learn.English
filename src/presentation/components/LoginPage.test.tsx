@@ -2,12 +2,17 @@ import { describe, it, expect } from "vitest";
 import { renderToString } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import messages from "../../../messages/zh-TW.json";
+import type { GoogleLogin } from "./LoginForm";
 import { LoginPage } from "./LoginPage";
 
-function render() {
+function render(google?: GoogleLogin) {
   return renderToString(
     <NextIntlClientProvider locale="zh-TW" messages={messages} timeZone="UTC">
-      <LoginPage requestCode={async () => ({})} verifyCode={async () => ({})} />
+      <LoginPage
+        requestCode={async () => ({})}
+        verifyCode={async () => ({})}
+        google={google}
+      />
     </NextIntlClientProvider>,
   );
 }
@@ -32,5 +37,12 @@ describe("登入頁", () => {
     const html = render();
     expect(html).toMatch(/<input[^>]*id="[^"]*email"[^>]*class="[^"]*py-3 [^"]*md:py-2/);
     expect(html).toMatch(/<button type="submit"[^>]*class="[^"]*max-md:min-h-11/);
+  });
+
+  it("說明文字：有 Google 按鈕才提到 Google（#386）", () => {
+    expect(render()).toContain(messages.login.description);
+    const html = render({ start: async () => {} });
+    expect(html).toContain(messages.login.descriptionWithGoogle);
+    expect(html).not.toContain(messages.login.description);
   });
 });

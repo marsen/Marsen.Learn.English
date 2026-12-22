@@ -53,6 +53,10 @@
     "title": "Log in / Sign up",
     "backHome": "Back to home",
     "description": "Enter your email to get a login code. No password. New accounts are created automatically.",
+    "descriptionWithGoogle": "Use Google or your email. No password. New accounts are created automatically.",
+    "google": "Continue with Google",
+    "or": "or",
+    "signupsFullWithGoogle": "Email sign-ups are full today. Select \"Continue with Google\", or come back tomorrow.",
     "email": "Email",
     "sendCode": "Send code",
     "sent": "Code sent to <b>{email}</b> (valid for {minutes} minutes).",
@@ -65,6 +69,7 @@
     "invite": {
       "title": "A friend invited you",
       "description": "Sign up to get a reward. Enter your email to get a login code. No password.",
+      "descriptionWithGoogle": "Sign up to get a reward. Use Google or your email. No password.",
       "member": "Already a member? Just log in.",
       "trial": "Try a free test first",
       "invalid": "Invalid invite link. You can still sign up."
@@ -79,7 +84,9 @@
       "cooldown": "A code was just sent. Please wait {seconds} seconds and try again",
       "emailHourlyLimit": "Too many codes for this email. Try again in an hour",
       "ipHourlyLimit": "Too many requests from this network. Try again in an hour",
-      "signupsFull": "Sign-ups are full today. Come back tomorrow"
+      "signupsFull": "Sign-ups are full today. Come back tomorrow",
+      "googleFailed": "Google sign-in didn't finish. Try again, or use an email login code.",
+      "googleEmailUnverified": "The email on this Google account isn't verified. Use an email login code instead."
     },
     "review": {
       "notLoggedIn": "Please log in first",

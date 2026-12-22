@@ -10,6 +10,7 @@ const m = vi.hoisted(() => ({
   lookupError: null as Error | null,
   cookieChanged: vi.fn(),
   trial: { setId: "full-01" } as { setId: string } | null,
+  google: false,
 }));
 vi.mock("next/navigation", () => ({
   redirect: (url: string) => {
@@ -24,6 +25,9 @@ vi.mock("next-intl/server", () => ({
 vi.mock("@/app/actions/auth", () => ({
   requestLoginCodeAction: async () => ({}),
   verifyLoginCodeAction: async () => ({}),
+}));
+vi.mock("@/app/lib/googleStart", () => ({
+  googleStart: async () => (m.google ? async () => {} : undefined),
 }));
 vi.mock("@/infrastructure/auth/currentAccount", () => ({
   getCurrentAccount: async () => m.account,
@@ -65,7 +69,7 @@ vi.mock("@/infrastructure/di/inviteContainer", async () => {
 import LoginPage, { generateMetadata } from "./page";
 
 const { login } = messages;
-type Query = { redirect?: string; invite?: string };
+type Query = { redirect?: string; invite?: string; error?: string };
 
 async function render(query: Query = {}) {
   const page = await LoginPage({ searchParams: Promise.resolve(query) });
@@ -83,6 +87,7 @@ beforeEach(() => {
   m.lookupError = null;
   m.cookieChanged.mockClear();
   m.trial = { setId: "full-01" };
+  m.google = false;
 });
 
 afterEach(() => {
@@ -150,6 +155,74 @@ describe("登入頁的四種狀態（#354）", () => {
       expect(html).toContain(login.description);
       expect(html).not.toContain(login.invite.invalid);
       expect(html).not.toContain(login.invite.title);
+    }
+  });
+});
+
+describe("登入頁：邀請＋用 Google 繼續（#354、#386）", () => {
+  beforeEach(() => {
+    m.google = true;
+  });
+  /** 這些文字都在，而且由上到下是這個順序 */
+  const expectOrder = (html: string, texts: string[]) => {
+    const at = texts.map((s) => html.indexOf(s));
+    expect(at.every((i) => i >= 0)).toBe(true);
+    expect(at).toEqual([...at].sort((a, b) => a - b));
+  };
+
+  it("碼有效：邀請說明（提到 Google）→ Google 按鈕 → email → 會員說明 → 先試考", async () => {
+    m.cookie = "abcDEF012_-z";
+    m.valid = true;
+    const html = await render({ invite: "1" });
+    expectOrder(html, [
+      login.invite.title,
+      login.invite.descriptionWithGoogle,
+      `${login.google}</button>`,
+      'type="email"',
+      `${login.sendCode}</button>`,
+      login.invite.member,
+      login.invite.trial,
+    ]);
+    expect(html).not.toContain(login.invite.description);
+  });
+
+  it("碼無效：連結無效的提示在 Google 按鈕上面，文字是一般登入頁", async () => {
+    const html = await render({ invite: "1" });
+    expectOrder(html, [
+      login.descriptionWithGoogle,
+      login.invite.invalid,
+      `${login.google}</button>`,
+    ]);
+    expect(html).not.toContain(login.invite.descriptionWithGoogle);
+  });
+
+  it("Google 沒登入成功回來（網址沒有 invite=1）：照樣是邀請頁，加上錯誤訊息", async () => {
+    m.cookie = "abcDEF012_-z";
+    m.valid = true;
+    const html = await render({ error: "googleFailed" });
+    expectOrder(html, [
+      login.invite.title,
+      messages.errors.login.googleFailed,
+      `${login.google}</button>`,
+    ]);
+  });
+});
+
+describe("登入頁：網址參數誰都能改", () => {
+  it("不認得的錯誤代碼應該忽略，不拿去組文字", async () => {
+    m.google = true;
+    const normal = await render();
+    expect(await render({ error: "googleFailed" })).not.toBe(normal);
+    for (const error of ["signupsFull", "toString", "<b>x</b>"])
+      expect(await render({ error })).toBe(normal);
+  });
+
+  it("站外的去處應該忽略：已登入的人留在站內，表單也不帶", async () => {
+    for (const redirect of ["https://evil.example", "//evil.example"]) {
+      m.account = null;
+      expect(await render({ redirect })).not.toContain("evil.example");
+      m.account = { id: "a1" };
+      await expect(render({ redirect })).rejects.toThrow(/^REDIRECT \/zh-TW\/admin$/);
     }
   });
 });

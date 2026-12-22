@@ -53,6 +53,10 @@
     "title": "登入／註冊",
     "backHome": "回首頁",
     "description": "輸入 email 收登入碼，免密碼。首次登入自動建立帳號。",
+    "descriptionWithGoogle": "用 Google 或 email 登入，免密碼。首次登入自動建立帳號。",
+    "google": "用 Google 繼續",
+    "or": "或",
+    "signupsFullWithGoogle": "今天 email 註冊額滿。可改用「用 Google 繼續」，或明天再來。",
     "email": "Email",
     "sendCode": "寄登入碼",
     "sent": "登入碼已寄到 <b>{email}</b>（{minutes} 分鐘內有效）。",
@@ -65,6 +69,7 @@
     "invite": {
       "title": "朋友邀你練聽力",
       "description": "註冊就有獎勵。輸入 email 收登入碼，免密碼。",
+      "descriptionWithGoogle": "註冊就有獎勵。用 Google 或 email 登入，免密碼。",
       "member": "已是會員？直接登入。",
       "trial": "先試考一份",
       "invalid": "邀請連結無效，仍可註冊。"
@@ -79,7 +84,9 @@
       "cooldown": "剛寄過，請等 {seconds} 秒再試",
       "emailHourlyLimit": "這個 email 寄太多次，請一小時後再試",
       "ipHourlyLimit": "這個網路申請太多次，請一小時後再試",
-      "signupsFull": "今天註冊額滿，明天再來"
+      "signupsFull": "今天註冊額滿，明天再來",
+      "googleFailed": "Google 登入沒有完成，請再試一次，或用 email 登入碼。",
+      "googleEmailUnverified": "這個 Google 帳號的 email 還沒驗證，請改用 email 登入碼。"
     },
     "review": {
       "notLoggedIn": "請先登入",

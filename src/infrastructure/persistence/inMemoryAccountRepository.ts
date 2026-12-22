@@ -26,6 +26,13 @@ export class InMemoryAccountRepository implements AccountRepository {
     return { ...account, roles: [] };
   }
 
+  async createIfAbsent(email: string): Promise<{ account: Account; created: boolean }> {
+    // 檢查和建立之間不能有 await，才跟資料庫的 ON CONFLICT 一樣不會重複建立
+    const existing = this.copy(this.accounts.find((a) => a.email === email));
+    if (existing) return { account: existing, created: false };
+    return { account: await this.create(email), created: true };
+  }
+
   async addRole(accountId: string, role: Role): Promise<void> {
     const account = this.accounts.find((a) => a.id === accountId);
     if (account && !account.roles.includes(role)) account.roles.push(role);

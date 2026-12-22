@@ -29,7 +29,7 @@ export async function readInviteCode(): Promise<string | null> {
   return (await cookies()).get(INVITE_COOKIE)?.value ?? null;
 }
 
-/** 讀完就刪（登入成功時用）；只能在 Server Action 裡用 */
+/** 讀完就刪（登入成功時用）；只能在 Route Handler、Server Action 裡用 */
 export async function takeInviteCode(): Promise<string | null> {
   const code = await readInviteCode();
   if (code !== null) await clearInviteCookie();

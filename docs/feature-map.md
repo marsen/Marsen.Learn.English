@@ -26,7 +26,7 @@
 | `/exam/[setId]` | 公開 | — | admin、teacher、student、路人 | 考試：聽錄音作答、交卷 |
 | `/exam/history` | 要登入＋功能 | `keepRecords` | teacher、student | 考試紀錄：自己考過的每一場 |
 | `/exam/result/[attemptId]` | 公開 | — | admin、teacher、student、路人 | 成績：分數、每題對錯（會員另看正解） |
-| `/login` | 公開 | — | admin、teacher、student、路人 | 登入：寄登入碼、輸入登入碼；從邀請連結（`/invite/<碼>`）來的顯示邀請說明，可以先試考 |
+| `/login` | 公開 | — | admin、teacher、student、路人 | 登入／註冊：用 Google 繼續（有設金鑰才有），或寄登入碼、輸入登入碼；從邀請連結（`/invite/<碼>`）來的顯示邀請說明，可以先試考 |
 
 ## 角色 → 功能
 
