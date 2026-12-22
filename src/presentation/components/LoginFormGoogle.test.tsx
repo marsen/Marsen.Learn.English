@@ -61,7 +61,7 @@ describe("LoginForm：用 Google 繼續（#386）", () => {
     expect(button).toContain("w-full");
     expect(button).toContain("max-md:min-h-11");
     expect(button).toContain("ring-google-border");
-    expect(button).toContain('aria-hidden="true"');
+    expect(button).toMatch(/<img alt=""[^>]*google-g/);
     expect(buttonOf(html, zh.login.sendCode)).not.toContain("bg-primary");
   });
 

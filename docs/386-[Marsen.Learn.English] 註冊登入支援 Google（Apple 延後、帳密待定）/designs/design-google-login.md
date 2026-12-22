@@ -34,7 +34,7 @@ Google ── 303/302 ──▶ GET /auth/google/callback?code&state（app/auth/
 
 - `email_verified` 收 `true` 或字串 `"true"`（Google 文件兩種都出現過），其他一律算未驗證：不登入、不建帳號
 - email 只去空白、轉小寫，不去 Gmail 的點或 `+`，跟登入碼一致
-- email 有看得見的 ASCII 以外的字（含空白）就算沒有完成，而且在轉小寫**之前**檢查：`K`（U+212A）轉小寫會變成一般的 `k`，會登入到別人的帳號。登入碼不用，信會寄到正規化後的信箱
+- email 有看得見的 ASCII 以外的字（含空白）就算沒有完成，而且在轉小寫**之前**檢查：U+212A（長得像 K）轉小寫會變成一般的 `k`，會登入到別人的帳號。登入碼不用，信會寄到正規化後的信箱
 - 同 email 直接登入既有帳號，角色和紀錄不動（點 1）
 - 取捨：Google 建議用 `sub` 當唯一識別，因為 email 可能換主人。這裡照點 1 用 email，跟登入碼「收得到這個信箱的信就是本人」同一個信任基礎。差別是：非 Gmail、非 Workspace 的信箱，Google 只在加入當時驗過；信箱後來換了主人，舊主人的 Google 帳號還登得進來。這是點 1 接受的風險
 
@@ -73,7 +73,7 @@ Google ── 303/302 ──▶ GET /auth/google/callback?code&state（app/auth/
 
 - 按鈕在 `LoginForm` 第一步：錯誤訊息 → Google 鈕 →「或」→ email 表單；寄碼鈕改次要樣式。登入頁和成績頁兩個註冊框共用；第二步（輸入登入碼）沒有
 - 品牌規範（developers.google.com/identity/branding-guidelines，淺色）：底 `#FFFFFF`、框 `#747775` 1px、字 `#1F1F1F`、原色 G 放在白底上。共用按鈕的 `secondary` 框太淺，不合規範，所以加一個 `google` 樣式和對應的顏色 token
-- G 用四色平塗版（單一 SVG、同一頁放兩個也不會撞 id）。Google 現在的素材包換成漸層版，檔案用遮罩和濾鏡疊出來，不適合內嵌兩份；要換時只改 `GoogleLogo.tsx`
+- G 用官方現在的漸層版：原圖 `https://developers.google.com/static/identity/images/g-logo.png`，縮成 80×82 放 `presentation/components/google-g.png`，由元件 import（不放 `public/`，Dockerfile 沒有複製那個資料夾）。素材包的 SVG 用遮罩和濾鏡疊成，同一頁放兩份 id 會撞，所以用 PNG。滑過去只加陰影，底色保持白
 - 字型用網站原本的（規範是 Google Sans，網站沒有載入，不為一顆按鈕多載字型）
 - LINE、FB、IG 的 App 內建瀏覽器不顯示（Google 會擋，`disallowed_useragent`）：`domain/auth/embeddedBrowser.ts`，只影響顯示
 - 沒設金鑰時 `google` 是 `undefined`，畫面、文案跟原本一樣
@@ -85,7 +85,7 @@ Google ── 303/302 ──▶ GET /auth/google/callback?code&state（app/auth/
 1. `actions/auth.ts` 裡 `takeInviteCode()`＋`recordInvitation().execute(…)` 那段和兩個 import，搬進 `completeLogin`，放在**設 session 之後、認領作答之前**。登入碼和 Google 就都會記邀請、清 cookie；Google 失敗或取消不會走到 `completeLogin`，邀請 cookie 留著
 2. 補測試：Google 新帳號會記邀請、任何人成功登入後清 cookie
 3. `login.invite.description` 只提 email，有 Google 按鈕時要不要換文字，那時決定；邀請模式的登入頁確認看得到按鈕
-4. 小衝突：`UNLOCALIZED_PATHS`、`login/page.tsx`、`LoginPage.tsx`、`docs/feature-map.md`、翻譯檔
+4. 小衝突：`UNLOCALIZED_PATHS`（`localeProxy.ts`）、`src/app/lib/localeProxy.test.ts`、`login/page.tsx`、`LoginPage.tsx`、`docs/feature-map.md`、`docs/deploy-cloud-run.md`
 
 ## 7. 測試對照
 
