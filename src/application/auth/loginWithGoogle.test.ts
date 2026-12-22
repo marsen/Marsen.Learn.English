@@ -32,10 +32,10 @@ describe("LoginWithGoogle", () => {
     expect(r).toEqual({ ok: true, accountId: account?.id, isNew: true, guestId: null });
   });
 
-  it("應該登入同 email 的既有帳號（大小寫、空白不同也算），角色不變", async () => {
+  it("應該登入同 email 的既有帳號（大小寫不同也算），角色不變", async () => {
     const a = await accounts.create("admin@marsen.me");
     await accounts.addRole(a.id, "admin");
-    expect(await login(verified(" Admin@Marsen.me "))).toEqual({
+    expect(await login(verified("Admin@Marsen.me"))).toEqual({
       ok: true,
       accountId: a.id,
       isNew: false,
@@ -49,6 +49,19 @@ describe("LoginWithGoogle", () => {
     const r = await login(verified("a.b+x@gmail.com"));
     expect(r.ok && r.isNew).toBe(true);
     expect(await accounts.findByEmail("a.b+x@gmail.com")).not.toBeNull();
+  });
+
+  it("應該不把長得像的字（U+212A）當成英文字母，登入到別人的帳號", async () => {
+    const a = await accounts.create("mark@gmail.com");
+    expect(await login(verified("mar\u212A@gmail.com"))).toEqual({
+      ok: false,
+      error: { code: "googleFailed" },
+    });
+    expect(await accounts.list()).toHaveLength(1);
+    // 對照：一般的大小寫不同照樣登入
+    const r = await login(verified("Mark@Gmail.com"));
+    expect(r.ok && r.accountId).toBe(a.id);
+    expect(await accounts.list()).toHaveLength(1);
   });
 
   it("應該在 email 沒驗證時不登入、不建帳號，就算已經有這個帳號", async () => {
