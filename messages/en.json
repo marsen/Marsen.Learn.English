@@ -995,7 +995,7 @@
           },
           "invite": {
             "label": "Invitation records",
-            "text": "Each student account has a unique invite code. When a new user registers through an invite link, the Site records the inviter, the invitee, the invite code used, and the time."
+            "text": "A unique invite code is generated when a student account first opens the test list. When a new user registers through an invite link, the Site records the inviter, the invitee, the invite code used, and the time."
           },
           "staff": {
             "label": "Review and upload records",
@@ -1049,7 +1049,7 @@
         "items": {
           "access": {
             "label": "Data accessed",
-            "text": "The Site accesses only your email address and whether it has been verified by Google, for the purpose of login. The Site does not read your messages."
+            "text": "The Site accesses only your email address and whether it has been verified by Google, for the purpose of login. The account identifier received during verification is not stored. The Site does not read your messages."
           },
           "use": {
             "label": "Use",
@@ -1095,7 +1095,7 @@
           },
           "ai": {
             "label": "AI service",
-            "text": "May be used by administrators to revise test questions. This service receives only teachers' review decisions, comments, and dates; it does not receive email addresses or students' answers."
+            "text": "May be used by administrators to revise test questions. With respect to personal data, this service receives only teachers' review decisions, comments, and dates; the Site does not provide it with account email addresses or students' answers."
           },
           "form": {
             "label": "Online form",
@@ -1176,7 +1176,7 @@
           },
           "rights": {
             "label": "Your rights",
-            "text": "Pursuant to Article 3 of the Personal Data Protection Act, you may exercise the following rights with respect to your personal data: (a) to make an inquiry about or request to review it; (b) to request a copy of it; (c) to request that it be supplemented or corrected; (d) to request that its collection, processing, or use cease; and (e) to request its deletion."
+            "text": "Pursuant to Article 3 of the Personal Data Protection Act of the Republic of China (Taiwan), you may exercise the following rights with respect to your personal data: (a) to make an inquiry about or request to review it; (b) to request a copy of it; (c) to request that it be supplemented or corrected; (d) to request that its collection, processing, or use cease; and (e) to request its deletion."
           },
           "how": {
             "label": "Handling of requests",

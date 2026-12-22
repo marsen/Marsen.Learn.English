@@ -68,8 +68,8 @@ describe.each(LOCALES)("隱私權政策（%s）", (locale, messages) => {
     const text = (JSON.stringify(p) + render(messages, locale))
       .replaceAll(PRIVACY_CONTACT_EMAIL, "")
       .replaceAll("Marsen's Pro", "")
-      // 境外處理那句的法律用語，不是資料所在地
-      .replaceAll("outside the Republic of China (Taiwan)", "");
+      // 境外處理、個資法那兩句的法律用語，不是資料所在地
+      .replaceAll("the Republic of China (Taiwan)", "");
     expect(text).not.toMatch(
       /marsen|neon|cloudflare|\bR2\b|resend|cloud run|google (cloud|forms?|表單)|\baws\b|新加坡|[台臺]灣|singapore|taiwan/i,
     );
@@ -122,7 +122,7 @@ describe.each(LOCALES)("隱私權政策（%s）", (locale, messages) => {
   it("應該列出個資法第 3 條的五項權利", () => {
     for (const part of isEn
       ? [
-          "Article 3 of the Personal Data Protection Act",
+          "Article 3 of the Personal Data Protection Act of the Republic of China (Taiwan)",
           "inquiry about or request to review",
           "request a copy",
           "supplemented or corrected",
@@ -165,8 +165,8 @@ describe.each(LOCALES)("隱私權政策（%s）", (locale, messages) => {
   it("AI 服務應該只收到老師的審稿判定、意見、日期，不收到 email", () => {
     expect(services.items.ai.text).toContain(
       isEn
-        ? "only teachers' review decisions, comments, and dates; it does not receive email addresses"
-        : "僅取得老師之審稿判定、意見及日期，不取得電子郵件地址",
+        ? "only teachers' review decisions, comments, and dates; the Site does not provide it with account email addresses"
+        : "僅取得老師之審稿判定、意見及日期；本網站不提供帳號之電子郵件地址",
     );
     expect(google.items.share.text).not.toMatch(/\bAI\b/);
     expect(use.items.operate.text).toContain(
