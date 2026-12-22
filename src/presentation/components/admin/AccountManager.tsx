@@ -10,7 +10,7 @@ import {
   type RoleFilter,
 } from "@/domain/account/roleFilter";
 import type { AccountHoldings } from "@/domain/collection/accountHoldings";
-import type { HoldingSource } from "@/domain/collection/holding";
+import { HOLDING_SOURCES } from "@/domain/collection/holding";
 import type { ManageFormState } from "@/presentation/components/formStates";
 import { useTranslations } from "next-intl";
 import { Button } from "@/presentation/components/ui/Button";
@@ -55,18 +55,10 @@ function RoleCheckboxes({ checked }: { checked: readonly string[] }) {
   );
 }
 
-const SOURCE_ORDER: readonly HoldingSource[] = [
-  "signup",
-  "weekly",
-  "perfect",
-  "trial",
-  "legacy",
-];
-
 /** 擁有幾份考卷、各來源幾份，展開看是哪幾份（#376） */
 function Holdings({ holdings }: { holdings: AccountHoldings }) {
   const t = useTranslations();
-  const breakdown = SOURCE_ORDER.filter((s) => holdings.bySource[s])
+  const breakdown = HOLDING_SOURCES.filter((s) => holdings.bySource[s])
     .map((s) =>
       t("accounts.holdingsBySource", {
         source: t(`examSet.holdingSource.${s}`),

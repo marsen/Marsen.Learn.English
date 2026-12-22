@@ -8,20 +8,36 @@
 export type HoldingScope = "full" | "s1" | "s2" | "s3" | "s4";
 
 /**
- * 從哪裡來：
+ * 從哪裡來（值的順序就是畫面列出的順序）：
  * - legacy：擁有表之前、或「要擁有才能考」之前，會員考得到、開考就算擁有
  * - trial：路人考過、登入後作答認領到帳號下
  * - signup、weekly：發放規則（#370，見 grantRule.ts），值就是規則 id
  * - perfect：第一次交完整考卷全對送 1 份（#381，見 grantRule.ts）
- * 之後一條發放規則加一個。
+ * 之後一條發放規則加一個；每個值都要有翻譯 examSet.holdingSource.<值>（#385）。
  */
-export type HoldingSource = "legacy" | "trial" | "signup" | "weekly" | "perfect";
+export const HOLDING_SOURCES = [
+  "signup",
+  "weekly",
+  "perfect",
+  "trial",
+  "legacy",
+] as const;
 
-/** 發放規則來的來源（legacy、trial 不是規則） */
-export type GrantSource = Extract<HoldingSource, "signup" | "weekly" | "perfect">;
+export type HoldingSource = (typeof HOLDING_SOURCES)[number];
 
-/** 發放規則來的所有來源（新考卷通知只看這些） */
-export const GRANT_SOURCES: readonly GrantSource[] = ["signup", "weekly", "perfect"];
+/** 資料庫的 source 是 text，讀出來可能是這版程式不認得的值（例如退版之後） */
+export function isHoldingSource(value: string): value is HoldingSource {
+  return (HOLDING_SOURCES as readonly string[]).includes(value);
+}
+
+/** 發放規則來的所有來源（legacy、trial 不是規則）；新考卷通知只看這些 */
+export const GRANT_SOURCES = [
+  "signup",
+  "weekly",
+  "perfect",
+] as const satisfies readonly HoldingSource[];
+
+export type GrantSource = (typeof GRANT_SOURCES)[number];
 
 /** 要寫入的一筆擁有 */
 export type NewHolding = {

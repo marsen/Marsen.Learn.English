@@ -214,8 +214,8 @@
       "other": "Other"
     },
     "holdingSource": {
-      "legacy": "Existing member",
-      "trial": "Claimed trial",
+      "legacy": "Already yours",
+      "trial": "From your trial",
       "signup": "Sign-up gift",
       "weekly": "Weekly gift",
       "perfect": "Perfect score gift"
