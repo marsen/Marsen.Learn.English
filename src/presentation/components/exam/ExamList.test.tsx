@@ -99,6 +99,8 @@ describe("ExamList「新」標籤", () => {
     expect(html).toMatch(
       /<span class="[^"]*\bflex\b[^"]*\bjustify-between\b[^"]*"><span [^>]*><span aria-hidden="true">📅<\/span><span>每週送<\/span><\/span><span [^>]*>新<\/span><\/span>.*C18T1/,
     );
+    // 有標籤時，標題那一列不再重複標「新」
+    expect(html.split(">新</span>")).toHaveLength(2);
   });
 });
 
