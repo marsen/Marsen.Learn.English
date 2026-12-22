@@ -5,7 +5,7 @@ import { renderToString } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import en from "../../../messages/en.json";
 import zh from "../../../messages/zh-TW.json";
-import { PRIVACY_BROWSER_ITEMS, PRIVACY_UPDATED } from "@/presentation/content/privacy";
+import { PRIVACY_SECTIONS, PRIVACY_UPDATED } from "@/presentation/content/privacy";
 import { PrivacyPolicy } from "./PrivacyPolicy";
 
 const FORM = "https://forms.example/x";
@@ -47,15 +47,44 @@ describe.each(LOCALES)("隱私權政策（%s）", (locale, messages) => {
     const html = render(messages, locale, FORM) + render(messages, locale);
     for (const s of Object.values(p.sections)) {
       if (!("items" in s)) continue;
-      for (const item of Object.values(s.items))
-        expect(html).toContain(typeof item === "string" ? item : item.text);
+      for (const item of Object.values(s.items)) {
+        expect(html).toContain(item.label);
+        expect(html).toContain(item.text);
+      }
     }
   });
 
-  it("應該列出全部 cookie 和瀏覽器暫存的名稱", () => {
-    const html = render(messages, locale);
-    for (const { name } of PRIVACY_BROWSER_ITEMS)
-      expect(html).toContain(`<code>${name}</code>`);
+  it("不應該出現個人姓名、服務商名稱、資料所在地、cookie 名稱和技術用語", () => {
+    const text = JSON.stringify(p) + render(messages, locale, FORM);
+    expect(text).not.toMatch(
+      /marsen|neon|cloudflare|\bR2\b|resend|cloud run|google (cloud|forms?|表單)|aws|新加坡|[台臺]灣|singapore|taiwan/i,
+    );
+    expect(text).not.toMatch(
+      /localStorage|資料庫|database|openid|token|雜湊|\bhash|guest_key|invite_code|google_login|-draft:|_URL/i,
+    );
+  });
+
+  it("應該寫經營者是網站名稱", () => {
+    expect(render(messages, locale)).toContain(
+      contact.operator.replace("{brand}", messages.common.brand),
+    );
+  });
+
+  it("應該承諾不出售、不轉讓、不用在網站功能以外，並寫明只交給列出的服務處理", () => {
+    const [promise, google] =
+      locale === "en"
+        ? [
+            "We will not sell or transfer your data, or use it for anything other than the site's features.",
+            "We will not sell or transfer it",
+          ]
+        : [
+            "我們不會出售、轉讓你的資料，也不會把資料用在網站功能以外的用途。",
+            "不會出售、轉讓",
+          ];
+    expect(p.sections.use.items.never.text).toContain(promise);
+    expect(p.sections.google.items.share.text).toContain(google);
+    for (const { text } of [p.sections.use.items.never, p.sections.google.items.share])
+      expect(text).toContain(services.title);
   });
 
   it("有表單網址：聯絡方式連到表單、開新分頁，刪除寫用表單申請", () => {
@@ -73,7 +102,7 @@ describe.each(LOCALES)("隱私權政策（%s）", (locale, messages) => {
     expect(html).not.toContain("<a ");
     expect(html).not.toContain(retention.items.howForm.text);
     expect(html).not.toContain(collect.items.feedback.text);
-    expect(html).not.toContain(services.items.googleForms.text);
+    expect(html).not.toContain(services.items.form.text);
   });
 });
 
@@ -91,9 +120,22 @@ function namesInCode(dir = "src"): string[] {
     });
 }
 
+/** 程式裡的名稱 → 政策的項目（頁面只寫用途，不寫名稱） */
+const BROWSER_ITEM_BY_NAME = {
+  session: "session",
+  guest_key: "guestKey",
+  invite_code: "inviteCode",
+  google_login_: "googleLogin",
+  locale: "locale",
+  tz: "tz",
+  "exam-draft:": "examDraft",
+  "review-draft:": "reviewDraft",
+};
+
 describe("隱私權政策的 cookie 清單", () => {
   it("應該跟程式裡的 cookie、瀏覽器暫存一致（新增時要補進政策）", () => {
-    const listed = PRIVACY_BROWSER_ITEMS.map((i) => i.name.replace("…", ""));
-    expect(namesInCode().sort()).toEqual([...listed].sort());
+    expect(namesInCode().sort()).toEqual(Object.keys(BROWSER_ITEM_BY_NAME).sort());
+    const listed = PRIVACY_SECTIONS.find((s) => s.key === "browser")?.items;
+    expect(listed?.map((i) => i.key)).toEqual(Object.values(BROWSER_ITEM_BY_NAME));
   });
 });
