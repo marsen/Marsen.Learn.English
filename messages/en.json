@@ -594,7 +594,6 @@
   "inviteCard": {
     "title": "Invite a friend, you each get 1 extra test",
     "description": "It counts when your friend signs up with your link. You can earn up to {max, plural, one {# test} other {# tests}} this way.",
-    "link": "Your invite link",
     "copy": "Copy link",
     "share": "Share",
     "shareText": "I practice English listening on ListenMore. Sign up with my link and get 1 extra test."
