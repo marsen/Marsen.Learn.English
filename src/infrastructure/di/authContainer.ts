@@ -1,16 +1,19 @@
 import type { AccountRepository } from "@/domain/account/accountRepository";
 import type { HoldingRepository } from "@/domain/collection/holdingRepository";
 import type { LoginTokenRepository } from "@/domain/auth/loginTokenRepository";
-import type { LoginMailer } from "@/application/auth/ports";
+import type { GoogleIdentityProvider, LoginMailer } from "@/application/auth/ports";
 import {
   AddAccount,
   ListAccounts,
   SetAccountRoles,
 } from "@/application/account/manageAccounts";
+import { LoginWithGoogle } from "@/application/auth/loginWithGoogle";
+import { SignInByEmail } from "@/application/auth/signInByEmail";
 import { RequestLoginCode } from "@/application/auth/requestLoginCode";
 import { VerifyLoginCode } from "@/application/auth/verifyLoginCode";
 import { env } from "@/infrastructure/config/env";
 import { CryptoSecretTokens } from "@/infrastructure/auth/cryptoSecretTokens";
+import { GOOGLE_ENDPOINTS, GoogleOidc } from "@/infrastructure/auth/googleOidc";
 import { DevMailer } from "@/infrastructure/mail/devMailer";
 import { ResendMailer } from "@/infrastructure/mail/resendMailer";
 import { DrizzleAccountRepository } from "@/infrastructure/persistence/drizzleAccountRepository";
@@ -70,6 +73,26 @@ export function requestLoginCode(): RequestLoginCode {
 export function verifyLoginCode(): VerifyLoginCode {
   const c = container();
   return new VerifyLoginCode(c.accounts, c.tokens, secrets);
+}
+
+let google: GoogleOidc | undefined;
+
+/** Google 登入（#386）；沒設金鑰回 null */
+export function googleLogin(): {
+  provider: GoogleIdentityProvider;
+  login: LoginWithGoogle;
+} | null {
+  if (!env.googleLogin) return null;
+  // 只建一次：裡面快取 Google 的公鑰。跳轉網址固定用 SITE_URL，不看請求的 Host
+  google ??= new GoogleOidc({
+    ...env.googleLogin,
+    redirectUri: new URL("/auth/google/callback", env.siteUrl).href,
+    endpoints: GOOGLE_ENDPOINTS,
+  });
+  return {
+    provider: google,
+    login: new LoginWithGoogle(google, new SignInByEmail(container().accounts)),
+  };
 }
 
 /** 開發用：取得剛「寄出」的登入碼；有真的寄信服務時一律回 null */
