@@ -40,6 +40,7 @@
 | `viewResult` |  | ✓ | ✓ | ✓ |
 | `viewAnswerKey` |  | ✓ | ✓ |  |
 | `keepRecords` |  | ✓ | ✓ |  |
+| `inviteFriends` |  |  | ✓ |  |
 | `manageRoles` | ✓ |  |  |  |
 | `viewReviewLog` | ✓ |  |  |  |
 | `useStudio` | ✓ |  |  |  |
