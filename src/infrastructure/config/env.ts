@@ -24,6 +24,9 @@ const schema = z.object({
   // 寄信（Resend）；沒設定時改用開發用寄信（只限非正式環境）
   RESEND_API_KEY: z.string().min(1).optional(),
   MAIL_FROM: z.string().min(1).optional(),
+  // 用 Google 登入（#386）；兩個要一起設定，沒設＝登入頁沒有 Google 按鈕
+  GOOGLE_CLIENT_ID: z.string().min(1).optional(),
+  GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
   // 本機開發：上傳的音檔存在這個資料夾（相對專案根目錄）；沒設定 R2 時一定要有
   AUDIO_LOCAL_DIR: z.string().min(1).optional(),
   // 錄音存 Cloudflare R2（四個要一起設定）；有設定就優先用 R2
@@ -78,6 +81,9 @@ if (Boolean(_env.AUDIO_CDN_BASE) !== Boolean(_env.AUDIO_PASS_SECRET)) {
 if (_env.AUDIO_CDN_BASE && !r2Values.every(Boolean)) {
   throw new Error("[env] 用 AUDIO_CDN_BASE 之前要先設定 R2（錄音存在 R2）");
 }
+if (Boolean(_env.GOOGLE_CLIENT_ID) !== Boolean(_env.GOOGLE_CLIENT_SECRET)) {
+  throw new Error("[env] GOOGLE_CLIENT_ID、GOOGLE_CLIENT_SECRET 要一起設定");
+}
 
 const isProduction = _env.NODE_ENV === "production";
 
@@ -88,6 +94,11 @@ export const env = {
   authTokenTtl: _env.AUTH_TOKEN_TTL,
   resendApiKey: _env.RESEND_API_KEY,
   mailFrom: _env.MAIL_FROM,
+  /** 用 Google 登入；沒設就是 undefined（按鈕不出現） */
+  googleLogin:
+    _env.GOOGLE_CLIENT_ID && _env.GOOGLE_CLIENT_SECRET
+      ? { clientId: _env.GOOGLE_CLIENT_ID, clientSecret: _env.GOOGLE_CLIENT_SECRET }
+      : undefined,
   audioLocalDir: _env.AUDIO_LOCAL_DIR,
   r2:
     _env.R2_ACCOUNT_ID &&

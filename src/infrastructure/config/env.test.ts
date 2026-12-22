@@ -56,3 +56,30 @@ describe("env 登入碼寄送上限", () => {
     },
   );
 });
+
+describe("env 用 Google 登入（#386）", () => {
+  it("應該在兩個都沒設時照常載入，沒有 Google 登入", async () => {
+    vi.stubEnv("GOOGLE_CLIENT_ID", undefined);
+    vi.stubEnv("GOOGLE_CLIENT_SECRET", undefined);
+    const { env } = await load();
+    expect(env.googleLogin).toBeUndefined();
+  });
+
+  it("應該在兩個都設時讀進來", async () => {
+    vi.stubEnv("GOOGLE_CLIENT_ID", "id");
+    vi.stubEnv("GOOGLE_CLIENT_SECRET", "secret");
+    const { env } = await load();
+    expect(env.googleLogin).toEqual({ clientId: "id", clientSecret: "secret" });
+  });
+
+  it.each([
+    ["id", undefined],
+    [undefined, "secret"],
+  ])("應該在只設一個時載入失敗，並說要一起設", async (id, secret) => {
+    vi.stubEnv("GOOGLE_CLIENT_ID", id);
+    vi.stubEnv("GOOGLE_CLIENT_SECRET", secret);
+    await expect(load()).rejects.toThrow(
+      "GOOGLE_CLIENT_ID、GOOGLE_CLIENT_SECRET 要一起設定",
+    );
+  });
+});
