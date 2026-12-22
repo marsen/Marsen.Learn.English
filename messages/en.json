@@ -979,7 +979,7 @@
         "items": {
           "email": {
             "label": "Email",
-            "text": "The one you enter to log in, or the one Google provides when you log in with Google. We do not collect your name, a password, or a profile picture."
+            "text": "The one you enter to log in, the one Google provides when you log in with Google, or the one an admin enters when creating an account for you. We do not collect your name, a password, or a profile picture."
           },
           "loginCode": {
             "label": "Login code records",
@@ -1028,7 +1028,7 @@
           },
           "operate": {
             "label": "Running the site",
-            "text": "Managing accounts and tests, calculating teachers' fees, fixing problems, sending system notices to admins, and handling your requests."
+            "text": "Managing accounts and tests, calculating teachers' fees, fixing problems, sending system notices to admins, and handling your requests. Admins may paste teachers' review comments and email into an AI service to fix test questions."
           },
           "never": {
             "label": "What we do not do",
@@ -1111,7 +1111,7 @@
         "items": {
           "operator": {
             "label": "Operator",
-            "text": "Can directly view everything in the database."
+            "text": "Can see everything in the database, the records in the hosting and email services, and anything you send us."
           },
           "admin": {
             "label": "Admins",
@@ -1136,7 +1136,7 @@
         "items": {
           "keep": {
             "label": "How long we keep it",
-            "text": "Data in the database has no time limit and is not deleted automatically. It is kept until you ask us to delete it. This includes tests taken without logging in and records of logins that were never finished."
+            "text": "Data in the database has no time limit and is not deleted automatically. It is kept until you ask us to delete it, including records of logins that were never finished."
           },
           "how": {
             "label": "How deletion works",
@@ -1152,15 +1152,15 @@
           },
           "scope": {
             "label": "What is deleted",
-            "text": "Your account, roles, tests owned, invite code and invitation records, the answers and results in your account, and the login code records for that email. Teachers' review records and admins' upload records are tied to tests and fee calculations, so they are handled case by case."
+            "text": "Your account, roles, tests owned, invite code and invitation records, the answers and results in your account, the login code records for that email, and any tests taken without logging in that we can link to you. Teachers' review records and admins' upload records are tied to tests and fee calculations, so they are handled case by case."
           },
           "guest": {
             "label": "Tests taken without logging in",
-            "text": "We cannot tell whose they are, so we cannot delete them on request. Only those moved to your account after you log in can be deleted with it."
+            "text": "Usually we cannot tell whose they are. But if you requested a login code in the same browser, the login code record may link them to your email. Tests we can link are deleted with your request. Tests we cannot link cannot be deleted on request and are kept."
           },
           "providers": {
             "label": "Providers' own records",
-            "text": "Records such as hosting connection logs and email delivery logs are kept by each provider under its own rules and are not covered by the deletion above."
+            "text": "Records in services such as hosting and email are kept separately, for as long as each service's rules or settings say, and are not covered by the deletion above."
           }
         }
       },

@@ -90,7 +90,7 @@
    - Application privacy policy link：`<SITE_URL>/en/privacy`
    - 要填帶語言的網址；不帶語言的（`<SITE_URL>`、`<SITE_URL>/privacy`）會轉址，不要填
    - Terms of service 沒有這一頁，留空
-4. 按 Save，再按 **Verify Branding**，通常幾分鐘有結果：**Ready to publish** 就按 **Publish branding**；**Need to fix issues** 就按 View issues 看原因，改好再送一次
+4. 按 Save，再按 **Verify Branding**，通常幾分鐘有結果：**Ready to publish** 就按 **Publish branding**（7 天內要按，過了要重新驗證，見 <https://support.google.com/cloud/answer/15549049>）；**Need to fix issues** 就按 View issues 看原因，改好再送一次
 5. 左邊 **Audience** → **Publish app**，改成 In production
 
 Google 的規定：<https://support.google.com/cloud/answer/15549049>、<https://support.google.com/cloud/answer/13464321>（首頁要有政策連結，而且跟 Branding 填的是同一頁）。
