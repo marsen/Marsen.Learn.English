@@ -7,8 +7,8 @@ vi.mock("next-intl", () => ({
 }));
 /** 登入表單本身另有測試；這裡只看成績頁傳給它的「註冊後回哪裡」 */
 vi.mock("@/presentation/components/LoginForm", () => ({
-  LoginForm: ({ redirectTo }: { redirectTo?: string }) => (
-    <i data-redirect={redirectTo ?? ""} />
+  LoginForm: ({ redirectTo, google }: { redirectTo?: string; google?: object }) => (
+    <i data-redirect={redirectTo ?? ""} data-google={google ? "yes" : "no"} />
   ),
 }));
 
@@ -70,5 +70,36 @@ describe("ResultSignup", () => {
     );
     expect(html).toContain("result.signupTitle");
     expect(html).toContain('data-redirect="/exam/result/att-9"');
+  });
+});
+
+describe("註冊框的「用 Google 繼續」（#386）", () => {
+  const both = (google?: { start: () => Promise<void> }) =>
+    renderToString(
+      <>
+        <ResultSignup
+          attemptId="att-1"
+          requestCode={noop}
+          verifyCode={noop}
+          google={google}
+        />
+        <ResultNextSteps
+          steps={nextStepsFor({ guest: true, canRetake: false })}
+          setId="set-1"
+          attemptId="att-1"
+          wrong={1}
+          requestCode={noop}
+          verifyCode={noop}
+          google={google}
+        />
+      </>,
+    ).match(/data-google="\w+"/g);
+
+  it("有設金鑰時上下兩個框都有，沒設時都沒有", () => {
+    expect(both({ start: async () => {} })).toEqual([
+      'data-google="yes"',
+      'data-google="yes"',
+    ]);
+    expect(both()).toEqual(['data-google="no"', 'data-google="no"']);
   });
 });

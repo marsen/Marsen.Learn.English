@@ -53,6 +53,10 @@
     "title": "登入／註冊",
     "backHome": "回首頁",
     "description": "輸入 email，我們會寄一組登入碼給你，不用密碼。第一次使用會自動建立帳號。",
+    "descriptionWithGoogle": "用 Google 或 email 登入，不用密碼。第一次使用會自動建立帳號。",
+    "google": "用 Google 繼續",
+    "or": "或",
+    "signupsFullWithGoogle": "今天用 email 註冊的人數已滿。可以改用「用 Google 繼續」，或明天再來。",
     "email": "Email",
     "sendCode": "寄登入碼給我",
     "sent": "登入碼已寄到 <b>{email}</b>，請到信箱查看（{minutes} 分鐘內有效）。",
@@ -72,7 +76,9 @@
       "cooldown": "剛寄過，請等 {seconds} 秒再試",
       "emailHourlyLimit": "這個 email 這小時寄太多次了，請一小時後再試",
       "ipHourlyLimit": "這個網路這小時申請太多次了，請一小時後再試",
-      "signupsFull": "今天註冊人數已滿，請明天再來"
+      "signupsFull": "今天註冊人數已滿，請明天再來",
+      "googleFailed": "Google 登入沒有完成，請再試一次，或用 email 登入碼。",
+      "googleEmailUnverified": "這個 Google 帳號的 email 還沒驗證，請改用 email 登入碼。"
     },
     "review": {
       "notLoggedIn": "請先登入",

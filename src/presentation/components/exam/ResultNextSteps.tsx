@@ -7,7 +7,10 @@ import { ButtonLink } from "@/presentation/components/ui/Button";
 import { resultPath, type NextStep } from "@/presentation/lib/resultView";
 import { BELOW_STICKY } from "./ExamResult";
 
-type SignupActions = Pick<ComponentProps<typeof LoginForm>, "requestCode" | "verifyCode">;
+type SignupActions = Pick<
+  ComponentProps<typeof LoginForm>,
+  "requestCode" | "verifyCode" | "google"
+>;
 
 /**
  * 成績頁的註冊框（路人）：註冊後回到正在看的這份成績（redirectTo，伺服器端再用 safeRedirectPath 驗）。

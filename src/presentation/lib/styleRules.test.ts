@@ -46,6 +46,8 @@ const HARD_CODED_ALLOWED: Record<string, string> = {
   "src/app/globals.css": "顏色 token 的定義",
   // 信件在收件人的信箱裡顯示，讀不到網站的 CSS 變數，只能寫死
   "src/infrastructure/mail/loginCodeMail.ts": "登入信的 HTML，信箱不支援網站的 CSS 變數",
+  // Google 的商標，品牌規範不准改顏色，也不該跟著網站色系換
+  "src/presentation/components/GoogleLogo.tsx": "Google 商標的四個品牌色",
 };
 
 describe("畫面樣式規則", () => {

@@ -53,6 +53,10 @@
     "title": "Log in / Sign up",
     "backHome": "Back to home",
     "description": "Enter your email and we'll send you a login code. No password needed. Your account is created automatically the first time.",
+    "descriptionWithGoogle": "Log in with Google or your email. No password needed. Your account is created automatically the first time.",
+    "google": "Continue with Google",
+    "or": "or",
+    "signupsFullWithGoogle": "Email sign-ups are full for today. Select \"Continue with Google\", or come back tomorrow.",
     "email": "Email",
     "sendCode": "Send me a login code",
     "sent": "We sent a login code to <b>{email}</b>. Check your inbox (valid for {minutes} minutes).",
@@ -72,7 +76,9 @@
       "cooldown": "A code was just sent. Please wait {seconds} seconds and try again",
       "emailHourlyLimit": "Too many codes sent to this email this hour. Please try again in an hour",
       "ipHourlyLimit": "Too many requests from this network this hour. Please try again in an hour",
-      "signupsFull": "Sign-ups are full for today. Please come back tomorrow"
+      "signupsFull": "Sign-ups are full for today. Please come back tomorrow",
+      "googleFailed": "Google sign-in didn't finish. Try again, or use an email login code.",
+      "googleEmailUnverified": "The email on this Google account isn't verified. Use an email login code instead."
     },
     "review": {
       "notLoggedIn": "Please log in first",

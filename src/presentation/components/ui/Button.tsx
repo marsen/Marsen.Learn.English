@@ -8,13 +8,14 @@ import type { AnchorHTMLAttributes, ButtonHTMLAttributes } from "react";
  * - success：選中的正面選項（例如審稿的「OK」）
  * - danger：會刪東西的確認動作；選中的「有問題」
  * - dangerSecondary：會刪東西、但還要再確認的第一步（外觀同 secondary，字是紅的）
+ * - google：「用 Google 繼續」專用，顏色照 Google 品牌規範（#386）
  *
  * - touch：手機（md 以下）至少 44px 高，手指好點；電腦照原本的 size，外觀不變
  *
  * className 只放排版（間距、對齊），不要放顏色、字級：同一種屬性有兩個 class 時，生效的是 CSS 裡排後面的，不是 className 裡寫後面的。
  */
 export type ButtonVariant =
-  "primary" | "secondary" | "success" | "danger" | "dangerSecondary";
+  "primary" | "secondary" | "success" | "danger" | "dangerSecondary" | "google";
 export type ButtonSize = "xs" | "sm" | "md";
 
 const BASE =
@@ -27,6 +28,8 @@ const VARIANTS: Record<ButtonVariant, string> = {
   danger: "bg-destructive text-destructive-foreground hover:opacity-90",
   dangerSecondary:
     "bg-surface text-destructive ring-1 ring-border ring-inset hover:bg-muted",
+  google:
+    "bg-google-surface text-google-foreground ring-1 ring-google-border ring-inset hover:bg-muted",
 };
 
 const SIZES: Record<ButtonSize, string> = {
