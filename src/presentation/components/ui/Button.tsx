@@ -29,7 +29,7 @@ const VARIANTS: Record<ButtonVariant, string> = {
   dangerSecondary:
     "bg-surface text-destructive ring-1 ring-border ring-inset hover:bg-muted",
   google:
-    "bg-google-surface text-google-foreground ring-1 ring-google-border ring-inset hover:bg-muted",
+    "bg-google-surface text-google-foreground ring-1 ring-google-border ring-inset hover:shadow-sm",
 };
 
 const SIZES: Record<ButtonSize, string> = {
