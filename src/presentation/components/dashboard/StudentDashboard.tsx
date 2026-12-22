@@ -89,6 +89,11 @@ export function StudentDashboard({
               <p className="text-sm text-primary-hover">
                 {rec.reason === "new" ? ts("recommendNew") : ts("recommendRetry")}
               </p>
+              {recNew?.source && (
+                <div className="mt-2">
+                  <HoldingSourceLabel source={recNew.source} />
+                </div>
+              )}
               <p className="mt-1 flex items-start gap-2 text-2xl font-bold text-heading">
                 <span className="min-w-0 wrap-anywhere">{rec.title}</span>
                 {recNew && (
@@ -97,7 +102,6 @@ export function StudentDashboard({
                   </span>
                 )}
               </p>
-              {recNew && <HoldingSourceLabel source={recNew.source} />}
               <p className="mt-1 text-sm text-muted-foreground">
                 {ts("questionCount", { count: rec.questionCount })}
                 {rec.bestBand !== null

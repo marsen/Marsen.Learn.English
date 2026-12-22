@@ -14,7 +14,8 @@ export type HoldingScope = "full" | "s1" | "s2" | "s3" | "s4";
  * - signup、weekly：發放規則（#370，見 grantRule.ts），值就是規則 id
  * - perfect：第一次交完整考卷全對送 1 份（#381，見 grantRule.ts）
  * - invited、invite：透過邀請連結註冊送 1 份；朋友註冊，邀請人拿 1 份（#354，見 grantRule.ts）
- * 之後一條發放規則加一個；每個值都要有翻譯 examSet.holdingSource.<值>（#385）。
+ * 之後一條發放規則加一個；每個值都要有翻譯 examSet.holdingSource.<值>（#385），
+ * 和標籤的 emoji、顏色（presentation/components/exam/HoldingSourceLabel.tsx 的 SOURCE_STYLE，#388）。
  */
 export const HOLDING_SOURCES = [
   "signup",

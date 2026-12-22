@@ -578,9 +578,8 @@
     "guestHint": "<login>註冊</login>考更多",
     "guestHintInfo": "這些是免費考卷。註冊或登入後可以考更多，並看正解。",
     "empty": "目前沒有可以寫的考卷。",
-    "fullExam": "完整考卷（{sections} 段・{count} 題）",
+    "fullExam": "完整考卷・{sections} 段 {count} 題",
     "singleSection": "Section 1・{count} 題",
-    "sectionTitle": "S{n} {title}",
     "taken": "考過 {count} 次・最高 {score} / {total}",
     "takenBand": "考過 {count} 次・最高 {band} 級分（{score} / {total}）"
   },
