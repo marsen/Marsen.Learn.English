@@ -213,6 +213,7 @@ def test_over_limit_ruling_lets_bundle_through_until_the_next_review(tmp_path):
     report = build_report(d, load_content())
     assert [f["question_id"] for f in report["gate"]] == ["q02"]          # 只排除照規則不收的那一條
     assert "照規則不收" in to_markdown(report) and "the far end hotel" in to_markdown(report)
+    assert qgen("accept", d, "ai_review", "--note", "q02 看過")[0] == 0      # 曾被擋的 q02 要人確認才關（#309 AC-4）
     assert assemble(d, tmp_path, {**bad, "findings": [finding()]})[0] == 0
     record_over_limit(d, [{"question_id": "q01", "category": "ambiguity", "message": "答案不唯一", "forms": ["the far end hotel"], "limit": 2}])
     assert qgen("bundle", d, "--out", tmp_path / "o1")[0] == 0

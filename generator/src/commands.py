@@ -5,6 +5,7 @@ import webbrowser
 from pathlib import Path
 
 from .core.answer import dropped_text
+from .core.blocked import open_items
 from .core.jsonio import dumps, read_json, write_json
 from .core.meta import accept as accept_stage
 from .core.meta import check_chain, has_meta, load_meta, new_meta, read_set, save_meta, stamp
@@ -132,10 +133,14 @@ def _accept(ctx):
     d = Path(d).resolve()
     meta = load_meta(d)
     set_ = read_set(d)
+    waiting = len(open_items(meta))
     accept_stage(meta, set_, stage, note, None, ctx["content"])
     save_meta(d, meta, set_)
     if stage == "ai_review":
-        return {"stdout": "已放行這次的 AI 審稿結果，可以打包；重新審稿後要重新判斷"}
+        chain = {o["stage"]: o["state"] for o in check_chain(meta, set_, ctx["content"])}
+        done = f"已放行這次的 AI 審稿結果，並關掉 {waiting} 條曾被擋的意見" if waiting else "已放行這次的 AI 審稿結果"
+        return {"stdout": f"{done}，可以打包；重新審稿後要重新判斷",
+                "stderr": [] if chain["ai_review"] == "ok" else [f"注意：AI 審稿已過期（上游改過），建議先重審再放行：python -m src run {d} --from ai_review --until ai_review --force --text claude"]}
     return {"stdout": f"已重新認可 {stage}，下游階段會標為過期，需要重跑"}
 
 
