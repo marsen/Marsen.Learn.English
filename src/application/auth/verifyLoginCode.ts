@@ -8,12 +8,13 @@ import {
 import type { LoginTokenRepository } from "@/domain/auth/loginTokenRepository";
 import { codeHashOf } from "./loginCode";
 import type { Clock, SecretTokens } from "./ports";
+import { SignInByEmail } from "./signInByEmail";
 import type { VerifyLoginCodeResult } from "./authResult";
 
 /**
  * 用 email＋登入碼完成登入：只認這個 email 最新的一組碼，用過就失效、過期就失效、
  * 錯 MAX_CODE_ATTEMPTS 次就作廢（要重新申請）。
- * 第一次登入的 email 在這裡建立帳號，角色是學生（＝註冊）。
+ * 第一次登入的 email 會建立帳號，角色是學生（＝註冊，見 SignInByEmail）。
  * 成功回傳帳號 id（由呼叫端建立 session）與申請時的瀏覽器識別（用來認領路人作答）。
  */
 export class VerifyLoginCode {
@@ -48,10 +49,7 @@ export class VerifyLoginCode {
       return { ok: false, error: { code: "codeExpired" } };
     const { guestId } = token;
 
-    const existing = await this.accounts.findByEmail(email);
-    if (existing) return { ok: true, accountId: existing.id, isNew: false, guestId };
-    const created = await this.accounts.create(email);
-    await this.accounts.addRole(created.id, "student");
-    return { ok: true, accountId: created.id, isNew: true, guestId };
+    const signedIn = await new SignInByEmail(this.accounts).execute(email);
+    return { ok: true, ...signedIn, guestId };
   }
 }

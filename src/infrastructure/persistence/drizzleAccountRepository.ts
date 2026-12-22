@@ -35,6 +35,22 @@ export class DrizzleAccountRepository implements AccountRepository {
     return { id: row.id, email: row.email, roles: [], createdAt: row.createdAt };
   }
 
+  async createIfAbsent(email: string): Promise<{ account: Account; created: boolean }> {
+    const [row] = await this.db
+      .insert(accounts)
+      .values({ email })
+      .onConflictDoNothing({ target: accounts.email })
+      .returning();
+    if (row)
+      return {
+        account: { id: row.id, email: row.email, roles: [], createdAt: row.createdAt },
+        created: true,
+      };
+    const account = await this.findByEmail(email);
+    if (!account) throw new Error("[createIfAbsent] email 已存在卻找不到帳號");
+    return { account, created: false };
+  }
+
   async addRole(accountId: string, role: Role): Promise<void> {
     await this.db.insert(accountRoles).values({ accountId, role }).onConflictDoNothing();
   }
