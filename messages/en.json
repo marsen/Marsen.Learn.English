@@ -970,229 +970,238 @@
   "privacy": {
     "title": "Privacy Policy",
     "metaTitle": "Privacy Policy — ListenMore",
-    "metaDescription": "What data ListenMore collects, what it is used for, which services process it, how long it is kept, and how to ask for deletion.",
-    "intro": "This page explains what data {brand} collects, what it is used for, who can see it, and how to ask for deletion.",
+    "metaDescription": "ListenMore Privacy Policy: the personal data collected, the purposes of use, the third-party services engaged, the retention period, and how to exercise your rights.",
+    "intro": "This Privacy Policy (this “Policy”) describes the scope, purposes, and manner in which {brand} (the “Site”) collects, processes, and uses the personal data of its users (“you”), and the rights available to you. The Site processes your personal data in accordance with this Policy and applicable laws. This Policy is provided in Chinese and English. In the event of any discrepancy, the English version shall prevail.",
     "updated": "Last updated: {date}",
     "sections": {
       "collect": {
-        "title": "Data we collect",
+        "title": "Collection of Personal Data",
         "items": {
           "email": {
-            "label": "Email",
-            "text": "The one you enter to log in, the one Google provides when you log in with Google, or the one an admin enters when creating an account for you. We do not collect your name, a password, or a profile picture."
+            "label": "Email address",
+            "text": "The address you enter when logging in, the address provided by Google when you log in with a Google account, or the address entered by an administrator who creates an account on your behalf. The Site does not collect your name, password, or profile picture."
           },
           "loginCode": {
             "label": "Login code records",
-            "text": "Each time we send a login code, we record the email, when the code was requested and used, and the number of wrong attempts. The code, your IP address, and your browser identifier (if there is one) are stored only in converted form, not as the original values, but this does not make them fully anonymous. This record is created even if you only enter an email and never finish logging in."
+            "text": "Each time a login code is sent, the Site records the email address, the times at which the code was requested and used, and the number of incorrect attempts. The login code, IP address, and browser identifier (if any) are stored only in converted form and not as their original values; this does not, however, render them fully anonymous. Such a record is created even if you only enter an email address and do not complete the login."
           },
           "attempts": {
             "label": "Answers and results",
-            "text": "Which test you took, your answer to each question and whether it was right, your score, and when you started and submitted. The record is created as soon as you start. Tests taken without logging in are recorded too, with a browser identifier used to recognize the same browser. If you log in later, they move to your account."
+            "text": "The test taken, your answer to each question and whether it was correct, your score, and the times at which you started and submitted the test. The record is created as soon as you start a test. Tests taken without logging in are also recorded, with a browser identifier used to recognize the same browser; if you subsequently log in, such tests are transferred to your account."
           },
           "account": {
             "label": "Account data",
-            "text": "Account ID, creation time, roles (student, teacher, admin), and which tests you own, how you got them, and when you got them and saw the notification."
+            "text": "Account identifier, time of creation, roles (student, teacher, or administrator), the tests you own, the manner and time of their acquisition, and the time at which you viewed the related notification."
           },
           "invite": {
-            "label": "Invitations",
-            "text": "Each student has an invite code. When a new friend signs up through an invite link, we record who invited whom, the code used, and the time."
+            "label": "Invitation records",
+            "text": "Each student account has a unique invite code. When a new user registers through an invite link, the Site records the inviter, the invitee, the invite code used, and the time."
           },
           "staff": {
             "label": "Review and upload records",
-            "text": "Teachers' review decisions, comments, and times, and which admin uploaded each test."
+            "text": "Teachers' review decisions, comments, and the times thereof, and the administrator who uploaded each test."
           },
           "feedback": {
             "label": "Feedback",
-            "text": "If you fill in our feedback form, we receive what you enter."
+            "text": "If you complete the feedback form, the Site receives the content you enter."
           },
           "letter": {
-            "label": "Emails you send us",
-            "text": "When you write to us, we receive your email address and the content of your message."
+            "label": "Correspondence",
+            "text": "If you send an email to the Site, the Site receives your email address and the content of your message."
           },
           "connection": {
             "label": "Connection data",
-            "text": "When you use the site or download audio, the third-party services that handle it for us receive your IP address, browser information, the URL, and the time. If something goes wrong, error logs may contain the data being processed, such as an email."
+            "text": "When you use the Site or download audio, the third-party services engaged by the Site receive your IP address, browser information, the URL, and the time. When an error occurs, the Site generates an error log, which may contain the data being processed at that time, such as an email address. The Site's error logs are stored only with the web hosting service described in Section 4 and are not sent to any separate error monitoring service."
+          },
+          "voluntary": {
+            "label": "Voluntary provision",
+            "text": "You may freely choose whether to provide personal data. If you do not provide an email address, you will be unable to log in or use features that require login; features available without logging in are not affected."
           }
         }
       },
       "use": {
-        "title": "How we use it",
+        "title": "Purposes of Use",
         "items": {
           "login": {
-            "label": "Logging in",
-            "text": "Sending login codes, confirming it is you, and creating your account."
+            "label": "Login",
+            "text": "To send login codes, verify your identity, and create your account."
           },
           "exam": {
             "label": "Tests",
-            "text": "Marking, showing your results and test history, and giving you tests and invite rewards."
+            "text": "To mark tests, display results and test history, and grant tests and invitation rewards."
           },
           "protect": {
-            "label": "Preventing abuse",
-            "text": "Limiting how often login codes are sent and audio is requested."
+            "label": "Prevention of abuse",
+            "text": "To limit the frequency with which login codes are sent and audio is requested."
           },
           "operate": {
-            "label": "Running the site",
-            "text": "Managing accounts and tests, calculating teachers' fees, contacting teachers about their reviews, counting how many people take tests and sign up (totals only), fixing problems, sending system notices to admins, and handling your requests. Admins may paste teachers' review comments and email into an AI service to fix test questions."
+            "label": "Operation of the Site",
+            "text": "To manage accounts and tests, calculate teachers' fees, contact teachers regarding their reviews, count the number of persons taking tests and registering (in aggregate only), resolve faults, send system notices to administrators, and handle your requests. Administrators may provide teachers' review decisions, comments, and dates to an AI service in order to revise test questions."
           },
           "never": {
-            "label": "Our commitment",
-            "text": "We will not sell or transfer your data, or use it for anything other than the site's features. It is only passed to the services under “Services that process data” below, which handle it for the site's features. The site has no ads or analytics tools, and your answers are not sent to any AI service."
+            "label": "Commitments",
+            "text": "The Site does not sell your personal data, does not use it for any purpose other than the features of the Site, and does not provide it to third parties for their own marketing or other purposes. Where necessary to provide the features of the Site, the Site engages the services listed in Section 4 to process personal data. The Site does not use advertising or analytics tools, and does not provide your answers to any AI service."
           }
         }
       },
       "google": {
-        "title": "Data from Google login",
+        "title": "Data Obtained through Google Login",
         "items": {
           "access": {
-            "label": "Access",
-            "text": "We only access your email address and whether Google has verified it, to log you in. We do not read your messages."
+            "label": "Data accessed",
+            "text": "The Site accesses only your email address and whether it has been verified by Google, for the purpose of login. The Site does not read your messages."
           },
           "use": {
             "label": "Use",
-            "text": "To log you in and create your account. After that, it is used like any other account email, for the purposes listed under “How we use it” above."
+            "text": "The email address is used for login and account creation, and thereafter, in the same manner as the email address of any other account, for the purposes set out in Section 2."
           },
           "store": {
             "label": "Storage",
-            "text": "We store only the email, and no other data from your Google account, such as your name or profile picture."
+            "text": "The Site stores only the email address, and does not store any other data from your Google account, such as your name or profile picture."
           },
           "share": {
-            "label": "Sharing",
-            "text": "We will not sell or transfer it, or use it for advertising. Like any other account email, it is only passed to the services under “Services that process data” below, which handle it for the site's features. Of these, the AI service may receive only teachers' emails, which admins paste in with review comments to fix test questions. The site's admins can also see it."
+            "label": "Disclosure",
+            "text": "The Site does not sell the email address, does not use it for advertising, and does not provide it to third parties for their own marketing or other purposes. Where necessary to provide the features of the Site, the services listed in Section 4 are engaged to process it in the same manner as the email address of any other account. The Site's administrators may also view the email address."
           },
           "delete": {
             "label": "Deletion",
-            "text": "It is deleted together with your other account data on request. See “Storage and deletion” below."
+            "text": "The email address may be deleted upon request together with your other account data, in accordance with Section 7."
           }
         }
       },
       "services": {
-        "title": "Services that process data",
-        "lead": "We use third-party services to store data, send login emails, and provide the site's features. Data passes through them:",
+        "title": "Third-Party Services Engaged to Process Personal Data",
+        "lead": "The Site engages the following third-party services to store data, send login emails, and provide the features of the Site. Personal data may be processed outside the Republic of China (Taiwan).",
         "items": {
           "hosting": {
             "label": "Web hosting",
-            "text": "Traffic between you and the site goes through it."
+            "text": "All connections between you and the Site pass through this service. The Site's error logs are also stored with this service."
           },
           "storage": {
             "label": "Data storage",
             "text": "Stores accounts, login code records, answers, invitations, and other data."
           },
           "mail": {
-            "label": "Email",
-            "text": "When we send a login code, it receives your email address and the message, including the code. When you write to us, your message also goes through the service that receives our email."
+            "label": "Email delivery and receipt",
+            "text": "When a login code is sent, this service receives your email address and the content of the message, including the login code. When you write to the Site, your message also passes through the service that receives the Site's email."
           },
           "googleLogin": {
             "label": "Google login",
-            "text": "Used only if you choose to log in with Google."
+            "text": "Used only if you choose to log in with a Google account."
           },
           "audio": {
             "label": "Audio files",
-            "text": "Stores and delivers test audio. When you download audio, it can see your IP address, browser information, and which recording you download. Your account and answers are not stored there."
+            "text": "Stores and delivers test audio. When you download audio, this service can identify your IP address, browser information, and the audio downloaded. Your account and answers are not stored with this service."
           },
           "ai": {
             "label": "AI service",
-            "text": "Admins may use it to fix test questions. It receives teachers' reviews (decisions, comments, and dates) and email addresses, not students' answers."
+            "text": "May be used by administrators to revise test questions. This service receives only teachers' review decisions, comments, and dates; it does not receive email addresses or students' answers."
           },
           "form": {
             "label": "Online form",
-            "text": "Used for the feedback form. What you enter goes directly to the form service."
+            "text": "Used for the feedback form. The content you enter is sent directly to the form service."
           }
         }
       },
       "browser": {
-        "title": "Cookies and browser storage",
-        "lead": "All of these are needed to run the site. There are no advertising or analytics cookies. The last two are drafts kept in your browser and are not cookies.",
+        "title": "Cookies and Browser Storage",
+        "lead": "All of the following are necessary for the operation of the Site. The Site does not use advertising or analytics cookies. The last two items are drafts stored in your browser and are not cookies.",
         "items": {
           "session": {
             "label": "Login status",
-            "text": "Keeps you logged in. Up to 7 days; deleted when you log out."
+            "text": "Maintains your login status. Valid for up to 7 days; deleted when you log out."
           },
           "guestKey": {
             "label": "Browser identifier",
-            "text": "Set only when you start or submit a test without logging in. Used to find your answers again and to limit audio requests, and to avoid counting the same browser twice when we count how many people take tests. 90 days; it is not deleted early when you log in."
+            "text": "Set only when you start or submit a test without logging in. Used to retrieve your answers, to limit the frequency of audio requests, and to avoid duplicate counting when the number of persons taking tests is calculated. Valid for 90 days; not deleted earlier when you log in."
           },
           "inviteCode": {
             "label": "Invite code",
-            "text": "Set when you open an invite link, to remember the invite code. 14 days; deleted once you log in."
+            "text": "Set when you open an invite link, to record the invite code. Valid for 14 days; deleted upon successful login."
           },
           "googleLogin": {
-            "label": "Google login check",
-            "text": "Set when you select “Continue with Google”, to confirm the login was started by the same browser. 10 minutes; deleted when you return from Google."
+            "label": "Google login verification",
+            "text": "Set when you select “Continue with Google”, to confirm that the login was initiated by the same browser. Valid for 10 minutes; deleted when you return to the Site from Google."
           },
           "locale": {
             "label": "Language",
-            "text": "Set when you switch languages, to remember your choice. 1 year."
+            "text": "Set when you manually switch languages, to record the language selected. Valid for 1 year."
           },
           "tz": {
             "label": "Time zone",
-            "text": "Set when a teacher opens the dashboard or an admin opens the review log. Remembers the time zone, to work out “this month”. 1 year."
+            "text": "Set when a teacher opens the dashboard or an administrator opens the review log, to record the time zone and determine “this month”. Valid for 1 year."
           },
           "examDraft": {
             "label": "Answer draft",
-            "text": "Your answers during a test, so they are not lost if you reload. No time limit; deleted when you submit or start another test."
+            "text": "Your answers during a test, stored to prevent loss upon reloading the page. No expiry; deleted when you successfully submit the test or start another test."
           },
           "reviewDraft": {
             "label": "Review draft",
-            "text": "A teacher's unfinished review. No time limit; deleted once it is submitted."
+            "text": "A teacher's review in progress. No expiry; deleted upon submission."
           }
         },
-        "note": "You can clear these in your browser yourself. If you clear the browser identifier, you can no longer open tests taken without logging in that have not been moved to an account."
+        "note": "You may clear the above data in your browser at any time. If you clear the browser identifier, tests taken without logging in that have not been transferred to an account can no longer be opened."
       },
       "access": {
-        "title": "Who can see your data",
+        "title": "Access to Personal Data",
         "items": {
           "operator": {
             "label": "Operator",
-            "text": "Can see everything the site stores, the operating records that third-party services provide, and anything you send us."
+            "text": "May access all data stored by the Site, operating records provided by third-party services, and any content you provide."
           },
           "admin": {
-            "label": "Admins",
-            "text": "On the site, they can see every account's email, roles, and tests owned, plus teachers' review decisions, comments, and times. They cannot see anyone's answers or results."
+            "label": "Administrators",
+            "text": "May view on the Site the email address, roles, and tests owned of every account, and teachers' review decisions, comments, and the times thereof. Administrators may not view any individual's answers or results."
           },
           "teacher": {
             "label": "Teachers",
-            "text": "Can see the latest review of a test, but the page does not show who wrote it. Cannot see students' emails, answers, or results."
+            "text": "May view the previous review of a test, without the reviewer being identified. Teachers may not view students' email addresses, answers, or results."
           },
           "inviter": {
-            "label": "The friend who invited you",
-            "text": "Cannot see your email or results, but may be able to tell from the reward that a friend signed up."
+            "label": "Inviter",
+            "text": "May not view your email address or results, but may be able to infer from the reward received that an invitee has registered."
           },
           "others": {
-            "label": "Everyone else",
-            "text": "Cannot see it. Only you can open your results page. If you were not logged in, only the browser you used for the test can open it."
+            "label": "Other persons",
+            "text": "Have no access. Your results page may be opened only by you or, if you were not logged in, only in the browser used to take the test."
           }
         }
       },
       "retention": {
-        "title": "Storage and deletion",
+        "title": "Retention, Your Rights, and Deletion",
         "items": {
           "keep": {
-            "label": "How long we keep it",
-            "text": "We keep data only for as long as it is needed to provide the site's features. You can email us at any time to ask for it to be deleted."
+            "label": "Retention period",
+            "text": "Personal data is, in principle, retained only for the period necessary to provide the service. After an account is deleted, the Site will delete the personal data or cease to use it, except where continued retention is required by law, for the handling of disputes, or for other legitimate reasons. The retention periods of data stored in your browser are set out in Section 5."
+          },
+          "rights": {
+            "label": "Your rights",
+            "text": "Pursuant to Article 3 of the Personal Data Protection Act, you may exercise the following rights with respect to your personal data: (a) to make an inquiry about or request to review it; (b) to request a copy of it; (c) to request that it be supplemented or corrected; (d) to request that its collection, processing, or use cease; and (e) to request its deletion."
           },
           "how": {
-            "label": "How deletion works",
-            "text": "The site has no self-service account deletion. The operator does it by hand, after confirming it is you."
+            "label": "Handling of requests",
+            "text": "Such requests are handled manually by the operator after confirming that the request is made by you. The Site does not provide self-service account deletion."
           },
           "where": {
-            "label": "Where to ask",
-            "text": "Write to the email address under “Operator and contact” below. Send it from the email you log in with, or include that email in your message."
+            "label": "Submission of requests",
+            "text": "Please send an email to the address set out in Section 8, either from the email address you use to log in or stating that address in your message."
           },
           "scope": {
-            "label": "What is deleted",
-            "text": "Your account, roles, tests owned, invite code and invitation records, the answers and results in your account, the login code records for that email, and any tests taken without logging in that we can link to you. Teachers' review records and admins' upload records are tied to tests and fee calculations, so they are handled case by case."
+            "label": "Scope of deletion",
+            "text": "Your account, roles, tests owned, invite code and invitation records, the answers and results in your account, the login code records for that email address, and any tests taken without logging in that can be linked to you. Teachers' review records and administrators' upload records are associated with tests and fee calculations and are therefore handled on a case-by-case basis."
           },
           "guest": {
             "label": "Tests taken without logging in",
-            "text": "Usually we cannot tell whose they are. But if you requested a login code in the same browser, the login code record may link them to your email. Tests we can link are deleted with your request. Tests we cannot link cannot be deleted on request."
+            "text": "The person who took such a test ordinarily cannot be identified. If, however, you have requested a login code in the same browser, the test may be linked to your email address through the login code record. Tests that can be linked will be deleted together with your other data upon your request; tests that cannot be linked cannot be deleted upon request."
           }
         }
       },
       "contact": {
-        "title": "Operator and contact",
-        "operator": "ListenMore is a product of Marsen's Pro.",
-        "email": "If you have questions about this policy or want your data deleted, email <mail>{email}</mail>."
+        "title": "Operator and Contact",
+        "operator": "ListenMore is operated by an individual developer under the name Marsen's Pro.",
+        "email": "If you have any questions about this Policy or wish to exercise your rights with respect to your personal data, please send an email to <mail>{email}</mail>."
       }
-    }
+    },
+    "article": "{no}."
   }
 }

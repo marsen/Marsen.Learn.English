@@ -36,7 +36,14 @@ function render(messages: typeof zh, locale: string) {
 
 describe.each(LOCALES)("隱私權政策（%s）", (locale, messages) => {
   const p = messages.privacy;
-  const { retention, services, contact } = p.sections;
+  const { collect, use, google, services, retention } = p.sections;
+  const isEn = locale === "en";
+  /** 條文裡引用別條的寫法（寫死在翻譯檔），照段落的實際順序算 */
+  const ref = (key: string) => {
+    const keys = [...PRIVACY_SECTIONS.map((s) => s.key), "contact"];
+    const no = keys.indexOf(key) + 1;
+    return isEn ? `Section ${no}` : `第${"一二三四五六七八九"[no - 1]}條`;
+  };
 
   it("應該有標題、最後更新日和每一段的標題，沒有漏翻的 key", () => {
     const html = render(messages, locale);
@@ -60,49 +67,128 @@ describe.each(LOCALES)("隱私權政策（%s）", (locale, messages) => {
   it("除了聯絡 email 和品牌 Marsen's Pro，不應該出現個人姓名、服務商名稱、資料所在地、cookie 名稱和技術用語", () => {
     const text = (JSON.stringify(p) + render(messages, locale))
       .replaceAll(PRIVACY_CONTACT_EMAIL, "")
-      .replaceAll("Marsen's Pro", "");
+      .replaceAll("Marsen's Pro", "")
+      // 境外處理那句的法律用語，不是資料所在地
+      .replaceAll("outside the Republic of China (Taiwan)", "");
     expect(text).not.toMatch(
-      /marsen|neon|cloudflare|\bR2\b|resend|cloud run|google (cloud|forms?|表單)|aws|新加坡|[台臺]灣|singapore|taiwan/i,
+      /marsen|neon|cloudflare|\bR2\b|resend|cloud run|google (cloud|forms?|表單)|\baws\b|新加坡|[台臺]灣|singapore|taiwan/i,
     );
     expect(text).not.toMatch(
       /localStorage|資料庫|database|openid|token|雜湊|\bhash|guest_key|invite_code|google_login|-draft:|_URL/i,
     );
   });
 
-  it("應該寫網站是 Marsen's Pro 的產品", () => {
+  it("經營者應該寫個人開發者以 Marsen's Pro 名義經營", () => {
     expect(render(messages, locale)).toContain(
-      locale === "en"
-        ? "ListenMore is a product of Marsen's Pro."
-        : "多練／ListenMore 是 Marsen's Pro 的產品。",
+      isEn
+        ? "ListenMore is operated by an individual developer under the name Marsen's Pro."
+        : "多練／ListenMore 由個人開發者以 Marsen's Pro 名義經營。",
     );
   });
 
-  it("保存期限應該只寫需要的期間和隨時可以申請刪除，不寫期限細節和備份", () => {
-    expect(retention.items.keep.text).toBe(
-      locale === "en"
-        ? "We keep data only for as long as it is needed to provide the site's features. You can email us at any time to ask for it to be deleted."
-        : "我們只在提供網站功能需要的期間保存資料；你可以隨時寄信申請刪除。",
+  it("開頭應該寫依本政策及法令處理、以英文版為準，不寫使用即視為同意", () => {
+    const html = render(messages, locale);
+    expect(p.intro).toContain(
+      isEn
+        ? "in accordance with this Policy and applicable laws"
+        : "本網站依本政策及相關法令處理您之個人資料",
     );
+    expect(p.intro).toContain(
+      isEn ? "the English version shall prevail" : "如有歧異，以英文版為準",
+    );
+    expect(html).not.toMatch(
+      /視為.{0,8}同意|deemed to|you (agree|consent)|constitutes? .*consent/i,
+    );
+  });
+
+  it("保存期間應該以必要為限並寫明例外，瀏覽器的部分指到那一條，不寫天數和備份", () => {
+    const { keep } = retention.items;
+    for (const part of isEn
+      ? [
+          "only for the period necessary to provide the service",
+          "required by law",
+          "handling of disputes",
+          "delete the personal data or cease to use it",
+        ]
+      : ["以提供服務所必要之期間為限", "依法令規定", "處理爭議", "予以刪除或停止利用"])
+      expect(keep.text).toContain(part);
+    expect(keep.text).toContain(ref("browser"));
+    expect(keep.text).not.toMatch(/\d+ ?(日|天|個月|年|days?|months?|years?)/);
     expect(render(messages, locale)).not.toMatch(
       /備份|自動刪除|不設期限|沒有設定期限|一直(留著|保留)|永久|back(ed)?[ -]?up|deleted automatically|automatically deleted|indefinitely|are kept\./i,
     );
   });
 
-  it("應該承諾不出售、不轉讓、不用在網站功能以外，並寫明只交給列出的服務處理", () => {
-    const [promise, google] =
-      locale === "en"
-        ? [
-            "We will not sell or transfer your data, or use it for anything other than the site's features.",
-            "We will not sell or transfer it",
-          ]
-        : [
-            "我們不會出售、轉讓你的資料，也不會把資料用在網站功能以外的用途。",
-            "不會出售、轉讓",
-          ];
-    expect(p.sections.use.items.never.text).toContain(promise);
-    expect(p.sections.google.items.share.text).toContain(google);
-    for (const { text } of [p.sections.use.items.never, p.sections.google.items.share])
-      expect(text).toContain(services.title);
+  it("應該列出個資法第 3 條的五項權利", () => {
+    for (const part of isEn
+      ? [
+          "Article 3 of the Personal Data Protection Act",
+          "inquiry about or request to review",
+          "request a copy",
+          "supplemented or corrected",
+          "collection, processing, or use cease",
+          "request its deletion",
+        ]
+      : [
+          "個人資料保護法第三條",
+          "查詢或請求閱覽",
+          "請求製給複製本",
+          "請求補充或更正",
+          "請求停止蒐集、處理或利用",
+          "請求刪除",
+        ])
+      expect(retention.items.rights.text).toContain(part);
+  });
+
+  it("應該寫可以不提供資料，以及不提供 email 的影響", () => {
+    for (const part of isEn
+      ? ["freely choose", "unable to log in", "without logging in are not affected"]
+      : ["自由選擇是否提供", "將無法登入", "無須登入即可使用之功能不受影響"])
+      expect(collect.items.voluntary.text).toContain(part);
+  });
+
+  it("應該承諾不出售、不提供給第三方作為自身用途，並寫明必要時只委託列出的服務", () => {
+    const [sell, own] = isEn
+      ? [
+          "does not sell",
+          "does not provide it to third parties for their own marketing or other purposes",
+        ]
+      : ["不出售", "不提供予第三方作為其自身之行銷或其他用途"];
+    for (const { text } of [use.items.never, google.items.share]) {
+      expect(text).toContain(sell);
+      expect(text).toContain(own);
+      expect(text).toContain(ref("services"));
+    }
+    expect(render(messages, locale)).not.toMatch(/轉讓|\btransfer (your|it)\b/i);
+  });
+
+  it("AI 服務應該只收到老師的審稿判定、意見、日期，不收到 email", () => {
+    expect(services.items.ai.text).toContain(
+      isEn
+        ? "only teachers' review decisions, comments, and dates; it does not receive email addresses"
+        : "僅取得老師之審稿判定、意見及日期，不取得電子郵件地址",
+    );
+    expect(google.items.share.text).not.toMatch(/\bAI\b/);
+    expect(use.items.operate.text).toContain(
+      isEn
+        ? "provide teachers' review decisions, comments, and dates to an AI service"
+        : "將老師之審稿判定、意見及日期提供予 AI 服務",
+    );
+  });
+
+  it("錯誤紀錄應該寫只存放於網站主機，資料可能在境外處理", () => {
+    expect(collect.items.connection.text).toContain(
+      isEn
+        ? "stored only with the web hosting service"
+        : "僅存放於第四條所載之網站主機服務",
+    );
+    expect(collect.items.connection.text).toContain(ref("services"));
+    expect(services.items.hosting.text).toContain(isEn ? "error logs" : "錯誤紀錄");
+    expect(services.lead).toContain(
+      isEn
+        ? "may be processed outside the Republic of China (Taiwan)"
+        : "可能於中華民國境外處理",
+    );
   });
 
   it("聯絡方式應該是 mailto 連結，寫出 email，是頁面唯一的連結", () => {
@@ -112,20 +198,21 @@ describe.each(LOCALES)("隱私權政策（%s）", (locale, messages) => {
     expect(html.match(/<a /g)).toHaveLength(1);
   });
 
-  it("申請刪除應該寫寄信、從登入用的 email 寄出或寫明，人工確認本人後才刪", () => {
+  it("行使權利應該寫寄信、從登入用的 email 寄出或寫明，人工確認本人後才辦理", () => {
     const { how, where } = retention.items;
-    const [confirm, from, include] =
-      locale === "en"
-        ? [
-            "after confirming it is you",
-            "from the email you log in with",
-            "include that email",
-          ]
-        : ["確認是你本人後刪除", "從你登入用的 email 寄出", "寫明登入用的 email"];
+    const [confirm, from, include] = isEn
+      ? [
+          "after confirming that the request is made by you",
+          "from the email address you use to log in",
+          "stating that address",
+        ]
+      : ["確認係您本人後辦理", "以您登入所用之電子郵件地址寄出", "於信中載明該地址"];
     expect(how.text).toContain(confirm);
-    expect(where.text).toContain(contact.title);
+    expect(where.text).toContain(ref("contact"));
     expect(where.text).toContain(from);
     expect(where.text).toContain(include);
+    expect(google.items.delete.text).toContain(ref("retention"));
+    expect(google.items.use.text).toContain(ref("use"));
   });
 
   it("不應該再提聯絡表單", () => {

@@ -2,7 +2,8 @@
  * 隱私權政策（#392）的結構：段落和項目的順序、最後更新日。文字在翻譯檔 privacy.*。
  * 內容照程式實際行為寫。新增或改動收集的資料、cookie、瀏覽器暫存、外部服務時，
  * 這裡和翻譯檔要一起改，並更新 PRIVACY_UPDATED（漏列 cookie、暫存時 PrivacyPolicy.test.tsx 會失敗）。
- * 除了聯絡用的 email 和經營者的品牌「Marsen's Pro」，頁面不寫個人姓名、服務商名稱、資料所在地、cookie 名稱和內部機制，用一般說法（測試會擋）。
+ * 除了聯絡用的 email 和經營者的品牌「Marsen's Pro」，頁面不寫個人姓名、服務商名稱、資料所在地（只寫可能在境外處理）、cookie 名稱和內部機制，用一般說法（測試會擋）。
+ * 條文裡的「第四條」「Section 4」是寫死的，段落增減或換順序時要一起改。
  */
 export const PRIVACY_UPDATED = "2026-12-23";
 
@@ -30,6 +31,7 @@ export const PRIVACY_SECTIONS: readonly Section[] = [
       { key: "feedback" },
       { key: "letter" },
       { key: "connection" },
+      { key: "voluntary" },
     ],
   },
   {
@@ -94,6 +96,7 @@ export const PRIVACY_SECTIONS: readonly Section[] = [
     key: "retention",
     items: [
       { key: "keep" },
+      { key: "rights" },
       { key: "how" },
       { key: "where" },
       { key: "scope" },
