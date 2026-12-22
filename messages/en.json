@@ -1045,7 +1045,7 @@
           },
           "use": {
             "label": "Use",
-            "text": "Only to log you in and create your account."
+            "text": "To log you in and create your account. After that, it is used like any other account email, for the purposes listed under “How we use it” above."
           },
           "store": {
             "label": "Storage",
@@ -1053,7 +1053,7 @@
           },
           "share": {
             "label": "Sharing",
-            "text": "We do not sell it or use it for advertising. Like any other account email, it is handled by the providers under “Services that process data” below, and the site's admins can see it."
+            "text": "We do not sell it or use it for advertising. Like any other account email, it is handled by the providers under “Services that process data” below, and the site's admins can see it. If you are a teacher, admins may paste your email and review comments into an AI service to fix test questions."
           },
           "delete": {
             "label": "Deletion",
@@ -1067,7 +1067,7 @@
         "items": {
           "cloudRun": {
             "label": "Google Cloud Run",
-            "text": "Web hosting, in Taiwan. All traffic between you and the site goes through it."
+            "text": "Web hosting, in Taiwan. Traffic between you and the site goes through it; test audio files are delivered by Cloudflare, below."
           },
           "neon": {
             "label": "Neon",
@@ -1115,11 +1115,11 @@
           },
           "admin": {
             "label": "Admins",
-            "text": "On the site, they can see every account's email, roles, and tests owned, but not anyone's answers or results."
+            "text": "On the site, they can see every account's email, roles, and tests owned, plus teachers' review decisions, comments, and times. They cannot see anyone's answers or results."
           },
           "teacher": {
             "label": "Teachers",
-            "text": "Cannot see students' emails, answers, or results."
+            "text": "Can see the latest review of a test, but not who wrote it. Cannot see students' emails, answers, or results."
           },
           "inviter": {
             "label": "The friend who invited you",
@@ -1160,7 +1160,7 @@
           },
           "providers": {
             "label": "Providers' own records",
-            "text": "Records in services such as hosting and email are kept separately, for as long as each service's rules or settings say, and are not covered by the deletion above."
+            "text": "Any records and backups that services such as the database, hosting, and email keep themselves are stored separately, for as long as each service's rules or settings say, and are not covered by the deletion above."
           }
         }
       },
