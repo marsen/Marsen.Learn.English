@@ -1,13 +1,17 @@
 import type { Account } from "@/domain/account/account";
 import type { AttemptRepository } from "@/domain/exam/attemptRepository";
+import type { HoldingSource } from "@/domain/collection/holding";
 import type { HoldingRepository } from "@/domain/collection/holdingRepository";
 import { newExamsOf } from "@/domain/collection/newExams";
 import { canTake } from "@/domain/examSet/access";
 import type { ExamSetRepository } from "@/domain/examSet/examSetRepository";
 
 export type NewExamsView = {
-  /** 「新」的考卷（規則送的、還沒開考、現在考得到），照拿到的順序；通知面板列這些 */
-  exams: { setId: string; title: string }[];
+  /**
+   * 「新」的考卷（規則送的、還沒開考、現在考得到），照拿到的順序；通知面板列這些。
+   * source：怎麼來的（#385），標「新」的地方一起顯示；帳號沒有學生角色是 null
+   */
+  exams: { setId: string; title: string; source: HoldingSource | null }[];
   /** 還沒看過通知的（頂列紅點的數字）；點開通知面板時拿去記「看過了」 */
   unseenSetIds: string[];
 };
@@ -42,10 +46,15 @@ export class GetNewExams {
       granted.filter((g) => takeable.has(g.setId)),
       started,
     );
+    const isStudent = actor.roles.includes("student");
     return {
       exams: granted
         .filter((g) => fresh.has(g.setId))
-        .map((g) => ({ setId: g.setId, title: takeable.get(g.setId)!.title })),
+        .map((g) => ({
+          setId: g.setId,
+          title: takeable.get(g.setId)!.title,
+          source: isStudent ? g.source : null,
+        })),
       unseenSetIds: announce,
     };
   }

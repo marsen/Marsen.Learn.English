@@ -15,6 +15,7 @@ import { ClaimGuestAttempts } from "./claimGuestAttempts";
 import { ListMyAttempts } from "./listMyAttempts";
 import type { Account } from "@/domain/account/account";
 import type { Role } from "@/domain/account/role";
+import { HOLDING_SOURCES, type HoldingSource } from "@/domain/collection/holding";
 import { InMemoryExamSetRepository } from "@/infrastructure/persistence/inMemoryExamSetRepository";
 import { InMemoryAttemptRepository } from "@/infrastructure/persistence/inMemoryAttemptRepository";
 import { InMemoryAudioStorage } from "@/infrastructure/storage/inMemoryAudioStorage";
@@ -51,13 +52,13 @@ let attempts: InMemoryAttemptRepository;
 let storage: InMemoryAudioStorage;
 let holdings: InMemoryHoldingRepository;
 
-/** 讓帳號擁有這張（像 migration 補發的 legacy） */
-const own = (accountId: string, setId: string) =>
+/** 讓帳號擁有這張（預設像 migration 補發的 legacy） */
+const own = (accountId: string, setId: string, source: HoldingSource = "legacy") =>
   holdings.grant({
     accountId,
     setId,
     scope: "full",
-    source: "legacy",
+    source,
     sourceRef: null,
     acquiredAt: new Date(),
     maxUses: null,
@@ -96,6 +97,18 @@ const list = (actor: Account | null) =>
   )
     .execute({ actor })
     .then((xs) => xs.map((x) => x.setId).sort());
+/** 考卷清單上每張寫的出處（#385） */
+const sources = async (actor: Account | null) =>
+  Object.fromEntries(
+    (
+      await new ListAvailableExams(
+        sets,
+        attempts,
+        holdings,
+        new GrantHoldings(holdings, { signupCount: 0 }),
+      ).execute({ actor })
+    ).map((x) => [x.setId, x.source]),
+  );
 const start = (actor: Account | null, setId: string, guestId?: string) =>
   new StartExam(sets, attempts, holdings).execute({
     actor,
@@ -192,6 +205,43 @@ describe("ListAvailableExams", () => {
     expect(await list(guest)).toEqual(["s1-pending"]);
     expect((await sets.findById("s1-public"))?.access).toBe("members");
     expect((await start(guest, "s1-pending")).ok).toBe(true);
+  });
+});
+
+describe("ListAvailableExams 的出處（#385）", () => {
+  it.each(HOLDING_SOURCES)("應該讓學生看到擁有的考卷是 %s 來的", async (source) => {
+    const s = account(`from-${source}`, ["student"]);
+    await own(s.id, "s1-members", source);
+    expect(await sources(s)).toEqual({ "s1-members": source, "s1-public": null });
+  });
+
+  it("應該在公開考卷剛好有擁有時也附出處", async () => {
+    await own("student", "s1-public", "trial");
+    expect((await sources(student))["s1-public"]).toBe("trial");
+  });
+
+  it("應該不附給純老師（就算有回填的 legacy）和路人；老師兼學生照學生附", async () => {
+    await own("teacher", "s1-members");
+    expect(await sources(teacher)).toEqual({
+      "s1-members": null,
+      "s1-pending": null,
+      "s1-public": null,
+    });
+    expect(await sources(guest)).toEqual({ "s1-public": null });
+    const both = account("teacher", ["teacher", "student"]);
+    expect((await sources(both))["s1-members"]).toBe("legacy");
+  });
+
+  it("應該在開考後出處還在", async () => {
+    expect((await start(student, "s1-members")).ok).toBe(true);
+    expect((await sources(student))["s1-members"]).toBe("legacy");
+  });
+
+  it("應該在來源不認得時不附出處，考卷照常列出、照常能考", async () => {
+    const s = account("future", ["student"]);
+    await own(s.id, "s1-members", "from-the-future" as HoldingSource);
+    expect(await sources(s)).toEqual({ "s1-members": null, "s1-public": null });
+    expect((await start(s, "s1-members")).ok).toBe(true);
   });
 });
 

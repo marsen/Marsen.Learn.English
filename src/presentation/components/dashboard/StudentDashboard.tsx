@@ -2,12 +2,14 @@
 
 import type { ReactNode } from "react";
 import { LocaleLink } from "@/presentation/components/LocaleLink";
+import type { NewExamsView } from "@/application/collection/newExams";
 import type { StudentDashboardView } from "@/application/dashboard/studentDashboard";
 import { useTranslations } from "next-intl";
 import { examSetLabel } from "@/presentation/lib/examSetLabels";
 import { ButtonLink } from "@/presentation/components/ui/Button";
 import { EmptyState } from "@/presentation/components/ui/EmptyState";
 import { LocalTime } from "@/presentation/components/ui/LocalTime";
+import { HoldingSourceLabel } from "@/presentation/components/exam/HoldingSourceLabel";
 import { NewBadge } from "@/presentation/components/exam/NewBadge";
 
 /**
@@ -66,15 +68,16 @@ const pct = (score: number, total: number) =>
  */
 export function StudentDashboard({
   view,
-  newSetIds = [],
+  newExams = [],
 }: {
   view: StudentDashboardView;
-  /** 發放規則送的、還沒開考的（#370）：推薦的那張是的話標「新」 */
-  newSetIds?: string[];
+  /** 發放規則送的、還沒開考的（#370）：推薦的那張是的話標「新」和怎麼來的（#385） */
+  newExams?: NewExamsView["exams"];
 }) {
   const t = useTranslations();
   const ts = useTranslations("studentDashboard");
   const rec = view.recommendation;
+  const recNew = newExams.find((e) => e.setId === rec?.setId);
 
   return (
     <section className="mt-6 grid gap-8 sm:gap-10">
@@ -88,12 +91,13 @@ export function StudentDashboard({
               </p>
               <p className="mt-1 flex items-start gap-2 text-2xl font-bold text-heading">
                 <span className="min-w-0 wrap-anywhere">{rec.title}</span>
-                {newSetIds.includes(rec.setId) && (
+                {recNew && (
                   <span className="mt-1.5 flex">
                     <NewBadge />
                   </span>
                 )}
               </p>
+              {recNew && <HoldingSourceLabel source={recNew.source} />}
               <p className="mt-1 text-sm text-muted-foreground">
                 {ts("questionCount", { count: rec.questionCount })}
                 {rec.bestBand !== null

@@ -214,8 +214,8 @@
       "other": "其他"
     },
     "holdingSource": {
-      "legacy": "舊會員",
-      "trial": "試考認領",
+      "legacy": "原有考卷",
+      "trial": "試考帶入",
       "signup": "註冊送",
       "weekly": "每週送",
       "perfect": "滿分送"

@@ -29,12 +29,12 @@ const addSet = (setId: string, over: Partial<ExamSet> = {}) =>
     ...over,
   } as ExamSet);
 
-const view = () =>
+const view = (roles: Account["roles"] = student.roles) =>
   new GetNewExams(
     { list: async () => sets } as unknown as ExamSetRepository,
     attempts,
     holdings,
-  ).execute({ actor: student });
+  ).execute({ actor: { ...student, roles } });
 
 const legacy = (setId: string) =>
   holdings.grant({
@@ -61,6 +61,40 @@ describe("GetNewExams", () => {
     expect(v.exams.map((e) => e.setId).sort()).toEqual(["s1", "s2", "s3"]);
     expect(v.exams[0].title).toMatch(/^Title s/);
     expect([...v.unseenSetIds].sort()).toEqual(["s1", "s2", "s3"]);
+  });
+
+  it("應該說得出每份是哪條規則送的（#385），開考過的那份照舊不列", async () => {
+    const give = (setId: string, source: "signup" | "weekly" | "perfect") =>
+      holdings.grant({
+        accountId: student.id,
+        setId,
+        scope: "full",
+        source,
+        sourceRef: `${source}#1`,
+        acquiredAt: NOW,
+        maxUses: null,
+      });
+    await give("s1", "signup");
+    await give("s2", "weekly");
+    await give("s3", "perfect");
+    expect((await view()).exams.map((e) => [e.setId, e.source])).toEqual([
+      ["s1", "signup"],
+      ["s2", "weekly"],
+      ["s3", "perfect"],
+    ]);
+    // 帳號沒有學生角色（例如改成老師）：照舊列，不附出處
+    expect((await view(["teacher"])).exams.map((e) => e.source)).toEqual([
+      null,
+      null,
+      null,
+    ]);
+    await attempts.create({
+      setId: "s2",
+      accountId: student.id,
+      guestId: null,
+      startedAt: NOW,
+    });
+    expect((await view()).exams.map((e) => e.setId)).toEqual(["s1", "s3"]);
   });
 
   it("應該在看過通知之後紅點歸零，但「新」留著", async () => {

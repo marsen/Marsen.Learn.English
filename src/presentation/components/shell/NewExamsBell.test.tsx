@@ -3,13 +3,14 @@ import { renderToString } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import zh from "../../../../messages/zh-TW.json";
 import en from "../../../../messages/en.json";
+import type { NewExamsView } from "@/application/collection/newExams";
 import { NewExamsBell, NewExamsBellView } from "./NewExamsBell";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/exam" }));
 
-const EXAMS = [
-  { setId: "s1", title: "C18T1" },
-  { setId: "s2", title: "C18T2" },
+const EXAMS: NewExamsView["exams"] = [
+  { setId: "s1", title: "C18T1", source: "signup" },
+  { setId: "s2", title: "C18T2", source: "perfect" },
 ];
 
 function render(
@@ -59,6 +60,15 @@ describe("NewExamsBellView（頂列新考卷通知）", () => {
     expect(html).toContain('href="/exam/s1"');
     expect(html).toContain('href="/exam/s2"');
     expect(html).toContain("C18T2");
+  });
+
+  it("應該在每份考卷標題下寫怎麼來的，跟著語言（#385）", () => {
+    const zhHtml = render({ unseen: 0, open: true });
+    expect(zhHtml).toMatch(/C18T1<span class="[^"]*\bblock\b[^"]*">註冊送<\/span>/);
+    expect(zhHtml).toMatch(/C18T2<span class="[^"]*\bblock\b[^"]*">滿分送<\/span>/);
+    const enHtml = render({ unseen: 0, open: true }, "en");
+    expect(enHtml).toContain(">Sign-up gift</span>");
+    expect(enHtml).toContain(">Perfect score gift</span>");
   });
 
   it("應該在沒有新考卷時說目前沒有", () => {

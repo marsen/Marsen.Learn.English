@@ -7,8 +7,8 @@ describe("newExamsOf", () => {
   it("應該把規則送、還沒開考的標成新，還沒通知的列進氣泡", () => {
     const r = newExamsOf(
       [
-        { setId: "a", notifiedAt: null },
-        { setId: "b", notifiedAt: SEEN },
+        { setId: "a", source: "signup", notifiedAt: null },
+        { setId: "b", source: "weekly", notifiedAt: SEEN },
       ],
       new Set(),
     );
@@ -19,8 +19,8 @@ describe("newExamsOf", () => {
   it("應該在開考過之後不再標新、也不報氣泡", () => {
     const r = newExamsOf(
       [
-        { setId: "a", notifiedAt: null },
-        { setId: "b", notifiedAt: SEEN },
+        { setId: "a", source: "signup", notifiedAt: null },
+        { setId: "b", source: "weekly", notifiedAt: SEEN },
       ],
       new Set(["a", "b"]),
     );
