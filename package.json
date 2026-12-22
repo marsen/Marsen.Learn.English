@@ -4,7 +4,7 @@
   "private": true,
   "packageManager": "pnpm@10.29.2",
   "scripts": {
-    "dev": "next dev -p 3100",
+    "dev": "next dev -p 3100 --no-server-fast-refresh",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
