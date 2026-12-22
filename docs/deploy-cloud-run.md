@@ -7,7 +7,7 @@
 | 變數 | 唯一源頭 | 怎麼到 Cloud Run |
 |---|---|---|
 | `DATABASE_URL`（正式資料庫） | GitHub Secret（repo → Settings → Secrets and variables → Actions） | 每次自動部署同步；只改 Secret 時，到 Actions 手動按 Deploy 的 Run workflow |
-| 其他（`AUTH_SECRET`、`AUTH_TOKEN_TTL`、`SIGNUP_GRANT_COUNT`、`RESEND_API_KEY`、`MAIL_FROM`、`R2_*`、`AUDIO_CDN_BASE`、`AUDIO_PASS_SECRET`、`SITE_URL`） | Cloud Run 服務設定 | 用 `gcloud run services update` 直接改（見下面） |
+| 其他（`AUTH_SECRET`、`AUTH_TOKEN_TTL`、`SIGNUP_GRANT_COUNT`、`RESEND_API_KEY`、`MAIL_FROM`、`R2_*`、`AUDIO_CDN_BASE`、`AUDIO_PASS_SECRET`、`SITE_URL`、`GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET`） | Cloud Run 服務設定 | 用 `gcloud run services update` 直接改（見下面） |
 
 - 本機 `.env.local` 連的是開發用資料庫（Neon dev branch），**不放正式資料庫的連線字串**
 - 改其他變數：
@@ -26,6 +26,57 @@
 - [ ] `FEEDBACK_FORM_URL`：每個角色的頁面（首頁、考試、總覽、審稿、管理）「意見回饋」連到的 Google 表單網址（#333、#278）。不設就不顯示連結；換表單時改這個值
 - [ ] `SITE_URL`（#360）：確認是正式網站對外的網址（`https://…`，就是使用者在網址列看到的那個網域）。canonical、hreflang、Open Graph、`robots.txt`、`sitemap.xml` 的網址都用它，設錯搜尋引擎會收錄到錯的網址
 - [ ] Google Search Console（#360）：上線後提交 `<SITE_URL>/sitemap.xml`；網址改成帶語言（`/zh-TW/…`、`/en/…`），舊網址會 307 導到帶語言的網址
+- [ ] 用 Google 登入（#386）：建 Google 用戶端，設 `GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET`，步驟見下一節「用 Google 登入」。**兩個要一起設**，只設一個新版會啟動失敗；都不設照常啟動，只是沒有「用 Google 繼續」按鈕
+
+### 用 Google 登入（#386）
+
+全部在網頁上操作：<https://console.cloud.google.com/auth/overview>，左上角先選對專案。
+
+**1. 第一次設定（Google Auth Platform，整個專案做一次）**
+
+1. 按 Get started：App name 填網站名稱、選支援 email；Audience 選 **External**；填聯絡 email，完成
+2. 左邊 **Data Access** → Add or remove scopes：只勾 `openid`、`…/auth/userinfo.email`。不要加別的，加了敏感的 scope 就要送審
+3. 左邊 **Branding** → Authorized domains：加正式網站的網域（例如 `marsen.me`；本機的 `localhost` 不用加）。**Logo 不要上傳**：有 logo 就要通過品牌驗證才會顯示
+4. 左邊 **Audience** → Publishing status：
+   - 只要 `openid`、`email` 時，停在 **Testing** 也是任何 Google 帳號都能登入：不用加測試名單、不會看到警告、授權不會 7 天到期（Google 對這幾個基本 scope 的例外，見 <https://support.google.com/cloud/answer/15549945>）
+   - 要按 **Publish app** 改成 In production，Google 規定 Branding 要填首頁和**隱私權政策**網址（<https://support.google.com/cloud/answer/15549049>）。網站目前沒有隱私權頁，等有了再填、再按
+   - 沒通過品牌驗證時，選帳號的畫面顯示的是網域，不是網站名稱，不影響登入
+
+**2. 建用戶端（本機、正式各建一個，本機的金鑰外流不會影響正式）**
+
+左邊 **Clients** → Create client → Application type 選 **Web application** → Authorized redirect URIs 填一個，要**完全一樣**（http／https、port、結尾沒有 `/`）；Authorized JavaScript origins 不用填：
+
+| 用戶端 | Authorized redirect URI |
+|---|---|
+| 本機 | `http://localhost:3100/auth/google/callback` |
+| 正式 | `<SITE_URL>/auth/google/callback`（例如 `https://learn.marsen.me/auth/google/callback`） |
+
+按 Create 後會顯示 Client ID 和 Client secret。**secret 只有這時候看得到**，當下就存好；沒存到就在用戶端裡加一組新的 secret。
+
+**3. 放金鑰**
+
+- 本機：平常目錄的 `.env.local` 加 `GOOGLE_CLIENT_ID=…`、`GOOGLE_CLIENT_SECRET=…` 兩行，重開 `pnpm dev`
+- 正式：Cloud Run → learn-english → Edit & deploy new revision → Variables & Secrets，兩個一起加，再 Deploy
+
+**4. 確認**
+
+1. 開無痕視窗到 `<SITE_URL>/login`（本機是 `http://localhost:3100/login`），最上面有「用 Google 繼續」
+2. 按下去、選一個 Google 帳號 → 回到網站而且已經登入
+3. 用另一個從沒登入過、也沒加進測試名單的 Google 帳號再試一次 → 一樣登入得了，是新的學生帳號
+
+不對的時候：
+
+| 看到 | 原因 |
+|---|---|
+| Google 的畫面寫 `redirect_uri_mismatch` | 跳轉網址跟第 2 步登記的不完全一樣，或剛改完還沒生效（要 5 分鐘到幾小時） |
+| 回到登入頁說「Google 登入沒有完成」 | 看 log 的 `[googleLogin]`：`invalid_client` 是 secret 貼錯；`階段=state` 是超過 10 分鐘、重整，或不是從 `SITE_URL` 那個網址開的 |
+| 本機按了一直沒有完成 | 要從 `http://localhost:3100` 開，不能用 `127.0.0.1` 或區網 IP（手機連不到，手機要在正式網站測） |
+| 沒有按鈕 | 兩個變數沒設到，或在 LINE、Facebook、Instagram 的內建瀏覽器裡（Google 不准，只留登入碼） |
+
+**之後要記得**
+
+- 換網域：`setup-custom-domain.sh switch` 會改 `SITE_URL`，**之前**先到正式用戶端加新網域的跳轉網址、Authorized domains 加新網域，不然 Google 登入會壞
+- 用戶端 6 個月沒人用，Google 會自動刪除；刪掉後要重建一個、換金鑰
 
 ## 每次更新
 
@@ -82,7 +133,8 @@ gcloud run deploy learn-english --source . --region asia-east1 \
 1. 驗證網域擁有權（一次）：`gcloud domains verify marsen.me`，照網頁指示在 Cloudflare 加 TXT 記錄
 2. `bash scripts/setup-custom-domain.sh map learn.marsen.me`，把印出來的記錄加到 Cloudflare DNS（DNS only，灰色雲）
 3. 等 https://learn.marsen.me 打得開（憑證 15 分鐘到 1 小時）
-4. `bash scripts/setup-custom-domain.sh switch learn.marsen.me`（登入信改用這個網址）
+4. 有開 Google 登入的話，先到 Google 用戶端加 `https://learn.marsen.me/auth/google/callback`（見「用 Google 登入」）
+5. `bash scripts/setup-custom-domain.sh switch learn.marsen.me`（登入信改用這個網址）
 
 ## 設定
 

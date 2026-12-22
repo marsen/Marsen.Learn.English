@@ -72,6 +72,7 @@ Google ── 303/302 ──▶ GET /auth/google/callback?code&state（app/auth/
 
 - 按鈕在 `LoginForm` 第一步：錯誤訊息 → Google 鈕 →「或」→ email 表單；寄碼鈕改次要樣式。登入頁和成績頁兩個註冊框共用；第二步（輸入登入碼）沒有
 - 品牌規範（developers.google.com/identity/branding-guidelines，淺色）：底 `#FFFFFF`、框 `#747775` 1px、字 `#1F1F1F`、原色 G 放在白底上。共用按鈕的 `secondary` 框太淺，不合規範，所以加一個 `google` 樣式和對應的顏色 token
+- G 用四色平塗版（單一 SVG、同一頁放兩個也不會撞 id）。Google 現在的素材包換成漸層版，檔案用遮罩和濾鏡疊出來，不適合內嵌兩份；要換時只改 `GoogleLogo.tsx`
 - 字型用網站原本的（規範是 Google Sans，網站沒有載入，不為一顆按鈕多載字型）
 - LINE、FB、IG 的 App 內建瀏覽器不顯示（Google 會擋，`disallowed_useragent`）：`domain/auth/embeddedBrowser.ts`，只影響顯示
 - 沒設金鑰時 `google` 是 `undefined`，畫面、文案跟原本一樣
@@ -89,7 +90,7 @@ Google ── 303/302 ──▶ GET /auth/google/callback?code&state（app/auth/
 
 | AC | 測試 |
 |---|---|
-| 1、2、3、5、11 | `LoginForm.test.tsx`、`LoginPage.test.tsx`；寬度和高度用無頭瀏覽器量 |
+| 1、2、3、5、11 | `LoginFormGoogle.test.tsx`、`LoginPage.test.tsx`；寬度和高度用無頭瀏覽器量 |
 | 4 | `ResultNextSteps.test.tsx` |
 | 6 | `embeddedBrowser.test.ts`、`googleStart.test.ts` |
 | 7 | `env.test.ts`、`googleStart.test.ts`、callback `route.test.ts` |
