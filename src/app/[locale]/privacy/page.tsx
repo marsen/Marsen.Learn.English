@@ -27,7 +27,7 @@ export default function PrivacyPage() {
   return (
     <>
       <DocumentTitle id="privacy.metaTitle" />
-      <PrivacyPolicy contactHref={env.feedbackFormUrl} />
+      <PrivacyPolicy />
     </>
   );
 }

@@ -5,16 +5,19 @@ import { renderToString } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import en from "../../../messages/en.json";
 import zh from "../../../messages/zh-TW.json";
-import { PRIVACY_SECTIONS, PRIVACY_UPDATED } from "@/presentation/content/privacy";
+import {
+  PRIVACY_CONTACT_EMAIL,
+  PRIVACY_SECTIONS,
+  PRIVACY_UPDATED,
+} from "@/presentation/content/privacy";
 import { PrivacyPolicy } from "./PrivacyPolicy";
 
-const FORM = "https://forms.example/x";
 const LOCALES = [
   ["zh-TW", zh],
   ["en", en],
 ] as const;
 
-function render(messages: typeof zh, locale: string, contactHref?: string) {
+function render(messages: typeof zh, locale: string) {
   return renderToString(
     <NextIntlClientProvider
       locale={locale}
@@ -24,7 +27,7 @@ function render(messages: typeof zh, locale: string, contactHref?: string) {
         throw e;
       }}
     >
-      <PrivacyPolicy contactHref={contactHref} />
+      <PrivacyPolicy />
     </NextIntlClientProvider>,
   )
     .replaceAll("&#x27;", "'")
@@ -33,18 +36,18 @@ function render(messages: typeof zh, locale: string, contactHref?: string) {
 
 describe.each(LOCALES)("隱私權政策（%s）", (locale, messages) => {
   const p = messages.privacy;
-  const { retention, collect, services, contact } = p.sections;
+  const { retention, services, contact } = p.sections;
 
   it("應該有標題、最後更新日和每一段的標題，沒有漏翻的 key", () => {
-    const html = render(messages, locale, FORM);
+    const html = render(messages, locale);
     expect(html).toContain(p.title);
     expect(html).toContain(PRIVACY_UPDATED);
     for (const s of Object.values(p.sections)) expect(html).toContain(s.title);
     expect(html).not.toContain("privacy.sections");
   });
 
-  it("翻譯檔的每個項目都應該出現在頁面上（有表單、沒表單合起來）", () => {
-    const html = render(messages, locale, FORM) + render(messages, locale);
+  it("翻譯檔的每個項目都應該出現在頁面上", () => {
+    const html = render(messages, locale);
     for (const s of Object.values(p.sections)) {
       if (!("items" in s)) continue;
       for (const item of Object.values(s.items)) {
@@ -54,8 +57,11 @@ describe.each(LOCALES)("隱私權政策（%s）", (locale, messages) => {
     }
   });
 
-  it("不應該出現個人姓名、服務商名稱、資料所在地、cookie 名稱和技術用語", () => {
-    const text = JSON.stringify(p) + render(messages, locale, FORM);
+  it("除了聯絡 email，不應該出現個人姓名、服務商名稱、資料所在地、cookie 名稱和技術用語", () => {
+    const text = (JSON.stringify(p) + render(messages, locale)).replaceAll(
+      PRIVACY_CONTACT_EMAIL,
+      "",
+    );
     expect(text).not.toMatch(
       /marsen|neon|cloudflare|\bR2\b|resend|cloud run|google (cloud|forms?|表單)|aws|新加坡|[台臺]灣|singapore|taiwan/i,
     );
@@ -87,22 +93,31 @@ describe.each(LOCALES)("隱私權政策（%s）", (locale, messages) => {
       expect(text).toContain(services.title);
   });
 
-  it("有表單網址：聯絡方式連到表單、開新分頁，刪除寫用表單申請", () => {
-    const html = render(messages, locale, FORM);
-    expect(html).toMatch(new RegExp(`<a href="${FORM}" target="_blank"`));
-    expect(html).toContain(retention.items.howForm.text);
-    expect(html).not.toContain(retention.items.howNone.text);
-    expect(html).not.toContain(contact.none);
+  it("聯絡方式應該是 mailto 連結，寫出 email，是頁面唯一的連結", () => {
+    const html = render(messages, locale);
+    expect(PRIVACY_CONTACT_EMAIL).toBe("admin@marsen.me");
+    expect(html).toMatch(/<a href="mailto:admin@marsen\.me"[^>]*>admin@marsen\.me<\/a>/);
+    expect(html.match(/<a /g)).toHaveLength(1);
   });
 
-  it("沒有表單網址：寫明還沒開放，沒有連結，也不提表單", () => {
-    const html = render(messages, locale);
-    expect(html).toContain(contact.none);
-    expect(html).toContain(retention.items.howNone.text);
-    expect(html).not.toContain("<a ");
-    expect(html).not.toContain(retention.items.howForm.text);
-    expect(html).not.toContain(collect.items.feedback.text);
-    expect(html).not.toContain(services.items.form.text);
+  it("申請刪除應該寫寄信、從登入用的 email 寄出或寫明，人工確認本人後才刪", () => {
+    const { how, where } = retention.items;
+    const [confirm, from, include] =
+      locale === "en"
+        ? [
+            "after confirming it is you",
+            "from the email you log in with",
+            "include that email",
+          ]
+        : ["確認是你本人後刪除", "從你登入用的 email 寄出", "寫明登入用的 email"];
+    expect(how.text).toContain(confirm);
+    expect(where.text).toContain(contact.title);
+    expect(where.text).toContain(from);
+    expect(where.text).toContain(include);
+  });
+
+  it("不應該再提聯絡表單", () => {
+    expect(render(messages, locale)).not.toMatch(/聯絡表單|contact form/i);
   });
 });
 

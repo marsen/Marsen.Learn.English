@@ -3,18 +3,16 @@
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Page, PageHeader } from "@/presentation/components/ui/Page";
-import { PRIVACY_SECTIONS, PRIVACY_UPDATED } from "@/presentation/content/privacy";
+import {
+  PRIVACY_CONTACT_EMAIL,
+  PRIVACY_SECTIONS,
+  PRIVACY_UPDATED,
+} from "@/presentation/content/privacy";
 
 /** 隱私權政策（#392）。文字在翻譯檔 privacy.*，結構在 presentation/content/privacy.ts */
-export function PrivacyPolicy({
-  contactHref,
-}: {
-  /** 聯絡表單（同意見回饋的 Google 表單）；沒有就寫還沒開放 */
-  contactHref?: string;
-}) {
+export function PrivacyPolicy() {
   const t = useTranslations("privacy");
   const brand = useTranslations("common")("brand");
-  const hidden = contactHref ? "noForm" : "form";
 
   return (
     <Page>
@@ -30,15 +28,13 @@ export function PrivacyPolicy({
           lead={lead && t(`sections.${key}.lead`)}
         >
           <dl className="space-y-3">
-            {items
-              .filter((item) => item.only !== hidden)
-              .map((item) => (
-                <Entry
-                  key={item.key}
-                  label={t(`sections.${key}.items.${item.key}.label`)}
-                  text={t(`sections.${key}.items.${item.key}.text`)}
-                />
-              ))}
+            {items.map((item) => (
+              <Entry
+                key={item.key}
+                label={t(`sections.${key}.items.${item.key}.label`)}
+                text={t(`sections.${key}.items.${item.key}.text`)}
+              />
+            ))}
           </dl>
           {note && <p className="mt-4">{t(`sections.${key}.note`)}</p>}
         </Section>
@@ -46,20 +42,17 @@ export function PrivacyPolicy({
       <Section title={t("sections.contact.title")}>
         <p>{t("sections.contact.operator", { brand })}</p>
         <p className="mt-2">
-          {contactHref
-            ? t.rich("sections.contact.form", {
-                form: (chunks) => (
-                  <a
-                    href={contactHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-primary underline max-md:inline-flex max-md:min-h-11 max-md:items-center"
-                  >
-                    {chunks}
-                  </a>
-                ),
-              })
-            : t("sections.contact.none")}
+          {t.rich("sections.contact.email", {
+            email: PRIVACY_CONTACT_EMAIL,
+            mail: (chunks) => (
+              <a
+                href={`mailto:${PRIVACY_CONTACT_EMAIL}`}
+                className="text-primary underline max-md:inline-flex max-md:min-h-11 max-md:items-center"
+              >
+                {chunks}
+              </a>
+            ),
+          })}
         </p>
       </Section>
     </Page>

@@ -1003,7 +1003,11 @@
           },
           "feedback": {
             "label": "Feedback",
-            "text": "What you enter in our feedback form."
+            "text": "If you fill in our feedback form, we receive what you enter."
+          },
+          "letter": {
+            "label": "Emails you send us",
+            "text": "When you write to us, we receive your email address and the content of your message."
           },
           "connection": {
             "label": "Connection data",
@@ -1074,8 +1078,8 @@
             "text": "Stores accounts, login code records, answers, invitations, and other data."
           },
           "mail": {
-            "label": "Email delivery",
-            "text": "Receives your email address and the message, including the login code."
+            "label": "Email",
+            "text": "When we send a login code, it receives your email address and the message, including the code. When you write to us, your message also goes through the service that receives our email."
           },
           "googleLogin": {
             "label": "Google login",
@@ -1091,7 +1095,7 @@
           },
           "form": {
             "label": "Online form",
-            "text": "The feedback and contact form. What you enter goes directly to the form service."
+            "text": "Used for the feedback form. What you enter goes directly to the form service."
           }
         }
       },
@@ -1168,15 +1172,11 @@
           },
           "how": {
             "label": "How deletion works",
-            "text": "The site has no self-service account deletion. The operator does it by hand. Include the email you log in with in the request; the operator will first write to that email to confirm it is you, then delete the data."
+            "text": "The site has no self-service account deletion. The operator does it by hand, after confirming it is you."
           },
-          "howForm": {
+          "where": {
             "label": "Where to ask",
-            "text": "Use the form under “Operator and contact” below."
-          },
-          "howNone": {
-            "label": "Where to ask",
-            "text": "There is no way to send a request yet. See “Operator and contact” below."
+            "text": "Write to the email address under “Operator and contact” below. Send it from the email you log in with, or include that email in your message."
           },
           "scope": {
             "label": "What is deleted",
@@ -1195,8 +1195,7 @@
       "contact": {
         "title": "Operator and contact",
         "operator": "This site is run by {brand}.",
-        "form": "If you have questions about this policy or want your data deleted, fill in the <form>contact form</form>.",
-        "none": "The contact form is not open yet."
+        "email": "If you have questions about this policy or want your data deleted, email <mail>{email}</mail>."
       }
     }
   }

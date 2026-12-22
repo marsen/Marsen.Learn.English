@@ -2,16 +2,19 @@
  * 隱私權政策（#392）的結構：段落和項目的順序、最後更新日。文字在翻譯檔 privacy.*。
  * 內容照程式實際行為寫。新增或改動收集的資料、cookie、瀏覽器暫存、外部服務時，
  * 這裡和翻譯檔要一起改，並更新 PRIVACY_UPDATED（漏列 cookie、暫存時 PrivacyPolicy.test.tsx 會失敗）。
- * 頁面不寫個人姓名、服務商名稱、資料所在地、cookie 名稱和內部機制，用一般說法（測試會擋）。
+ * 除了聯絡用的 email，頁面不寫個人姓名、服務商名稱、資料所在地、cookie 名稱和內部機制，用一般說法（測試會擋）。
  */
 export const PRIVACY_UPDATED = "2026-12-23";
 
-type Item = {
+/** 聯絡和申請刪除資料的 email；Marsen 指定公開（#392） */
+export const PRIVACY_CONTACT_EMAIL = "admin@marsen.me";
+
+type Section = {
   key: string;
-  /** 只在有（form）／沒有（noForm）聯絡表單時才顯示；沒寫＝都顯示 */
-  only?: "form" | "noForm";
+  lead?: true;
+  note?: true;
+  items: readonly { key: string }[];
 };
-type Section = { key: string; lead?: true; note?: true; items: readonly Item[] };
 
 /** 對應 privacy.sections.<key>.title／lead／note／items.<key>.label／text（最後的聯絡方式另外排） */
 export const PRIVACY_SECTIONS: readonly Section[] = [
@@ -24,7 +27,8 @@ export const PRIVACY_SECTIONS: readonly Section[] = [
       { key: "account" },
       { key: "invite" },
       { key: "staff" },
-      { key: "feedback", only: "form" },
+      { key: "feedback" },
+      { key: "letter" },
       { key: "connection" },
     ],
   },
@@ -58,7 +62,7 @@ export const PRIVACY_SECTIONS: readonly Section[] = [
       { key: "googleLogin" },
       { key: "audio" },
       { key: "ai" },
-      { key: "form", only: "form" },
+      { key: "form" },
     ],
   },
   {
@@ -91,8 +95,7 @@ export const PRIVACY_SECTIONS: readonly Section[] = [
     items: [
       { key: "keep" },
       { key: "how" },
-      { key: "howForm", only: "form" },
-      { key: "howNone", only: "noForm" },
+      { key: "where" },
       { key: "scope" },
       { key: "guest" },
       { key: "providers" },
