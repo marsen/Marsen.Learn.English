@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { LocaleAnchor } from "./LocaleLink";
 
 /**
- * 「隱私權政策」連結（#392；首頁頁尾、登入表單）。手機點擊區 44px 高。
+ * 「隱私權政策」連結（#392；首頁頁尾、登入表單、AppShell 頁尾）。手機點擊區 44px 高。
  * newTab：開新分頁，打到一半的 email、正在看的成績頁不會不見。
  */
 export function PrivacyLink({ newTab = false }: { newTab?: boolean }) {

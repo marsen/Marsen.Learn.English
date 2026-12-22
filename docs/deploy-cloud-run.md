@@ -28,6 +28,7 @@
 - [ ] `SITE_URL`（#360）：確認是正式網站對外的網址（`https://…`，就是使用者在網址列看到的那個網域）。canonical、hreflang、Open Graph、`robots.txt`、`sitemap.xml` 的網址都用它，設錯搜尋引擎會收錄到錯的網址
 - [ ] Google Search Console（#360）：上線後提交 `<SITE_URL>/sitemap.xml`；網址改成帶語言（`/zh-TW/…`、`/en/…`），舊網址會 307 導到帶語言的網址
 - [ ] 用 Google 登入（#386）：建 Google 用戶端，設 `GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET`，步驟見下一節「用 Google 登入」。**兩個要一起設**，只設一個新版會啟動失敗；都不設照常啟動，只是沒有「用 Google 繼續」按鈕
+- [ ] 定期人工清理個人資料（#392）：清理機制做好之前（marsen/Marsen.Backlog#342），定期清過期的 `login_tokens` 和沒人認領的舊路人作答，程式不會自動清，隱私權政策寫了只保存必要的期間。**清掉 `login_tokens` 會失去把路人作答對回 email 的線索**，之後有人申請刪除就找不到他沒登入時的作答；順序和 SQL 見 `docs/personal-data.md`「定期清理」
 
 ### 用 Google 登入（#386）
 
@@ -98,6 +99,8 @@
 Google 的規定：<https://support.google.com/cloud/answer/15549049>、<https://support.google.com/cloud/answer/13464321>（首頁要有政策連結，而且跟 Branding 填的是同一頁）。
 
 收集的資料、cookie、外部服務有變動時，政策頁要一起改：文字在 `messages/*.json` 的 `privacy`，順序和最後更新日在 `src/presentation/content/privacy.ts`。
+
+有人寄信申請刪除帳號或查詢資料：照 `docs/personal-data.md` 處理。
 
 **之後要記得**
 

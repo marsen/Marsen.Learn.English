@@ -7,24 +7,27 @@ import { logoutAction } from "@/app/actions/auth";
 import { NewExamsProvider } from "@/presentation/components/shell/NewExamsBell";
 import { loadNewExamsAction, markNewExamsSeenAction } from "@/app/actions/newExams";
 import { FeedbackLink } from "@/presentation/components/FeedbackLink";
+import { PrivacyLink } from "@/presentation/components/PrivacyLink";
 import { env } from "@/infrastructure/config/env";
 
 /**
- * 每個角色的頁面最下面都放意見回饋連結（#278 第 5 步，連到 Google 表單，網站不做問卷）；
- * 全站同一份表單（FEEDBACK_FORM_URL），沒設就不放
+ * 每個頁面最下面的連結，都開新分頁（考到一半點了也不會離開考卷）：
+ * - 意見回饋（#278 第 5 步，連到 Google 表單，網站不做問卷）：全站同一份表單（FEEDBACK_FORM_URL），沒設就不放
+ * - 隱私權政策（#392）：一定要有。路人一開始考試就會記錄作答，要在那之前看得到
+ * 手機考試中底部有固定的底部列（ExamBottomBar），多留一段空白才不會被蓋住。
  */
-function FeedbackFooter() {
-  if (!env.feedbackFormUrl) return null;
+function ShellFooter() {
   return (
-    <footer className="mt-auto py-6 text-center max-md:py-3 text-sm text-muted-foreground">
-      <FeedbackLink href={env.feedbackFormUrl} />
+    <footer className="mt-auto flex flex-wrap items-center justify-center gap-x-4 py-6 max-md:py-3 max-md:exam-focus:pb-24 text-sm text-muted-foreground">
+      {env.feedbackFormUrl && <FeedbackLink href={env.feedbackFormUrl} />}
+      <PrivacyLink newTab />
     </footer>
   );
 }
 
 /**
  * 登入後的版面：左邊側邊欄＋右邊內容；路人只有上方列。學生的頂列多一個新考卷通知（#370）。
- * 內容最下面是意見回饋連結（FeedbackFooter），用這個外框的頁面（總覽、審稿、考試、成績、管理…）都有。
+ * 內容最下面是意見回饋、隱私權政策連結（ShellFooter），用這個外框的頁面（總覽、審稿、考試、成績、管理…）都有。
  * --shell-top：黏在頂端的元件要讓出多高。手機的頂列（路人、登入後）和電腦登入後的 DesktopTopBar 都是 h-14 且黏頂；
  * 手機考試中（專注模式）頂列藏起來、電腦路人的上方列不黏，都是 0。
  */
@@ -36,7 +39,7 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
         <GuestBar />
         <div className="flex flex-1 flex-col max-md:[--shell-top:--spacing(14)] max-md:exam-focus:[--shell-top:0px]">
           {children}
-          <FeedbackFooter />
+          <ShellFooter />
         </div>
       </>
     );
@@ -52,7 +55,7 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <DesktopTopBar />
         {children}
-        <FeedbackFooter />
+        <ShellFooter />
       </div>
     </div>
   );

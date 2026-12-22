@@ -4,6 +4,7 @@
  * 這裡和翻譯檔要一起改，並更新 PRIVACY_UPDATED（漏列 cookie、暫存時 PrivacyPolicy.test.tsx 會失敗）。
  * 除了聯絡用的 email 和經營者的品牌「Marsen's Pro」，頁面不寫個人姓名、服務商名稱、資料所在地（只寫可能在境外處理）、cookie 名稱和內部機制，用一般說法（測試會擋）。
  * 條文裡的「第四條」「Section 4」是寫死的，段落增減或換順序時要一起改。
+ * 刪除、查詢等請求怎麼人工處理：docs/personal-data.md。
  */
 export const PRIVACY_UPDATED = "2026-12-23";
 
@@ -32,6 +33,7 @@ export const PRIVACY_SECTIONS: readonly Section[] = [
       { key: "letter" },
       { key: "connection" },
       { key: "voluntary" },
+      { key: "minors" },
     ],
   },
   {
@@ -42,6 +44,7 @@ export const PRIVACY_SECTIONS: readonly Section[] = [
       { key: "protect" },
       { key: "operate" },
       { key: "never" },
+      { key: "scope" },
     ],
   },
   {
@@ -90,6 +93,7 @@ export const PRIVACY_SECTIONS: readonly Section[] = [
       { key: "teacher" },
       { key: "inviter" },
       { key: "others" },
+      { key: "security" },
     ],
   },
   {
@@ -102,5 +106,9 @@ export const PRIVACY_SECTIONS: readonly Section[] = [
       { key: "scope" },
       { key: "guest" },
     ],
+  },
+  {
+    key: "changes",
+    items: [{ key: "notice" }, { key: "google" }],
   },
 ];

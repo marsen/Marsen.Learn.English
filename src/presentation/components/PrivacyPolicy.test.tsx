@@ -36,7 +36,8 @@ function render(messages: typeof zh, locale: string) {
 
 describe.each(LOCALES)("隱私權政策（%s）", (locale, messages) => {
   const p = messages.privacy;
-  const { collect, use, google, services, retention } = p.sections;
+  const { collect, use, google, services, browser, access, retention, changes } =
+    p.sections;
   const isEn = locale === "en";
   /** 條文裡引用別條的寫法（寫死在翻譯檔），照段落的實際順序算 */
   const ref = (key: string) => {
@@ -140,10 +141,20 @@ describe.each(LOCALES)("隱私權政策（%s）", (locale, messages) => {
       expect(retention.items.rights.text).toContain(part);
   });
 
-  it("應該寫可以不提供資料，以及不提供 email 的影響", () => {
+  it("應該寫可以不提供資料，以及不提供 email、瀏覽器識別碼的影響", () => {
     for (const part of isEn
-      ? ["freely choose", "unable to log in", "without logging in are not affected"]
-      : ["自由選擇是否提供", "將無法登入", "無須登入即可使用之功能不受影響"])
+      ? [
+          "freely choose",
+          "unable to log in",
+          "without logging in are not affected",
+          "block or clear the browser identifier",
+        ]
+      : [
+          "自由選擇是否提供",
+          "將無法登入",
+          "無須登入即可使用之功能不受影響",
+          "封鎖或清除瀏覽器識別碼",
+        ])
       expect(collect.items.voluntary.text).toContain(part);
   });
 
@@ -213,6 +224,65 @@ describe.each(LOCALES)("隱私權政策（%s）", (locale, messages) => {
     expect(where.text).toContain(include);
     expect(google.items.delete.text).toContain(ref("retention"));
     expect(google.items.use.text).toContain(ref("use"));
+  });
+
+  it("管理員看得到取得方式和日期，應該寫可能推知曾滿分，不保證看不到成績", () => {
+    for (const part of isEn
+      ? [
+          "including how and when they were acquired",
+          "answers or scores",
+          "infer from the manner of acquisition",
+        ]
+      : ["取得方式與取得日期", "不得查閱個人之答案及分數", "知悉您曾獲滿分"])
+      expect(access.items.admin.text).toContain(part);
+  });
+
+  it("利用目的應該以第二條所列為準，不寫成只限網站功能", () => {
+    expect(use.items.never.text).toContain(
+      isEn
+        ? "for any purpose other than those set out in this Section"
+        : "不於本條所列目的以外利用之",
+    );
+    expect(google.items.share.text).toContain(ref("use"));
+    for (const { text } of [use.items.never, google.items.share])
+      expect(text).not.toMatch(/本網站功能|features of the Site/);
+  });
+
+  it("應該寫利用之期間、地區、對象及方式，條號指到對的條", () => {
+    const { text } = use.items.scope;
+    for (const part of isEn
+      ? ["Period:", "Territory:", "Recipients:", "Manner:"]
+      : ["期間", "地區", "對象", "方式"])
+      expect(text).toContain(part);
+    for (const key of ["retention", "services", "access"])
+      expect(text).toContain(ref(key));
+  });
+
+  it("應該寫安全維護、未成年人、法定期限，以及刪除範圍含意見回饋和來信", () => {
+    const parts: [string, string][] = isEn
+      ? [
+          [access.items.security.text, "encrypted connections"],
+          [collect.items.minors.text, "consent of your legal representative"],
+          [retention.items.how.text, "time limits prescribed by law"],
+          [retention.items.scope.text, "your feedback and correspondence"],
+          [browser.items.googleLogin.text, "the page to return to after login"],
+        ]
+      : [
+          [access.items.security.text, "以加密連線傳輸"],
+          [collect.items.minors.text, "法定代理人同意"],
+          [retention.items.how.text, "依法定期限處理"],
+          [retention.items.scope.text, "意見回饋及來信得一併請求刪除"],
+          [browser.items.googleLogin.text, "登入後應返回之頁面"],
+        ];
+    for (const [text, part] of parts) expect(text).toContain(part);
+  });
+
+  it("政策變更應該在本頁公告；變更 Google 資料的用法要先通知並取得同意", () => {
+    expect(changes.items.notice.text).toContain(isEn ? "on this page" : "於本頁公告");
+    expect(changes.items.google.text).toContain(ref("google"));
+    expect(changes.items.google.text).toContain(
+      isEn ? "notify you and obtain your consent" : "通知您，並取得您之同意",
+    );
   });
 
   it("不應該再提聯絡表單", () => {

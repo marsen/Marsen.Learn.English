@@ -1,0 +1,114 @@
+# 個人資料：刪除申請和定期清理（人工）
+
+隱私權政策（`/privacy`，#392）承諾的事，程式不會自動做，照這裡人工處理。SQL 到 Neon 的 SQL Editor 執行，**先確認選的是正式資料庫的分支**。
+
+## 收到刪除帳號的申請
+
+### 1. 確認是本人
+
+寄件地址可以偽造，也可能有人寫別人的 email。先寄一封信到**登入用的 email**，本人回覆後再刪。
+
+期限（個人資料保護法第 13 條）：更正、停止利用、刪除 30 日內，查詢、閱覽、複製本 15 日內。
+
+### 2. 先查
+
+只刪 `accounts` 不夠：
+
+- 帳號的作答不會跟著刪，只會脫鉤（`exam_attempts.account_id` 變成空的），之後就找不到是誰的
+- 登入碼紀錄（`login_tokens`）只有 email，跟帳號沒有關聯，不會跟著刪
+- 沒登入時的作答，只能靠登入碼紀錄裡的瀏覽器代碼（`guest_id`）對到 email，所以要**先處理它，最後才刪登入碼紀錄**
+
+把 `user@example.com` 換成登入用的 email（小寫），三段分開執行：
+
+```sql
+-- 帳號和角色
+SELECT a.id, a.email, a.created_at, array_agg(r.role) AS roles
+FROM accounts a LEFT JOIN account_roles r ON r.account_id = a.id
+WHERE a.email = 'user@example.com'
+GROUP BY a.id;
+```
+
+```sql
+-- 對得到的未登入作答；other_emails 有值＝這個瀏覽器也有別人申請過登入碼
+SELECT t.id, t.set_id, t.started_at, t.submitted_at, t.score,
+  (SELECT array_agg(DISTINCT o.email) FROM login_tokens o
+   WHERE o.guest_id = t.guest_id AND o.email <> 'user@example.com') AS other_emails
+FROM exam_attempts t
+WHERE t.account_id IS NULL
+  AND t.guest_id IN (SELECT guest_id FROM login_tokens WHERE email = 'user@example.com');
+```
+
+```sql
+-- 老師、管理員才會有：有任何一筆，accounts 就刪不掉
+SELECT
+  (SELECT count(*) FROM exam_sets s WHERE s.uploaded_by = a.id) AS uploads,
+  (SELECT count(*) FROM exam_set_reviews v WHERE v.reviewer_id = a.id) AS reviews,
+  (SELECT count(*) FROM exam_review_log l WHERE l.reviewer_id = a.id) AS review_log
+FROM accounts a WHERE a.email = 'user@example.com';
+```
+
+- `other_emails` 有值：共用的瀏覽器，作答可能是別人的。先問申請人是哪幾次，下一步第一段改成只刪確定的那幾筆（`WHERE id IN (…)`）
+- 第三段有任何一個不是 0：先不要做下一步，個別處理。題組和費用紀錄還要用，不能直接刪（政策 7.5 寫明個別處理）
+
+### 3. 刪除
+
+四段一起執行，順序不要改：
+
+```sql
+BEGIN;
+-- 1. 對得到的未登入作答（要在刪登入碼紀錄之前）
+DELETE FROM exam_attempts
+WHERE account_id IS NULL
+  AND guest_id IN (SELECT guest_id FROM login_tokens WHERE email = 'user@example.com');
+-- 2. 帳號內的作答（要在刪帳號之前）
+DELETE FROM exam_attempts
+WHERE account_id = (SELECT id FROM accounts WHERE email = 'user@example.com');
+-- 3. 登入碼紀錄
+DELETE FROM login_tokens WHERE email = 'user@example.com';
+-- 4. 帳號；角色、擁有的考卷、邀請碼、邀請紀錄會一起刪
+DELETE FROM accounts WHERE email = 'user@example.com';
+COMMIT;
+```
+
+再跑一次第 2 步，三段都應該沒有資料。
+
+### 4. 資料庫以外的
+
+- 意見回饋：到 Google 表單的回覆（有連試算表的話，試算表也要）找，申請人有要求就刪
+- 來信：`admin@marsen.me` 信箱裡的往來信件，申請人有要求就刪；處理完再刪這次申請的信
+- 錯誤紀錄（Cloud Run 的 log）、寄信服務的寄送紀錄、已經給 AI 服務的審稿意見：能刪的才刪，政策 7.5 寫的是「依本網站得行使之範圍處理」
+
+最後回信告訴申請人處理好了。之後同一個 email 再登入，會是新的帳號。
+
+## 定期清理
+
+程式目前不會自動清，登入碼紀錄和路人作答只增不減。清理機制做好之前（marsen/Marsen.Backlog#342），定期（例如每月一次）人工清。
+
+**清掉登入碼紀錄，就失去把路人作答對回 email 的線索**：之後那個人申請刪除，就找不到他沒登入時的作答。所以順序是先清作答、再清登入碼紀錄，而且還對得到作答的登入碼紀錄先留著，等作答滿 90 天一起清。
+
+先看會清掉幾筆：
+
+```sql
+SELECT
+  (SELECT count(*) FROM exam_attempts
+   WHERE account_id IS NULL AND started_at < now() - interval '90 days') AS old_guest_attempts,
+  (SELECT count(*) FROM login_tokens
+   WHERE expires_at < now() - interval '1 day') AS expired_login_tokens;
+```
+
+再清：
+
+```sql
+BEGIN;
+-- 沒人認領的舊路人作答：瀏覽器識別碼最多 90 天，過了連本人也打不開
+DELETE FROM exam_attempts
+WHERE account_id IS NULL AND started_at < now() - interval '90 days';
+-- 過期的登入碼紀錄：最近一天的留著（寄送次數的限制要看 24 小時內的紀錄）
+DELETE FROM login_tokens k
+WHERE k.expires_at < now() - interval '1 day'
+  AND NOT EXISTS (
+    SELECT 1 FROM exam_attempts t
+    WHERE t.account_id IS NULL AND t.guest_id = k.guest_id
+  );
+COMMIT;
+```

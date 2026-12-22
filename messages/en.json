@@ -1015,7 +1015,11 @@
           },
           "voluntary": {
             "label": "Voluntary provision",
-            "text": "You may freely choose whether to provide personal data. If you do not provide an email address, you will be unable to log in or use features that require login; features available without logging in are not affected."
+            "text": "You may freely choose whether to provide personal data. If you do not provide an email address, you will be unable to log in or use features that require login; features available without logging in are not affected. If you block or clear the browser identifier, you will be unable to listen to the audio, submit a test, or view your results without logging in."
+          },
+          "minors": {
+            "label": "Minors",
+            "text": "If you are a minor, you may provide personal data only with the consent of your legal representative."
           }
         }
       },
@@ -1040,7 +1044,11 @@
           },
           "never": {
             "label": "Commitments",
-            "text": "The Site does not sell your personal data, does not use it for any purpose other than the features of the Site, and does not provide it to third parties for their own marketing or other purposes. Where necessary to provide the features of the Site, the Site engages the services listed in Section 4 to process personal data. The Site does not use advertising or analytics tools, and does not provide your answers to any AI service."
+            "text": "The Site does not sell your personal data, does not use it for any purpose other than those set out in this Section, and does not provide it to third parties for their own marketing or other purposes. Where necessary for those purposes, the Site engages the services listed in Section 4 to process personal data. The Site does not use advertising or analytics tools, and does not provide your answers to any AI service."
+          },
+          "scope": {
+            "label": "Period, territory, recipients, and manner of use",
+            "text": "Period: as set out in Section 7. Territory: the places where the Site operates, where its users are located, and where the facilities of the services listed in Section 4 are located. Recipients: the Site, the services listed in Section 4, and the persons listed in Section 6. Manner: processed and used by automated or manual means, to the extent necessary for the purposes set out in this Section."
           }
         }
       },
@@ -1061,7 +1069,7 @@
           },
           "share": {
             "label": "Disclosure",
-            "text": "The Site does not sell the email address, does not use it for advertising, and does not provide it to third parties for their own marketing or other purposes. Where necessary to provide the features of the Site, the services listed in Section 4 are engaged to process it in the same manner as the email address of any other account. The Site's administrators may also view the email address."
+            "text": "The Site does not sell the email address, does not use it for advertising, and does not provide it to third parties for their own marketing or other purposes. Where necessary for the purposes set out in Section 2, the services listed in Section 4 are engaged to process it in the same manner as the email address of any other account. The Site's administrators may also view the email address."
           },
           "delete": {
             "label": "Deletion",
@@ -1121,7 +1129,7 @@
           },
           "googleLogin": {
             "label": "Google login verification",
-            "text": "Set when you select “Continue with Google”, to confirm that the login was initiated by the same browser. Valid for 10 minutes; deleted when you return to the Site from Google."
+            "text": "Set when you select “Continue with Google”, to confirm that the login was initiated by the same browser and to record the page to return to after login and the language in use. Valid for 10 minutes; deleted when you return to the Site from Google."
           },
           "locale": {
             "label": "Language",
@@ -1143,7 +1151,7 @@
         "note": "You may clear the above data in your browser at any time. If you clear the browser identifier, tests taken without logging in that have not been transferred to an account can no longer be opened."
       },
       "access": {
-        "title": "Access to Personal Data",
+        "title": "Access to and Security of Personal Data",
         "items": {
           "operator": {
             "label": "Operator",
@@ -1151,7 +1159,7 @@
           },
           "admin": {
             "label": "Administrators",
-            "text": "May view on the Site the email address, roles, and tests owned of every account, and teachers' review decisions, comments, and the times thereof. Administrators may not view any individual's answers or results."
+            "text": "May view on the Site the email address and roles of every account, the tests owned by every account, including how and when they were acquired, and teachers' review decisions, comments, and the times thereof. Administrators may not view any individual's answers or scores, but may be able to infer from the manner of acquisition (for example, a perfect-score reward) that you once achieved a perfect score."
           },
           "teacher": {
             "label": "Teachers",
@@ -1164,6 +1172,10 @@
           "others": {
             "label": "Other persons",
             "text": "Have no access. Your results page may be opened only by you or, if you were not logged in, only in the browser used to take the test."
+          },
+          "security": {
+            "label": "Security",
+            "text": "Data transmitted between you and the Site is sent over encrypted connections. Permission to view personal data on the Site is restricted according to the roles described in this Section."
           }
         }
       },
@@ -1180,19 +1192,32 @@
           },
           "how": {
             "label": "Handling of requests",
-            "text": "Such requests are handled manually by the operator after confirming that the request is made by you. The Site does not provide self-service account deletion."
+            "text": "Such requests are handled manually by the operator after confirming that the request is made by you, and are processed in accordance with the time limits prescribed by law. The Site does not provide self-service account deletion."
           },
           "where": {
             "label": "Submission of requests",
-            "text": "Please send an email to the address set out in Section 8, either from the email address you use to log in or stating that address in your message."
+            "text": "Please send an email to the address set out in Section 9, either from the email address you use to log in or stating that address in your message."
           },
           "scope": {
             "label": "Scope of deletion",
-            "text": "Your account, roles, tests owned, invite code and invitation records, the answers and results in your account, the login code records for that email address, and any tests taken without logging in that can be linked to you. Teachers' review records and administrators' upload records are associated with tests and fee calculations and are therefore handled on a case-by-case basis."
+            "text": "Your account, roles, tests owned, invite code and invitation records, the answers and results in your account, the login code records for that email address, and any tests taken without logging in that can be linked to you. Teachers' review records and administrators' upload records are associated with tests and fee calculations and are therefore handled on a case-by-case basis. You may also request deletion of your feedback and correspondence. Error logs and content already provided to third-party services will be handled to the extent within the Site's control."
           },
           "guest": {
             "label": "Tests taken without logging in",
             "text": "The person who took such a test ordinarily cannot be identified. If, however, you have requested a login code in the same browser, the test may be linked to your email address through the login code record. Tests that can be linked will be deleted together with your other data upon your request; tests that cannot be linked cannot be deleted upon request."
+          }
+        }
+      },
+      "changes": {
+        "title": "Changes to This Policy",
+        "items": {
+          "notice": {
+            "label": "Notice",
+            "text": "If this Policy is changed, the Site will post the revised Policy on this page and update the “Last updated” date."
+          },
+          "google": {
+            "label": "Google user data",
+            "text": "Before changing the way it uses the data described in Section 3, the Site will notify you and obtain your consent, and will use the data in the new manner only thereafter."
           }
         }
       },
