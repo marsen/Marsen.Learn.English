@@ -51,7 +51,9 @@
 ## 6. 失敗隔離
 
 `RecordInvitation` 自己接住例外、記 log、不往外丟：session 已經設好，記邀請失敗不能讓登入失敗（業務規則，同 #381 的 `rewardOnce`）。
-log 只有帳號 id 和錯誤訊息。Drizzle 的錯誤訊息會附上查詢參數（含碼），所以取最裡層的原因，再把碼換成 `[code]`。
+登入頁查碼（`ResolveInvite.forDisplay`）也一樣隔離：查的時候出錯就照一般登入頁顯示，不說「連結無效」（並不知道），cookie 留著，之後查得到時註冊照樣算。`execute` 不接例外，由 `RecordInvitation` 自己隔離。`/exam` 產碼、發放時查邀請紀錄、找試考卷都不接，交給最終防線。
+
+log 只有帳號 id（登入頁沒有）和錯誤訊息。Drizzle 的錯誤訊息會附上查詢參數（含碼），所以取最裡層的原因，再把碼換成 `[code]`（`errorReason.ts`，兩邊共用）。
 
 ## 7. 不做
 
@@ -73,7 +75,7 @@ log 只有帳號 id 和錯誤訊息。Drizzle 的錯誤訊息會附上查詢參�
   - 對應：story-01 AC-1、AC-2；story-02 AC-3、AC-9；story-03 AC-1～AC-6、AC-8
 - [x] T4：打開連結、登入頁、登入成功後記邀請
   - 影響：`app/invite/[code]/route.ts`、`app/lib/localeProxy.ts`、`login/page.tsx`、`LoginPage.tsx`、`actions/auth.ts`、`auth/inviteCookie.ts`
-  - 驗證：`route.test.ts`、`page.test.tsx`、`LoginPage.test.tsx`、`auth.test.ts`、`localeProxy.test.ts`
+  - 驗證：`route.test.ts`、`login/page.test.tsx`、`auth.test.ts`、`localeProxy.test.ts`
   - 對應：story-02 AC-1～AC-9；story-03 AC-6
 - [x] T5：考卷清單的邀請區塊
   - 影響：`exam/page.tsx`、`InviteCard.tsx`、`CopyButton.tsx`、`presentation/lib/share.ts`

@@ -4,6 +4,7 @@ import { NextIntlClientProvider } from "next-intl";
 import messages from "../../../../messages/zh-TW.json";
 import type { Account } from "@/domain/account/account";
 import type { Role } from "@/domain/account/role";
+import { env } from "@/infrastructure/config/env";
 import { InMemoryInviteRepository } from "@/infrastructure/persistence/inMemoryInviteRepository";
 
 const m = vi.hoisted(() => ({
@@ -42,7 +43,11 @@ async function render(roles: Role[] | null) {
   );
 }
 
-const LINK = /http:\/\/localhost:3100\/invite\/[A-Za-z0-9_-]{12}(?![A-Za-z0-9_-])/;
+/** 頁面上的邀請連結（網站網址看設定，CI 和本機不一樣）；沒有就 undefined */
+const linkIn = (html: string) => {
+  const start = html.indexOf(new URL("/invite/", env.siteUrl).toString());
+  return start < 0 ? undefined : html.slice(start).match(/^[^<"\s]+/)?.[0];
+};
 
 beforeEach(() => {
   m.invites = new InMemoryInviteRepository();
@@ -53,12 +58,12 @@ describe("考卷清單頁的邀請區塊（#354）", () => {
     "應該讓有學生角色的帳號（%j）在標題下、清單上方看到自己的連結，再看是同一條",
     async (roles) => {
       const html = await render(roles);
-      const link = html.match(LINK)?.[0];
-      expect(link).toBeDefined();
+      const link = linkIn(html);
+      expect(link).toMatch(/\/invite\/[A-Za-z0-9_-]{12}$/);
       expect(html.indexOf(messages.examList.title)).toBeLessThan(html.indexOf(link!));
       expect(html.indexOf(link!)).toBeLessThan(html.indexOf(messages.examList.empty));
-      expect(html).toContain("你最多可以拿 5 份。");
-      expect((await render(roles)).match(LINK)?.[0]).toBe(link);
+      expect(html).toContain(`你最多可以拿 ${env.inviteGrantMax} 份。`);
+      expect(linkIn(await render(roles))).toBe(link);
     },
   );
 

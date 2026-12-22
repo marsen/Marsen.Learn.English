@@ -85,6 +85,31 @@ describe("ResolveInvite：碼有沒有效", () => {
     expect(await resolve.execute(code)).toBeNull();
   });
 
+  it("應該在格式錯時不查資料庫", async () => {
+    const lookup = vi.spyOn(invites, "ownerOfActiveCode");
+    for (const bad of ["", "short", "../../login1"]) await resolve.execute(bad);
+    expect(lookup).not.toHaveBeenCalled();
+  });
+
+  it("應該告訴登入頁有效或無效；查碼出錯回 unknown，log 有原因、沒有碼", async () => {
+    const code = (await myCode.execute({ actor: await account("inviter@x.test") }))!;
+    expect(await resolve.forDisplay(code)).toBe("valid");
+    expect(await resolve.forDisplay("zzzzzzzzzzzz")).toBe("invalid");
+    expect(await resolve.forDisplay(null)).toBe("invalid");
+
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const failure = new Error(`Failed query: select …\nparams: ${code}`, {
+      cause: new Error("connection reset"),
+    });
+    vi.spyOn(invites, "ownerOfActiveCode").mockRejectedValue(failure);
+    expect(await resolve.forDisplay(code)).toBe("unknown");
+    const line = log.mock.calls.flat().join(" ");
+    expect(line).toContain("connection reset");
+    expect(line).not.toContain(code);
+    // 記邀請靠 execute 往外丟，自己隔離
+    await expect(resolve.execute(code)).rejects.toThrow(failure);
+  });
+
   it("應該在主人不再是學生時無效，恢復後又有效", async () => {
     const actor = await account("inviter@x.test");
     const code = await myCode.execute({ actor });

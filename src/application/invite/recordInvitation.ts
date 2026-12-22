@@ -1,4 +1,5 @@
 import type { InviteRepository } from "@/domain/invite/inviteRepository";
+import { errorReason } from "./errorReason";
 import type { ResolveInvite } from "./resolveInvite";
 
 /**
@@ -32,19 +33,8 @@ export class RecordInvitation {
       });
     } catch (e) {
       console.error(
-        `[recordInvitation] 帳號 ${accountId} 的邀請沒有記到：${reasonOf(e, code)}`,
+        `[recordInvitation] 帳號 ${accountId} 的邀請沒有記到：${errorReason(e, code)}`,
       );
     }
   }
-}
-
-/**
- * 錯誤原因，不帶邀請碼。資料庫套件的錯誤訊息會附上查詢和參數（含碼），真正的原因在最裡層的 cause；
- * 最裡層的訊息萬一還是有碼，再換掉。
- */
-function reasonOf(e: unknown, code: string): string {
-  let root = e;
-  while (root instanceof Error && root.cause !== undefined) root = root.cause;
-  const message = root instanceof Error ? root.message : String(root);
-  return message.replaceAll(code, "[code]");
 }

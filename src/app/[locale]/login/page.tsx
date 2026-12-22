@@ -36,17 +36,19 @@ export async function generateMetadata({
 
 /**
  * 登入頁要不要換成邀請的內容（#354）：cookie 裡的碼現在有效就換（沒帶 invite=1 也一樣，試考完回來還看得到）；
- * 從邀請連結來、但沒有有效的碼，說連結無效。
+ * 從邀請連結來、但沒有有效的碼，說連結無效。查碼時出錯（unknown）不知道有沒有效，照一般登入頁，cookie 留著。
  */
 async function inviteFor(fromLink: boolean): Promise<LoginInvite | undefined> {
-  if (await resolveInvite().execute(await readInviteCode())) {
+  const code = await readInviteCode();
+  const display = await resolveInvite().forDisplay(code);
+  if (display === "valid") {
     const trial = await getTrialExam().execute();
     return {
       status: "valid",
       trialHref: trial ? `/exam/${encodeURIComponent(trial.setId)}` : "/exam",
     };
   }
-  return fromLink ? { status: "invalid" } : undefined;
+  return fromLink && display === "invalid" ? { status: "invalid" } : undefined;
 }
 
 export default async function LoginPage({
