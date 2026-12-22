@@ -80,7 +80,7 @@ export async function devLockStatus(root) {
   const { loadBindings } = require("next/dist/build/swc");
   const { Lockfile } = require("next/dist/build/lockfile");
   await loadBindings();
-  const mine = Lockfile.tryAcquire(lockPath, false);
+  const mine = Lockfile.tryAcquire(lockPath, { unlockOnExit: false });
   if (mine) {
     mine.unlockSync();
     return { held: false };
