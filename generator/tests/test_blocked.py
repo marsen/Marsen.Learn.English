@@ -176,7 +176,7 @@ def test_only_old_blockers_left_stops_without_any_ai(tmp_path, monkeypatch, no_a
 
 
 def fake_fix(monkeypatch, ruled=(), seen=None):
-    def fix(d, gate, flags, out, add=True):
+    def fix(d, gate, flags, out, add=True, can_rewrite=True):
         if seen is not None:
             seen.extend(gate)
         return [f for f in gate if f not in ruled], [{"finding": f, "forms": ["the Wittersham Road"], "limit": 2} for f in gate if f in ruled]
@@ -191,9 +191,60 @@ def test_only_this_reviews_problems_are_fixed_and_the_stop_lists_both(tmp_path, 
     review(d, tmp_path, NEW)
     assert orchestrator._review_gate(d, load_content(), {"text": "claude", "review-rewritten": True}, lines.append) == 1
     assert seen == [NEW]
-    new, old = "\n".join(lines).split("另外，曾被擋的 1 條")
+    new, old = "\n".join(lines).split("另外，更早被擋的 1 條也等你確認")
     assert NEW["message"] in new and "這次擋下" in new and OLD["message"] not in new
     assert OLD["message"] in old and "沒再報" in old and "accept" in old
+
+
+def write(tmp_path, name, body):
+    (tmp_path / f"{name}.json").write_text(json.dumps(body))
+    return tmp_path / f"{name}.json"
+
+
+def stop_accept_continue(d, fake, *run):
+    """跑到停下 → 確認審稿沒過期 → accept → 同一行 run 往下走，不再叫 AI 審稿。回傳停下時的輸出。"""
+    code, _, stopped = cli(*run)
+    assert code == 1 and "自動處理後 AI 審稿還是有問題" in stopped
+    md = (d / "review-report.md").read_text(encoding="utf-8")
+    assert "審稿已過期" not in md and "**結論：有疑慮**" in md and "→ 這次擋下" in md
+    n = len(fake.calls())
+    code, _, err = cli("accept", d, "ai_review", "--note", "看過")
+    assert code == 0 and "過期" not in err
+    code, _, err = cli(*run)
+    assert code == 0 and "ai_review 略過" in err and "▶ review_filter" in err and len(fake.calls()) == n
+    return stopped
+
+
+def test_still_blocked_after_the_answers_were_fixed_can_be_accepted(tmp_path, fake):
+    """補過答案，重審換句話又擋、這次判在對話：停下前不再動 answer_fix.json，審稿不過期。"""
+    d = unrecorded(tmp_path)
+    again = {**OLD, "message": "Reworded: 'books' alone also fits."}
+    fake.queue(write(tmp_path, "a", reviewed(d, OLD)), write(tmp_path, "b", {"fixes": [{"problem": 1, "fix_in": "answers", "add": ["books"]}]}),
+               write(tmp_path, "c", reviewed(d, again)), write(tmp_path, "d", {"fixes": [{"problem": 1, "fix_in": "transcript"}]}))
+    stopped = stop_accept_continue(d, fake, "run", d, "--text", "claude", "--until", "review_filter")
+    now, old = stopped.split("另外，更早被擋的 1 條也等你確認")     # 換句話再報：標題不能說「沒再擋」
+    assert again["message"] in now and "這次擋下" in now
+    assert OLD["message"] in old and "→ 這次還是擋" in old and "沒再擋" not in stopped
+
+
+def test_still_blocked_after_the_talk_was_rewritten_can_be_accepted(tmp_path, fake):
+    """重寫過對話，換另一題被擋（一題能補、一題是對話問題）：停下、accept、往下走。
+    範例題組的稿子過不了現在的驗證，不能真的重寫一次，所以直接從「重寫完、重審好」開始。"""
+    d = unrecorded(tmp_path)
+    review(d, tmp_path, NEW)
+    write(d, "answer_fix", {"set_id": d.name, "added": [], "findings": [{"question_id": "q02", "fix_in": "transcript"}]})     # 重寫那一輪留下的
+    review(d, tmp_path, OLD, {**OLD, "question_id": "q03", "message": "Two road names fit."})
+    fake.queue(write(tmp_path, "t", {"fixes": [{"problem": 1, "fix_in": "answers", "add": ["books"]}, {"problem": 2, "fix_in": "transcript"}]}))
+    lines = []
+    assert orchestrator._review_gate(d, load_content(), {"text": "claude", "review-rewritten": True}, lines.append) == 1
+    text = "\n".join(lines)
+    assert "q08 可以補：books" in text and "補上" not in text and "q02" in text.split("更早被擋的 1 條也等你確認")[1]
+    assert "審稿已過期" not in (d / "review-report.md").read_text(encoding="utf-8")
+    n = len(fake.calls())
+    code, _, err = cli("accept", d, "ai_review", "--note", "看過")
+    assert code == 0 and "過期" not in err
+    code, _, err = cli("run", d, "--text", "claude", "--until", "review_filter")
+    assert code == 0 and "ai_review 略過" in err and len(fake.calls()) == n
 
 
 def test_running_again_stops_before_the_recording(tmp_path, fake):

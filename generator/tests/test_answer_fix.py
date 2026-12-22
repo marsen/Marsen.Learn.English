@@ -70,13 +70,13 @@ def fix(tmp_path, monkeypatch):
         (d / f"{name}.json").write_text(json.dumps(body))
     calls = []
 
-    def run(reply, gate=GATE, add=True, ruled=None):
+    def run(reply, gate=GATE, add=True, ruled=None, can_rewrite=True):
         def generate(kind, prompt, dir):
             calls.append(prompt)
             return {"status": "done", "data": reply}
         monkeypatch.setattr("src.steps.answer_fix.get_text_provider", lambda name, model=None: {"generate": generate})
         lines = []
-        talk, out_ruled = fix_answers(d, gate, {"text": "claude"}, lines.append, add=add)
+        talk, out_ruled = fix_answers(d, gate, {"text": "claude"}, lines.append, add=add, can_rewrite=can_rewrite)
         if ruled is not None:
             ruled.extend(out_ruled)
         else:
@@ -135,6 +135,18 @@ def test_last_review_only_rules_out_and_never_adds(fix):
     ruled = []
     talk, _ = run({"fixes": [{"problem": 1, "fix_in": "answers", "add": ["near the bus shelter"]}]}, add=False, ruled=ruled)
     assert talk == [] and len(ruled) == 1
+
+
+def test_about_to_stop_leaves_the_fixes_file_alone(fix):
+    """#309：對話已經重寫過、又有對話問題，馬上要停下：不寫 answer_fix.json，剛做完的審稿才不會過期；能補的講明這次沒補。"""
+    d, run, _ = fix
+    reply = {"fixes": [{"problem": 1, "fix_in": "answers", "add": ["at lunchtime"]}]}
+    talk, text = run(reply, [*GATE, CLASH], can_rewrite=False)
+    assert talk == [CLASH] and not (d / "answer_fix.json").exists()
+    assert "補上" not in text and "q01 可以補：at lunchtime" in text and "這次沒補" in text
+    assert "--from ai_review --force --text claude" in text
+    talk, text = run(reply, can_rewrite=False)                    # 沒有對話問題：補完還會再審，照舊補
+    assert talk == [] and read_fixes(d) == {"q01": ["at lunchtime"]} and "補上：at lunchtime" in text
 
 
 def test_contradictions_never_ask_the_ai(fix):

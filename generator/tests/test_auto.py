@@ -353,7 +353,7 @@ def gate(tmp_path, monkeypatch):
     monkeypatch.setattr(orchestrator, "build_report", lambda d, content: {"gate": seen.get("gate", GATE)})
     monkeypatch.setattr(orchestrator, "run_step", fake_generate)
     monkeypatch.setattr(orchestrator, "run_stages", fake_stages)
-    def fake_fix(d, gate, flags, out, add=True):
+    def fake_fix(d, gate, flags, out, add=True, can_rewrite=True):
         seen.setdefault("fix_add", []).append(add)
         ruled = [{"finding": f, "forms": ["the far end hotel"], "limit": 2} for f in seen.get("ruled", [])]
         return seen.get("talk", [f for f in gate if f not in seen.get("ruled", [])]), ruled

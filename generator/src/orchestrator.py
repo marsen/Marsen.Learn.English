@@ -376,7 +376,7 @@ def _review_gate(d, content, flags, out):
         for f in gate:                                     # 有紀錄的寫出是「這次擋下」還是「這次還是擋」
             out(f"      {gate_line(next((x for x in report.get('blocked') or [] if not x.get('released') and same(x, f)), f))}")
         if pending:
-            out(f"    另外，曾被擋的 {len(pending)} 條這次沒再擋，也等你確認：")
+            out(f"    另外，更早被擋的 {len(pending)} 條也等你確認（這次審稿的狀態寫在每條後面）：")
             for x in pending:
                 out(f"      {gate_line(x)}")
         for n in notes:
@@ -397,7 +397,7 @@ def _review_gate(d, content, flags, out):
         return _choice_gate(d, content, flags, out, gate, stop)
     final = flags.get("review-final") is True              # 填空題補完答案的最後一次審稿：只認照規則不收的，不再補、不再重寫
     try:
-        talk, ruled = fix_answers(d, gate, flags, out, add=not final)
+        talk, ruled = fix_answers(d, gate, flags, out, add=not final, can_rewrite=flags.get("review-rewritten") is not True)
     except ProviderError as e:
         out(f"    判斷問題在哪一邊時失敗：{e}")
         return 1
