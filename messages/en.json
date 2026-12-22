@@ -1168,7 +1168,7 @@
         "items": {
           "keep": {
             "label": "How long we keep it",
-            "text": "Data stored by the site has no time limit and is not deleted automatically. It is kept until you ask us to delete it, including records of logins that were never finished."
+            "text": "We keep data only for as long as it is needed to provide the site's features. You can email us at any time to ask for it to be deleted."
           },
           "how": {
             "label": "How deletion works",
@@ -1184,17 +1184,13 @@
           },
           "guest": {
             "label": "Tests taken without logging in",
-            "text": "Usually we cannot tell whose they are. But if you requested a login code in the same browser, the login code record may link them to your email. Tests we can link are deleted with your request. Tests we cannot link cannot be deleted on request and are kept."
-          },
-          "providers": {
-            "label": "Third-party services' own records",
-            "text": "Any records and backups that third-party services keep themselves are stored separately, for as long as each service's rules or settings say, and are not covered by the deletion above."
+            "text": "Usually we cannot tell whose they are. But if you requested a login code in the same browser, the login code record may link them to your email. Tests we can link are deleted with your request. Tests we cannot link cannot be deleted on request."
           }
         }
       },
       "contact": {
         "title": "Operator and contact",
-        "operator": "This site is run by {brand}.",
+        "operator": "ListenMore is a product of Marsen's Pro.",
         "email": "If you have questions about this policy or want your data deleted, email <mail>{email}</mail>."
       }
     }

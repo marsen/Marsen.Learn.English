@@ -57,11 +57,10 @@ describe.each(LOCALES)("隱私權政策（%s）", (locale, messages) => {
     }
   });
 
-  it("除了聯絡 email，不應該出現個人姓名、服務商名稱、資料所在地、cookie 名稱和技術用語", () => {
-    const text = (JSON.stringify(p) + render(messages, locale)).replaceAll(
-      PRIVACY_CONTACT_EMAIL,
-      "",
-    );
+  it("除了聯絡 email 和品牌 Marsen's Pro，不應該出現個人姓名、服務商名稱、資料所在地、cookie 名稱和技術用語", () => {
+    const text = (JSON.stringify(p) + render(messages, locale))
+      .replaceAll(PRIVACY_CONTACT_EMAIL, "")
+      .replaceAll("Marsen's Pro", "");
     expect(text).not.toMatch(
       /marsen|neon|cloudflare|\bR2\b|resend|cloud run|google (cloud|forms?|表單)|aws|新加坡|[台臺]灣|singapore|taiwan/i,
     );
@@ -70,9 +69,22 @@ describe.each(LOCALES)("隱私權政策（%s）", (locale, messages) => {
     );
   });
 
-  it("應該寫經營者是網站名稱", () => {
+  it("應該寫網站是 Marsen's Pro 的產品", () => {
     expect(render(messages, locale)).toContain(
-      contact.operator.replace("{brand}", messages.common.brand),
+      locale === "en"
+        ? "ListenMore is a product of Marsen's Pro."
+        : "多練／ListenMore 是 Marsen's Pro 的產品。",
+    );
+  });
+
+  it("保存期限應該只寫需要的期間和隨時可以申請刪除，不寫期限細節和備份", () => {
+    expect(retention.items.keep.text).toBe(
+      locale === "en"
+        ? "We keep data only for as long as it is needed to provide the site's features. You can email us at any time to ask for it to be deleted."
+        : "我們只在提供網站功能需要的期間保存資料；你可以隨時寄信申請刪除。",
+    );
+    expect(render(messages, locale)).not.toMatch(
+      /備份|自動刪除|沒有設定期限|一直留著|backup|deleted automatically|are kept\./i,
     );
   });
 

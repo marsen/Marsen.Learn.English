@@ -76,6 +76,8 @@
 
 **5. 填 Branding、送驗證（#392，要改成 In production 或讓畫面顯示網站名稱時才做）**
 
+**現在先不做**（Marsen 2026-12-23）：先維持 Testing，不送驗證。等總站（marsen/Marsen.Backlog#394）做好，下面第 3 步的首頁、隱私權政策改填總站的網址，再送驗證。
+
 先確認：
 
 - 新版已上線，開無痕視窗打得開 `<SITE_URL>/en` 和 `<SITE_URL>/en/privacy`

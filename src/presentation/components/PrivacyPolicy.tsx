@@ -40,7 +40,7 @@ export function PrivacyPolicy() {
         </Section>
       ))}
       <Section title={t("sections.contact.title")}>
-        <p>{t("sections.contact.operator", { brand })}</p>
+        <p>{t("sections.contact.operator")}</p>
         <p className="mt-2">
           {t.rich("sections.contact.email", {
             email: PRIVACY_CONTACT_EMAIL,
