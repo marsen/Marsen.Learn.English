@@ -208,6 +208,25 @@ describe("登入頁：邀請＋用 Google 繼續（#354、#386）", () => {
   });
 });
 
+describe("登入頁：網址參數誰都能改", () => {
+  it("不認得的錯誤代碼應該忽略，不拿去組文字", async () => {
+    m.google = true;
+    const normal = await render();
+    expect(await render({ error: "googleFailed" })).not.toBe(normal);
+    for (const error of ["signupsFull", "toString", "<b>x</b>"])
+      expect(await render({ error })).toBe(normal);
+  });
+
+  it("站外的去處應該忽略：已登入的人留在站內，表單也不帶", async () => {
+    for (const redirect of ["https://evil.example", "//evil.example"]) {
+      m.account = null;
+      expect(await render({ redirect })).not.toContain("evil.example");
+      m.account = { id: "a1" };
+      await expect(render({ redirect })).rejects.toThrow(/^REDIRECT \/zh-TW\/admin$/);
+    }
+  });
+});
+
 describe("登入頁查碼出錯（#354）", () => {
   it.each([{ invite: "1" }, {}] as Query[])(
     "應該照一般登入頁顯示、不說連結無效，log 沒有碼，cookie 留著（網址參數 %j）",

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Role } from "@/domain/account/role";
+import { env } from "@/infrastructure/config/env";
 import { verifySessionToken } from "@/infrastructure/auth/session";
 
 /** 記下呼叫順序；use case 用假的 */
@@ -101,6 +102,17 @@ describe("completeLogin", () => {
       path: "/",
       maxAge: 7 * 24 * 3600,
     });
+  });
+
+  it("正式環境的 session cookie 應該只走 https", async () => {
+    const original = env.isProduction;
+    (env as { isProduction: boolean }).isProduction = true;
+    try {
+      await complete();
+      expect(m.options).toMatchObject({ secure: true, httpOnly: true });
+    } finally {
+      (env as { isProduction: boolean }).isProduction = original;
+    }
   });
 
   it("應該用申請時和現在這個瀏覽器兩個來源認領", async () => {
