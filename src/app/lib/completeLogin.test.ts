@@ -10,6 +10,7 @@ const m = vi.hoisted(() => ({
   claimed: [] as string[],
   claimInput: undefined as unknown,
   roles: [] as string[],
+  recordInput: undefined as unknown,
 }));
 
 vi.mock("next/headers", () => ({
@@ -20,6 +21,10 @@ vi.mock("next/headers", () => ({
       m.calls.push(`set ${name}`);
       m.cookies.set(name, value);
       m.options = options;
+    },
+    delete: (name: string) => {
+      m.calls.push(`delete ${name}`);
+      m.cookies.delete(name);
     },
   }),
 }));
@@ -43,6 +48,15 @@ vi.mock("@/infrastructure/di/examSetContainer", () => ({
   }),
 }));
 
+vi.mock("@/infrastructure/di/inviteContainer", () => ({
+  recordInvitation: () => ({
+    execute: async (input: unknown) => {
+      m.calls.push("invite");
+      m.recordInput = input;
+    },
+  }),
+}));
+
 import { completeLogin } from "./completeLogin";
 
 const complete = (redirectTo: unknown = undefined, guestId: string | null = null) =>
@@ -56,11 +70,25 @@ beforeEach(() => {
 });
 
 describe("completeLogin", () => {
-  it("應該照順序：設 session → 認領 → 結算，帶去最近一次的成績", async () => {
+  it("應該照順序：設 session → 記邀請 → 認領 → 結算，帶去最近一次的成績", async () => {
     m.claimed = ["attempt-2", "attempt-1"];
     expect(await complete()).toBe("/exam/result/attempt-2");
-    expect(m.calls).toEqual(["set session", "claim", "settle"]);
+    expect(m.calls).toEqual(["set session", "invite", "claim", "settle"]);
   });
+
+  it.each([true, false])(
+    "應該先刪邀請 cookie 再記邀請，碼和是不是新帳號（%s）原樣交給 use case（#354）",
+    async (isNew) => {
+      m.cookies.set("invite_code", "abcDEF012_-z");
+      await completeLogin({
+        login: { accountId: "acc-1", isNew, guestId: null },
+        redirectTo: null,
+      });
+      expect(m.calls).toEqual(["set session", "delete invite_code", "invite", "claim"]);
+      expect(m.recordInput).toEqual({ accountId: "acc-1", isNew, code: "abcDEF012_-z" });
+      expect(m.cookies.has("invite_code")).toBe(false);
+    },
+  );
 
   it("應該設新的 session（蓋掉原本的），httpOnly、7 天", async () => {
     m.cookies.set("session", "planted-by-someone");
@@ -87,7 +115,7 @@ describe("completeLogin", () => {
   it("應該優先回原本要去的頁面，認領、結算照做", async () => {
     m.claimed = ["attempt-1"];
     expect(await complete("/exam/history?x=1")).toBe("/exam/history?x=1");
-    expect(m.calls).toEqual(["set session", "claim", "settle"]);
+    expect(m.calls).toEqual(["set session", "invite", "claim", "settle"]);
   });
 
   it.each(["https://evil.example", "//evil.example", "/%2Fevil.example", "/login", null])(
@@ -105,6 +133,6 @@ describe("completeLogin", () => {
   ])("沒有去處時，角色 %j 應該到 %s", async (roles, path) => {
     m.roles = roles;
     expect(await complete()).toBe(path);
-    expect(m.calls).toEqual(["set session", "claim"]);
+    expect(m.calls).toEqual(["set session", "invite", "claim"]);
   });
 });

@@ -12,6 +12,7 @@ export const PERMISSIONS = [
   "viewResult", // 看批改結果（分數與每題對錯）
   "viewAnswerKey", // 看正解（路人要註冊才看得到）
   "keepRecords", // 考試紀錄
+  "inviteFriends", // 有自己的邀請連結，朋友註冊就拿考卷（#354）
   "manageRoles", // 管理權限
   "viewReviewLog", // 看審稿紀錄（每位老師審了幾套，算老師費用用）
   "useStudio", // 工作室（#291）：本機審題、重錄錄音片段、打包；正式環境另外整個關掉
@@ -19,7 +20,7 @@ export const PERMISSIONS = [
 
 export type Permission = (typeof PERMISSIONS)[number];
 
-/** 角色 → 功能 對照表（2026-10-19 與 Marsen 確認；2026-10-20 加上設定考卷開放對象；2026-12-06 加上工作室，只有管理員；2026-12-15 老師加上考所有上架考卷） */
+/** 角色 → 功能 對照表（2026-10-19 與 Marsen 確認；2026-10-20 加上設定考卷開放對象；2026-12-06 加上工作室，只有管理員；2026-12-15 老師加上考所有上架考卷；2026-12-22 學生加上邀請朋友） */
 export const ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission[]>> = {
   admin: ["uploadSets", "setExamAccess", "manageRoles", "viewReviewLog", "useStudio"],
   teacher: [
@@ -30,7 +31,7 @@ export const ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission[]>> = {
     "viewAnswerKey",
     "keepRecords",
   ],
-  student: ["takeExam", "viewResult", "viewAnswerKey", "keepRecords"],
+  student: ["takeExam", "viewResult", "viewAnswerKey", "keepRecords", "inviteFriends"],
 };
 
 /** 路人（沒登入）能用的功能 */

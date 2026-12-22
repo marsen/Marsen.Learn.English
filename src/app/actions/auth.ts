@@ -49,7 +49,7 @@ export async function verifyLoginCodeAction(
   });
   if (!result.ok) return { error: result.error };
 
-  // 設 session、認領路人作答、選去處；路徑再加上登入頁的語言（本來帶別的語言也換掉，#360）
+  // 設 session、記邀請、認領路人作答、選去處；路徑再加上登入頁的語言（本來帶別的語言也換掉，#360）
   redirect(
     await localePath(
       await completeLogin({ login: result, redirectTo: formData.get("redirect") }),

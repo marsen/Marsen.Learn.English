@@ -59,6 +59,11 @@ describe("routeForLocale", () => {
     expect(route("/auth/google/callback/x").kind).toBe("redirect");
   });
 
+  it("邀請連結應該不碰（由 route handler 導到訪客語言的登入頁）", () => {
+    expect(route("/invite/abcDEF012_-z", "en")).toEqual({ kind: "skip" });
+    expect(route("/invite/a/b").kind).toBe("redirect");
+  });
+
   it("名字像 route handler 的頁面應該照樣導向", () => {
     expect(route("/exam/audio").kind).toBe("redirect");
     expect(route("/admin/sets/s1-a/edit").kind).toBe("redirect");

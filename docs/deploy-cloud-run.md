@@ -7,7 +7,7 @@
 | 變數 | 唯一源頭 | 怎麼到 Cloud Run |
 |---|---|---|
 | `DATABASE_URL`（正式資料庫） | GitHub Secret（repo → Settings → Secrets and variables → Actions） | 每次自動部署同步；只改 Secret 時，到 Actions 手動按 Deploy 的 Run workflow |
-| 其他（`AUTH_SECRET`、`AUTH_TOKEN_TTL`、`SIGNUP_GRANT_COUNT`、`RESEND_API_KEY`、`MAIL_FROM`、`R2_*`、`AUDIO_CDN_BASE`、`AUDIO_PASS_SECRET`、`SITE_URL`、`GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET`） | Cloud Run 服務設定 | 用 `gcloud run services update` 直接改（見下面） |
+| 其他（`AUTH_SECRET`、`AUTH_TOKEN_TTL`、`SIGNUP_GRANT_COUNT`、`INVITE_GRANT_MAX`、`RESEND_API_KEY`、`MAIL_FROM`、`R2_*`、`AUDIO_CDN_BASE`、`AUDIO_PASS_SECRET`、`SITE_URL`、`GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET`） | Cloud Run 服務設定 | 用 `gcloud run services update` 直接改（見下面） |
 
 - 本機 `.env.local` 連的是開發用資料庫（Neon dev branch），**不放正式資料庫的連線字串**
 - 改其他變數：
@@ -23,6 +23,7 @@
 - [ ] 登入碼寄送上限（#349）：`LOGIN_EMAIL_COOLDOWN_SECONDS=60`、`LOGIN_EMAIL_MAX_PER_HOUR=5`、`LOGIN_IP_MAX_PER_HOUR=20`。**必填，沒設新版會啟動失敗**（Cloud Run 保留舊版）；不要放寬，這是防灌信的設定
 - [ ] `SET_UNLIST_WAIT_SECONDS=3600`（#364）：題組下架後幾秒才能同編號覆蓋（3600＝1 小時）。**必填，沒設新版會啟動失敗**；不要調短，進行中的考試最晚約 50 分才結束
 - [ ] `SIGNUP_GRANT_COUNT=3`（#370）：新會員註冊送幾份考卷。**必填，沒設新版會啟動失敗**（Cloud Run 保留舊版）；調大之後，還沒拿滿的新會員下次看考卷時補到新份數，調小不收回。每週送 1 份是固定的，不用設定
+- [ ] `INVITE_GRANT_MAX=5`（#354）：邀請朋友累計最多拿幾份考卷。**必填，沒設新版會啟動失敗**（Cloud Run 保留舊版）；調大之後，已經拿滿的人下次看考卷時補到新上限，調小不收回
 - [ ] `FEEDBACK_FORM_URL`：每個角色的頁面（首頁、考試、總覽、審稿、管理）「意見回饋」連到的 Google 表單網址（#333、#278）。不設就不顯示連結；換表單時改這個值
 - [ ] `SITE_URL`（#360）：確認是正式網站對外的網址（`https://…`，就是使用者在網址列看到的那個網域）。canonical、hreflang、Open Graph、`robots.txt`、`sitemap.xml` 的網址都用它，設錯搜尋引擎會收錄到錯的網址
 - [ ] Google Search Console（#360）：上線後提交 `<SITE_URL>/sitemap.xml`；網址改成帶語言（`/zh-TW/…`、`/en/…`），舊網址會 307 導到帶語言的網址
@@ -105,6 +106,8 @@ ALTER TABLE "exam_set_reviews" DROP COLUMN "audio_note";
 沒有註記 `pnpm test` 會失敗（`src/infrastructure/db/migrations.test.ts`）。註記規則之前就上線的 `0013_drop_legacy_review_notes.sql` 列在測試的例外清單（已在正式資料庫跑過，不改檔案）。
 
 回滾注意（#345 `exam_sets.deleted_at`）：新版刪題組只是標記刪除，同時改成下架。回到 #345 之前的版本時，已刪除的題組會重新出現在題組清單（下架狀態，沒人考得到）；要再刪一次就是舊版的真刪。
+
+回滾注意（#354 邀請朋友）：回到 #354 之前的版本時，管理員帳號明細的來源會顯示 `examSet.holdingSource.invite` 這種原始 key，不會當掉；已經送出的考卷照常能考，舊版期間註冊的不記邀請。
 
 ## 第一次建立服務（服務已經存在就不用做）
 

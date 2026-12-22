@@ -31,7 +31,7 @@ export type GoogleLogin = {
 type Props = {
   requestCode: RequestAction;
   verifyCode: VerifyAction;
-  /** 第一步按鈕文字的翻譯 key；沒給就用 login.sendCode（寄登入碼給我） */
+  /** 第一步按鈕文字的翻譯 key；沒給就用 login.sendCode（寄登入碼） */
   submitLabelId?: string;
   /** 登入後要回去的站內路徑；跟登入碼一起送到伺服器，伺服器端再驗一次 */
   redirectTo?: string;

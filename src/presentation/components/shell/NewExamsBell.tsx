@@ -71,7 +71,7 @@ export function NewExamsProvider({
 
 /**
  * 頂列的新考卷通知（像 LINE、FB 的未讀紅點）：有沒看過的新考卷時鈴鐺上有紅點和數字；
- * 點開才列出「你有 N 份新考卷：…」，每份下面寫怎麼來的（#385），點考卷名稱直接去考。點開就算看過，紅點消失；
+ * 點開才列出「你有 N 份新考卷：…」，每份標題上面標怎麼來的（#385、#388），點考卷名稱直接去考。點開就算看過，紅點消失；
  * 面板裡的考卷留到第一次開考（跟卡片上的「新」一樣）。不會自己跳出來。
  * 手機 44×44 好點。面板：電腦靠右對齊鈴鐺；手機的鈴鐺右邊還有語言、選單，靠右對齊會超出螢幕左邊，
  * 所以手機改成對齊整條頂列、左右各留 12px（PANEL）。考卷多時面板裡捲動，不超出螢幕下緣。
@@ -170,8 +170,8 @@ export function NewExamsBellView({
                       className="flex min-h-11 items-center rounded-lg px-2 py-1 text-primary hover:bg-muted md:min-h-9"
                     >
                       <span className="min-w-0 wrap-anywhere">
-                        {e.title}
                         <HoldingSourceLabel source={e.source} />
+                        <span className="mt-0.5 block">{e.title}</span>
                       </span>
                     </LocaleAnchor>
                   </li>

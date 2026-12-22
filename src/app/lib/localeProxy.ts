@@ -2,7 +2,7 @@ import { resolveLocale } from "@/domain/i18n/locale";
 import { localeOfPath } from "@/domain/i18n/localePath";
 
 /**
- * 不帶語言的 route handler（#360）：錄音、工作室的錄音片段、Google 登入導回來的網址（#386）。網址不變，proxy 不碰。
+ * 不帶語言的 route handler（#360）：錄音、工作室的錄音片段、Google 登入導回來的網址（#386）、邀請連結（#354）。網址不變，proxy 不碰。
  * 新增 route.ts 時加在這裡；localeProxy.test.ts 會掃 src/app 每個 route.ts 檢查。
  */
 export const UNLOCALIZED_PATHS: readonly RegExp[] = [
@@ -12,6 +12,7 @@ export const UNLOCALIZED_PATHS: readonly RegExp[] = [
   /^\/admin\/sets\/[^/]+\/edit\/takes\/[^/]+\/[^/]+$/,
   /^\/admin\/sets\/[^/]+\/edit\/auditions\/[^/]+$/,
   /^\/auth\/google\/callback$/,
+  /^\/invite\/[^/]+$/,
 ];
 
 /**

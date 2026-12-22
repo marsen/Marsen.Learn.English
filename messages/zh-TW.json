@@ -52,31 +52,39 @@
   "login": {
     "title": "登入／註冊",
     "backHome": "回首頁",
-    "description": "輸入 email，我們會寄一組登入碼給你，不用密碼。第一次使用會自動建立帳號。",
-    "descriptionWithGoogle": "用 Google 或 email 登入，不用密碼。第一次使用會自動建立帳號。",
+    "description": "輸入 email 收登入碼，免密碼。首次登入自動建立帳號。",
+    "descriptionWithGoogle": "用 Google 或 email 登入，免密碼。首次登入自動建立帳號。",
     "google": "用 Google 繼續",
     "or": "或",
-    "signupsFullWithGoogle": "今天用 email 註冊的人數已滿。可以改用「用 Google 繼續」，或明天再來。",
+    "signupsFullWithGoogle": "今天 email 註冊額滿。可改用「用 Google 繼續」，或明天再來。",
     "email": "Email",
-    "sendCode": "寄登入碼給我",
-    "sent": "登入碼已寄到 <b>{email}</b>，請到信箱查看（{minutes} 分鐘內有效）。",
+    "sendCode": "寄登入碼",
+    "sent": "登入碼已寄到 <b>{email}</b>（{minutes} 分鐘內有效）。",
     "devCode": "開發模式（沒有設定寄信服務）：登入碼是 {code}",
     "code": "登入碼",
     "submit": "登入",
     "submitting": "登入中…",
     "resend": "重寄一組",
-    "changeEmail": "換一個 email"
+    "changeEmail": "換一個 email",
+    "invite": {
+      "title": "朋友邀你練聽力",
+      "description": "註冊就有獎勵。輸入 email 收登入碼，免密碼。",
+      "descriptionWithGoogle": "註冊就有獎勵。用 Google 或 email 登入，免密碼。",
+      "member": "已是會員？直接登入。",
+      "trial": "先試考一份",
+      "invalid": "邀請連結無效，仍可註冊。"
+    }
   },
   "errors": {
     "login": {
       "invalidEmail": "email 格式不對",
       "malformedCode": "登入碼是 6 位數字",
       "wrongCode": "登入碼不對，還可以再試 {remaining} 次",
-      "codeExpired": "這組登入碼已經失效（過期、用過或輸錯太多次），請重新寄一組",
+      "codeExpired": "登入碼已失效（過期、用過或錯太多次），請重寄",
       "cooldown": "剛寄過，請等 {seconds} 秒再試",
-      "emailHourlyLimit": "這個 email 這小時寄太多次了，請一小時後再試",
-      "ipHourlyLimit": "這個網路這小時申請太多次了，請一小時後再試",
-      "signupsFull": "今天註冊人數已滿，請明天再來",
+      "emailHourlyLimit": "這個 email 寄太多次，請一小時後再試",
+      "ipHourlyLimit": "這個網路申請太多次，請一小時後再試",
+      "signupsFull": "今天註冊額滿，明天再來",
       "googleFailed": "Google 登入沒有完成，請再試一次，或用 email 登入碼。",
       "googleEmailUnverified": "這個 Google 帳號的 email 還沒驗證，請改用 email 登入碼。"
     },
@@ -91,7 +99,7 @@
       "editedAiNoteEmpty": "改寫的 AI 意見不能是空白；不需要改的話，請按「不用改」",
       "badPayload": "審稿沒送出去，請重新整理頁面再試",
       "verdictMissing": "還有 {count} 項沒判",
-      "submitFailed": "送不出去（網路或網站有問題）。判定和總評還暫存在這台瀏覽器，請稍後再按一次送出。"
+      "submitFailed": "送出失敗（網路或網站問題）。內容已暫存在這台瀏覽器，請稍後重送。"
     },
     "manage": {
       "notLoggedIn": "請先登入",
@@ -126,23 +134,23 @@
   },
   "errorPage": {
     "title": "出了點問題",
-    "body": "這個頁面無法顯示。可以回首頁繼續。",
+    "body": "這頁無法顯示。",
     "home": "回首頁"
   },
   "dashboard": {
     "title": "總覽",
     "reviewHeading": "審稿",
     "manageHeading": "管理",
-    "noTrialWarning": "還沒有公開題組：首頁的免費試卷會導到考卷清單。到<sets>題組清單</sets>挑一張按「公開」。"
+    "noTrialWarning": "還沒有公開題組，首頁的免費試卷會導到考卷清單。請到<sets>題組清單</sets>按「公開」。"
   },
   "teacherDashboard": {
-    "intro": "別的老師審完的題組會自動從清單消失，不會重複審。",
+    "intro": "別的老師審完的題組會自動移出清單。",
     "pending": "等你審的題組",
     "oldestToday": "最舊的是今天上傳的",
     "oldestWaited": "最久的已經等了 {waited}",
     "reviewedThisMonth": "你這個月審了",
     "listTitle": "待審清單（最舊的在上面）",
-    "empty": "目前沒有要審的題組，辛苦了。",
+    "empty": "沒有待審題組，辛苦了。",
     "colSet": "題組",
     "colTitle": "標題",
     "colAi": "AI 怎麼說",
@@ -166,8 +174,8 @@
     },
     "accessHint": {
       "unlisted": "下架：誰都不能考",
-      "members": "上架：進入可解鎖池（不用等審稿），學生拿到就能考；老師直接能考。老師退回的誰都不能考",
-      "public": "公開：免費試卷用，全站只有一張；誰都能寫，不用等審稿"
+      "members": "上架：進入可解鎖池（免等審稿），學生拿到才能考，老師可直接考。老師退回的誰都不能考",
+      "public": "公開：免費試卷，全站限一套；誰都能考，免審稿"
     },
     "fullExamBadge": "完整考卷",
     "statusTag": {
@@ -224,7 +232,9 @@
       "trial": "試考帶入",
       "signup": "註冊送",
       "weekly": "每週送",
-      "perfect": "滿分送"
+      "perfect": "滿分送",
+      "invited": "受邀註冊送",
+      "invite": "邀請朋友送"
     }
   },
   "sets": {
@@ -264,22 +274,22 @@
       "fullExam": "3.0：完整考卷（四個 section），有逐字稿"
     },
     "trialLabel": "免費試卷：",
-    "noTrialWarning": "還沒有公開題組：首頁的免費試卷會導到考卷清單。在下面挑一張按「公開」。",
-    "confirmReplacePublic": "公開只能有一張：會取代目前公開的 {setId}（改成上架）。確定嗎？",
+    "noTrialWarning": "還沒有公開題組，首頁的免費試卷會導到考卷清單。請挑一套按「公開」。",
+    "confirmReplacePublic": "公開限一套，目前的 {setId} 會改成上架。確定？",
     "selectAll": "全選",
     "select": "選取 {setId}",
     "deleteSelected": "刪除選取的 {count} 套",
-    "deleteSelectedConfirm": "刪除 {count} 套題組，其中 {taken} 套有人寫過（成績會保留）。刪了就救不回來，確定嗎？",
+    "deleteSelectedConfirm": "刪除 {count} 套題組（{taken} 套有人寫過，成績保留）。無法復原，確定？",
     "colEdit": "修改",
     "edit": "修改",
     "deletedLink": "已刪除的題組",
     "deletedHeading": "已刪除的題組",
-    "deletedHint": "只能看：不能復原、不能考。刪除前已開始的作答照樣考得完、看得到成績。",
+    "deletedHint": "唯讀：不能復原或考。刪除前開始的作答仍可考完、看成績。",
     "deletedEmpty": "沒有已刪除的題組。",
     "colDeletedAt": "刪除時間",
     "backToList": "回題組清單",
     "unlisting": "下架中",
-    "unlistingHint": "下架後要等一段時間才能用同一個編號覆蓋上傳（讓正在考的人考完）。"
+    "unlistingHint": "下架後需等一段時間（讓考生考完）才能用同編號覆蓋。"
   },
   "review": {
     "metaTitle": "審稿",
@@ -304,7 +314,7 @@
     "saved": "已儲存審稿。",
     "update": "更新審稿",
     "submit": "送出審稿",
-    "wholeSetHint": "不屬於某一題的意見放這裡，例如劇情前後不一致、整段錄音的速度。",
+    "wholeSetHint": "不屬於單一題的意見，例如劇情矛盾、整段語速。",
     "playFrom": "從第 {n} 題的答案那句開始聽",
     "answerDetails": "答案細節與出處",
     "evidence": "出處",
@@ -326,9 +336,9 @@
     "transcript": "逐字稿",
     "transcriptHint": "點時間可以跳過去聽。",
     "transcriptSection": "Section {n}",
-    "noTranscript": "這套題打包時還沒有逐字稿，所以沒有 ▶ 和逐字稿。",
-    "audioMissing": "這份的錄音讀不到，請聯絡管理員重新上傳。",
-    "unsavedComment": "有一則意見還沒存，請先存好或取消。",
+    "noTranscript": "這套沒有逐字稿，所以沒有 ▶。",
+    "audioMissing": "讀不到錄音，請管理員重新上傳。",
+    "unsavedComment": "有意見未存，請先儲存或取消。",
     "close": "收起（Esc）",
     "showAiOriginal": "看 AI 原文",
     "chipAi": "AI {count}",
@@ -346,7 +356,7 @@
     "pending": "{count} 項待處理",
     "nextPending": "下一個待處理：{target}",
     "noPending": "沒有待處理了",
-    "submitAtTop": "寫完總評，按上方錄音列的「送出」。",
+    "submitAtTop": "寫完總評，按上方「送出」。",
     "resultPass": "→ 合格",
     "resultFail": "→ 不合格",
     "full": {
@@ -354,8 +364,8 @@
       "options": "選項"
     },
     "draftHint": "判定暫存在這台瀏覽器，送出後才算正式。",
-    "draftStale": "暫存已過期（這份審稿在別處送出過或題組重新上傳），已清除。",
-    "leaveConfirm": "審到一半的判定還沒送出（已暫存在這台瀏覽器）。確定要離開嗎？",
+    "draftStale": "暫存已過期（已在別處送出或題組重傳），已清除。",
+    "leaveConfirm": "判定尚未送出（已暫存）。確定離開？",
     "flow": {
       "sectionN": "Section {n}",
       "summary": "總結",
@@ -384,10 +394,10 @@
       "notHandledTag": "還沒回應",
       "summaryHeading": "總結：四段進度",
       "openAiTitle": "還沒回應的 AI 意見 {count} 則",
-      "openAiNote": "保留＝同意 AI 的說法。不擋送出，送出前再看一眼。",
+      "openAiNote": "保留＝同意 AI。不影響送出。",
       "noOpenAi": "AI 意見都回應過了。",
       "wholeSection": "Section {n} 整段",
-      "submitNeeds": "四段都完成、整套也判了才能送出。",
+      "submitNeeds": "四段和整套都判完才能送出。",
       "judgeSet": "還要判整套",
       "awaitingDone": "待按完成"
     },
@@ -411,7 +421,7 @@
         "middle": "中年",
         "old": "年長"
       },
-      "reuploadHint": "完整考卷在網站開始記錄旁白之前上傳的，沒有這份資料；重新上傳（覆蓋）後才看得到。"
+      "reuploadHint": "舊上傳的完整考卷沒有旁白資料，重新上傳（覆蓋）即可。"
     }
   },
   "permissions": {
@@ -433,7 +443,7 @@
   },
   "accounts": {
     "title": "管理權限",
-    "description": "指定每個帳號的角色。一個帳號可以有多個角色，能用的功能是各角色加起來。不能拿掉自己的管理員角色。",
+    "description": "一個帳號可有多個角色，功能取聯集。不能移除自己的管理員角色。",
     "addHeading": "新增帳號",
     "emailPlaceholder": "email",
     "add": "新增",
@@ -453,8 +463,8 @@
     "next": "下個月 →",
     "month": "{year} 年 {month} 月",
     "teachersHeading": "每位老師",
-    "teachersHint": "同一套題審好幾次（改判）只算一套；通過、退回依最後一次的判定。",
-    "empty": "這個月還沒有人審稿。",
+    "teachersHint": "同一套多次審稿只算一套，以最後判定為準。",
+    "empty": "這個月沒有審稿。",
     "colTeacher": "老師",
     "colSets": "審了幾套",
     "colApproved": "通過",
@@ -467,7 +477,7 @@
   },
   "uploadSet": {
     "title": "上傳題組",
-    "description": "AI 有疑慮的題組也可以上傳，會交給老師審稿。",
+    "description": "AI 有疑慮的題組也可上傳，由老師審稿。",
     "pickFolder": "選資料夾",
     "pickHint": "選擇題組，每套要有 set.json 和 audio.mp3。",
     "topFolder": "（最上層）",
@@ -508,10 +518,10 @@
     "list": "上架",
     "makePublic": "設為公開",
     "rejectedHeading": "有問題",
-    "rejectedHint": "老師退回的題組。修好就上傳新版本，修不了就刪掉。",
+    "rejectedHint": "修好就上傳新版，修不了就刪。",
     "rejectedEmpty": "沒有被退回的題組。",
     "listedHeading": "已上架的回饋",
-    "listedHint": "老師審過合格、已經上架的題組，最近審的在前。",
+    "listedHint": "老師通過且已上架，新審的在前。",
     "rejectedBy": "{who} <day></day> 退回",
     "overallComment": "整體意見：{text}",
     "noteTargetWhole": "整套／錄音",
@@ -522,8 +532,8 @@
     "discuss": "💬 找老師討論",
     "copyFeedbackForAi": "📋 複製回饋（貼給 AI）",
     "uploadFix": "⬆︎ 上傳修正版",
-    "deleteConfirm": "確定整套刪掉？刪了就救不回來",
-    "deleteConfirmTaken": "確定整套刪掉？已經被寫過 {count} 次（成績會保留）。刪了就救不回來",
+    "deleteConfirm": "整套刪除？無法復原",
+    "deleteConfirmTaken": "整套刪除？已有 {count} 次作答（成績保留）。無法復原",
     "deleteConfirmButton": "確定刪除",
     "topicsHeading": "情境主題統計",
     "fakeData": "假資料",
@@ -536,21 +546,21 @@
     }
   },
   "studentDashboard": {
-    "recommendNew": "下一張推薦給你",
-    "recommendRetry": "全部考過了！挑分數最低的再挑戰一次",
+    "recommendNew": "推薦下一份",
+    "recommendRetry": "全考過了！再挑戰最低分那份",
     "questionCount": "{count} 題",
     "bestScore": " ・ 上次最好 {percent} 分",
     "start": "開始練習",
     "retry": "再挑戰",
-    "noExams": "目前還沒有可以考的考卷，晚點再來看看。",
-    "nextGrant": "下一份新考卷：<time></time> 送到",
-    "allOwned": "已擁有全部考卷，新考卷上架後下週再送",
-    "notTaken": "還沒考過的考卷",
-    "papersUnit": "張",
+    "noExams": "目前沒有考卷，晚點再來。",
+    "nextGrant": "下一份考卷：<time></time> 送到",
+    "allOwned": "考卷全拿到了，有新卷後下週再送",
+    "notTaken": "還沒考的考卷",
+    "papersUnit": "份",
     "challenge": "等你挑戰 →",
     "viewAll": "看全部考卷 →",
     "scoresHeading": "我的成績",
-    "scoresEmpty": "考完第一張，這裡就會出現你的成績。",
+    "scoresEmpty": "考完第一份，成績會出現在這裡。",
     "attempts": "考了",
     "timesUnit": "次",
     "average": "平均答對",
@@ -558,7 +568,7 @@
     "recentN": "最近 {count} 次",
     "barTitle": "{title}：{score} / {total}",
     "weakHeading": "最常錯的題型",
-    "weakHint": "練習時特別留意這幾種陷阱。",
+    "weakHint": "練習時留意這些陷阱。",
     "weakStat": "錯 <b>{wrong}</b> / {seen} 題",
     "bestBand": " ・ 最高 {band} 級分",
     "fullExamsHeading": "完整考卷",
@@ -573,11 +583,10 @@
     "metaDescription": "免費英文聽力模擬測試，線上作答：錄音只播一次，交卷立刻批改並給預估級分。",
     "title": "聽力考卷",
     "guestHint": "<login>註冊</login>考更多",
-    "guestHintInfo": "這些是免費考卷。註冊或登入後可以考更多，並看正解。",
-    "empty": "目前沒有可以寫的考卷。",
-    "fullExam": "完整考卷（{sections} 段・{count} 題）",
+    "guestHintInfo": "這些考卷免費。登入後可考更多、看正解。",
+    "empty": "目前沒有考卷。",
+    "fullExam": "完整考卷・{sections} 段 {count} 題",
     "singleSection": "Section 1・{count} 題",
-    "sectionTitle": "S{n} {title}",
     "taken": "考過 {count} 次・最高 {score} / {total}",
     "takenBand": "考過 {count} 次・最高 {band} 級分（{score} / {total}）"
   },
@@ -588,22 +597,30 @@
     "empty": "目前沒有新考卷",
     "badge": "新"
   },
+  "inviteCard": {
+    "title": "邀朋友得獎勵",
+    "description": "朋友用連結註冊，你們都能獲得獎勵",
+    "info": "說明",
+    "copy": "複製連結",
+    "share": "分享",
+    "shareText": "來「多練」練英文聽力，用這個連結註冊有獎勵。"
+  },
   "exam": {
     "metaTitle": "考試",
     "metaTitleOf": "{title}｜免費英文聽力測驗",
     "metaDescription": "線上考「{title}」：錄音只播一次、邊聽邊作答，交卷立刻批改並給預估級分。",
     "rules": {
-      "start": "按下開始後錄音直接播放",
+      "start": "按開始後立刻播放錄音",
       "once": "<b>只播一次，不能暫停或倒轉</b>",
-      "autoSubmit": "錄音結束會自動交卷"
+      "autoSubmit": "播完自動交卷"
     },
     "overview": "約 {minutes} 分鐘・{questions} 題・{sections} 段",
     "volumeTest": "先試音量",
-    "volumeTestHint": "這是一段範例錄音，不是考試：可以隨意播放、暫停，不會開始計時。調好音量再按「開始考試」。",
+    "volumeTestHint": "範例錄音，不是考試，可隨意播放、暫停，不計時。調好音量再按「開始考試」。",
     "start": "開始考試",
     "starting": "開始中…",
-    "resuming": "上次考試沒交卷，正在用存下的答案交卷…",
-    "submitted": "已交卷，正在打開批改結果…",
+    "resuming": "上次沒交卷，正在用存下的答案交卷…",
+    "submitted": "已交卷，開啟成績中…",
     "statusStart": "錄音開始。",
     "statusSection": "Section {n}・",
     "statusListen": "錄音播放中，邊聽邊填。",
@@ -617,15 +634,15 @@
     },
     "submit": "交卷",
     "submitting": "交卷中…",
-    "confirmSubmit": "確定要交卷嗎？",
-    "confirmSubmitUnanswered": "還有 {count} 題沒填，確定要交卷嗎？",
-    "leaveConfirm": "這個行為會直接交卷",
+    "confirmSubmit": "確定交卷？",
+    "confirmSubmitUnanswered": "還有 {count} 題沒填，確定交卷？",
+    "leaveConfirm": "離開會直接交卷",
     "errors": {
-      "submitFailed": "交卷失敗：{message}。答案還在，請再按一次「交卷」。",
+      "submitFailed": "交卷失敗：{message}。答案還在，請再按「交卷」。",
       "attemptNotFound": "找不到這次作答",
-      "audioFailed": "錄音播放失敗，你可以繼續作答，再自己按交卷。",
-      "audioInterrupted": "錄音中斷了，請重新整理後再試一次。",
-      "autoplayBlocked": "錄音沒辦法自動播放，請重新整理後再試一次。"
+      "audioFailed": "錄音播放失敗。可繼續作答，再自行交卷。",
+      "audioInterrupted": "錄音中斷，請重新整理再試。",
+      "autoplayBlocked": "無法自動播放，請重新整理再試。"
     },
     "full": {
       "sectionHeading": "Section {n}（第 {a}–{b} 題）",
@@ -642,7 +659,7 @@
       "sectionLeft": "Section {n}・剩 {count} 題沒填",
       "sectionDone": "Section {n} ✓ 都填了",
       "backTo": "回到 Section {n}",
-      "confirmHint": "交了就不能再改。錄音播完會自動交卷。",
+      "confirmHint": "交卷後不能改。錄音播完會自動交卷。",
       "recheck": "再檢查",
       "confirmSubmit": "確定交卷",
       "steps": "考卷分段",
@@ -652,7 +669,7 @@
       "viewingSubmit": "正在看 交卷頁",
       "audioAt": "♪ 錄音在 Section {n}",
       "audioHere": "錄音在這段",
-      "onlyForward": "題目可以前後翻頁，最後一頁交卷"
+      "onlyForward": "可前後翻頁，最後一頁交卷"
     },
     "progressAria": "錄音進度",
     "focus": {
@@ -674,7 +691,7 @@
     "unavailable": {
       "title": "無法作答",
       "body": "尚未解鎖或已停止提供。",
-      "unlistedBody": "已下架，但仍可審稿。",
+      "unlistedBody": "已下架，仍可審稿。",
       "missingBody": "沒有這個編號的考卷。",
       "toExams": "我的考卷",
       "toSets": "去審稿"
@@ -682,7 +699,7 @@
   },
   "history": {
     "title": "我的考試紀錄",
-    "empty": "還沒有紀錄。<link>去寫一張考卷</link>",
+    "empty": "還沒有紀錄。<link>去考一份</link>",
     "colSubmitted": "交卷時間",
     "colExam": "考卷",
     "colScore": "分數",
@@ -690,12 +707,12 @@
     "band": "{band} 級分"
   },
   "result": {
-    "leftExam": "你在考試中離開了頁面，已用離開前的答案交卷。",
-    "leftExamLate": "你在考試中離開了頁面，回來時已超過考試時間（錄音長度＋{minutes} 分鐘），這次作答記為白卷 0 分。",
-    "submittedLate": "交卷時已超過考試時間（錄音長度＋{minutes} 分鐘），這次作答記為白卷 0 分。",
+    "leftExam": "你中途離開頁面，已用當時的答案交卷。",
+    "leftExamLate": "你中途離開，回來時已超時（錄音長度＋{minutes} 分鐘），本次記 0 分。",
+    "submittedLate": "交卷超時（錄音長度＋{minutes} 分鐘），本次記 0 分。",
     "title": "批改結果",
     "signupTitle": "免費註冊，看正解",
-    "sendSignupCode": "寄登入碼給我",
+    "sendSignupCode": "寄登入碼",
     "blank": "（空白）",
     "accepted": "（也算對：{list}）",
     "band": "預估級分：{band}",
@@ -719,7 +736,7 @@
     "retake": "再考一次",
     "examList": "考卷清單",
     "backToExamList": "回考卷清單",
-    "perfectGrant": "滿分！你得到一份新考卷，<exams>到考卷清單看看</exams>。"
+    "perfectGrant": "滿分！送你一份新考卷，<exams>去看看</exams>。"
   },
   "landing": {
     "metaTitle": "多練｜免費英文聽力模擬測試，適合雅思聽力練習",
@@ -730,7 +747,7 @@
       "demo": "試做一題",
       "faq": "常見問題"
     },
-    "navCta": "免費試寫",
+    "navCta": "免費試考",
     "login": "登入",
     "dashboard": "我的總覽",
     "navCtaMember": "開始練習",
@@ -738,8 +755,8 @@
       "badge": "Section 1・表格填空",
       "titleLine1": "英文聽力模擬測試",
       "titleLine2": "大量題組，持續練習",
-      "lead": "仿照正式考試：看題時間、播放節奏。即時反饋，看見自己的常犯錯誤。",
-      "cta": "免費試寫一回",
+      "lead": "比照正式考試的看題時間和播放節奏。即時看到常犯錯誤。",
+      "cta": "免費試考",
       "secondary": "先試做一題 →",
       "note": "",
       "illustration": "[ TBD:在此處放入微日系Q 版耳機插圖]",
@@ -747,23 +764,23 @@
     },
     "features": {
       "title": "為什麼在這裡練",
-      "lead": "聽力沒有捷徑，就是多聽、多寫、多錯幾次。",
+      "lead": "聽力沒有捷徑：多聽、多寫、多錯幾次。",
       "items": {
         "unlimited": {
           "title": "題庫持續翻新",
-          "body": "題庫持續增加，練習不中斷。"
+          "body": "新題不斷，練習不停。"
         },
         "realPace": {
           "title": "擬真考試節奏",
-          "body": "看題停頓、播放節奏、最後檢查，全程跟著時間軸走。"
+          "body": "看題、播放、檢查，和考試同節奏。"
         },
         "instantGrading": {
           "title": "交卷立刻批改",
-          "body": "交卷立刻知道分數，每題對錯一目了然。"
+          "body": "分數和每題對錯，馬上知道。"
         },
         "weakTraps": {
           "title": "數據分析常犯錯誤",
-          "body": "錯誤更正、相近數字、拼字……看見自己弱點。"
+          "body": "錯誤更正、相近數字、拼字…找出弱點。"
         }
       }
     },
@@ -771,30 +788,30 @@
       "title": "立即體驗",
       "items": {
         "open": {
-          "title": "打開一回試題",
-          "body": "免註冊，按下開始就進入考試。"
+          "title": "打開一份考卷",
+          "body": "免註冊，按開始就考。"
         },
         "listen": {
           "title": "邊聽邊填答案卷",
-          "body": "畫面會提示看題時間，該看的空格自動標亮。"
+          "body": "提示看題時間，該看的空格自動標亮。"
         },
         "review": {
           "title": "看分數與正解",
-          "body": "email 登入就能看每題正解，並保留練習紀錄。"
+          "body": "email 登入看正解、存紀錄。"
         }
       }
     },
     "demo": {
       "title": "先試做一題",
-      "lead": "從正式題組剪下來的兩題，錄音只播一次，邊聽邊填。",
-      "idle": "按播放開始（只播一次）",
+      "lead": "正式題組的兩題，錄音只播一次。",
+      "idle": "按播放（只播一次）",
       "playing": "播放中，邊聽邊填。",
-      "ended": "錄音結束，檢查你的答案。",
+      "ended": "播完了，檢查答案。",
       "submit": "交卷",
       "playAria": "播放示意錄音",
-      "playFailed": "錄音沒辦法播放，請重新整理後再試一次。",
+      "playFailed": "播放失敗，請重新整理再試。",
       "transcript": "逐字稿",
-      "fullTest": "寫完整一回（10 題）→",
+      "fullTest": "考完整一份（10 題）→",
       "correct": "第 {number} 題：答對了！",
       "wrong": "第 {number} 題：正解是 {answer}"
     },
@@ -803,22 +820,22 @@
       "items": {
         "price": {
           "q": "要付費嗎？",
-          "a": "試寫免費、不用註冊。註冊後可以寫更多回並看正解。"
+          "a": "試考免費、免註冊。註冊後可考更多、看正解。"
         },
         "author": {
           "q": "題目是誰出的？",
-          "a": "依 4 段 40 題的聽力考試格式產生，並由老師審過才會開放練習。"
+          "a": "依 4 段 40 題的考試格式產生，老師審過才開放。"
         },
         "score": {
           "q": "預估級分代表正式成績嗎？",
-          "a": "不代表。這是練習用的模擬，跟正式考試的評分無關。"
+          "a": "不代表。僅供練習，與正式評分無關。"
         }
       }
     },
     "finalCta": {
-      "title": "現在就寫一回看看",
+      "title": "現在就考一份",
       "lead": "6 分鐘、10 題、立刻知道結果。",
-      "cta": "開始免費試寫"
+      "cta": "免費試考"
     },
     "footer": {
       "disclaimer": "預估級分僅供參考。"

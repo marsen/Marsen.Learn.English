@@ -14,6 +14,7 @@ import { InMemoryExamSetRepository } from "@/infrastructure/persistence/inMemory
 import { InMemoryAudioStorage } from "@/infrastructure/storage/inMemoryAudioStorage";
 import { NodeSha256 } from "@/infrastructure/crypto/nodeSha256";
 import { InMemoryHoldingRepository } from "@/infrastructure/persistence/inMemoryHoldingRepository";
+import { InMemoryInviteRepository } from "@/infrastructure/persistence/inMemoryInviteRepository";
 import { GrantHoldings } from "@/application/collection/grantHoldings";
 
 /** 下架後多久才能覆蓋（#364；正式環境由 SET_UNLIST_WAIT_SECONDS 設定） */
@@ -106,7 +107,11 @@ const dashboard = (actor: Account, now?: () => Date) =>
     sets,
     attempts,
     holdings,
-    new GrantHoldings(holdings, { signupCount: 3 }),
+    new GrantHoldings(
+      holdings,
+      { signupCount: 3, inviteMax: 5 },
+      new InMemoryInviteRepository(),
+    ),
     now,
   ).execute({ actor });
 

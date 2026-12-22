@@ -41,8 +41,8 @@ beforeEach(() => sent({}));
 
 describe("LoginForm：用 Google 繼續（#386）", () => {
   it.each([
-    ["zh-TW", "用 Google 繼續", "或", "寄登入碼給我"],
-    ["en", "Continue with Google", "or", "Send me a login code"],
+    ["zh-TW", "用 Google 繼續", "或", "寄登入碼"],
+    ["en", "Continue with Google", "or", "Send code"],
   ] as const)("%s：順序是 Google → 或 → email", (locale, label, or, sendCode) => {
     const html = render({ google }, locale);
     const order = [

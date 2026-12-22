@@ -1,19 +1,24 @@
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { VerifyLoginCodeResult } from "@/application/auth/authResult";
+import type { AccountRepository } from "@/domain/account/accountRepository";
+import type { InviteRepository } from "@/domain/invite/inviteRepository";
 
 const m = vi.hoisted(() => ({
   configured: true,
   cookies: new Map<string, string>(),
   login: vi.fn(),
   claimed: [] as string[],
+  invites: null as InviteRepository | null,
+  accounts: null as AccountRepository | null,
 }));
 vi.mock("next/headers", () => ({
   cookies: async () => ({
     get: (name: string) =>
       m.cookies.has(name) ? { value: m.cookies.get(name) } : undefined,
     set: (name: string, value: string) => m.cookies.set(name, value),
-    delete: ({ name }: { name: string }) => m.cookies.delete(name),
+    delete: (c: string | { name: string }) =>
+      m.cookies.delete(typeof c === "string" ? c : c.name),
   }),
 }));
 vi.mock("@/infrastructure/di/authContainer", () => ({
@@ -27,6 +32,23 @@ vi.mock("@/infrastructure/di/examSetContainer", () => ({
   settleOverdueAttempts: () => ({ execute: async () => {} }),
 }));
 
+/** 邀請的 use case 用真的，資料放記憶體 */
+vi.mock("@/infrastructure/di/inviteContainer", async () => {
+  const { RecordInvitation } = await import("@/application/invite/recordInvitation");
+  const { ResolveInvite } = await import("@/application/invite/resolveInvite");
+  return {
+    recordInvitation: () =>
+      new RecordInvitation(new ResolveInvite(m.invites!, m.accounts!), m.invites!),
+  };
+});
+
+import { LoginWithGoogle } from "@/application/auth/loginWithGoogle";
+import { SignInByEmail } from "@/application/auth/signInByEmail";
+import { GrantHoldings } from "@/application/collection/grantHoldings";
+import type { ExamSet } from "@/domain/examSet/examSet";
+import { InMemoryAccountRepository } from "@/infrastructure/persistence/inMemoryAccountRepository";
+import { InMemoryHoldingRepository } from "@/infrastructure/persistence/inMemoryHoldingRepository";
+import { InMemoryInviteRepository } from "@/infrastructure/persistence/inMemoryInviteRepository";
 import { env } from "@/infrastructure/config/env";
 import { beginGoogleLogin } from "@/infrastructure/auth/googleLoginFlow";
 import { verifySessionToken } from "@/infrastructure/auth/session";
@@ -53,7 +75,11 @@ const success: VerifyLoginCodeResult = {
 };
 
 let logs: string[];
+let accounts: InMemoryAccountRepository;
+let invites: InMemoryInviteRepository;
 beforeEach(() => {
+  m.accounts = accounts = new InMemoryAccountRepository();
+  m.invites = invites = new InMemoryInviteRepository();
   m.configured = true;
   m.cookies.clear();
   m.claimed = [];
@@ -183,5 +209,108 @@ describe("Google 登入 callback：沒有登入", () => {
     expect(logs).toHaveLength(1);
     expect(logs[0]).not.toContain("bbbb");
     expect(logs[0]).not.toContain("secret-code");
+  });
+});
+
+describe("Google 登入 callback：從邀請連結來的（#354）", () => {
+  const CODE = "abcDEF012_-z";
+  let inviterId: string;
+
+  /** Google 說這個人是 email；註冊、登入走真的 use case */
+  const googleSays = (email: string, emailVerified = true) => {
+    const login = new LoginWithGoogle(
+      {
+        authorizationUrl: () => "",
+        exchange: async () => ({ ok: true, email, emailVerified }),
+      },
+      new SignInByEmail(accounts),
+    );
+    m.login.mockImplementation((input) => login.execute(input));
+  };
+  const signIn = async () => {
+    const { state } = await start(null);
+    return callback({ state, code: "c" });
+  };
+
+  beforeEach(async () => {
+    inviterId = (await accounts.create("inviter@x.test")).id;
+    await accounts.addRole(inviterId, "student");
+    await invites.createCode(inviterId, CODE);
+    m.cookies.set("invite_code", CODE);
+  });
+
+  it("新帳號應該記邀請、清 cookie，看考卷時註冊送和受邀送都拿到，邀請人也拿到", async () => {
+    googleSays("friend@x.test");
+    expect(location(await signIn())).toBe(`${SITE}/zh-TW/exam`);
+    const friend = (await accounts.findByEmail("friend@x.test"))!;
+    expect(friend.roles).toEqual(["student"]);
+    expect(invites.all()).toEqual([
+      { inviteeId: friend.id, inviterId, code: CODE, at: expect.any(Date) },
+    ]);
+    expect(m.cookies.has("invite_code")).toBe(false);
+
+    const sets = Array.from({ length: 9 }, (_, i) => ({
+      setId: `s${i}`,
+      status: "approved",
+      access: "members",
+      deletedAt: null,
+    })) as ExamSet[];
+    const grants = new GrantHoldings(
+      new InMemoryHoldingRepository({ list: async () => sets }),
+      { signupCount: 3, inviteMax: 5 },
+      invites,
+    );
+    const got = async (id: string) =>
+      (await grants.visit((await accounts.findById(id))!, friend.createdAt)).map((g) => [
+        g.source,
+        g.setIds.length,
+      ]);
+    expect(await got(friend.id)).toEqual([
+      ["signup", 3],
+      ["invited", 1],
+    ]);
+    expect(await got(inviterId)).toContainEqual(["invite", 1]);
+  });
+
+  it("既有帳號應該清 cookie、不記邀請；同一台電腦下一個新帳號也不記", async () => {
+    await accounts.create("old@x.test");
+    googleSays("Old@x.test");
+    await signIn();
+    expect(m.cookies.has("session")).toBe(true);
+    expect(m.cookies.has("invite_code")).toBe(false);
+    googleSays("next@x.test");
+    await signIn();
+    expect(invites.all()).toEqual([]);
+  });
+
+  it.each(["zzzzzzzzzzzz", "../../login1", ""])(
+    "cookie 裡的碼無效（%j）應該照樣註冊、清 cookie、不記邀請",
+    async (code) => {
+      m.cookies.set("invite_code", code);
+      googleSays("friend@x.test");
+      expect(location(await signIn())).toBe(`${SITE}/zh-TW/exam`);
+      expect(m.cookies.has("invite_code")).toBe(false);
+      expect(invites.all()).toEqual([]);
+    },
+  );
+
+  it("記邀請失敗應該照樣登入，log 沒有碼", async () => {
+    vi.spyOn(invites, "recordInvitation").mockRejectedValue(new Error(`bad ${CODE}`));
+    googleSays("friend@x.test");
+    expect(location(await signIn())).toBe(`${SITE}/zh-TW/exam`);
+    expect(m.cookies.has("session")).toBe(true);
+    expect(logs).toHaveLength(1);
+    expect(logs[0]).not.toContain(CODE);
+  });
+
+  it("沒登入成功（取消、沒驗證、state 不對）應該留著邀請 cookie、不記", async () => {
+    googleSays("friend@x.test", false);
+    await signIn();
+    const cancelled = await start(null);
+    await callback({ state: cancelled.state, error: "access_denied" });
+    await callback({ state: "a".repeat(43), code: "c" });
+    expect(m.cookies.get("invite_code")).toBe(CODE);
+    expect(m.cookies.has("session")).toBe(false);
+    expect(invites.all()).toEqual([]);
   });
 });

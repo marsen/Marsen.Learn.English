@@ -20,7 +20,7 @@ Clean Architecture（Monolith，全在 Next.js 內）：`app（路由／Server A
 - 角色 `admin`／`teacher`／`student`，一個帳號可多個角色，功能取聯集；路人不是角色，見 `GUEST_PERMISSIONS`
 - 角色 → 功能對照表只在 `src/domain/account/permission.ts`，改權限只改這裡並更新測試
 - 頁面用 `requirePermission(...)`（`infrastructure/auth/currentAccount.ts`）守門
-- 能不能考另看**擁有**（#370）：`canTake(roles, set, holds)`（`domain/examSet/access.ts`）。學生要擁有（`exam_set_holdings`），擁有只從發放規則來（`domain/collection/grantRule.ts`：註冊送、每週送、第一次交完整考卷全對送，#381），老師不用擁有就能考所有上架的（合格＋待審，`takeAllExams`，#377）
+- 能不能考另看**擁有**（#370）：`canTake(roles, set, holds)`（`domain/examSet/access.ts`）。學生要擁有（`exam_set_holdings`），擁有只從發放規則來（`domain/collection/grantRule.ts`：註冊送、每週送、第一次交完整考卷全對送，#381；邀請朋友雙方各 1 份，#354），老師不用擁有就能考所有上架的（合格＋待審，`takeAllExams`，#377）
 - 路由 → 功能 → 角色對照表：`docs/feature-map.md`（由測試產生，改了頁面守門或權限跑 `pnpm feature-map` 重產，再補「主要操作」一欄）
 
 ## 有檢查擋住的規則（寫錯 `pnpm lint`／`pnpm test` 會失敗）

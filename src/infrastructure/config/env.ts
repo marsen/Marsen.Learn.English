@@ -50,6 +50,8 @@ const schema = z.object({
   SET_UNLIST_WAIT_SECONDS: positiveInt,
   // 新會員註冊送幾份考卷（#370）；必填，正式環境 3
   SIGNUP_GRANT_COUNT: positiveInt,
+  // 邀請朋友最多拿幾份考卷（#354，累計）；必填，正式環境 5
+  INVITE_GRANT_MAX: positiveInt,
   NODE_ENV: z.enum(["development", "production", "test"]).optional(),
 });
 
@@ -125,6 +127,7 @@ export const env = {
   feedbackFormUrl: _env.FEEDBACK_FORM_URL,
   setUnlistWaitMs: _env.SET_UNLIST_WAIT_SECONDS * 1000,
   signupGrantCount: _env.SIGNUP_GRANT_COUNT,
+  inviteGrantMax: _env.INVITE_GRANT_MAX,
   /** 工作室：不是正式環境、而且設了出題資料夾才有（兩個條件都在這裡判斷，正式環境不可能打開） */
   studio:
     !isProduction && _env.STUDIO_QG_RESULTS

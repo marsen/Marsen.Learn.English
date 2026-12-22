@@ -6,6 +6,7 @@ import type { ExamSet } from "@/domain/examSet/examSet";
 import type { ExamSetRepository } from "@/domain/examSet/examSetRepository";
 import { InMemoryAttemptRepository } from "@/infrastructure/persistence/inMemoryAttemptRepository";
 import { InMemoryHoldingRepository } from "@/infrastructure/persistence/inMemoryHoldingRepository";
+import { InMemoryInviteRepository } from "@/infrastructure/persistence/inMemoryInviteRepository";
 import { GrantHoldings } from "./grantHoldings";
 import { GetNewExams } from "./newExams";
 import { PerfectGrantNotice } from "./perfectGrantNotice";
@@ -95,7 +96,11 @@ beforeEach(() => {
   reward = new RewardFirstPerfect(
     setRepo,
     attempts,
-    new GrantHoldings(holdings, { signupCount: 3 }),
+    new GrantHoldings(
+      holdings,
+      { signupCount: 3, inviteMax: 5 },
+      new InMemoryInviteRepository(),
+    ),
   );
   notice = new PerfectGrantNotice(attempts, holdings);
   addSet("full-01");

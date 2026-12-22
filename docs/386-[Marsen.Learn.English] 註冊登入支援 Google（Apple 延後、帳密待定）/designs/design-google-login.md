@@ -80,12 +80,12 @@ Google ── 303/302 ──▶ GET /auth/google/callback?code&state（app/auth/
 
 ## 6. 跟 #354（邀請朋友）合併
 
-後合併的一方處理：
+PR #98 先合併，這裡合 `main` 時處理完了：
 
-1. `actions/auth.ts` 裡 `takeInviteCode()`＋`recordInvitation().execute(…)` 那段和兩個 import，搬進 `completeLogin`，放在**設 session 之後、認領作答之前**。登入碼和 Google 就都會記邀請、清 cookie；Google 失敗或取消不會走到 `completeLogin`，邀請 cookie 留著
-2. 補測試：Google 新帳號會記邀請、任何人成功登入後清 cookie
-3. `login.invite.description` 只提 email，有 Google 按鈕時要不要換文字，那時決定；邀請模式的登入頁確認看得到按鈕
-4. 小衝突：`UNLOCALIZED_PATHS`（`localeProxy.ts`）、`src/app/lib/localeProxy.test.ts`、`login/page.tsx`、`LoginPage.tsx`、`docs/feature-map.md`、`docs/deploy-cloud-run.md`
+1. 記邀請（`takeInviteCode()`＋`recordInvitation()`）搬進 `completeLogin`，在**設 session 之後、認領作答之前**。登入碼和 Google 都會記邀請、清 cookie；Google 失敗或取消不會走到 `completeLogin`，邀請 cookie 留著
+2. 新帳號一樣由 `SignInByEmail` 建立、回 `isNew`，所以註冊送、受邀註冊送、邀請朋友送照常
+3. 邀請模式的登入頁由上到下：邀請說明 → Google 按鈕 → 或 → email → 會員說明 → 先試考。有 Google 按鈕時說明換成 `login.invite.descriptionWithGoogle`
+4. 新文字照 #354 精簡過的寫法
 
 ## 7. 測試對照
 
@@ -98,6 +98,6 @@ Google ── 303/302 ──▶ GET /auth/google/callback?code&state（app/auth/
 | 8、9、10 | `signInByEmail.test.ts`、`loginWithGoogle.test.ts`、`accountRepository.pglite.test.ts`、`googleOidc.test.ts` |
 | 12 | callback `route.test.ts`、`googleOidc.test.ts` |
 | 13 | `completeLogin.test.ts`、callback `route.test.ts` |
-| 14 | 合併 #354 時補（第 6 節） |
+| 14 | `completeLogin.test.ts`、callback `route.test.ts`（邀請的 use case 用真的）、`login/page.test.tsx` |
 | 15 | `loginFlow.test.ts` 不改，照舊通過 |
 | 17 | `googleOidc.test.ts`（真的起一個假的 OIDC 伺服器、真的驗簽）、`googleLoginFlow.test.ts` |

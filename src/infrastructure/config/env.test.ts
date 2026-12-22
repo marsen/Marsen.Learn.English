@@ -26,6 +26,27 @@ describe("env 註冊送幾份考卷（#370）", () => {
   });
 });
 
+describe("env 邀請朋友最多拿幾份考卷（#354）", () => {
+  it("應該讀進份數", async () => {
+    vi.stubEnv("INVITE_GRANT_MAX", "5");
+    const { env } = await load();
+    expect(env.inviteGrantMax).toBe(5);
+  });
+
+  it("應該在沒設時載入失敗，寫出變數名稱", async () => {
+    vi.stubEnv("INVITE_GRANT_MAX", undefined);
+    await expect(load()).rejects.toThrow("INVITE_GRANT_MAX");
+  });
+
+  it.each(["", "0", "2.5", "-1", "abc"])(
+    "應該拒絕不是正整數的值「%s」",
+    async (value) => {
+      vi.stubEnv("INVITE_GRANT_MAX", value);
+      await expect(load()).rejects.toThrow("INVITE_GRANT_MAX");
+    },
+  );
+});
+
 describe("env 登入碼寄送上限", () => {
   it("應該讀進三個上限", async () => {
     vi.stubEnv("LOGIN_EMAIL_COOLDOWN_SECONDS", "60");

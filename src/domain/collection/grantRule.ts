@@ -17,6 +17,10 @@ export type VisitEvent = {
   accountId: string;
   roles: readonly Role[];
   accountCreatedAt: Date;
+  /** 透過別人的邀請連結註冊的（#354） */
+  invited: boolean;
+  /** 透過自己的邀請連結註冊的朋友數（#354） */
+  invitedFriends: number;
   at: Date;
 };
 
@@ -43,6 +47,8 @@ export type GrantEvent = VisitEvent | HandInEvent;
 export type GrantConfig = {
   /** 註冊送幾份（SIGNUP_GRANT_COUNT） */
   signupCount: number;
+  /** 邀請朋友累計最多拿幾份（INVITE_GRANT_MAX） */
+  inviteMax: number;
 };
 
 /** 一次發放要做什麼 */
@@ -145,8 +151,58 @@ export const perfectRule: GrantRule = {
  */
 export const perfectEventKey = (setId: string) => `set:${setId}`;
 
+/**
+ * 受邀註冊送（#354）：透過邀請連結註冊的學生，看考卷時從可解鎖池隨機送 1 份（註冊送另計）。
+ * 鍵固定，一輩子一次；池子空時之後補。
+ */
+export const invitedRule: GrantRule = {
+  id: "invited",
+  on: "visit",
+  plan(event) {
+    if (event.type !== "visit" || !isStudent(event.roles) || !event.invited) return null;
+    return {
+      accountId: event.accountId,
+      source: "invited",
+      eventKey: "invited",
+      count: 1,
+      pick: "random",
+      acquiredAt: event.at,
+      unlessHolds: [],
+    };
+  },
+};
+
+/**
+ * 邀請朋友送（#354）：每有一位朋友透過連結註冊，邀請人看考卷時從可解鎖池隨機送 1 份，累計最多 inviteMax 份。
+ * 鍵固定、補到 min(朋友數, 上限) 份：上限調大後補到新的份數；沒有學生角色的期間不送，恢復後補。
+ */
+export const inviteRule: GrantRule = {
+  id: "invite",
+  on: "visit",
+  plan(event, config) {
+    if (event.type !== "visit" || !isStudent(event.roles)) return null;
+    const count = Math.min(event.invitedFriends, config.inviteMax);
+    if (count === 0) return null;
+    return {
+      accountId: event.accountId,
+      source: "invite",
+      eventKey: "invite",
+      count,
+      pick: "random",
+      acquiredAt: event.at,
+      unlessHolds: [],
+    };
+  },
+};
+
 /** 全部的規則，照這個順序跑（註冊送先） */
-export const GRANT_RULES: readonly GrantRule[] = [signupRule, weeklyRule, perfectRule];
+export const GRANT_RULES: readonly GrantRule[] = [
+  signupRule,
+  weeklyRule,
+  perfectRule,
+  invitedRule,
+  inviteRule,
+];
 
 /** 這個事件要做的發放（照規則順序；條件不成立的不列） */
 export function plansFor(event: GrantEvent, config: GrantConfig): GrantPlan[] {

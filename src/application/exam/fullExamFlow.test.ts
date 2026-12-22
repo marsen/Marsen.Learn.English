@@ -18,6 +18,7 @@ import { InMemoryAudioStorage } from "@/infrastructure/storage/inMemoryAudioStor
 import { NodeSha256 } from "@/infrastructure/crypto/nodeSha256";
 import { verdictsFor } from "../../../tests/reviewVerdicts";
 import { InMemoryHoldingRepository } from "@/infrastructure/persistence/inMemoryHoldingRepository";
+import { InMemoryInviteRepository } from "@/infrastructure/persistence/inMemoryInviteRepository";
 import { GrantHoldings } from "@/application/collection/grantHoldings";
 import { RewardFirstPerfect } from "@/application/collection/rewardFirstPerfect";
 import { PerfectGrantNotice } from "@/application/collection/perfectGrantNotice";
@@ -73,7 +74,12 @@ async function studentOwnsAll() {
     });
 }
 
-const grants = () => new GrantHoldings(holdings, { signupCount: 3 });
+const grants = () =>
+  new GrantHoldings(
+    holdings,
+    { signupCount: 3, inviteMax: 5 },
+    new InMemoryInviteRepository(),
+  );
 const listExams = () => new ListAvailableExams(sets, attempts, holdings, grants());
 const dashboard = (now?: () => Date) =>
   new GetStudentDashboard(sets, attempts, holdings, grants(), now);
@@ -386,7 +392,11 @@ describe("完整考卷：考試與成績", () => {
         new RewardFirstPerfect(
           sets,
           attempts,
-          new GrantHoldings(gifts, { signupCount: 3 }),
+          new GrantHoldings(
+            gifts,
+            { signupCount: 3, inviteMax: 5 },
+            new InMemoryInviteRepository(),
+          ),
         ),
       );
       const sub = await submit.execute({

@@ -6,6 +6,7 @@ import {
 } from "@/domain/collection/grantRule";
 import type { GrantSource } from "@/domain/collection/holding";
 import type { HoldingRepository } from "@/domain/collection/holdingRepository";
+import type { InviteRepository } from "@/domain/invite/inviteRepository";
 
 export type GrantOutcome = { source: GrantSource; setIds: string[] };
 
@@ -18,6 +19,7 @@ export class GrantHoldings {
   constructor(
     private readonly holdings: HoldingRepository,
     private readonly config: GrantConfig,
+    private readonly invites: Pick<InviteRepository, "factsFor">,
   ) {}
 
   async handle(event: GrantEvent): Promise<GrantOutcome[]> {
@@ -30,12 +32,15 @@ export class GrantHoldings {
   }
 
   /** 會員看自己的考卷（考卷清單、學生總覽）時跑 */
-  visit(account: Account, at: Date): Promise<GrantOutcome[]> {
+  async visit(account: Account, at: Date): Promise<GrantOutcome[]> {
+    const { invited, friendCount } = await this.invites.factsFor(account.id);
     return this.handle({
       type: "visit",
       accountId: account.id,
       roles: account.roles,
       accountCreatedAt: account.createdAt,
+      invited,
+      invitedFriends: friendCount,
       at,
     });
   }
