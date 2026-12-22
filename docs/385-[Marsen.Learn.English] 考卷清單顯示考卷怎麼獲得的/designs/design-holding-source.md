@@ -55,6 +55,7 @@ exam_set_holdings.source（text，不改）
 
 1. `src/domain/collection/holding.ts`：`HOLDING_SOURCES` 加值（位置就是管理員頁的顯示順序）；要標「新」、進紅點的，`GRANT_SOURCES` 也加
 2. `messages/zh-TW.json`、`messages/en.json`：`examSet.holdingSource.<值>` 各加一句
+3. `src/presentation/lib/holdingSource.test.ts`：用字和 `GRANT_SOURCES` 整份寫死，加值要一起更新，否則測試會失敗
 
 漏翻譯：`holdingSource.test.ts` 逐一檢查每個值在每種語言都有非空文字，會失敗。
 不用改：`HoldingSourceLabel`、考卷清單、鈴鐺、總覽、管理員帳號頁、repository；`source` 是 text，不用 migration。
