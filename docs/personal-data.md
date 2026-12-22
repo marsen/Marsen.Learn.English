@@ -83,7 +83,7 @@ COMMIT;
 
 ## 收到查詢、複製本的申請
 
-一樣先確認是本人（上面第 1 步）。先跑「先查」的三段，再跑下面這段，整理後回信。未登入的作答可能是別人的，確定是申請人的才給。雜湊過的代碼（登入碼、IP、瀏覽器）不用給，邀請紀錄不要給對方的 email。
+一樣先確認是本人（上面第 1 步）。先跑「先查」的三段，再跑下面這段，整理後回信。未登入的作答可能是別人的，確定是申請人的才給。雜湊過的代碼（登入碼、IP、瀏覽器）不用給。別人的資料不要給：`other_emails`、邀請紀錄裡對方的帳號編號，以及申請人是受邀人時的邀請碼。
 
 ```sql
 SELECT 'attempt' AS kind, to_jsonb(t) - 'guest_id' AS data FROM exam_attempts t
@@ -102,7 +102,7 @@ SELECT 'login_code', to_jsonb(k) - 'token_hash' - 'code_hash' - 'guest_id' - 'ip
 WHERE k.email = 'user@example.com';
 ```
 
-老師、管理員另外查審稿紀錄（`exam_set_reviews`、`exam_review_log`）和上傳紀錄（`exam_sets.uploaded_by`）。意見回饋和來信到 Google 表單、信箱找。
+老師、管理員另外查審稿紀錄（`exam_set_reviews`、`exam_review_log`）和上傳紀錄（`exam_sets.uploaded_by`）。確定是申請人的未登入作答，用「先查」列出的 `id` 再查 `exam_attempts` 的 `answers`、`total`、`results`。意見回饋和來信到 Google 表單、信箱找。
 
 ## 定期清理
 
