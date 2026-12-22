@@ -81,12 +81,7 @@ export default async function DashboardPage() {
           />
         </div>
       )}
-      {studentView && (
-        <StudentDashboard
-          view={studentView}
-          newSetIds={fresh?.exams.map((e) => e.setId)}
-        />
-      )}
+      {studentView && <StudentDashboard view={studentView} newExams={fresh?.exams} />}
       {!teacherView && !adminView && !studentView && (
         <div className="mt-6">
           <AccountSummary account={account} />

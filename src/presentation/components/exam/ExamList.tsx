@@ -4,13 +4,15 @@ import { useTranslations } from "next-intl";
 import type { AvailableExam } from "@/application/exam/examResult";
 import { EmptyState } from "@/presentation/components/ui/EmptyState";
 import { LocaleAnchor } from "@/presentation/components/LocaleLink";
+import { HoldingSourceLabel } from "./HoldingSourceLabel";
 import { NewBadge } from "./NewBadge";
 
 /**
  * 考卷列表。完整考卷寫「完整考卷（4 段・40 題）」，下一行列各段標題，不同套看得出不一樣；
  * 手機（md 以下）題數另起一行、各段標題一段一行，電腦照舊排在標題後、用「・」串起來（#352）。
  * 單段考卷才寫 Section 1。登入的人考過的，再一行寫考過幾次、最高分（完整考卷寫最高級分）。
- * 發放規則送的、還沒開考過的，右邊標「新」（#370）。很長、沒空格的標題也會斷行，不撐出水平捲軸。
+ * 發放規則送的、還沒開考過的，右邊標「新」（#370）。
+ * 學生擁有的，標題下一行寫怎麼來的（#385），開考後「新」沒了也留著。很長、沒空格的標題也會斷行，不撐出水平捲軸。
  */
 export function ExamList({
   exams,
@@ -41,6 +43,7 @@ export function ExamList({
                     : t("examList.singleSection", { count: e.questionCount })}
                 </span>
               </span>
+              <HoldingSourceLabel source={e.source} />
               {e.sections.length > 0 && (
                 <span className="mt-1 block text-sm break-words text-muted-foreground">
                   {e.sections.map((s, i) => (

@@ -1,6 +1,9 @@
-/** 發放規則送的一筆有效擁有（#370 新考卷通知）：哪一份、通知過了沒 */
+import type { GrantSource } from "./holding";
+
+/** 發放規則送的一筆有效擁有（#370 新考卷通知）：哪一份、哪條規則送的、通知過了沒 */
 export type GrantedHolding = {
   setId: string;
+  source: GrantSource;
   /** 氣泡顯示過的時間；null＝還沒通知 */
   notifiedAt: Date | null;
 };

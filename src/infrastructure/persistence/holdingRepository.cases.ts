@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { GrantPlan } from "@/domain/collection/grantRule";
+import type { HoldingSource } from "@/domain/collection/holding";
 import type { HoldingRepository } from "@/domain/collection/holdingRepository";
 import type { ExamAccess, ExamSetStatus } from "@/domain/examSet/examSet";
 
@@ -200,7 +201,9 @@ export function holdingRepositoryCases(
     it("應該讓滿分送出現在新考卷通知裡", async () => {
       await f.addSet("s1");
       await f.repo.grantRandom(perfect(a));
-      expect(await f.repo.activeGrants(a)).toEqual([{ setId: "s1", notifiedAt: null }]);
+      expect(await f.repo.activeGrants(a)).toEqual([
+        { setId: "s1", source: "perfect", notifiedAt: null },
+      ]);
     });
   });
 
@@ -240,6 +243,50 @@ export function holdingRepositoryCases(
     it("應該在清單是空的時候什麼都不做", async () => {
       await f.repo.markNotified(a, [], AT);
       expect(await f.repo.activeGrants(a)).toEqual([]);
+    });
+  });
+
+  // #385
+  describe(`${name}：擁有的考卷是怎麼來的`, () => {
+    let f: HoldingFixture;
+    let a: string;
+    beforeEach(async () => {
+      f = await make();
+      a = await f.addAccount();
+    });
+
+    const from = (accountId: string, setId: string, source: string) => ({
+      ...legacy(accountId, setId),
+      source: source as HoldingSource,
+    });
+
+    it("應該列出自己每一份有效擁有的來源", async () => {
+      const b = await f.addAccount();
+      for (const s of ["signup", "weekly", "perfect", "trial", "legacy"])
+        await f.repo.grant(from(a, `set-${s}`, s));
+      await f.repo.grant(from(b, "set-b", "signup"));
+      expect(Object.fromEntries(await f.repo.activeSources(a))).toEqual({
+        "set-signup": "signup",
+        "set-weekly": "weekly",
+        "set-perfect": "perfect",
+        "set-trial": "trial",
+        "set-legacy": "legacy",
+      });
+    });
+
+    it("應該不列放掉的、不是整份的；放掉後再拿到，用現在有效的那筆", async () => {
+      await f.repo.grant(from(a, "s1", "signup"));
+      await f.release(a, "s1");
+      await f.repo.grant({ ...from(a, "s2", "signup"), scope: "s1" });
+      expect((await f.repo.activeSources(a)).size).toBe(0);
+      await f.repo.grant(from(a, "s1", "weekly"));
+      expect((await f.repo.activeSources(a)).get("s1")).toBe("weekly");
+    });
+
+    it("應該略過不認得的來源，但仍算有效擁有", async () => {
+      await f.repo.grant(from(a, "s1", "from-the-future"));
+      expect((await f.repo.activeSources(a)).size).toBe(0);
+      expect([...(await f.repo.activeSetIds(a))]).toEqual(["s1"]);
     });
   });
 

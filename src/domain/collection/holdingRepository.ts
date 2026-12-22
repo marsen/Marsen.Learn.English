@@ -1,6 +1,6 @@
 import type { HeldExam } from "./accountHoldings";
 import type { GrantPlan } from "./grantRule";
-import type { GrantSource, NewHolding } from "./holding";
+import type { GrantSource, HoldingSource, NewHolding } from "./holding";
 import type { GrantedHolding } from "./newExams";
 
 /** 擁有的儲存 port。不提供刪除：放掉只記時間。 */
@@ -13,6 +13,12 @@ export interface HoldingRepository {
 
   /** 這個帳號有效擁有（整份、還沒放掉）的題組編號 */
   activeSetIds(accountId: string): Promise<Set<string>>;
+
+  /**
+   * 這個帳號有效擁有（整份、還沒放掉）的題組各是怎麼來的（#385，只拿來顯示；能不能考看 activeSetIds）。
+   * 不認得的來源不列
+   */
+  activeSources(accountId: string): Promise<Map<string, HoldingSource>>;
 
   /**
    * 照發放規則從可解鎖池（collection/pool.ts）隨機挑、寫入，回傳實際寫進去的題組編號。
@@ -34,7 +40,7 @@ export interface HoldingRepository {
   /** 可解鎖池裡還有沒有這個帳號沒擁有的考卷 */
   hasUnlockable(accountId: string): Promise<boolean>;
 
-  /** 發放規則送的（signup、weekly、perfect）有效擁有，附通知看過了沒（#370 新考卷通知） */
+  /** 發放規則送的（signup、weekly、perfect）有效擁有，附來源、通知看過了沒（#370 新考卷通知） */
   activeGrants(accountId: string): Promise<GrantedHolding[]>;
 
   /** 記下這個帳號看過這幾份的新考卷通知（只改自己的、還沒記過的；重複呼叫無害） */

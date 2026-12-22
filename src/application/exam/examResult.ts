@@ -1,5 +1,6 @@
 import type { ExamAccess, PublicTiming } from "@/domain/examSet/examSet";
 import type { GradeResult } from "@/domain/exam/grading";
+import type { HoldingSource } from "@/domain/collection/holding";
 import type { SectionScore, SectionTitle } from "@/domain/examSet/fullExam";
 import type { ChoiceOption, FullPaperView, PaperPart, PaperView } from "./paperView";
 
@@ -15,6 +16,8 @@ export type AvailableExam = {
   sections: SectionTitle[];
   /** 登入的人自己考過的紀錄；路人、沒考過、沒有考試紀錄權限是 null */
   mine: MyExamStats | null;
+  /** 學生自己擁有的這份是怎麼來的（#385）；沒擁有、不是學生、來源不認得是 null */
+  source: HoldingSource | null;
 };
 
 /** 我在這張考卷的成績（考卷清單用） */

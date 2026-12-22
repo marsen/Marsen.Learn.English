@@ -99,3 +99,27 @@ describe("StudentDashboard 每週送的提示（#370）", () => {
     expect(html).not.toContain("已擁有全部考卷");
   });
 });
+
+describe("StudentDashboard 推薦卡的「新」和出處（#385）", () => {
+  const draw = (setId: string) =>
+    renderToString(
+      <NextIntlClientProvider locale="zh-TW" messages={messages} timeZone="UTC">
+        <StudentDashboard
+          view={view}
+          newExams={[{ setId, title: "C18T1", source: "weekly" }]}
+        />
+      </NextIntlClientProvider>,
+    );
+
+  it("應該在推薦的那份是「新」時一起寫怎麼來的", () => {
+    const html = draw("s1");
+    expect(html).toContain(">新</span>");
+    expect(html).toContain(">每週送</span>");
+  });
+
+  it("應該在推薦的那份不是「新」時兩個都不顯示", () => {
+    const html = draw("other");
+    expect(html).not.toContain(">新</span>");
+    expect(html).not.toContain("每週送");
+  });
+});

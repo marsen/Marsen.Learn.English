@@ -4,7 +4,7 @@ import type { GrantPlan } from "@/domain/collection/grantRule";
 import type { GrantSource, HoldingSource, NewHolding } from "@/domain/collection/holding";
 import type { HoldingRepository } from "@/domain/collection/holdingRepository";
 import type { GrantedHolding } from "@/domain/collection/newExams";
-import { GRANT_SOURCES } from "@/domain/collection/holding";
+import { GRANT_SOURCES, isHoldingSource } from "@/domain/collection/holding";
 import { createDb, type Db } from "@/infrastructure/db/client";
 import { examSetHoldings, examSets } from "@/infrastructure/db/schema";
 
@@ -44,6 +44,22 @@ export class DrizzleHoldingRepository implements HoldingRepository {
         ),
       );
     return new Set(rows.map((r) => r.setId));
+  }
+
+  async activeSources(accountId: string): Promise<Map<string, HoldingSource>> {
+    const rows = await this.db
+      .select({ setId: examSetHoldings.setId, source: examSetHoldings.source })
+      .from(examSetHoldings)
+      .where(
+        and(
+          eq(examSetHoldings.accountId, accountId),
+          eq(examSetHoldings.scope, "full"),
+          isNull(examSetHoldings.releasedAt),
+        ),
+      );
+    return new Map(
+      rows.flatMap((r) => (isHoldingSource(r.source) ? [[r.setId, r.source]] : [])),
+    );
   }
 
   /**
@@ -118,8 +134,12 @@ export class DrizzleHoldingRepository implements HoldingRepository {
   }
 
   async activeGrants(accountId: string): Promise<GrantedHolding[]> {
-    return this.db
-      .select({ setId: examSetHoldings.setId, notifiedAt: examSetHoldings.notifiedAt })
+    const rows = await this.db
+      .select({
+        setId: examSetHoldings.setId,
+        source: examSetHoldings.source,
+        notifiedAt: examSetHoldings.notifiedAt,
+      })
       .from(examSetHoldings)
       .where(
         and(
@@ -130,6 +150,8 @@ export class DrizzleHoldingRepository implements HoldingRepository {
         ),
       )
       .orderBy(examSetHoldings.acquiredAt, examSetHoldings.setId);
+    // 查詢條件只撈 GRANT_SOURCES，型別收窄成 GrantSource
+    return rows.map((r) => ({ ...r, source: r.source as GrantSource }));
   }
 
   async markNotified(

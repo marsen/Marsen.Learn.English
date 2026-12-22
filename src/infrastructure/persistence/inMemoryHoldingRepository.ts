@@ -2,7 +2,9 @@ import type { HeldExam } from "@/domain/collection/accountHoldings";
 import type { GrantPlan } from "@/domain/collection/grantRule";
 import {
   GRANT_SOURCES,
+  isHoldingSource,
   type GrantSource,
+  type HoldingSource,
   type NewHolding,
 } from "@/domain/collection/holding";
 import type { GrantedHolding } from "@/domain/collection/newExams";
@@ -51,6 +53,20 @@ export class InMemoryHoldingRepository implements HoldingRepository {
       this.holdings
         .filter((h) => h.accountId === accountId && h.scope === "full" && !h.releasedAt)
         .map((h) => h.setId),
+    );
+  }
+
+  async activeSources(accountId: string): Promise<Map<string, HoldingSource>> {
+    return new Map(
+      this.holdings
+        .filter(
+          (h) =>
+            h.accountId === accountId &&
+            h.scope === "full" &&
+            !h.releasedAt &&
+            isHoldingSource(h.source),
+        )
+        .map((h) => [h.setId, h.source]),
     );
   }
 
@@ -121,7 +137,11 @@ export class InMemoryHoldingRepository implements HoldingRepository {
           a.acquiredAt.getTime() - b.acquiredAt.getTime() ||
           (a.setId < b.setId ? -1 : a.setId > b.setId ? 1 : 0),
       )
-      .map((h) => ({ setId: h.setId, notifiedAt: h.notifiedAt }));
+      .map((h) => ({
+        setId: h.setId,
+        source: h.source as GrantSource,
+        notifiedAt: h.notifiedAt,
+      }));
   }
 
   async markNotified(
