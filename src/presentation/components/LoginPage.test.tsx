@@ -3,15 +3,16 @@ import { renderToString } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import messages from "../../../messages/zh-TW.json";
 import type { GoogleLogin } from "./LoginForm";
-import { LoginPage } from "./LoginPage";
+import { LoginPage, type LoginInvite } from "./LoginPage";
 
-function render(google?: GoogleLogin) {
+function render(google?: GoogleLogin, invite?: LoginInvite) {
   return renderToString(
     <NextIntlClientProvider locale="zh-TW" messages={messages} timeZone="UTC">
       <LoginPage
         requestCode={async () => ({})}
         verifyCode={async () => ({})}
         google={google}
+        invite={invite}
       />
     </NextIntlClientProvider>,
   );
@@ -45,4 +46,17 @@ describe("登入頁", () => {
     expect(html).toContain(messages.login.descriptionWithGoogle);
     expect(html).not.toContain(messages.login.description);
   });
+
+  it.each([
+    ["一般", undefined, undefined],
+    ["有 Google 按鈕", { start: async () => {} }, undefined],
+    ["從邀請連結來", undefined, { status: "valid", trialHref: "/exam" }],
+  ] as [string, GoogleLogin | undefined, LoginInvite | undefined][])(
+    "%s：有隱私權政策連結，開新分頁，手機至少 44px 高（#392）",
+    (_, google, invite) => {
+      const link = render(google, invite).match(/<a href="\/privacy"[^>]*>/)?.[0];
+      expect(link).toContain('target="_blank"');
+      expect(link).toContain("max-md:min-h-11");
+    },
+  );
 });

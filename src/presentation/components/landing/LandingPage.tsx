@@ -5,6 +5,7 @@ import type { LandingDemoView } from "@/application/exam/landingDemo";
 import { LANDING as L } from "@/presentation/content/landing";
 import { Reveal } from "@/presentation/components/Reveal";
 import { FeedbackLink } from "@/presentation/components/FeedbackLink";
+import { PrivacyLink } from "@/presentation/components/PrivacyLink";
 import { DemoQuestion } from "./DemoQuestion";
 import { FeatureIcon } from "./icons";
 import { LandingNav } from "./LandingNav";
@@ -252,11 +253,10 @@ export function LandingPage({
 
       <footer className="border-t border-border py-10 text-center text-sm text-muted-foreground">
         <p>{t("footer.disclaimer")}</p>
-        {feedbackHref && (
-          <p className="mt-2">
-            <FeedbackLink href={feedbackHref} />
-          </p>
-        )}
+        <p className="mt-2 flex flex-wrap items-center justify-center gap-x-4">
+          {feedbackHref && <FeedbackLink href={feedbackHref} />}
+          <PrivacyLink />
+        </p>
         <p className="mt-2">© {brand}</p>
       </footer>
     </>
