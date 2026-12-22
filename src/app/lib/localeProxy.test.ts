@@ -54,6 +54,11 @@ describe("routeForLocale", () => {
     expect(route("/admin/sets/s1-a/edit/takes/q1/2")).toEqual({ kind: "skip" });
   });
 
+  it("Google 登入導回來的網址應該不碰（要跟登記在 Google 的完全一樣）", () => {
+    expect(route("/auth/google/callback")).toEqual({ kind: "skip" });
+    expect(route("/auth/google/callback/x").kind).toBe("redirect");
+  });
+
   it("名字像 route handler 的頁面應該照樣導向", () => {
     expect(route("/exam/audio").kind).toBe("redirect");
     expect(route("/admin/sets/s1-a/edit").kind).toBe("redirect");
