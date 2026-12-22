@@ -11,6 +11,7 @@ pnpm dev                     # http://localhost:3100/login
 ```
 
 - 開發伺服器固定用 **3100** port，避免跟其他專案（Arsenal、Becca 用 3000）撞在一起；`SITE_URL` 也設成 3100
+- `pnpm dev` 帶 `--no-server-fast-refresh`（仍用 Turbopack，不用改 `--webpack`）：Next 16.2.7 dev 的 server HMR 偶爾讓開發伺服器以 `RangeError: Map maximum size exceeded` 當掉（marsen/Marsen.Backlog#390）。改伺服器端程式後的重載可能慢一點
 - 一定要有資料庫：`DATABASE_URL` 沒設定就啟動失敗（本機和正式環境都一樣，不再有記憶體資料模式）。本機連開發用的資料庫（Neon 的 dev branch），不要連正式資料庫
 - 錄音沒設定 R2 時要設 `AUDIO_LOCAL_DIR`。沒設 `RESEND_API_KEY` 時登入碼直接顯示在登入頁
 - 記憶體版 repository（`infrastructure/persistence/inMemory*`）只給測試用
