@@ -338,7 +338,14 @@ CSV 另有：時間、題組、section、第幾次（`attempt`，沿用的留空
 
 **語言**：打包進 set.json 的東西是給網站上的老師（看英文）看的，所以 AI 審稿的 `reason`、`message`、`suggestion`、`summary` 一律寫英文（prompt 有要求），程式示警也有英文版 `message_en`，打包時用英文。命令列、notebook、`review-report.md` 給出題的人看，程式示警維持中文。舊題組要變英文：重跑 AI 審稿（`run --from ai_review --force`，或在 notebook 那一格加 `force=True`）再重新打包，題目和錄音不用重做。
 
-結論 `verdict` **由程式依規則判定，不採信 AI 自己說的**。要全部符合才是 `pass`：驗證是最新且通過、AI 審稿是最新的（上游改過就過期）、每條示警都被裁決為 ok 且附理由、沒有 warn／block 級的 AI 發現；否則是 `needs_human`（有疑慮）。AI 審稿報出答案不唯一（`ambiguity`）或對話前後矛盾（`consistency`），等級 warn 以上時，自動處理 1 輪再審：先判斷問題在哪邊，答案清單太窄就補可接受答案（存在 `answer_fix.json`，不改 `plan.json`，對話和錄音不用重做），對話的問題就重寫對話；還是有問題就不打包，停下來等人處理（選擇題的做法見〈Section 2、3〉的「被 AI 審稿擋下」：判斷在選項還是稿子，重抽 plan、重寫稿子各最多 1 次）。每次自動重抽、重寫和到上限停下都在 `events.jsonl` 記一行 `review_redo`（每條意見判在哪一邊、原因），`stats` 和 `review-report.md`〈AI 審稿擋下後的處理〉看得到；次數也記進 `meta.json` 的 `retries`／`review_rewrites`（重抽算 plan）。補上的字都要出現在對話裡、沒超過字數、不是陷阱答案，判斷不了的一律當對話問題。例外（#309）：AI 建議補的寫法**全部只因為超過字數上限**不能補（字都在對話裡、不是陷阱答案），照規則本來就不算對，不是對話的問題：不重寫對話、不重審，這條意見記在 `meta.json` 的 `stages.ai_review.over_limit`、`events.jsonl` 的 `review_redo`（`redo: over_limit`），`review-report.md`〈照規則不收〉看得到，不擋打包；重新審稿就失效（跟 `accept` 一樣）。字數由程式管（plan 剔除、打包再剔一次），審稿提示也寫明超字數的寫法不要回報。一般文字答案打包時會自動補上加冠詞的寫法（例如 `the ceramics`），加上去超過字數就不補，這是本專案的判斷，不是官方規定。人工確認沒問題可用 `accept <set> ai_review --note "理由"` 放行，重新審稿後放行失效。其他疑慮照樣打包，結論與示警隨成品帶走，由下游決定。
+結論 `verdict` **由程式依規則判定，不採信 AI 自己說的**。要全部符合才是 `pass`：驗證是最新且通過、AI 審稿是最新的（上游改過就過期）、每條示警都被裁決為 ok 且附理由、沒有 warn／block 級的 AI 發現；否則是 `needs_human`（有疑慮）。AI 審稿報出答案不唯一（`ambiguity`）或對話前後矛盾（`consistency`），等級 warn 以上時，自動處理 1 輪再審：先判斷問題在哪邊，答案清單太窄就補可接受答案（存在 `answer_fix.json`，不改 `plan.json`，對話和錄音不用重做），對話的問題就重寫對話；還是有問題就不打包，停下來等人處理；**修完重審沒再報也會停下來等人確認**（見下面〈曾被擋的意見要人確認〉）（選擇題的做法見〈Section 2、3〉的「被 AI 審稿擋下」：判斷在選項還是稿子，重抽 plan、重寫稿子各最多 1 次）。每次自動重抽、重寫和到上限停下都在 `events.jsonl` 記一行 `review_redo`（每條意見判在哪一邊、原因），`stats` 和 `review-report.md`〈AI 審稿擋下後的處理〉看得到；次數也記進 `meta.json` 的 `retries`／`review_rewrites`（重抽算 plan）。補上的字都要出現在對話裡、沒超過字數、不是陷阱答案，判斷不了的一律當對話問題。例外（#309）：AI 建議補的寫法**全部只因為超過字數上限**不能補（字都在對話裡、不是陷阱答案），照規則本來就不算對，不是對話的問題：不重寫對話、不重審，這條意見記在 `meta.json` 的 `stages.ai_review.over_limit`、`events.jsonl` 的 `review_redo`（`redo: over_limit`），`review-report.md`〈照規則不收〉看得到，不擋打包，也不算曾被擋下；重新審稿就失效（跟 `accept` 一樣）。字數由程式管（plan 剔除、打包再剔一次），審稿提示也寫明超字數的寫法不要回報。一般文字答案打包時會自動補上加冠詞的寫法（例如 `the ceramics`），加上去超過字數就不補，這是本專案的判斷，不是官方規定。人工確認沒問題可用 `accept <set> ai_review --note "理由"` 放行，重新審稿後放行失效。其他疑慮照樣打包，結論與示警隨成品帶走，由下游決定。
+
+**曾被擋的意見要人確認（#309）**：AI 每次審的結果不一樣，所以被擋過的意見不會因為重審沒報、降級或改類別就放行，一律要人 `accept <set> ai_review --note "理由"` 才關。自動補答案、重寫照跑；處理完沒有新的問題，`run` 停在「這次審稿沒有再擋，但曾被擋的 N 條等你確認」，不錄音、不打包，沒確認就再跑也停在同一步、不花 AI 額度。
+
+- **記在哪**：`meta.json` 最上層的 `review_blocked`，套用審稿回覆時記；放行後加 `released`（時間、理由），不刪。會擋打包的 gate＝這次擋的＋還沒放行的舊意見；審稿過期時舊意見照樣擋
+- **看哪裡**：`review-report.md`〈曾被擋的意見〉，每條寫當初的等級、內容、什麼時候擋的、擋下後稿子／plan／答案改過沒有，和這次審稿的狀態：這次擋下、這次還是擋、降級、改類別、沒再報、審稿已過期。狀態只用題號對照，只給人看，不影響放行
+- **放行**：`accept` 一次放行這次的和全部舊的。放行後同一條又被報出來，算新的一筆，會再擋
+- **舊題組**：`meta.json` 沒有 `review_blocked` 的跟以前一樣，不回頭補建；下次重新審稿被擋才開始記
 
 **已錄音的題組不自動處理（#375）**：有錄音檔、而且錄音還對得上稿子（`status` 的 speak 不是過期；有錄音但 speak 沒登記的舊題組也算）時，AI 審稿被擋就停下，只出報告、印 accept 指令，不補答案、不重寫對話、不重抽，免得錄音過期、和已上線的考卷對不上。真的要改稿就自己 `run <set> --from script --force --text claude`（錄音要重錄）；稿子已經改過、錄音本來就過期的，照上面自動處理。
 
@@ -350,13 +357,15 @@ plan 回覆有超字數的可接受答案時：標準答案本身在上限內（
 
 ### 被 AI 審稿擋下時怎麼辦
 
+`run` 停在「這次審稿沒有再擋，但曾被擋的 N 條等你確認」時：看訊息列的每一條（或 `review-report.md`〈曾被擋的意見〉），去題組裡確認真的修好了。沒問題就做第 5 步；還有問題就照第 2～4 步改。
+
 `run` 停在「AI 審稿有問題，不能打包」時：
 
 1. 看 `results/sets/<id>/review-report.md` 的「疑慮的原因」，知道是哪一題、什麼問題。
 2. 要重寫對話：`uv run python -m src run results/sets/<id> --from script --force --text claude`（重寫、驗證、盲答、重新審稿，再錄音打包）。
 3. 只想改一兩句：手改 `script.json`（題目卷的句子改主題檔和題組的 `content.json`），`accept <set> script --note "改了什麼"`（改了骨架的輸入用 `accept <set> skeleton`），再 `run <set> --from validate --force --text claude`；錄音只會重念改到的片段。
 4. Section 2、3（單選、配對）：停下來的訊息和 `review-report.md`〈AI 審稿擋下後的處理〉寫了每條意見判在選項還是稿子、哪個額度用完。稿子的問題照第 2 步重寫稿子；選項本身有問題（兩個選項意思重疊）就重出題 `run <set> --from plan --force --text claude`，或重抽一套。人工重跑時額度重新算。
-5. 人工確認其實沒問題才用 `accept <set> ai_review --note "理由"` 放行。
+5. 人工確認其實沒問題才用 `accept <set> ai_review --note "理由"` 放行（這次的和曾被擋的一次放行），再跑同一行 `run` 會接著往下。當初是 `run --new` 或帶了 `--force` 的，改跑 `run <set> --text claude`，不然會再抽一套或整段重做。
 
 ### 篩選 AI 審稿的意見（#278）
 
@@ -366,7 +375,7 @@ AI 審稿很嚴格，一套四段常常十幾則意見，老師會被淹沒。�
 - **看得到計分規則**：提示詞（`src/steps/review_filter/prompt.md`，四個 section 共用）放進該段的題目卷、逐字稿、要打包出去的答案清單，和 AI 審稿指示檔裡〈How answers are marked〉那一節（程式讀同一個檔，不另外複製）。規則已經接受、或照規則本來就算錯的寫法，意見會被刪
 - **結果**：`review_filter.json` 一則一筆（`keep`、`by` 是 ai 或 program、中文摘要 `zh`、理由 `why`），`review-report.md` 列出老師看得到的和〈篩掉的意見（不給老師看）〉
 - **打包**：篩選是最新的就只帶留下的意見；沒篩選過的舊題組照舊全部帶，印「注意：AI 意見沒有篩選過」；篩選過期（AI 審稿重做過、篩選指示改過）就不打包，照訊息重跑 `run <set> --from review_filter --until review_filter --force --text claude`。程式示警只帶 AI 裁決不是誤報（`ai_ruling` 不是 `ok`）的，誤報留在 `review-report.md`
-- **結論不變**：`verdict` 和會擋下打包的 gate 照篩選前的全部意見算。它們只看 warn 以上，而 warn 以上一律保留，所以篩選前後一定相同
+- **結論不變**：`verdict` 和會擋下打包的 gate 照篩選前的全部意見算。它們只看 warn 以上，而 warn 以上一律保留，所以篩選前後一定相同。曾被擋的意見（#309）記的、對照的也是篩選前的全部意見
 - **什麼時候跑**：跟著 AI 審稿。自動模式預設做（`--no-ai-review` 一起關掉），手動模式加 `--ai-review` 才做。失敗或回覆格式不對（則數、編號、keep 不是 true／false）當成這一步失敗，不默默刪意見
 - **指紋鏈**：`meta.json` 多一個 `review_filter` 階段（來自 ai_review 的雜湊、自己指示檔的雜湊）。不在進度裡，舊題組沒有這一步，進度和 AI 審稿都不受影響
 - **已經打包好的完整考卷**（不重審、不重錄）：`uv run python -m src.backfill_filter <考卷資料夾>… --out <repo 外的資料夾> --text claude`。每份考卷一次呼叫，意見取自成品本身；輸出 `<out>/<考卷編號>/` 的 `set.json`、`audio.mp3`（原檔複製）、`review_filter.json`。寫檔前自檢：除了 AI 意見和示警，其他內容逐位元相同、留下的是原本的子序列、錄音 sha256 相同；`--out` 在 git repo 底下就拒絕；失敗的那份意見全部保留並記錄。已經有回覆而且提示詞沒變就沿用，不再呼叫
