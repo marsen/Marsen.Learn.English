@@ -218,7 +218,9 @@
       "trial": "試考帶入",
       "signup": "註冊送",
       "weekly": "每週送",
-      "perfect": "滿分送"
+      "perfect": "滿分送",
+      "invited": "受邀註冊送",
+      "invite": "邀請朋友送"
     }
   },
   "sets": {

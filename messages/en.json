@@ -218,7 +218,9 @@
       "trial": "From your trial",
       "signup": "Sign-up gift",
       "weekly": "Weekly gift",
-      "perfect": "Perfect score gift"
+      "perfect": "Perfect score gift",
+      "invited": "Invited sign-up gift",
+      "invite": "Friend invite gift"
     }
   },
   "sets": {
