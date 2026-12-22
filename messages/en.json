@@ -1119,7 +1119,7 @@
           },
           "teacher": {
             "label": "Teachers",
-            "text": "Can see the latest review of a test, but not who wrote it. Cannot see students' emails, answers, or results."
+            "text": "Can see the latest review of a test, but the page does not show who wrote it. Cannot see students' emails, answers, or results."
           },
           "inviter": {
             "label": "The friend who invited you",
