@@ -15,7 +15,7 @@
                                     驗 redirect、產生 state／nonce／verifier、寫一次性 cookie
                                     └▶ accounts.google.com（選帳號）
 Google ── 303/302 ──▶ GET /auth/google/callback?code&state（app/auth/google/callback/route.ts）
-   takeGoogleFlow(state)   取出並刪掉 cookie，驗簽、驗 state
+   takeGoogleLogin(state)  取出並刪掉 cookie，驗簽、驗 state
    LoginWithGoogle         code 換 id_token → 驗證 → email_verified → SignInByEmail
    completeLogin           設 session → 認領路人作答 → 結算 → 選去處
    └▶ 303 到 SITE_URL/<語言>/<去處>
@@ -33,7 +33,7 @@ Google ── 303/302 ──▶ GET /auth/google/callback?code&state（app/auth/
 ## 2. 帳號規則
 
 - `email_verified` 收 `true` 或字串 `"true"`（Google 文件兩種都出現過），其他一律算未驗證：不登入、不建帳號
-- email 只去空白、轉小寫，不去 Gmail 的點或 `+`，跟登入碼一致
+- email 轉小寫後比對，不去 Gmail 的點或 `+`，跟登入碼一致
 - email 有看得見的 ASCII 以外的字（含空白）就算沒有完成，而且在轉小寫**之前**檢查：U+212A（長得像 K）轉小寫會變成一般的 `k`，會登入到別人的帳號。登入碼不用，信會寄到正規化後的信箱
 - 同 email 直接登入既有帳號，角色和紀錄不動（點 1）
 - 取捨：Google 建議用 `sub` 當唯一識別，因為 email 可能換主人。這裡照點 1 用 email，跟登入碼「收得到這個信箱的信就是本人」同一個信任基礎。差別是：非 Gmail、非 Workspace 的信箱，Google 只在加入當時驗過；信箱後來換了主人，舊主人的 Google 帳號還登得進來。這是點 1 接受的風險
