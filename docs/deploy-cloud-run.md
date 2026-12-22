@@ -117,6 +117,17 @@ Google 的規定：<https://support.google.com/cloud/answer/15549049>、<https:/
 
 也可以在 GitHub 的 Actions → Deploy 手動按 Run workflow。
 
+### 升級 Next.js（#393）
+
+合併到 main 就會自動部署，挑沒人考試的時段合併。升級的 PR 不放 migration，壞了可以直接回滾；不用改環境變數。
+
+1. **合併前**：到 Cloud Run 網頁 → learn-english → Revisions（修訂版本），記下目前拿 100% 流量的 revision 名稱
+2. **上線後**：在同一個服務看 Logs 有沒有新的錯誤、Metrics 的記憶體有沒有接近上限（512Mi）。16.4 起 log 裡的錯誤類別名稱會變短（例如 `f$ [Error]`），是正常的
+3. **壞了**：先在 Revisions → Manage traffic 把 100% 流量切回第 1 步記下的 revision，再 revert 那個 PR
+4. **修好後**：流量要切回「Latest healthy revision」（最新版），不然之後的部署都不會生效
+
+16.2.7 → 16.5.3 是為了修資安漏洞（[GHSA-p3m5-59mp-jv5r](https://github.com/vercel/next.js/security/advisories/GHSA-p3m5-59mp-jv5r)），回滾等於回到有漏洞的版本，只能當暫時的，要盡快修好再上線。
+
 ### migration 的規則
 
 migration 跑完到新版上線之間，舊版程式還在服務；新版部署失敗時，舊版也會繼續跑。所以 migration 要讓舊版程式還能用：
