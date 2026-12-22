@@ -13,8 +13,9 @@ const clock = (seconds: number) => {
  *
  * 內容：判定、整體意見；整套／錄音的意見；完整考卷每一段的整段意見；每一題的題目、答案、陷阱、出處，
  * 以及 AI 的意見（老師同意、改寫、或認為不是問題）和老師的意見；最後附逐字稿。
+ * 不放審稿老師的 email：隱私權政策寫明 AI 服務只收到判定、意見、日期（#392）。
  */
-export function reviewFeedback(view: ReviewView, reviewerEmail: string | null): string {
+export function reviewFeedback(view: ReviewView): string {
   const review = view.review;
   const actions = new Map((review?.aiActions ?? []).map((a) => [a.ref, a]));
   const notes = review?.notes ?? [];
@@ -60,10 +61,7 @@ export function reviewFeedback(view: ReviewView, reviewerEmail: string | null): 
     `# Teacher review: ${view.set.setId} (${view.set.title})`,
     `Decision: ${decision}`,
   ];
-  if (review)
-    lines.push(
-      `Reviewer: ${reviewerEmail ?? "teacher"} · ${review.reviewedAt.toISOString().slice(0, 10)}`,
-    );
+  if (review) lines.push(`Reviewed: ${review.reviewedAt.toISOString().slice(0, 10)}`);
   if (review?.comment) lines.push(`Overall comment: ${review.comment}`);
 
   lines.push(

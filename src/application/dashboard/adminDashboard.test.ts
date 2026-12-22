@@ -129,6 +129,25 @@ describe("GetAdminDashboard", () => {
     );
   });
 
+  it("應該在三個區塊複製的回饋（完整版、簡短版）都不含審稿老師的 email，畫面上的 email 照舊", async () => {
+    const reviewed = async () => {
+      const v = (await dashboard(admin))!;
+      return [...v.readyToList, ...v.rejected, ...v.listedReviewed];
+    };
+    const full = await reviewed();
+    vi.spyOn(sets, "findPrivate").mockResolvedValue(null);
+    const short = await reviewed();
+    for (const rows of [full, short]) {
+      expect(rows.map((r) => r.set.setId)).toEqual(["s1-a", "s1-c", "s1-b"]);
+      for (const r of rows) {
+        expect(r.reviewerEmail).toBe("wang@marsen.me");
+        expect(r.feedback).toContain(`# Teacher review: ${r.set.setId}`);
+        expect(r.feedback).not.toContain("@");
+      }
+    }
+    for (const r of full) expect(r.feedback).toMatch(/^Reviewed: \d{4}-\d\d-\d\d$/m);
+  });
+
   it("應該讓通過的題組也能複製回饋", async () => {
     const [r] = (await dashboard(admin))?.readyToList ?? [];
     expect(r.feedback).toContain("Decision: APPROVED");

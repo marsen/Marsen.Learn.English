@@ -63,13 +63,10 @@ const secret = { setId: b.set_id, answers: b.answers, provenance: b.provenance }
 
 describe("reviewFeedback", () => {
   it("應該帶上判定、整體意見、整套與每題的意見、AI 意見與老師的處理、逐字稿", () => {
-    const text = reviewFeedback(
-      buildReviewView(set, { ...secret, transcript }, review),
-      "wang@marsen.me",
-    );
+    const text = reviewFeedback(buildReviewView(set, { ...secret, transcript }, review));
     expect(text).toContain(`# Teacher review: ${b.set_id}`);
     expect(text).toContain("Decision: REJECTED");
-    expect(text).toContain("Reviewer: wang@marsen.me · 2026-10-23");
+    expect(text).toContain("Reviewed: 2026-10-23");
     expect(text).toContain("Overall comment: Fix q07");
     const whole = text.slice(
       text.indexOf("## Whole set / audio"),
@@ -91,7 +88,6 @@ describe("reviewFeedback", () => {
   it("應該在沒有逐字稿的舊題組省略逐字稿，沒有意見的題目寫 no comments", () => {
     const text = reviewFeedback(
       buildReviewView(set, { ...secret, transcript: null }, null),
-      null,
     );
     expect(text).toContain("Decision: NOT REVIEWED");
     expect(text).not.toContain("## Transcript");
@@ -129,7 +125,6 @@ describe("reviewFeedback：完整考卷", () => {
         },
         null,
       ),
-      null,
     );
     expect(text).toContain("### q11 · Q11 · Section 2 · Before their first shift");
     expect(text).toContain("Options: A. complete an online safety course. | B. ");
@@ -190,7 +185,6 @@ describe("reviewFeedback：整段意見", () => {
           { ref: four.ref, action: "edited", text: "老師改寫的話" },
         ],
       }),
-      null,
     );
     const s2 = part(text, "## Section 2 (whole section)");
     expect(s2).toContain("- [Teacher] [05:00] 第二段的話");
@@ -217,10 +211,10 @@ describe("reviewFeedback：整段意見", () => {
   it("沒有意見的段寫 (none)；段號對不到的 AI 意見留在整套", async () => {
     const view = (await load())(null);
     const note = view.aiNotes.find((n) => n.questionId === null)!;
-    const text = reviewFeedback(
-      { ...view, aiNotes: [{ ...note, ieltsSection: 9, message: "對不到的段" }] },
-      null,
-    );
+    const text = reviewFeedback({
+      ...view,
+      aiNotes: [{ ...note, ieltsSection: 9, message: "對不到的段" }],
+    });
     expect(part(text, "## Whole set / audio · teacher: not checked")).toContain(
       "對不到的段",
     );
@@ -232,7 +226,6 @@ describe("reviewFeedback：整段意見", () => {
   it("單段考卷沒有 Section 段落，整套到題目之間和原本一樣", () => {
     const text = reviewFeedback(
       buildReviewView(set, { ...secret, transcript: null }, review),
-      null,
     );
     expect(text).not.toContain("whole section");
     expect(text).toMatch(
