@@ -27,11 +27,12 @@ vi.mock("@/infrastructure/di/examSetContainer", () => ({
   settleOverdueAttempts: () => ({ execute: async () => {} }),
 }));
 
+import { env } from "@/infrastructure/config/env";
 import { beginGoogleLogin } from "@/infrastructure/auth/googleLoginFlow";
 import { verifySessionToken } from "@/infrastructure/auth/session";
 import { GET } from "./route";
 
-/** 請求的 Host 是別的，導向還是要用 SITE_URL（http://localhost:3100） */
+/** 請求的 Host 是別的，導向還是要用 SITE_URL */
 const callback = (query: Record<string, string>) =>
   GET(
     new NextRequest(
@@ -42,7 +43,7 @@ const start = (redirectTo: string | null = "/exam/history") =>
   beginGoogleLogin({ redirectTo, locale: "zh-TW" });
 const location = (r: Response) => r.headers.get("location");
 
-const SITE = "http://localhost:3100";
+const SITE = new URL(env.siteUrl).origin;
 const FAILED = `${SITE}/zh-TW/login?error=googleFailed&redirect=%2Fexam%2Fhistory`;
 const success: VerifyLoginCodeResult = {
   ok: true,
