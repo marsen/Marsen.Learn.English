@@ -9,7 +9,8 @@
               not_run       還沒做 AI 審稿，或 AI 審稿已過期
   gate      會擋下打包的意見＝這次審稿擋的（答案不唯一、對話前後矛盾；審稿無效時沒有；照規則不收的 over_limit 不算）＋ pending。
             人工放行（accept ai_review）後是空的
-  pending   曾被擋、還沒有人放行，而且這次審稿沒有再擋的舊意見（#309）：這次沒報、降級、改類別、審稿過期都算
+  pending   曾被擋、還沒有人放行，而且這次擋的裡面沒有同一條（題號、類別、內容都一樣）的舊意見（#309）：
+            這次沒報、降級、改類別、審稿過期都算，換句話再報的也算（label 是「這次還是擋」）
   blocked   曾被擋的意見全部（meta.json 的 review_blocked，含已放行的），每筆多了 label（這次審稿的狀態）和 changed（內容改過沒有）
   filter    篩選 AI 意見的結果（review_filter.json，#278）：{state, items}；不影響 verdict 和 gate（兩者看篩選前的全部意見）
   review_redo  審稿擋下後的自動處理紀錄（events.jsonl 的 review_redo，#302）：重抽、重寫、到上限停下，每條意見判在哪一邊
@@ -20,7 +21,7 @@ from . import blocked
 from .artifact import hash_of
 from .events import REVIEW_REDO, read_events
 from .jsonio import read_json
-from .meta import check_chain, current_hashes, has_meta, load_meta, read_set
+from .meta import check_chain, has_meta, load_meta, read_set
 
 SEVERITIES = ("info", "warn", "block")
 RULINGS = ("ok", "problem")
@@ -123,7 +124,7 @@ def _blocked_items(meta, set_, ai, record, fresh):
     items = meta.get(blocked.KEY) or []
     if not items:
         return []
-    now, review = current_hashes(set_), hash_of(ai) if ai else None
+    now, review = blocked.basis_of(set_), hash_of(ai) if ai else None
     findings, stops = (ai or {}).get("findings", []), gate_findings(ai, record.get("over_limit") or ())
     return [{**x, "label": blocked.label(x, findings, stops, review, fresh), "changed": blocked.changed_since(x, now)} for x in items]
 

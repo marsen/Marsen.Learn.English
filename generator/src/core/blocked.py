@@ -2,11 +2,12 @@
 這裡只有純函式：不讀寫檔案，不 import meta／report（它們會用到這裡）。
 
 每筆：question_id、category、severity、message、suggestion、at、review（那次 ai_review.json 的雜湊）、
-basis（當時 plan／script／answer_fix 的雜湊）；放行後加 released: {at, note}，不刪。
+basis（當時的內容，見 basis_of）；放行後加 released: {at, note}，不刪。
 """
 
+from .artifact import hash_of
+
 KEY = "review_blocked"
-BASIS = ("plan", "script", "answer_fix")
 _RANK = {"info": 0, "warn": 1, "block": 2}
 _FIELDS = ("question_id", "category", "severity", "message", "suggestion")
 
@@ -16,17 +17,24 @@ def same(a, b):
     return all(a.get(k) == b.get(k) for k in ("question_id", "category", "message"))
 
 
+def basis_of(set_):
+    """被擋當時的內容，用來看之後改過沒有：plan、script 的雜湊，和補過的答案（answer_fix 的 added）的雜湊。
+    answer_fix 的 findings 只是記每條意見判在哪一邊，變了不算補過答案；沒補過就是 None。"""
+    added = (set_.get("answer_fix") or {}).get("added")
+    return {**{k: hash_of(set_[k]) if set_.get(k) else None for k in ("plan", "script")}, "answer_fix": hash_of(added) if added else None}
+
+
 def open_items(meta):
     """還沒有人放行的意見。"""
     return [x for x in (meta or {}).get(KEY) or [] if not x.get("released")]
 
 
-def record(meta, findings, review, hashes, at):
+def record(meta, findings, review, basis, at):
     """記下這次審稿擋的意見。已經有還開著的同一條就不重複記；放行過的不算，再報就是新的一筆。沒有意見就不動 meta。"""
     for f in findings:
         if any(same(f, x) for x in open_items(meta)):
             continue
-        meta.setdefault(KEY, []).append({**{k: f.get(k) for k in _FIELDS}, "at": at, "review": review, "basis": {k: hashes.get(k) for k in BASIS}})
+        meta.setdefault(KEY, []).append({**{k: f.get(k) for k in _FIELDS}, "at": at, "review": review, "basis": basis})
 
 
 def drop(meta, findings, review):
@@ -69,9 +77,9 @@ def label(item, findings, gate, review, fresh):
     return "沒再報"
 
 
-def changed_since(item, hashes):
-    """擋下之後，稿子／plan／補答案改過沒有。"""
+def changed_since(item, now):
+    """擋下之後，稿子／plan／補答案改過沒有。now：現在的 basis_of。"""
     names = {"script": "稿子改過", "plan": "plan 換過，題目可能不同", "answer_fix": "補過答案"}
     basis = item.get("basis") or {}
-    changed = [text for k, text in names.items() if basis.get(k) != hashes.get(k)]
+    changed = [text for k, text in names.items() if basis.get(k) != now.get(k)]
     return "、".join(changed) or "擋下後內容沒改過"

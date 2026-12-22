@@ -9,8 +9,9 @@
 
 ## 怎麼存、什麼時候記
 
-- `meta.json` 最上層加 `review_blocked`（陣列）：`question_id`、`category`、`severity`、`message`、`suggestion`、`at`、`review`（那次 `ai_review.json` 的雜湊）、`basis`（當時 `plan`／`script`／`answer_fix` 的雜湊）。關掉後加 `released: {at, note}`，不刪。沒有意見就不建這個鍵
+- `meta.json` 最上層加 `review_blocked`（陣列）：`question_id`、`category`、`severity`、`message`、`suggestion`、`at`、`review`（那次 `ai_review.json` 的雜湊）、`basis`（當時 `plan`、`script`、補過的答案的雜湊）。關掉後加 `released: {at, note}`，不刪。沒有意見就不建這個鍵
 - 套用審稿回覆、登記指紋之後就記（`pipeline.apply_response`），手動貼回覆和自動模式走同一處
+- `basis` 的補答案只算 `answer_fix.json` 的 `added`（沒有檔案或是空的都記 null）：`findings` 變了不是補過答案，報告不能寫「補過答案」。審稿的指紋鏈不變
 - 還開著、而且題號＋類別＋內容都相同的不重複記；已放行的不算，再報就是新的一筆、再擋
 - 重抽 plan 時舊意見留著，報告標「plan 換過，題目可能不同」；重新抽籤（draw）是新的 `meta.json`，自然清空
 - 純函式放 `core/blocked.py`，不碰檔案

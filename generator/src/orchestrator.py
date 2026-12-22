@@ -363,7 +363,7 @@ def _review_gate(d, content, flags, out):
     填空題：答案清單的問題補答案，對話的問題重寫對話。對話只重寫 1 次；重寫後再審報出的答案清單問題還能補 1 次，補完一定要再審過。
     選擇題：見 _choice_gate（#302）。
     已錄音的題組（_recorded）不自動處理，停下來只印意見和 accept 指令（#375）。
-    曾被擋、這次沒再擋的舊意見（pending，#309）不送去自動處理；這次沒有新的問題時，還有舊意見就停下來等人確認。回傳結束碼。"""
+    更早被擋、還沒確認的舊意見（pending，#309；內容和這次擋的一字不差的算這次的）不送去自動處理；這次沒有新的問題時，還有舊意見就停下來等人確認。回傳結束碼。"""
     report = build_report(d, content)
     pending = report.get("pending") or []
     gate = [f for f in report["gate"] if f not in pending]     # 這次審稿擋的，只有這些會自動處理

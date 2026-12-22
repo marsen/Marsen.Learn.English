@@ -115,6 +115,30 @@ def test_expired_review_still_blocks_the_bundle(tmp_path):
     assert qgen("bundle", d, "--out", tmp_path / "out")[0] == 0
 
 
+BOOKS = [{"question_id": "q08", "accepted": ["books"]}]
+
+
+@pytest.mark.parametrize("before, after, fixed", [
+    (None, [], False),                                           # 只是記下每條判在哪一邊，沒補答案
+    (BOOKS, BOOKS, False),                                       # 之前補的還在，這次只有 findings 變
+    (None, BOOKS, True),
+    (BOOKS, [*BOOKS, {"question_id": "q03", "accepted": ["Wittersham Lane"]}], True),
+])
+def test_report_says_answers_were_added_only_when_they_were(tmp_path, before, after, fixed):
+    """報告的「補過答案」只看 answer_fix.json 的 added；只有 findings 變不算（給人決定放不放行用，不能說錯）。"""
+    d = stamped_fixture(tmp_path)
+
+    def fixes(added, side):
+        (d / "answer_fix.json").write_text(json.dumps({"set_id": d.name, "added": added, "findings": [{"question_id": "q02", "fix_in": side}]}))
+    if before is not None:
+        fixes(before, "answers")
+    review(d, tmp_path, OLD)
+    fixes(after, "transcript")
+    review(d, tmp_path)
+    (x,) = report(d)["pending"]
+    assert x["changed"] == ("補過答案" if fixed else "擋下後內容沒改過")
+
+
 # ---- 人工放行 ----
 
 def test_accept_closes_everything_and_a_new_report_blocks_again(tmp_path):
