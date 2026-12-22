@@ -1096,7 +1096,7 @@
         "lead": "All of these are needed to run the site. There are no advertising or analytics cookies. The last two are kept in your browser's localStorage and are not cookies.",
         "items": {
           "session": "Keeps you logged in. Up to 7 days; deleted when you log out.",
-          "guestKey": "Set only when you start or submit a test without logging in. Used to find your answers again and to limit audio requests. 90 days; it is not deleted early when you log in.",
+          "guestKey": "Set only when you start or submit a test without logging in. Used to find your answers again and to limit audio requests, and to avoid counting the same browser twice when we count how many people take tests. 90 days; it is not deleted early when you log in.",
           "inviteCode": "Set when you open an invite link, to remember the invite code. 14 days; deleted once you log in.",
           "googleLogin": "Set when you select “Continue with Google”, to confirm the login was started by the same browser. 10 minutes; deleted when you return from Google.",
           "locale": "Set when you switch languages, to remember your choice. 1 year.",
