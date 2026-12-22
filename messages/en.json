@@ -52,10 +52,10 @@
   "login": {
     "title": "Log in / Sign up",
     "backHome": "Back to home",
-    "description": "Enter your email and we'll send you a login code. No password needed. Your account is created automatically the first time.",
+    "description": "Enter your email to get a login code. No password. New accounts are created automatically.",
     "email": "Email",
-    "sendCode": "Send me a login code",
-    "sent": "We sent a login code to <b>{email}</b>. Check your inbox (valid for {minutes} minutes).",
+    "sendCode": "Send code",
+    "sent": "Code sent to <b>{email}</b> (valid for {minutes} minutes).",
     "devCode": "Dev mode (no email service configured): the login code is {code}",
     "code": "Login code",
     "submit": "Log in",
@@ -63,11 +63,11 @@
     "resend": "Send a new code",
     "changeEmail": "Use a different email",
     "invite": {
-      "title": "A friend invited you to practice listening",
-      "description": "Sign up and get 1 extra test. Enter your email and we'll send you a login code. No password needed.",
-      "member": "Already a member? Just enter your email to log in.",
+      "title": "A friend invited you",
+      "description": "Sign up for 1 extra test. Enter your email to get a login code. No password.",
+      "member": "Already a member? Just log in.",
       "trial": "Try a free test first",
-      "invalid": "This invite link isn't valid. You can still sign up."
+      "invalid": "Invalid invite link. You can still sign up."
     }
   },
   "errors": {
@@ -75,11 +75,11 @@
       "invalidEmail": "Please enter a valid email address",
       "malformedCode": "The login code is 6 digits",
       "wrongCode": "Wrong code. {remaining, plural, one {# try} other {# tries}} left",
-      "codeExpired": "This code no longer works (expired, already used, or too many wrong tries). Please request a new one",
+      "codeExpired": "Code expired, used, or tried too many times. Request a new one",
       "cooldown": "A code was just sent. Please wait {seconds} seconds and try again",
-      "emailHourlyLimit": "Too many codes sent to this email this hour. Please try again in an hour",
-      "ipHourlyLimit": "Too many requests from this network this hour. Please try again in an hour",
-      "signupsFull": "Sign-ups are full for today. Please come back tomorrow"
+      "emailHourlyLimit": "Too many codes for this email. Try again in an hour",
+      "ipHourlyLimit": "Too many requests from this network. Try again in an hour",
+      "signupsFull": "Sign-ups are full today. Come back tomorrow"
     },
     "review": {
       "notLoggedIn": "Please log in first",
@@ -92,7 +92,7 @@
       "editedAiNoteEmpty": "An edited AI comment can't be empty. Choose “No change needed” instead",
       "badPayload": "Your review couldn't be sent. Please reload the page and try again",
       "verdictMissing": "{count, plural, one {# item hasn't} other {# items haven't}} been checked yet",
-      "submitFailed": "Couldn't submit (network or site problem). Your verdicts and comment are still kept in this browser; please try submitting again later."
+      "submitFailed": "Couldn't submit (network or site problem). Your work is saved in this browser; try again later."
     },
     "manage": {
       "notLoggedIn": "Please log in first",
@@ -127,23 +127,23 @@
   },
   "errorPage": {
     "title": "Something went wrong",
-    "body": "We can't show this page. Head back to the home page to keep going.",
+    "body": "This page can't be shown.",
     "home": "Home"
   },
   "dashboard": {
     "title": "Dashboard",
     "reviewHeading": "Review",
     "manageHeading": "Manage",
-    "noTrialWarning": "No public set yet: the homepage free test links to the exam list. Go to <sets>Sets</sets> and make one Public."
+    "noTrialWarning": "No public set: the homepage free test goes to the exam list. Make one Public in <sets>Sets</sets>."
   },
   "teacherDashboard": {
-    "intro": "Sets reviewed by another teacher disappear from your list automatically, so nothing gets reviewed twice.",
+    "intro": "Sets reviewed by other teachers leave your list automatically.",
     "pending": "Sets waiting for your review",
     "oldestToday": "The oldest was uploaded today",
     "oldestWaited": "The oldest has been waiting {waited}",
     "reviewedThisMonth": "You reviewed this month",
     "listTitle": "To review (oldest first)",
-    "empty": "Nothing to review right now. Thank you!",
+    "empty": "Nothing to review. Thank you!",
     "colSet": "Set",
     "colTitle": "Title",
     "colAi": "AI check",
@@ -167,8 +167,8 @@
     },
     "accessHint": {
       "unlisted": "Unlisted: nobody can take it",
-      "members": "Listed: joins the unlock pool right away (no need to wait for review); students can take it once they receive it; teachers can take it right away. No one can take it if a teacher rejects it",
-      "public": "Public: the free test, only one site-wide; anyone can take it, no review needed"
+      "members": "Listed: joins the unlock pool without waiting for review. Students need to receive it; teachers can take it now. Rejected sets can't be taken",
+      "public": "Public: the one free test site-wide; anyone can take it, no review needed"
     },
     "fullExamBadge": "Full test",
     "statusTag": {
@@ -267,22 +267,22 @@
       "fullExam": "3.0: full test (four sections) with a transcript"
     },
     "trialLabel": "Free test:",
-    "noTrialWarning": "No public set yet: the homepage free test links to the exam list. Pick one below and click “Public”.",
-    "confirmReplacePublic": "Only one set can be public: this replaces the current public set {setId} (it becomes Listed). Continue?",
+    "noTrialWarning": "No public set: the homepage free test goes to the exam list. Pick one below and click “Public”.",
+    "confirmReplacePublic": "Only one set can be public. {setId} will become Listed. Continue?",
     "selectAll": "Select all",
     "select": "Select {setId}",
     "deleteSelected": "Delete {count} selected",
-    "deleteSelectedConfirm": "Delete {count} sets? {taken} of them have been taken (scores are kept). This can't be undone.",
+    "deleteSelectedConfirm": "Delete {count} sets? {taken} have been taken (scores are kept). This can't be undone.",
     "colEdit": "Edit",
     "edit": "Edit",
     "deletedLink": "Deleted sets",
     "deletedHeading": "Deleted sets",
-    "deletedHint": "Read-only: can't be restored or taken. Attempts started before deletion can still be finished and their results viewed.",
+    "deletedHint": "Read-only: no restore or new attempts. Attempts already started can be finished and viewed.",
     "deletedEmpty": "No deleted sets.",
     "colDeletedAt": "Deleted",
     "backToList": "Back to sets",
     "unlisting": "Unlisting",
-    "unlistingHint": "After unlisting, a set can be overwritten with the same ID only after a waiting period (so anyone mid-exam can finish)."
+    "unlistingHint": "After unlisting, wait a while (so exams can finish) before overwriting the same ID."
   },
   "review": {
     "metaTitle": "Review",
@@ -307,7 +307,7 @@
     "saved": "Review saved.",
     "update": "Update review",
     "submit": "Submit review",
-    "wholeSetHint": "Comments that aren't about one question, e.g. the story doesn't add up, or the whole recording is too fast.",
+    "wholeSetHint": "For comments not about one question, e.g. plot holes or overall speed.",
     "playFrom": "Listen from where the answer to question {n} is said",
     "answerDetails": "Answer details and where it's said",
     "evidence": "Where it's said",
@@ -329,9 +329,9 @@
     "transcript": "Transcript",
     "transcriptHint": "Click a time to play from there.",
     "transcriptSection": "Section {n}",
-    "noTranscript": "This set was packed before transcripts were included, so the ▶ buttons and the transcript aren't available.",
-    "audioMissing": "This set's recording can't be loaded. Ask an admin to upload it again.",
-    "unsavedComment": "You have a comment you haven't saved. Save or cancel it first.",
+    "noTranscript": "No transcript for this set, so no ▶ buttons.",
+    "audioMissing": "Recording won't load. Ask an admin to re-upload.",
+    "unsavedComment": "Save or cancel your unsaved comment first.",
     "close": "Close (Esc)",
     "showAiOriginal": "Show the AI's original",
     "chipAi": "{count} AI",
@@ -349,7 +349,7 @@
     "pending": "{count} left to check",
     "nextPending": "Next to check: {target}",
     "noPending": "Nothing left to check",
-    "submitAtTop": "When the comment is done, submit with the button in the audio bar at the top.",
+    "submitAtTop": "Done? Press submit in the audio bar above.",
     "resultPass": "→ Pass",
     "resultFail": "→ Fail",
     "full": {
@@ -357,8 +357,8 @@
       "options": "Options"
     },
     "draftHint": "Your verdicts are kept in this browser; they count only after you submit.",
-    "draftStale": "Your saved draft was out of date (the review was submitted elsewhere or the set was re-uploaded), so it was cleared.",
-    "leaveConfirm": "Your review isn't submitted yet (a draft is kept in this browser). Leave this page?",
+    "draftStale": "Outdated draft cleared (submitted elsewhere or set re-uploaded).",
+    "leaveConfirm": "Not submitted yet (draft saved). Leave?",
     "flow": {
       "sectionN": "Section {n}",
       "summary": "Summary",
@@ -387,10 +387,10 @@
       "notHandledTag": "Not answered",
       "summaryHeading": "Summary: progress of the four sections",
       "openAiTitle": "{count} AI notes not answered",
-      "openAiNote": "Keeping a note means you agree with the AI. This doesn't block submitting — just take a last look.",
+      "openAiNote": "Keeping a note means you agree. It doesn't block submitting.",
       "noOpenAi": "All AI notes have been answered.",
       "wholeSection": "Section {n} (whole)",
-      "submitNeeds": "Submit becomes available when all four sections are done and the whole set is checked.",
+      "submitNeeds": "Finish all four sections and the whole set to submit.",
       "judgeSet": "Check the whole set",
       "awaitingDone": "Press Finish"
     },
@@ -414,7 +414,7 @@
         "middle": "Middle-aged",
         "old": "Older"
       },
-      "reuploadHint": "Full tests uploaded before the site started keeping narrator data don't have it. Upload the test again (overwrite) to see it."
+      "reuploadHint": "Older uploads lack narrator data. Re-upload to see it."
     }
   },
   "permissions": {
@@ -436,7 +436,7 @@
   },
   "accounts": {
     "title": "Permissions",
-    "description": "Assign roles to each account. An account can have several roles, and it can use everything those roles allow. You can't remove your own admin role.",
+    "description": "Accounts can have several roles and get all their permissions. You can't remove your own admin role.",
     "addHeading": "Add an account",
     "emailPlaceholder": "email",
     "add": "Add",
@@ -456,8 +456,8 @@
     "next": "Next month →",
     "month": "{month}/{year}",
     "teachersHeading": "By teacher",
-    "teachersHint": "A set reviewed more than once (decision changed) counts as one. Approved or rejected follows the latest decision.",
-    "empty": "No reviews this month yet.",
+    "teachersHint": "Repeat reviews of a set count once; the latest decision applies.",
+    "empty": "No reviews this month.",
     "colTeacher": "Teacher",
     "colSets": "Sets reviewed",
     "colApproved": "Approved",
@@ -470,7 +470,7 @@
   },
   "uploadSet": {
     "title": "Upload sets",
-    "description": "Sets the AI has concerns about can be uploaded too. A teacher will review them.",
+    "description": "Sets the AI flagged can be uploaded too; a teacher reviews them.",
     "pickFolder": "Choose a folder",
     "pickHint": "Choose Question.Generator's <code>results/out</code>, or the folder of a single set. Each set needs set.json and audio.mp3.",
     "topFolder": "(top level)",
@@ -511,10 +511,10 @@
     "list": "List",
     "makePublic": "Make public",
     "rejectedHeading": "Has problems",
-    "rejectedHint": "Sets rejected by a teacher. Upload a new version once fixed, or delete it if it can't be fixed.",
+    "rejectedHint": "Upload a fixed version, or delete.",
     "rejectedEmpty": "No rejected sets.",
     "listedHeading": "Feedback on listed sets",
-    "listedHint": "Passed by a teacher and already listed, latest review first.",
+    "listedHint": "Approved and listed, newest review first.",
     "rejectedBy": "Rejected by {who} on <day></day>",
     "overallComment": "Overall comment: {text}",
     "noteTargetWhole": "Whole set / audio",
@@ -525,8 +525,8 @@
     "discuss": "💬 Discuss with the teacher",
     "copyFeedbackForAi": "📋 Copy feedback (to paste into AI)",
     "uploadFix": "⬆︎ Upload a fixed version",
-    "deleteConfirm": "Delete the whole set? This can't be undone.",
-    "deleteConfirmTaken": "Delete the whole set? It has been taken {count} times (scores are kept). This can't be undone.",
+    "deleteConfirm": "Delete the whole set? Can't be undone.",
+    "deleteConfirmTaken": "Delete the whole set? Taken {count} times (scores kept). Can't be undone.",
     "deleteConfirmButton": "Yes, delete",
     "topicsHeading": "Topics",
     "fakeData": "Sample data",
@@ -540,20 +540,20 @@
   },
   "studentDashboard": {
     "recommendNew": "Recommended next",
-    "recommendRetry": "You've taken them all! Try your lowest score again",
-    "nextGrant": "Your next new test arrives <time></time>",
-    "allOwned": "You own every test. Once new tests are added, you'll get one the next week",
+    "recommendRetry": "All done! Retry your lowest score",
+    "nextGrant": "Next test arrives <time></time>",
+    "allOwned": "You own every test. New ones arrive the week after they're added",
     "questionCount": "{count, plural, one {# question} other {# questions}}",
     "bestScore": " · Best so far: {percent}",
     "start": "Start practicing",
     "retry": "Try again",
-    "noExams": "There are no tests to take yet. Check back later.",
-    "notTaken": "Tests you haven't taken",
+    "noExams": "No tests yet. Check back later.",
+    "notTaken": "Not taken yet",
     "papersUnit": "{count, plural, one {test} other {tests}}",
     "challenge": "Take one now →",
     "viewAll": "See all tests →",
     "scoresHeading": "My scores",
-    "scoresEmpty": "Finish your first test and your scores will show up here.",
+    "scoresEmpty": "Take a test to see your scores here.",
     "attempts": "Taken",
     "timesUnit": "{count, plural, one {time} other {times}}",
     "average": "Average correct",
@@ -561,7 +561,7 @@
     "recentN": "Last {count, plural, one {# test} other {# tests}}",
     "barTitle": "{title}: {score} / {total}",
     "weakHeading": "Question types you miss most",
-    "weakHint": "Watch out for these traps when you practice.",
+    "weakHint": "Watch for these traps.",
     "weakStat": "Missed <b>{wrong}</b> of {seen}",
     "bestBand": " · Best band: {band}",
     "fullExamsHeading": "Full tests",
@@ -576,8 +576,8 @@
     "metaDescription": "Free English listening mock tests you can take online. Audio is played once, and marking is instant with an estimated band.",
     "title": "Listening tests",
     "guestHint": "<login>Sign up</login> for more tests",
-    "guestHintInfo": "These tests are free. Sign up or log in to take more tests and see the answers.",
-    "empty": "There are no tests to take right now.",
+    "guestHintInfo": "These tests are free. Log in for more tests and the answers.",
+    "empty": "No tests right now.",
     "fullExam": "Full test · {sections} sections, {count} questions",
     "singleSection": "Section 1 · {count, plural, one {# question} other {# questions}}",
     "taken": "Taken {count, plural, one {# time} other {# times}} · Best {score} / {total}",
@@ -591,28 +591,28 @@
     "badge": "New"
   },
   "inviteCard": {
-    "title": "Invite a friend, you each get 1 extra test",
-    "description": "It counts when your friend signs up with your link. You can earn up to {max, plural, one {# test} other {# tests}} this way.",
+    "title": "Invite a friend, both get 1 test",
+    "description": "Your friend signs up with your link. You can earn up to {max, plural, one {# test} other {# tests}}.",
     "copy": "Copy link",
     "share": "Share",
-    "shareText": "I practice English listening on ListenMore. Sign up with my link and get 1 extra test."
+    "shareText": "Practice English listening on ListenMore. Sign up with my link for 1 extra test."
   },
   "exam": {
     "metaTitle": "Test",
     "metaTitleOf": "{title} — Free English listening test",
     "metaDescription": "Take “{title}” online: the audio plays once, you answer as you listen, and marking is instant with an estimated band.",
     "rules": {
-      "start": "The recording starts as soon as you press start",
-      "once": "<b>It plays only once and can't be paused or rewound</b>",
-      "autoSubmit": "Your answers are submitted automatically when it ends"
+      "start": "Audio starts when you press start",
+      "once": "<b>Plays once. No pause or rewind</b>",
+      "autoSubmit": "Auto-submits when it ends"
     },
     "overview": "About {minutes} min · {questions, plural, one {# question} other {# questions}} · {sections, plural, one {# section} other {# sections}}",
     "volumeTest": "Check your volume first",
-    "volumeTestHint": "This is a sample recording, not the test. Play or pause it as much as you like; no timer starts. Set your volume, then press \"Start the test\".",
+    "volumeTestHint": "Sample audio, not the test. Play or pause freely; no timer. Set your volume, then press \"START\".",
     "start": "START",
     "starting": "Starting…",
-    "resuming": "Your last test wasn't submitted. Submitting it with your saved answers…",
-    "submitted": "Submitted. Opening your results…",
+    "resuming": "Submitting your last unfinished test…",
+    "submitted": "Submitted. Opening results…",
     "statusStart": "The recording is starting.",
     "statusSection": "Section {n} · ",
     "statusListen": "Recording playing. Fill in the answers as you listen.",
@@ -626,15 +626,15 @@
     },
     "submit": "Submit",
     "submitting": "Submitting…",
-    "confirmSubmit": "Are you sure you want to submit?",
-    "confirmSubmitUnanswered": "{count, plural, one {# question is} other {# questions are}} still blank. Are you sure you want to submit?",
-    "leaveConfirm": "This action will submit your test.",
+    "confirmSubmit": "Submit now?",
+    "confirmSubmitUnanswered": "{count, plural, one {# question} other {# questions}} blank. Submit anyway?",
+    "leaveConfirm": "Leaving will submit your test.",
     "errors": {
-      "submitFailed": "Couldn't submit: {message}. Your answers are still here. Please press \"Submit\" again.",
+      "submitFailed": "Couldn't submit: {message}. Your answers are safe. Press \"Submit\" again.",
       "attemptNotFound": "This attempt wasn't found",
-      "audioFailed": "The recording failed to play. You can keep answering and submit yourself.",
-      "audioInterrupted": "The recording was interrupted. Please refresh the page and try again.",
-      "autoplayBlocked": "The recording couldn't start automatically. Please refresh the page and try again."
+      "audioFailed": "Audio failed. Keep answering, then submit.",
+      "audioInterrupted": "Audio interrupted. Refresh and try again.",
+      "autoplayBlocked": "Autoplay blocked. Refresh and try again."
     },
     "full": {
       "sectionHeading": "Section {n} (Questions {a}–{b})",
@@ -651,7 +651,7 @@
       "sectionLeft": "Section {n} · {count, plural, one {# question} other {# questions}} left blank",
       "sectionDone": "Section {n} ✓ all answered",
       "backTo": "Back to Section {n}",
-      "confirmHint": "You can't change your answers after submitting. Your answers are submitted automatically when the recording ends.",
+      "confirmHint": "No changes after submitting. Auto-submits when the audio ends.",
       "recheck": "Keep checking",
       "confirmSubmit": "Yes, submit",
       "steps": "Test sections",
@@ -661,7 +661,7 @@
       "viewingSubmit": "Viewing the submit page",
       "audioAt": "♪ Recording in Section {n}",
       "audioHere": "The recording is in this section",
-      "onlyForward": "You can page back and forth through the questions and submit on the last page"
+      "onlyForward": "Page back and forth; submit on the last page"
     },
     "progressAria": "Recording progress",
     "focus": {
@@ -683,7 +683,7 @@
     "unavailable": {
       "title": "Exam unavailable",
       "body": "Locked or no longer offered.",
-      "unlistedBody": "It's unlisted, but you can still review it.",
+      "unlistedBody": "Unlisted, but you can still review it.",
       "missingBody": "No exam with this ID.",
       "toExams": "My exams",
       "toSets": "Review"
@@ -699,12 +699,12 @@
     "band": "Band {band}"
   },
   "result": {
-    "leftExam": "You left the page during the test, so it was submitted with the answers you had saved.",
-    "leftExamLate": "You left the page during the test and came back after the time limit (recording length + {minutes} minutes), so this attempt was recorded as blank with a score of 0.",
-    "submittedLate": "The answers were submitted after the time limit (recording length + {minutes} minutes), so this attempt was recorded as blank with a score of 0.",
+    "leftExam": "You left mid-test, so your saved answers were submitted.",
+    "leftExamLate": "You left and returned after the time limit (audio + {minutes} min). Scored 0.",
+    "submittedLate": "Submitted after the time limit (audio + {minutes} min). Scored 0.",
     "title": "Your results",
     "signupTitle": "Sign up free to see the answers",
-    "sendSignupCode": "Email me a code",
+    "sendSignupCode": "Send code",
     "blank": "(blank)",
     "accepted": "(also accepted: {list})",
     "band": "Estimated band: {band}",
@@ -728,7 +728,7 @@
     "retake": "Take it again",
     "examList": "All tests",
     "backToExamList": "Back to tests",
-    "perfectGrant": "Perfect score! You got a new exam. <exams>See it in your exam list</exams>."
+    "perfectGrant": "Perfect score! You got a new test. <exams>See it</exams>."
   },
   "landing": {
     "metaTitle": "ListenMore — Free English Listening Mock Tests for IELTS Practice",
@@ -747,7 +747,7 @@
       "badge": "Free · Start now",
       "titleLine1": "Listening takes practice.",
       "titleLine2": "Here's plenty.",
-      "lead": "Every listening mock test shows you what you missed. Luckily, there's always another one.",
+      "lead": "Every mock test shows what you missed. And there's always another one.",
       "cta": "Start test",
       "secondary": "Or try 2 questions first →",
       "note": "",
@@ -756,23 +756,23 @@
     },
     "features": {
       "title": "Train smarter. Score higher.",
-      "lead": "Unlimited mock tests, exam-real timing, instant marking and AI-powered insights, all in one place.",
+      "lead": "Unlimited mock tests, real exam timing, instant marking, AI insights.",
       "items": {
         "unlimited": {
           "title": "Unlimited practice",
-          "body": "Fresh listening mock tests, added all the time. Practice as much as you want."
+          "body": "New tests added all the time."
         },
         "realPace": {
           "title": "Exam-real simulation",
-          "body": "Real timing, audio played once, real test pressure. Walk into test day like you've done it a hundred times."
+          "body": "Real timing, audio played once. Test day will feel familiar."
         },
         "instantGrading": {
           "title": "Your score in seconds",
-          "body": "Hit submit, get your score. No waiting, no answer key, no guesswork."
+          "body": "Hit submit, get your score."
         },
         "weakTraps": {
           "title": "AI weak-spot analysis",
-          "body": "Our AI pinpoints the traps that cost you marks, so you know exactly what to fix next."
+          "body": "Our AI finds the traps costing you marks."
         }
       }
     },
@@ -781,29 +781,29 @@
       "items": {
         "open": {
           "title": "Hit start",
-          "body": "No sign-up, no setup. Your mock test starts in one click."
+          "body": "No sign-up. One click to start."
         },
         "listen": {
           "title": "Listen like it's test day",
-          "body": "We guide you through reading time, so you always know where to look."
+          "body": "Reading-time prompts show you where to look."
         },
         "review": {
           "title": "Unlock the answers",
-          "body": "Get your score instantly. Sign in free with just your email to see every correct answer and track your progress."
+          "body": "Get your score instantly. Log in free with your email to see answers and track progress."
         }
       }
     },
     "demo": {
       "title": "Try 2 questions. Right now.",
-      "lead": "A quick taste of a real mock test. The audio plays once, just like the exam, so listen closely.",
-      "idle": "Press play to start. The audio plays only once.",
+      "lead": "From a real mock test. The audio plays once.",
+      "idle": "Press play (plays once)",
       "playing": "Playing now. Answer as you listen.",
-      "ended": "That's the end of the audio. Check your answers.",
+      "ended": "Audio ended. Check your answers.",
       "submit": "Submit",
       "playAria": "Play the sample audio",
-      "playFailed": "The audio didn't play. Refresh the page and try again.",
+      "playFailed": "Playback failed. Refresh and try again.",
       "transcript": "Transcript",
-      "fullTest": "Ready for more? Take the full test (10 questions) →",
+      "fullTest": "Take the full test (10 questions) →",
       "correct": "Question {number}: Correct!",
       "wrong": "Question {number}: The answer is {answer}"
     },
@@ -812,15 +812,15 @@
       "items": {
         "price": {
           "q": "Is it really free?",
-          "a": "Yes. Jump into a full mock test right now, no sign-up needed. Create a free account to unlock more tests, see every correct answer and track your progress."
+          "a": "Yes. Take a full mock test with no sign-up. A free account unlocks more tests, answers and progress tracking."
         },
         "author": {
           "q": "Who creates the tests?",
-          "a": "Every test is AI-generated in a 4-section, 40-question listening test format and reviewed by a teacher before it goes live. Real exam style, fresh content, every time."
+          "a": "AI-generated in a 4-section, 40-question format and reviewed by a teacher before going live."
         },
         "score": {
           "q": "Will this boost my listening score?",
-          "a": "Practice is what moves your score. Each mock test here trains you on one part of a 4-section listening test, so the more you take, the more ready you'll be for all 40 questions on test day."
+          "a": "Practice is what moves your score. Each test trains one part of a 4-section listening test, so the more you take, the readier you'll be for all 40 questions."
         }
       }
     },

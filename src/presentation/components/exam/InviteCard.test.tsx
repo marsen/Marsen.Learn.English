@@ -20,9 +20,9 @@ const render = (locale: "zh-TW" | "en", max = 5) =>
 
 describe("邀請朋友區塊（#354）", () => {
   it("應該寫明最多可以拿幾份，份數照設定", () => {
-    expect(render("zh-TW")).toContain("你最多可以拿 5 份。");
-    expect(render("zh-TW", 3)).toContain("你最多可以拿 3 份。");
-    expect(render("en")).toContain("You can earn up to 5 tests this way.");
+    expect(render("zh-TW")).toContain("你最多拿 5 份。");
+    expect(render("zh-TW", 3)).toContain("你最多拿 3 份。");
+    expect(render("en")).toContain("You can earn up to 5 tests.");
   });
 
   it("應該把連結當文字顯示、不能點，而且不帶語言", () => {

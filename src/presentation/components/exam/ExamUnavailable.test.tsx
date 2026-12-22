@@ -26,7 +26,7 @@ describe("ExamUnavailable 考卷不能考", () => {
   it("下架（老師、管理員）：明講下架，有回考卷清單和直接去這份審稿頁的按鈕", () => {
     const html = render("unlisted");
     expect(text(html)).toContain("Exam unavailable");
-    expect(text(html)).toContain("unlisted");
+    expect(text(html)).toContain("Unlisted");
     expect(html).toMatch(/href="[^"]*\/exam"/);
     expect(html).toMatch(/href="[^"]*\/admin\/sets\/43452687"/);
     expect(text(html)).not.toContain("Something went wrong");
@@ -35,7 +35,7 @@ describe("ExamUnavailable 考卷不能考", () => {
   it("其他情況：只說不能考，不提下架、沒有題組清單的按鈕", () => {
     const html = render("notFound");
     expect(text(html)).toContain("Exam unavailable");
-    expect(text(html)).not.toContain("unlisted");
+    expect(text(html)).not.toContain("Unlisted");
     expect(html).toMatch(/href="[^"]*\/exam"/);
     expect(html).not.toContain("/admin/sets");
   });
