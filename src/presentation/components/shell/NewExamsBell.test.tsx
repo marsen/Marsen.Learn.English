@@ -62,10 +62,14 @@ describe("NewExamsBellView（頂列新考卷通知）", () => {
     expect(html).toContain("C18T2");
   });
 
-  it("應該在每份考卷標題下寫怎麼來的，跟著語言（#385）", () => {
+  it("應該在每份考卷標題上面標怎麼來的，跟著語言（#385、#388）", () => {
     const zhHtml = render({ unseen: 0, open: true });
-    expect(zhHtml).toMatch(/C18T1<span class="[^"]*\bblock\b[^"]*">註冊送<\/span>/);
-    expect(zhHtml).toMatch(/C18T2<span class="[^"]*\bblock\b[^"]*">滿分送<\/span>/);
+    expect(zhHtml).toMatch(
+      /<span aria-hidden="true">🎁<\/span><span>註冊送<\/span><\/span><span class="[^"]*\bblock\b[^"]*">C18T1</,
+    );
+    expect(zhHtml).toMatch(
+      /<span aria-hidden="true">⭐<\/span><span>滿分送<\/span><\/span><span class="[^"]*\bblock\b[^"]*">C18T2</,
+    );
     const enHtml = render({ unseen: 0, open: true }, "en");
     expect(enHtml).toContain(">Sign-up gift</span>");
     expect(enHtml).toContain(">Perfect score gift</span>");
