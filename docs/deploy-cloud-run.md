@@ -35,13 +35,13 @@
 
 **1. 第一次設定（Google Auth Platform，整個專案做一次）**
 
-1. 按 Get started：App name 填網站名稱、選支援 email；Audience 選 **External**；填聯絡 email，完成
+1. 按 Get started：App name 填「Marsen's Pro」（和 AIris 共用）、選支援 email；Audience 選 **External**；填聯絡 email，完成
 2. 左邊 **Data Access** → Add or remove scopes：只勾 `openid`、`…/auth/userinfo.email`。不要加別的，加了敏感的 scope 就要送審
 3. 左邊 **Branding** → Authorized domains：加正式網站的網域（例如 `marsen.me`；本機的 `localhost` 不用加）。**Logo 不要上傳**：有 logo 就要通過品牌驗證才會顯示
 4. 左邊 **Audience** → Publishing status：
    - 只要 `openid`、`email` 時，停在 **Testing** 也是任何 Google 帳號都能登入：不用加測試名單、不會看到警告、授權不會 7 天到期（Google 對這幾個基本 scope 的例外，見 <https://support.google.com/cloud/answer/15549945>）
    - 要按 **Publish app** 改成 In production，Google 規定 Branding 要填首頁和**隱私權政策**網址，先做完下面第 5 步
-   - 沒通過品牌驗證時，選帳號的畫面顯示的是網域，不是網站名稱，不影響登入
+   - 沒通過品牌驗證時，選帳號的畫面顯示的是網域，不是 App 名稱，不影響登入
 
 **2. 建用戶端（本機、正式各建一個，本機的金鑰外流不會影響正式）**
 
@@ -74,7 +74,7 @@
 | 本機按了一直沒有完成 | 要從 `http://localhost:3100` 開，不能用 `127.0.0.1` 或區網 IP（手機連不到，手機要在正式網站測） |
 | 沒有按鈕 | 兩個變數沒設到，或在 LINE、Facebook、Instagram 的內建瀏覽器裡（Google 不准，只留登入碼） |
 
-**5. 填 Branding、送驗證（#392，要改成 In production 或讓畫面顯示網站名稱時才做）**
+**5. 填 Branding、送驗證（#392，要改成 In production 或讓畫面顯示 App 名稱時才做）**
 
 **現在先不做**（Marsen 2026-12-23）：先維持 Testing，不送驗證。等總站（marsen/Marsen.Backlog#394）做好，下面第 3 步的首頁、隱私權政策改填總站的網址，再送驗證。
 

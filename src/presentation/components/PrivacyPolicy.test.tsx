@@ -84,7 +84,7 @@ describe.each(LOCALES)("隱私權政策（%s）", (locale, messages) => {
         : "我們只在提供網站功能需要的期間保存資料；你可以隨時寄信申請刪除。",
     );
     expect(render(messages, locale)).not.toMatch(
-      /備份|自動刪除|沒有設定期限|一直留著|backup|deleted automatically|are kept\./i,
+      /備份|自動刪除|不設期限|沒有設定期限|一直(留著|保留)|永久|back(ed)?[ -]?up|deleted automatically|automatically deleted|indefinitely|are kept\./i,
     );
   });
 

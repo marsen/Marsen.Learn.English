@@ -983,7 +983,7 @@
           },
           "loginCode": {
             "label": "Login code records",
-            "text": "Each time we send a login code, we record the email, when the code was requested and used, and the number of wrong attempts. The code, your IP address, and your browser identifier (if there is one) are stored only in converted form, not as the original values, but this does not make them fully anonymous. This record is kept even if you only enter an email and never finish logging in."
+            "text": "Each time we send a login code, we record the email, when the code was requested and used, and the number of wrong attempts. The code, your IP address, and your browser identifier (if there is one) are stored only in converted form, not as the original values, but this does not make them fully anonymous. This record is created even if you only enter an email and never finish logging in."
           },
           "attempts": {
             "label": "Answers and results",
