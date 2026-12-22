@@ -1028,7 +1028,7 @@
           },
           "operate": {
             "label": "Running the site",
-            "text": "Managing accounts and tests, calculating teachers' fees, fixing problems, sending system notices to admins, and handling your requests. Admins may paste teachers' review comments and email into an AI service to fix test questions."
+            "text": "Managing accounts and tests, calculating teachers' fees, counting how many people take tests and sign up (totals only), fixing problems, sending system notices to admins, and handling your requests. Admins may paste teachers' review comments and email into an AI service to fix test questions."
           },
           "never": {
             "label": "What we do not do",
