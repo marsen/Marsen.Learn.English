@@ -156,7 +156,7 @@ export const examSetHoldings = pgTable(
       .references(() => accounts.id, { onDelete: "cascade" }),
     setId: text("set_id").notNull(),
     scope: text("scope").notNull(), // 'full' | 's1' | 's2' | 's3' | 's4'
-    // 'legacy' | 'trial' | 發放規則 id（'signup' | 'weekly'，#370；'perfect'，#381）
+    // 'legacy' | 'trial' | 發放規則 id（'signup' | 'weekly'，#370；'perfect'，#381；'invited' | 'invite'，#354）
     source: text("source").notNull(),
     // 這次發放的冪等鍵（事件鍵＋第幾份）；legacy、trial 是 null
     sourceRef: text("source_ref"),
@@ -177,4 +177,44 @@ export const examSetHoldings = pgTable(
       .on(t.accountId, t.source, t.sourceRef)
       .where(sql`${t.sourceRef} IS NOT NULL`),
   ],
+);
+
+/**
+ * 邀請碼（#354）：每個學生一個沒撤銷的碼，放在邀請連結裡。
+ * 是公開識別、不是憑證，所以明文存（要能再顯示給本人）。撤銷只填 revoked_at（目前沒有撤銷的畫面）。
+ */
+export const inviteCodes = pgTable(
+  "invite_codes",
+  {
+    code: text("code").primaryKey(),
+    accountId: uuid("account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("invite_codes_active_uq")
+      .on(t.accountId)
+      .where(sql`${t.revokedAt} IS NULL`),
+  ],
+);
+
+/**
+ * 邀請紀錄（#354）：新帳號透過誰的連結註冊。主鍵是被邀請的人，一個人最多一筆。
+ * code 不設外鍵，只當紀錄。
+ */
+export const invitations = pgTable(
+  "invitations",
+  {
+    inviteeId: uuid("invitee_id")
+      .primaryKey()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    inviterId: uuid("inviter_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    code: text("code").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [index("invitations_inviter_id_idx").on(t.inviterId)],
 );
