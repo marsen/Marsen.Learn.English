@@ -21,6 +21,8 @@ describe("考卷出處的文字（#385）", () => {
       signup: "註冊送",
       weekly: "每週送",
       perfect: "滿分送",
+      invited: "受邀註冊送",
+      invite: "邀請朋友送",
       legacy: "原有考卷",
       trial: "試考帶入",
     });
@@ -28,12 +30,20 @@ describe("考卷出處的文字（#385）", () => {
       signup: "Sign-up gift",
       weekly: "Weekly gift",
       perfect: "Perfect score gift",
+      invited: "Invited sign-up gift",
+      invite: "Friend invite gift",
       legacy: "Already yours",
       trial: "From your trial",
     });
   });
 
   it("應該讓發放規則的來源都不包含 legacy、trial（「新」的範圍不變）", () => {
-    expect([...GRANT_SOURCES]).toEqual(["signup", "weekly", "perfect"]);
+    expect([...GRANT_SOURCES]).toEqual([
+      "signup",
+      "weekly",
+      "perfect",
+      "invited",
+      "invite",
+    ]);
   });
 });

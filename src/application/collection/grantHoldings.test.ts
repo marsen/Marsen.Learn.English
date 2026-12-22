@@ -3,12 +3,14 @@ import type { Account } from "@/domain/account/account";
 import type { Role } from "@/domain/account/role";
 import type { ExamSet } from "@/domain/examSet/examSet";
 import { InMemoryHoldingRepository } from "@/infrastructure/persistence/inMemoryHoldingRepository";
+import { InMemoryInviteRepository } from "@/infrastructure/persistence/inMemoryInviteRepository";
 import { GrantHoldings } from "./grantHoldings";
 
 const tw = (iso: string) => new Date(`${iso}+08:00`);
 
 let sets: ExamSet[];
 let holdings: InMemoryHoldingRepository;
+let invites: InMemoryInviteRepository;
 let grants: GrantHoldings;
 
 const addSet = (setId: string, over: Partial<ExamSet> = {}) =>
@@ -33,7 +35,8 @@ const bySource = (source: string) => holdings.all().filter((h) => h.source === s
 beforeEach(() => {
   sets = [];
   holdings = new InMemoryHoldingRepository({ list: async () => sets });
-  grants = new GrantHoldings(holdings, { signupCount: 3 });
+  invites = new InMemoryInviteRepository();
+  grants = new GrantHoldings(holdings, { signupCount: 3, inviteMax: 5 }, invites);
   for (const id of ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8"]) addSet(id);
 });
 
@@ -49,10 +52,11 @@ describe("GrantHoldings：註冊送", () => {
 
   it("應該照設定的份數送", async () => {
     const a = account(["student"], "2026-12-15T09:00:00");
-    await new GrantHoldings(holdings, { signupCount: 5 }).visit(
-      a,
-      tw("2026-12-15T09:01:00"),
-    );
+    await new GrantHoldings(
+      holdings,
+      { signupCount: 5, inviteMax: 5 },
+      new InMemoryInviteRepository(),
+    ).visit(a, tw("2026-12-15T09:01:00"));
     expect(await owned(a)).toBe(5);
   });
 
@@ -180,5 +184,80 @@ describe("GrantHoldings：每週送", () => {
       tw("2026-12-15T09:00:00"),
     );
     expect(holdings.all()).toEqual([]);
+  });
+});
+
+describe("GrantHoldings：邀請朋友（#354）", () => {
+  const NOW = tw("2026-12-22T09:01:00");
+  const inviter = account(["student"], "2026-12-22T08:00:00", "inviter");
+  const friend = account(["student"], "2026-12-22T09:00:00", "friend");
+
+  const addFriend = (inviteeId: string) =>
+    invites.recordInvitation({
+      inviteeId,
+      inviterId: inviter.id,
+      code: "aaaaaaaaaaaa",
+      at: NOW,
+    });
+  const count = (a: Account, source: string) =>
+    bySource(source).filter((h) => h.accountId === a.id).length;
+
+  beforeEach(() => {
+    for (const id of ["s9", "s10", "s11", "s12"]) addSet(id);
+  });
+
+  it("應該讓朋友拿到註冊送 3 份＋1 份，邀請人下次看多 1 份", async () => {
+    await grants.visit(inviter, NOW);
+    expect(count(inviter, "invite")).toBe(0);
+    await addFriend(friend.id);
+    await grants.visit(friend, NOW);
+    await grants.visit(inviter, NOW);
+    expect([count(friend, "signup"), count(friend, "invited")]).toEqual([3, 1]);
+    expect([count(inviter, "signup"), count(inviter, "invite")]).toEqual([3, 1]);
+    expect(await owned(friend)).toBe(4);
+    expect(await owned(inviter)).toBe(4);
+  });
+
+  it("應該在重複看、同時看時都不多發", async () => {
+    await addFriend(friend.id);
+    for (const a of [inviter, friend]) {
+      await Promise.all([grants.visit(a, NOW), grants.visit(a, NOW)]);
+      await grants.visit(a, NOW);
+    }
+    expect(count(friend, "invited")).toBe(1);
+    expect(count(inviter, "invite")).toBe(1);
+  });
+
+  it("應該讓邀請人累計最多 5 份，第 6 位朋友照樣拿 1 份", async () => {
+    for (let i = 1; i <= 5; i++) {
+      await addFriend(`f${i}`);
+      await grants.visit(inviter, NOW);
+      expect(count(inviter, "invite")).toBe(i);
+    }
+    await addFriend(friend.id);
+    await grants.visit(inviter, NOW);
+    await grants.visit(friend, NOW);
+    expect(count(inviter, "invite")).toBe(5);
+    expect(count(friend, "invited")).toBe(1);
+  });
+
+  it("應該在池子空時不發也不報錯，新考卷上架後下次看補發", async () => {
+    sets = [];
+    await addFriend(friend.id);
+    expect(await grants.visit(friend, NOW)).toEqual([]);
+    expect(await grants.visit(inviter, NOW)).toEqual([]);
+    for (const id of ["n1", "n2", "n3", "n4"]) addSet(id);
+    await grants.visit(friend, NOW);
+    await grants.visit(inviter, NOW);
+    expect(count(friend, "invited")).toBe(1);
+    expect(count(inviter, "invite")).toBe(1);
+  });
+
+  it("應該在邀請人沒有學生角色的期間不發，恢復後補發", async () => {
+    await addFriend(friend.id);
+    await grants.visit({ ...inviter, roles: ["teacher"] }, NOW);
+    expect(await owned(inviter)).toBe(0);
+    await grants.visit(inviter, NOW);
+    expect(count(inviter, "invite")).toBe(1);
   });
 });

@@ -4,6 +4,7 @@ import type { ExamSet } from "@/domain/examSet/examSet";
 import type { ExamSetRepository } from "@/domain/examSet/examSetRepository";
 import { InMemoryAttemptRepository } from "@/infrastructure/persistence/inMemoryAttemptRepository";
 import { InMemoryHoldingRepository } from "@/infrastructure/persistence/inMemoryHoldingRepository";
+import { InMemoryInviteRepository } from "@/infrastructure/persistence/inMemoryInviteRepository";
 import { GrantHoldings } from "./grantHoldings";
 import { GetNewExams, MarkNewExamsSeen } from "./newExams";
 
@@ -56,7 +57,11 @@ beforeEach(async () => {
 
 describe("GetNewExams", () => {
   it("應該列出註冊送的考卷，全部算還沒看過", async () => {
-    await new GrantHoldings(holdings, { signupCount: 3 }).visit(student, NOW);
+    await new GrantHoldings(
+      holdings,
+      { signupCount: 3, inviteMax: 5 },
+      new InMemoryInviteRepository(),
+    ).visit(student, NOW);
     const v = await view();
     expect(v.exams.map((e) => e.setId).sort()).toEqual(["s1", "s2", "s3"]);
     expect(v.exams[0].title).toMatch(/^Title s/);
@@ -98,7 +103,11 @@ describe("GetNewExams", () => {
   });
 
   it("應該在看過通知之後紅點歸零，但「新」留著", async () => {
-    await new GrantHoldings(holdings, { signupCount: 3 }).visit(student, NOW);
+    await new GrantHoldings(
+      holdings,
+      { signupCount: 3, inviteMax: 5 },
+      new InMemoryInviteRepository(),
+    ).visit(student, NOW);
     const before = await view();
     await new MarkNewExamsSeen(holdings, () => NOW).execute({
       actor: student,
@@ -110,7 +119,11 @@ describe("GetNewExams", () => {
   });
 
   it("應該在第一次開考（還沒交卷也算）之後不再算新", async () => {
-    await new GrantHoldings(holdings, { signupCount: 3 }).visit(student, NOW);
+    await new GrantHoldings(
+      holdings,
+      { signupCount: 3, inviteMax: 5 },
+      new InMemoryInviteRepository(),
+    ).visit(student, NOW);
     await attempts.create({
       setId: "s2",
       accountId: student.id,
@@ -128,7 +141,11 @@ describe("GetNewExams", () => {
   });
 
   it("應該不列考不到的（老師退回、刪除）", async () => {
-    await new GrantHoldings(holdings, { signupCount: 3 }).visit(student, NOW);
+    await new GrantHoldings(
+      holdings,
+      { signupCount: 3, inviteMax: 5 },
+      new InMemoryInviteRepository(),
+    ).visit(student, NOW);
     sets[0].status = "rejected";
     sets[1].deletedAt = NOW;
     const v = await view();
@@ -138,7 +155,11 @@ describe("GetNewExams", () => {
 
   it("應該只記自己的看過，別人的紅點照舊", async () => {
     const other: Account = { ...student, id: "a2", email: "a2@x.test" };
-    const grants = new GrantHoldings(holdings, { signupCount: 3 });
+    const grants = new GrantHoldings(
+      holdings,
+      { signupCount: 3, inviteMax: 5 },
+      new InMemoryInviteRepository(),
+    );
     await grants.visit(student, NOW);
     await grants.visit(other, NOW);
     await new MarkNewExamsSeen(holdings, () => NOW).execute({

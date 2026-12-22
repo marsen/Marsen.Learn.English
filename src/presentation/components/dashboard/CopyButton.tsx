@@ -4,8 +4,16 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/presentation/components/ui/Button";
 
-/** 複製一段文字到剪貼簿（例如老師的回饋，貼給 AI） */
-export function CopyButton({ text, label }: { text: string; label: string }) {
+/** 複製一段文字到剪貼簿（例如老師的回饋，貼給 AI）；touch：手機上高一點好點（學生看得到的要開） */
+export function CopyButton({
+  text,
+  label,
+  touch,
+}: {
+  text: string;
+  label: string;
+  touch?: boolean;
+}) {
   const [copied, setCopied] = useState(false);
   const t = useTranslations("common");
 
@@ -20,7 +28,7 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
   };
 
   return (
-    <Button variant="secondary" size="sm" onClick={copy}>
+    <Button variant="secondary" size="sm" touch={touch} onClick={copy}>
       {copied ? t("copied") : label}
     </Button>
   );

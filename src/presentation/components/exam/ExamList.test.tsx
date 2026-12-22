@@ -122,6 +122,8 @@ describe("ExamList 的出處（#385、#388）", () => {
   it.each([
     ["signup", "🎁", "bg-primary-soft"],
     ["weekly", "📅", "bg-primary-soft"],
+    ["invited", "💌", "bg-primary-soft"],
+    ["invite", "🤝", "bg-primary-soft"],
     ["perfect", "⭐", "bg-highlight"],
     ["trial", "✍️", "bg-accent-soft"],
     ["legacy", "📄", "bg-muted"],

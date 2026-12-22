@@ -12,6 +12,8 @@ const SOURCE_STYLE: Record<HoldingSource, { emoji: string; color: string }> = {
   signup: { emoji: "🎁", color: GIFT },
   weekly: { emoji: "📅", color: GIFT },
   perfect: { emoji: "⭐", color: "bg-highlight font-semibold text-heading ring-primary" },
+  invited: { emoji: "💌", color: GIFT },
+  invite: { emoji: "🤝", color: GIFT },
   trial: { emoji: "✍️", color: "bg-accent-soft text-accent-hover ring-accent/30" },
   legacy: { emoji: "📄", color: GRAY },
 };

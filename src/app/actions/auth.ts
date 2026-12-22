@@ -16,12 +16,14 @@ import {
 } from "@/infrastructure/di/authContainer";
 import { env } from "@/infrastructure/config/env";
 import { readGuestId } from "@/infrastructure/auth/guestKey";
+import { takeInviteCode } from "@/infrastructure/auth/inviteCookie";
 import { clientIpHash } from "@/infrastructure/auth/clientIp";
 import {
   claimGuestAttempts,
   settleOverdueAttempts,
 } from "@/infrastructure/di/examSetContainer";
 import { getAccountRepository } from "@/infrastructure/di/authContainer";
+import { recordInvitation } from "@/infrastructure/di/inviteContainer";
 import { can } from "@/domain/account/permission";
 import { loginRequestState } from "@/app/lib/loginRequestState";
 import { localePath } from "@/infrastructure/i18n/localePath";
@@ -65,6 +67,14 @@ export async function verifyLoginCodeAction(
     sameSite: "lax",
     path: "/",
     maxAge: SEVEN_DAYS,
+  });
+
+  // 邀請（#354）：誰登入成功都先把 cookie 用掉，再記（新帳號才記；失敗在 use case 裡隔離，不影響登入）
+  const inviteCode = await takeInviteCode();
+  await recordInvitation().execute({
+    accountId: result.accountId,
+    isNew: result.isNew,
+    code: inviteCode,
   });
 
   // 路人註冊／登入：把路人作答移到帳號名下，直接帶去看最近一次的完整結果（含正解）。

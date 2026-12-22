@@ -82,4 +82,12 @@ describe("can", () => {
     expect(can(["student"], "keepRecords")).toBe(true);
     expect(can(["teacher"], "keepRecords")).toBe(true);
   });
+
+  it("應該只讓有學生角色的帳號邀請朋友，兼其他角色也可以（#354）", () => {
+    expect(can(["student"], "inviteFriends")).toBe(true);
+    expect(can(["admin", "teacher", "student"], "inviteFriends")).toBe(true);
+    expect(can(["teacher"], "inviteFriends")).toBe(false);
+    expect(can(["admin"], "inviteFriends")).toBe(false);
+    expect(can([], "inviteFriends")).toBe(false);
+  });
 });

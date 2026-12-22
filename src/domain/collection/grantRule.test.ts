@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 import type { Role } from "@/domain/account/role";
 import {
+  invitedRule,
+  inviteRule,
   perfectRule,
   plansFor,
   signupRule,
@@ -9,15 +11,23 @@ import {
 } from "./grantRule";
 
 const tw = (iso: string) => new Date(`${iso}+08:00`);
-const config = { signupCount: 3 };
+const config = { signupCount: 3, inviteMax: 5 };
 
-function visit(roles: Role[], createdAt: string, at: string): GrantEvent {
+function visit(
+  roles: Role[],
+  createdAt: string,
+  at: string,
+  invite: { invited?: boolean; invitedFriends?: number } = {},
+): GrantEvent {
   return {
     type: "visit",
     accountId: "a1",
     roles,
     accountCreatedAt: tw(createdAt),
     at: tw(at),
+    invited: false,
+    invitedFriends: 0,
+    ...invite,
   };
 }
 
@@ -37,7 +47,7 @@ describe("註冊送", () => {
 
   it("應該照設定的份數給", () => {
     const e = visit(["student"], "2026-12-15T09:00:00", "2026-12-15T09:01:00");
-    expect(signupRule.plan(e, { signupCount: 5 })?.count).toBe(5);
+    expect(signupRule.plan(e, { ...config, signupCount: 5 })?.count).toBe(5);
   });
 
   it("應該不給沒有學生角色的帳號", () => {
@@ -157,7 +167,86 @@ describe("滿分送（#381）", () => {
   });
 });
 
+/** 註冊當週看考卷（不會有每週送） */
+const inviteVisit = (
+  roles: Role[],
+  invite: { invited?: boolean; invitedFriends?: number },
+) => visit(roles, "2026-12-22T09:00:00", "2026-12-22T09:01:00", invite);
+
+describe("受邀註冊送（#354）", () => {
+  it("應該給透過邀請連結註冊的學生 1 份，鍵固定", () => {
+    const e = inviteVisit(["student"], { invited: true });
+    expect(invitedRule.plan(e, config)).toEqual({
+      accountId: "a1",
+      source: "invited",
+      eventKey: "invited",
+      count: 1,
+      pick: "random",
+      acquiredAt: e.at,
+      unlessHolds: [],
+    });
+  });
+
+  it("應該不給不是被邀請的、沒有學生角色的、交卷事件", () => {
+    expect(invitedRule.plan(inviteVisit(["student"], {}), config)).toBeNull();
+    expect(
+      invitedRule.plan(inviteVisit(["teacher"], { invited: true }), config),
+    ).toBeNull();
+    expect(invitedRule.plan(handIn(["student"]), config)).toBeNull();
+  });
+});
+
+describe("邀請朋友送（#354）", () => {
+  const countFor = (invitedFriends: number, inviteMax = 5) =>
+    inviteRule.plan(inviteVisit(["student"], { invitedFriends }), {
+      ...config,
+      inviteMax,
+    })?.count;
+
+  it("應該每位朋友給 1 份，鍵固定", () => {
+    const e = inviteVisit(["student"], { invitedFriends: 2 });
+    expect(inviteRule.plan(e, config)).toEqual({
+      accountId: "a1",
+      source: "invite",
+      eventKey: "invite",
+      count: 2,
+      pick: "random",
+      acquiredAt: e.at,
+      unlessHolds: [],
+    });
+  });
+
+  it("應該沒有朋友註冊時不給", () => {
+    expect(countFor(0)).toBeUndefined();
+  });
+
+  it("應該最多給到上限，上限調大就跟著變多", () => {
+    expect(countFor(5)).toBe(5);
+    expect(countFor(6)).toBe(5);
+    expect(countFor(6, 10)).toBe(6);
+  });
+
+  it("應該不給沒有學生角色的帳號、交卷事件", () => {
+    for (const roles of [["teacher"], ["admin"], []] as Role[][])
+      expect(
+        inviteRule.plan(inviteVisit(roles, { invitedFriends: 2 }), config),
+      ).toBeNull();
+    expect(inviteRule.plan(handIn(["student"]), config)).toBeNull();
+  });
+});
+
 describe("plansFor", () => {
+  it("應該把邀請的兩條排在註冊送、每週送後面", () => {
+    const plans = plansFor(
+      visit(["student"], "2026-11-01T00:00:00", "2026-12-16T09:00:00", {
+        invited: true,
+        invitedFriends: 1,
+      }),
+      config,
+    );
+    expect(plans.map((p) => p.source)).toEqual(["signup", "weekly", "invited", "invite"]);
+  });
+
   it("應該照順序列出條件成立的規則：註冊送先、每週送後", () => {
     const plans = plansFor(
       visit(["student"], "2026-11-01T00:00:00", "2026-12-16T09:00:00"),

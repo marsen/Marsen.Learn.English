@@ -22,6 +22,7 @@ import { InMemoryAudioStorage } from "@/infrastructure/storage/inMemoryAudioStor
 import { InMemoryRateLimiter } from "@/infrastructure/limits/inMemoryRateLimiter";
 import { NodeSha256 } from "@/infrastructure/crypto/nodeSha256";
 import { InMemoryHoldingRepository } from "@/infrastructure/persistence/inMemoryHoldingRepository";
+import { InMemoryInviteRepository } from "@/infrastructure/persistence/inMemoryInviteRepository";
 import { GrantHoldings } from "@/application/collection/grantHoldings";
 
 /** 下架後多久才能覆蓋（#364；正式環境由 SET_UNLIST_WAIT_SECONDS 設定） */
@@ -93,7 +94,11 @@ const list = (actor: Account | null) =>
     sets,
     attempts,
     holdings,
-    new GrantHoldings(holdings, { signupCount: 3 }),
+    new GrantHoldings(
+      holdings,
+      { signupCount: 3, inviteMax: 5 },
+      new InMemoryInviteRepository(),
+    ),
   )
     .execute({ actor })
     .then((xs) => xs.map((x) => x.setId).sort());
@@ -105,7 +110,11 @@ const sources = async (actor: Account | null) =>
         sets,
         attempts,
         holdings,
-        new GrantHoldings(holdings, { signupCount: 0 }),
+        new GrantHoldings(
+          holdings,
+          { signupCount: 0, inviteMax: 5 },
+          new InMemoryInviteRepository(),
+        ),
       ).execute({ actor })
     ).map((x) => [x.setId, x.source]),
   );

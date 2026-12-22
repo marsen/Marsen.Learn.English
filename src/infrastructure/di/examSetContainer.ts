@@ -8,6 +8,7 @@ import { GetAdminDashboard } from "@/application/dashboard/adminDashboard";
 import { DeleteExamSets } from "@/application/examSet/deleteExamSets";
 import { CountSetAttempts } from "@/application/examSet/countSetAttempts";
 import { getAccountRepository } from "@/infrastructure/di/authContainer";
+import { getInviteRepository } from "./inviteContainer";
 import { GetReviewLog } from "@/application/dashboard/reviewLog";
 import { GetStudentDashboard } from "@/application/dashboard/studentDashboard";
 import { GrantHoldings } from "@/application/collection/grantHoldings";
@@ -77,7 +78,11 @@ function container(): Container {
     sets: new DrizzleExamSetRepository(),
     attempts: new DrizzleAttemptRepository(),
     holdings,
-    grants: new GrantHoldings(holdings, { signupCount: env.signupGrantCount }),
+    grants: new GrantHoldings(
+      holdings,
+      { signupCount: env.signupGrantCount, inviteMax: env.inviteGrantMax },
+      getInviteRepository(),
+    ),
     storage: buildStorage(),
     limiter: new InMemoryRateLimiter(),
   });
