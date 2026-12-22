@@ -4,6 +4,7 @@ import hashlib
 from datetime import datetime, timezone
 from pathlib import Path
 
+from . import blocked
 from .artifact import GENERATOR_VERSION, SCHEMA_VERSION, hash_of, make_artifact_info, stale_inputs
 from .choice import is_choice
 from .jsonio import dumps, read_json, read_text
@@ -127,9 +128,20 @@ def count_rewrite(d, stage):
 
 def record_over_limit(d, entries):
     """記下照規則不收的審稿意見（#309：AI 建議的寫法只因為超字數不能補）。報告的 gate 依此排除這幾條；
-    記在這次審稿的紀錄裡，重新審稿時 stamp 會換掉這筆，跟 accept ai_review 的 released 一樣。只動這一筆，不重算進度。"""
+    記在這次審稿的紀錄裡，重新審稿時 stamp 會換掉這筆，跟 accept ai_review 的 released 一樣。不算曾被擋下。不重算進度。"""
     meta = load_meta(d)
-    meta["stages"]["ai_review"]["over_limit"] = entries
+    record = meta["stages"]["ai_review"]
+    record["over_limit"] = entries
+    blocked.drop(meta, entries, record.get("hash"))
+    meta_path(d).write_text(dumps(meta) + "\n", encoding="utf-8")
+
+
+def drop_blocked(d, findings):
+    """混著其他意見時，照規則不收的那幾條也不留成曾被擋的意見（#309）。只動 review_blocked，不重算進度。"""
+    if not findings or not has_meta(d):
+        return
+    meta = load_meta(d)
+    blocked.drop(meta, findings, ((meta.get("stages") or {}).get("ai_review") or {}).get("hash"))
     meta_path(d).write_text(dumps(meta) + "\n", encoding="utf-8")
 
 
@@ -198,6 +210,7 @@ def accept(meta, set_, stage, note, now=None, content=None):
         s["prompt"] = prompt_hash(stage, section_of_set(set_))   # 人認可的是「這份產物符合現在的指示」，指示改過也一併記下新指紋
     if stage == "ai_review":
         s["released"] = True                                   # 人看過，放行這次的審稿結果；重新審稿時 stamp 會換掉這筆
+        blocked.release(meta, note, iso(now))                  # 曾被擋、還沒關的意見一起關掉（#309）
     _take_redo(meta, stage)                                    # 人認可的這份就是重做的結果，之後的重寫照常算（#297）
     s["at"] = iso(now)
     return meta
