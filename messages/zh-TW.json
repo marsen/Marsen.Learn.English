@@ -61,7 +61,14 @@
     "submit": "登入",
     "submitting": "登入中…",
     "resend": "重寄一組",
-    "changeEmail": "換一個 email"
+    "changeEmail": "換一個 email",
+    "invite": {
+      "title": "朋友邀請你來練聽力",
+      "description": "註冊就多送 1 份考卷。輸入 email，我們寄登入碼給你，不用密碼。",
+      "member": "已經是會員？直接輸入 email 登入。",
+      "trial": "先試考一份",
+      "invalid": "這個邀請連結無效，仍然可以註冊。"
+    }
   },
   "errors": {
     "login": {
@@ -583,6 +590,14 @@
     "title": "你有 {count} 份新考卷：",
     "empty": "目前沒有新考卷",
     "badge": "新"
+  },
+  "inviteCard": {
+    "title": "邀請朋友，雙方各多 1 份考卷",
+    "description": "朋友用你的連結註冊就算。你最多可以拿 {max} 份。",
+    "link": "你的邀請連結",
+    "copy": "複製連結",
+    "share": "分享",
+    "shareText": "我在「多練」練英文聽力，用這個連結註冊多送你 1 份考卷。"
   },
   "exam": {
     "metaTitle": "考試",

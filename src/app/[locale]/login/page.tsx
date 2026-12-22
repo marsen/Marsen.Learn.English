@@ -2,33 +2,74 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { DocumentTitle } from "@/presentation/components/DocumentTitle";
-import { LoginPage as LoginPageContent } from "@/presentation/components/LoginPage";
+import {
+  LoginPage as LoginPageContent,
+  type LoginInvite,
+} from "@/presentation/components/LoginPage";
 import { getCurrentAccount } from "@/infrastructure/auth/currentAccount";
+import { readInviteCode } from "@/infrastructure/auth/inviteCookie";
+import { getTrialExam } from "@/infrastructure/di/examSetContainer";
+import { resolveInvite } from "@/infrastructure/di/inviteContainer";
 import { safeRedirectPath } from "@/domain/auth/safeRedirect";
 import { requestLoginCodeAction, verifyLoginCodeAction } from "@/app/actions/auth";
 import { localePath } from "@/infrastructure/i18n/localePath";
 
-export async function generateMetadata(): Promise<Metadata> {
+type SearchParams = Promise<{
+  redirect?: string | string[];
+  /** 從邀請連結來的（#354）；只影響顯示 */
+  invite?: string | string[];
+}>;
+
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}): Promise<Metadata> {
   const t = await getTranslations();
-  return { title: t("login.title"), robots: { index: false } };
+  // 貼到聊天室的預覽由對方的伺服器抓，沒有 cookie，所以只看網址
+  const invited = (await searchParams).invite === "1";
+  return {
+    title: t(invited ? "login.invite.title" : "login.title"),
+    robots: { index: false },
+  };
+}
+
+/**
+ * 登入頁要不要換成邀請的內容（#354）：cookie 裡的碼現在有效就換（沒帶 invite=1 也一樣，試考完回來還看得到）；
+ * 從邀請連結來、但沒有有效的碼，說連結無效。
+ */
+async function inviteFor(fromLink: boolean): Promise<LoginInvite | undefined> {
+  if (await resolveInvite().execute(await readInviteCode())) {
+    const trial = await getTrialExam().execute();
+    return {
+      status: "valid",
+      trialHref: trial ? `/exam/${encodeURIComponent(trial.setId)}` : "/exam",
+    };
+  }
+  return fromLink ? { status: "invalid" } : undefined;
 }
 
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ redirect?: string | string[] }>;
+  searchParams: SearchParams;
 }) {
   // 登入後要回去的頁面：只收站內路徑，不合格就當沒帶（登入後走預設去處）
-  const back = safeRedirectPath((await searchParams).redirect) ?? undefined;
+  const query = await searchParams;
+  const back = safeRedirectPath(query.redirect) ?? undefined;
   // 已經登入就不用再登入，直接去原本要去的頁面（沒有就進總覽）
   if (await getCurrentAccount()) redirect(await localePath(back ?? "/admin"));
+  const invite = await inviteFor(query.invite === "1");
   return (
     <>
-      <DocumentTitle id="login.title" />
+      <DocumentTitle
+        id={invite?.status === "valid" ? "login.invite.title" : "login.title"}
+      />
       <LoginPageContent
         requestCode={requestLoginCodeAction}
         verifyCode={verifyLoginCodeAction}
         redirectTo={back}
+        invite={invite}
       />
     </>
   );

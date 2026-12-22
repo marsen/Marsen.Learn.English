@@ -61,7 +61,14 @@
     "submit": "Log in",
     "submitting": "Logging in…",
     "resend": "Send a new code",
-    "changeEmail": "Use a different email"
+    "changeEmail": "Use a different email",
+    "invite": {
+      "title": "A friend invited you to practice listening",
+      "description": "Sign up and get 1 extra test. Enter your email and we'll send you a login code. No password needed.",
+      "member": "Already a member? Just enter your email to log in.",
+      "trial": "Try a free test first",
+      "invalid": "This invite link isn't valid. You can still sign up."
+    }
   },
   "errors": {
     "login": {
@@ -583,6 +590,14 @@
     "title": "You have {count, plural, one {# new test} other {# new tests}}:",
     "empty": "No new tests right now",
     "badge": "New"
+  },
+  "inviteCard": {
+    "title": "Invite a friend, you each get 1 extra test",
+    "description": "It counts when your friend signs up with your link. You can earn up to {max, plural, one {# test} other {# tests}} this way.",
+    "link": "Your invite link",
+    "copy": "Copy link",
+    "share": "Share",
+    "shareText": "I practice English listening on ListenMore. Sign up with my link and get 1 extra test."
   },
   "exam": {
     "metaTitle": "Test",
