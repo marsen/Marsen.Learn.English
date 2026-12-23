@@ -82,7 +82,7 @@ describe.each(LOCALES)("隱私權政策（%s）", (locale, messages) => {
   it("經營者應該寫個人開發者以 Marsen's Pro 名義經營", () => {
     expect(render(messages, locale)).toContain(
       isEn
-        ? "ListenMore is operated by an individual developer under the name Marsen's Pro."
+        ? "ListenMore (多練) is operated by an individual developer under the name Marsen's Pro."
         : "多練／ListenMore 由個人開發者以 Marsen's Pro 名義經營。",
     );
   });
