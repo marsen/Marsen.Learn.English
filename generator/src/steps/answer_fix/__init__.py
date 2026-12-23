@@ -54,11 +54,13 @@ def _fixes_of(data):
     return {x["problem"]: x for x in fixes if isinstance(x, dict) and type(x.get("problem")) is int}
 
 
-def fix_answers(d, gate, flags, out, add=True):
+def fix_answers(d, gate, flags, out, add=True, can_rewrite=True):
     """處理被擋的意見，回傳 (還要重寫對話的意見, 照規則不收的意見)。矛盾和不針對某一題的意見不用問 AI，一定是對話問題。
     照規則不收（#309）：AI 建議的寫法全部只因為超字數不能補，回傳 [{finding, forms, limit}]，由呼叫的人記錄、放行。
     add=False（最後一次審稿）：只判斷照規則不收，不補答案、不寫 answer_fix.json，能補的也當對話問題。
-    這一輪的意見全部照規則不收時也不寫 answer_fix.json：答案沒變，審稿不必過期。"""
+    這一輪的意見全部照規則不收時也不寫 answer_fix.json：答案沒變，審稿不必過期。
+    can_rewrite=False（對話已經重寫過）：這一輪還有對話問題就是馬上要停下，一樣不寫，能補的也不補；
+    不然剛做完的審稿會過期，人 accept 之後走不下去（#309）。"""
     d = Path(d)
     paper, script = read_json(d / "paper.json"), read_json(d / "script.json")
     fixes = read_fixes(d)
@@ -77,7 +79,7 @@ def fix_answers(d, gate, flags, out, add=True):
 
     spoken = set(_tokens(" ".join(t["text"] for t in script["turns"])))
     limit = instruction_limit(paper)
-    talk, ruled, findings = [], [], []
+    talk, ruled, findings, fillable = [], [], [], []
     for f in gate:
         n = problems.index(f) + 1 if f in problems else None
         reply = replies.get(n) or {}
@@ -87,7 +89,7 @@ def fix_answers(d, gate, flags, out, add=True):
         good = [x for x in forms if q in by_id and _allowed(x, by_id[q], spoken, limit)] if add else []
         if good:
             fixes[q] = [*fixes.get(q, []), *[x for x in good if x not in fixes.get(q, [])]]
-            out(f"    {q} 問題在答案清單，補上：{'、'.join(good)}")
+            fillable.append((q, "、".join(good)))
             findings.append({"question_id": q, "fix_in": "answers"})
         elif q in by_id and _over_limit_only(forms, by_id[q], spoken, limit):
             ruled.append({"finding": f, "forms": forms, "limit": limit})
@@ -97,7 +99,12 @@ def fix_answers(d, gate, flags, out, add=True):
             talk.append(f)
             out(f"    {q or '整段對話'} 問題在對話")
             findings.append({"question_id": q, "fix_in": "transcript"})
-    if add and len(ruled) < len(gate):
+    write = add and len(ruled) < len(gate) and (can_rewrite or not talk)
+    for q, forms in fillable:                              # 確定會不會寫才印，不寫的不能說「補上」
+        out(f"    {q} 問題在答案清單，補上：{forms}" if write else f"    {q} 可以補：{forms}（還有對話問題要停下，這次沒補；要補就重審）")
+    if fillable and not write:
+        out(f"    重審：python -m src run {d} --from ai_review --force --text claude")
+    if write:
         record = {"set_id": d.name, "added": [{"question_id": q, "accepted": v} for q, v in sorted(fixes.items())], "findings": findings}
         (d / "answer_fix.json").write_text(dumps(record) + "\n", encoding="utf-8")
     return talk, ruled

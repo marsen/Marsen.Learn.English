@@ -7,13 +7,18 @@
               pass          AI 審稿是最新的，每條示警都裁決為沒問題，且沒有 warn／block 級的發現
               needs_human   其他情況（有未裁決或有問題的示警、有發現、驗證沒過…），有疑慮，下游要留意
               not_run       還沒做 AI 審稿，或 AI 審稿已過期
-  gate      會擋下打包的 AI 發現：答案不唯一、對話前後矛盾。AI 審稿無效或人工放行（accept ai_review）時是空的；
-            照規則不收的（over_limit，#309：建議的寫法只因為超字數不能補）不算
+  gate      會擋下打包的意見＝這次審稿擋的（答案不唯一、對話前後矛盾；審稿無效時沒有；照規則不收的 over_limit 不算）＋ pending。
+            人工放行（accept ai_review）後是空的
+  pending   曾被擋、還沒有人放行，而且這次擋的裡面沒有同一條（題號、類別、內容都一樣）的舊意見（#309）：
+            這次沒報、降級、改類別、審稿過期都算，換句話再報的也算（label 是「這次還是擋」）
+  blocked   曾被擋的意見全部（meta.json 的 review_blocked，含已放行的），每筆多了 label（這次審稿的狀態）和 changed（內容改過沒有）
   filter    篩選 AI 意見的結果（review_filter.json，#278）：{state, items}；不影響 verdict 和 gate（兩者看篩選前的全部意見）
   review_redo  審稿擋下後的自動處理紀錄（events.jsonl 的 review_redo，#302）：重抽、重寫、到上限停下，每條意見判在哪一邊
 """
 from pathlib import Path
 
+from . import blocked
+from .artifact import hash_of
 from .events import REVIEW_REDO, read_events
 from .jsonio import read_json
 from .meta import check_chain, has_meta, load_meta, read_set
@@ -79,6 +84,8 @@ def gate_findings(ai, over_limit=()):
 
 
 def gate_line(f):
+    if f.get("label"):                                       # 曾被擋的意見：多寫當初的等級和這次審稿的狀態（#309）
+        return f"[{f.get('category')}／{f.get('severity')}] {f.get('question_id') or '整段'}　{f.get('message', '')}　→ {f['label']}"
     where = f"{f['question_id']} " if f.get("question_id") else ""
     return f"[{f.get('category')}] {where}{f.get('message', '')}"
 
@@ -88,7 +95,8 @@ def build_report(d, content):
     if not has_meta(d):
         return None
     meta = load_meta(d)
-    chain = check_chain(meta, read_set(d), content)
+    set_ = read_set(d)
+    chain = check_chain(meta, set_, content)
     state = {o["stage"]: o["state"] for o in chain}
     warnings = collect_warnings(d, content)
     ai_file = d / "ai_review.json"
@@ -96,13 +104,29 @@ def build_report(d, content):
     verdict, reasons = judge(ai, warnings, state)
     record = (meta.get("stages") or {}).get("ai_review") or {}
     gate = [] if verdict == "not_run" or record.get("released") else gate_findings(ai, record.get("over_limit") or ())
+    past = _blocked_items(meta, set_, ai, record, state.get("ai_review") == "ok")
+    pending = [x for x in past if not x.get("released") and not any(blocked.same(x, f) for f in gate)]
+    gate = gate + pending
+    if pending:
+        verdict = "needs_human" if verdict == "pass" else verdict
+        reasons = [*reasons, f"曾被擋的意見還有 {len(pending)} 條等人確認"]
     fix_file = d / "answer_fix.json"
     fixes = read_json(fix_file) if fix_file.exists() else None
     redo = [e for e in read_events(d) if e.get("step") == REVIEW_REDO]
     filt_file = d / "review_filter.json"
     filt = {"state": state.get("review_filter"), "items": read_json(filt_file)["items"] if filt_file.exists() else None}
-    return {"set_id": meta["set_id"], "filter": filt, "answer_fix": fixes, "review_redo": redo, "over_limit": record.get("over_limit") or [], "verdict": verdict, "reasons": reasons, "gate": gate, "warnings": warnings, "ai": ai,
+    return {"set_id": meta["set_id"], "filter": filt, "answer_fix": fixes, "review_redo": redo, "over_limit": record.get("over_limit") or [], "verdict": verdict, "reasons": reasons, "gate": gate, "pending": pending, "blocked": past, "warnings": warnings, "ai": ai,
             "ai_meta": {k: record.get(k) for k in ("model", "mode", "at")} if record else None, "chain": {o["stage"]: o["state"] for o in chain}}
+
+
+def _blocked_items(meta, set_, ai, record, fresh):
+    """曾被擋的意見，每筆加上這次審稿的狀態（label）和擋下後內容改過沒有（changed）。"""
+    items = meta.get(blocked.KEY) or []
+    if not items:
+        return []
+    now, review = blocked.basis_of(set_), hash_of(ai) if ai else None
+    findings, stops = (ai or {}).get("findings", []), gate_findings(ai, record.get("over_limit") or ())
+    return [{**x, "label": blocked.label(x, findings, stops, review, fresh), "changed": blocked.changed_since(x, now)} for x in items]
 
 
 VERDICT_LABEL = {"pass": "通過", "needs_human": "有疑慮", "not_run": "還沒有有效的 AI 審稿"}
@@ -117,6 +141,8 @@ def to_markdown(r):
                   *[f"- [{x.get('category')}] {x.get('question_id')}：{'、'.join(x['forms'])}（上限 {x['limit']} 字）　{x.get('message', '')}" for x in r["over_limit"]], ""]
     if r["reasons"]:
         lines += ["## 疑慮的原因", *[f"- {x}" for x in r["reasons"]], ""]
+    if r.get("blocked"):
+        lines += ["## 曾被擋的意見", *[_blocked_line(x) for x in r["blocked"]], ""]
     rulings = {x.get("id"): x for x in (r["ai"] or {}).get("warning_resolutions", [])}
     lines += [f"## 程式示警（{len(r['warnings'])} 條）"]
     if not r["warnings"]:
@@ -150,6 +176,12 @@ def to_markdown(r):
     if r.get("ai_meta"):
         lines += ["", f"（AI 審稿：{r['ai_meta'].get('mode')} / {r['ai_meta'].get('model')} / {r['ai_meta'].get('at')}）"]
     return "\n".join(lines) + "\n"
+
+
+def _blocked_line(x):
+    done = x.get("released")
+    state = f"已放行（{done['at']}）：{done['note']}" if done else "待人確認"
+    return f"- {gate_line(x)}\n  - {state}　（{x['at']} 擋下；{x['changed']}）"
 
 
 def _filter_lines(r):

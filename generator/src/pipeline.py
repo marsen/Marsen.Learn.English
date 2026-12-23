@@ -2,10 +2,12 @@
 各步驟自己的 prompt 與組裝規則在 steps/<名稱>/ 底下；這裡只做通用的部分。"""
 from pathlib import Path
 
+from .core import blocked
 from .core.artifact import hash_of
 from .core.jsonio import read_json, write_json
 from .core.events import usage_event
 from .core.meta import MAX_RETRIES, has_meta, load_meta, read_set, retry_allowed, save_meta, stamp
+from .core.report import gate_findings
 from .errors import AssembleError, ProviderError, RetryLimitError
 from .steps import AI_STEPS
 
@@ -56,6 +58,9 @@ def apply_response(d, kind, input, model="unspecified", mode="manual", force=Fal
         meta = load_meta(d)
         set_ = read_set(d)
         stamp(meta, set_, step.stage, {"model": model, "mode": mode, **step.stage_extra})
+        if kind == "ai_review":                    # 被擋的意見留下紀錄，之後重審沒報也要人確認（#309）
+            s = meta["stages"]["ai_review"]
+            blocked.record(meta, gate_findings(data), s["hash"], blocked.basis_of(set_), s["at"])
         save_meta(d, meta, set_)
     return file
 

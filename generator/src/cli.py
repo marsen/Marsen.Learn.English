@@ -61,7 +61,7 @@ USAGE = """用法：
   python -m src blind <set 資料夾>   盲答與標準答案比對
   python -m src validate <set 資料夾>
   python -m src status <set 資料夾>   看整條指紋鏈哪裡過期
-  python -m src accept <set 資料夾> skeleton|plan|script|ai_review --note "改了什麼"   手動改檔後重新認可；ai_review 是放行 AI 審稿擋下的題組
+  python -m src accept <set 資料夾> skeleton|plan|script|ai_review --note "改了什麼"   手動改檔後重新認可；ai_review 是放行 AI 審稿擋下的題組（連同曾被擋、還沒確認的意見）
   python -m src revoice <set 資料夾>          只換錄音聲音（角色不變、對話不用重寫），寫 voice.json，再重跑 speak
   python -m src revoice <題組或完整考卷>… --no-kokoro [--as-exam] [--dry-run]   #373：用 Kokoro 的角色換成同口音、性別、年齡的 Breeze／higgs，只重錄那些片段；--dry-run 只列出
   python -m src revoice <題組> --role <A|B> [--to <聲音>] [--dry-run]   #327：只換一個角色，人挑聲音；不給 --to 列出能換的聲音；換回錄過的聲音不重念
