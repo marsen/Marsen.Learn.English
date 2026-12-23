@@ -1196,7 +1196,7 @@
           },
           "where": {
             "label": "Submission of requests",
-            "text": "Please send an email to the address set out in Section 9, either from the email address you use to log in or stating that address in your message."
+            "text": "Please send an email to the address set out in Section 9, either from the email address you use to log in or stating that address in your message. If you have never logged in, please include the address of the results page described in 7.6."
           },
           "scope": {
             "label": "Scope of deletion",
