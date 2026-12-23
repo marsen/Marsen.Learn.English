@@ -24,10 +24,11 @@
 - [ ] `SET_UNLIST_WAIT_SECONDS=3600`（#364）：題組下架後幾秒才能同編號覆蓋（3600＝1 小時）。**必填，沒設新版會啟動失敗**；不要調短，進行中的考試最晚約 50 分才結束
 - [ ] `SIGNUP_GRANT_COUNT=3`（#370）：新會員註冊送幾份考卷。**必填，沒設新版會啟動失敗**（Cloud Run 保留舊版）；調大之後，還沒拿滿的新會員下次看考卷時補到新份數，調小不收回。每週送 1 份是固定的，不用設定
 - [ ] `INVITE_GRANT_MAX=5`（#354）：邀請朋友累計最多拿幾份考卷。**必填，沒設新版會啟動失敗**（Cloud Run 保留舊版）；調大之後，已經拿滿的人下次看考卷時補到新上限，調小不收回
-- [ ] `FEEDBACK_FORM_URL`：每個角色的頁面（首頁、考試、總覽、審稿、管理）「意見回饋」連到的 Google 表單網址（#333、#278）。不設就不顯示連結；換表單時改這個值
+- [ ] `FEEDBACK_FORM_URL`：每個角色的頁面（首頁、考試、總覽、審稿、管理）「意見回饋」連到的 Google 表單網址（#333、#278）。不設就不顯示連結；換表單時改這個值。隱私權政策頁不用它，聯絡方式是寫在程式裡的 email（#392）
 - [ ] `SITE_URL`（#360）：確認是正式網站對外的網址（`https://…`，就是使用者在網址列看到的那個網域）。canonical、hreflang、Open Graph、`robots.txt`、`sitemap.xml` 的網址都用它，設錯搜尋引擎會收錄到錯的網址
 - [ ] Google Search Console（#360）：上線後提交 `<SITE_URL>/sitemap.xml`；網址改成帶語言（`/zh-TW/…`、`/en/…`），舊網址會 307 導到帶語言的網址
 - [ ] 用 Google 登入（#386）：建 Google 用戶端，設 `GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET`，步驟見下一節「用 Google 登入」。**兩個要一起設**，只設一個新版會啟動失敗；都不設照常啟動，只是沒有「用 Google 繼續」按鈕
+- [ ] 定期人工清理個人資料（#392）：清理機制做好之前（marsen/Marsen.Backlog#342），定期清過期的 `login_tokens` 和沒人認領的舊路人作答，程式不會自動清，隱私權政策寫了只保存必要的期間。**清掉 `login_tokens` 會失去把路人作答對回 email 的線索**，之後有人申請刪除，除非給得出成績頁網址，不然就找不到他沒登入時的作答；順序和 SQL 見 `docs/personal-data.md`「定期清理」
 
 ### 用 Google 登入（#386）
 
@@ -35,13 +36,13 @@
 
 **1. 第一次設定（Google Auth Platform，整個專案做一次）**
 
-1. 按 Get started：App name 填網站名稱、選支援 email；Audience 選 **External**；填聯絡 email，完成
+1. 按 Get started：App name 填「Marsen's Pro」（和 AIris 共用）、選支援 email；Audience 選 **External**；填聯絡 email，完成
 2. 左邊 **Data Access** → Add or remove scopes：只勾 `openid`、`…/auth/userinfo.email`。不要加別的，加了敏感的 scope 就要送審
 3. 左邊 **Branding** → Authorized domains：加正式網站的網域（例如 `marsen.me`；本機的 `localhost` 不用加）。**Logo 不要上傳**：有 logo 就要通過品牌驗證才會顯示
 4. 左邊 **Audience** → Publishing status：
    - 只要 `openid`、`email` 時，停在 **Testing** 也是任何 Google 帳號都能登入：不用加測試名單、不會看到警告、授權不會 7 天到期（Google 對這幾個基本 scope 的例外，見 <https://support.google.com/cloud/answer/15549945>）
-   - 要按 **Publish app** 改成 In production，Google 規定 Branding 要填首頁和**隱私權政策**網址（<https://support.google.com/cloud/answer/15549049>）。網站目前沒有隱私權頁，等有了再填、再按
-   - 沒通過品牌驗證時，選帳號的畫面顯示的是網域，不是網站名稱，不影響登入
+   - 要按 **Publish app** 改成 In production，Google 規定 Branding 要填首頁和**隱私權政策**網址，先做完下面第 5 步
+   - 沒通過品牌驗證時，選帳號的畫面顯示的是網域，不是 App 名稱，不影響登入
 
 **2. 建用戶端（本機、正式各建一個，本機的金鑰外流不會影響正式）**
 
@@ -74,9 +75,36 @@
 | 本機按了一直沒有完成 | 要從 `http://localhost:3100` 開，不能用 `127.0.0.1` 或區網 IP（手機連不到，手機要在正式網站測） |
 | 沒有按鈕 | 兩個變數沒設到，或在 LINE、Facebook、Instagram 的內建瀏覽器裡（Google 不准，只留登入碼） |
 
+**5. 填 Branding、送驗證（#392，要改成 In production 或讓畫面顯示 App 名稱時才做）**
+
+**現在先不做**（Marsen 2026-12-23）：先維持 Testing，不送驗證。等總站（marsen/Marsen.Backlog#394）做好，下面第 3 步的首頁、隱私權政策改填總站的網址，再送驗證。
+
+先確認：
+
+- 新版已上線，開無痕視窗打得開 `<SITE_URL>/en` 和 `<SITE_URL>/en/privacy`
+- 政策頁最下面的聯絡 email `admin@marsen.me` 收得到信（從別的信箱寄一封試試）：申請刪除資料也寄到這裡
+
+步驟：
+
+1. 驗證網域：用這個 GCP 專案的 Owner 或 Editor 帳號開 <https://search.google.com/search-console> → 新增資源 → 選 **Domain（網域）**、填 `marsen.me` → 把它給的 TXT 記錄加到 Cloudflare DNS → 回來按驗證
+2. Google Auth Platform → 左邊 **Branding** → Authorized domains：有 `marsen.me`（第 1 步加過就不用再加）
+3. 同一頁 App domain：
+   - Application home page：`<SITE_URL>/en`
+   - Application privacy policy link：`<SITE_URL>/en/privacy`
+   - 要填帶語言的網址；不帶語言的（`<SITE_URL>`、`<SITE_URL>/privacy`）會轉址，不要填
+   - Terms of service 沒有這一頁，留空
+4. 按 Save，再按 **Verify Branding**，通常幾分鐘有結果：**Ready to publish** 就按 **Publish branding**（7 天內要按，過了要重新驗證，見 <https://support.google.com/cloud/answer/15549049>）；**Need to fix issues** 就按 View issues 看原因，改好再送一次
+5. 左邊 **Audience** → **Publish app**，改成 In production
+
+Google 的規定：<https://support.google.com/cloud/answer/15549049>、<https://support.google.com/cloud/answer/13464321>（首頁要有政策連結，而且跟 Branding 填的是同一頁）。
+
+收集的資料、cookie、外部服務有變動時，政策頁要一起改：文字在 `messages/*.json` 的 `privacy`，順序和最後更新日在 `src/presentation/content/privacy.ts`。
+
+有人寄信申請刪除帳號或查詢資料：照 `docs/personal-data.md` 處理。
+
 **之後要記得**
 
-- 換網域：`setup-custom-domain.sh switch` 會改 `SITE_URL`，**之前**先到正式用戶端加新網域的跳轉網址、Authorized domains 加新網域，不然 Google 登入會壞
+- 換網域：`setup-custom-domain.sh switch` 會改 `SITE_URL`，**之前**先到正式用戶端加新網域的跳轉網址、Authorized domains 加新網域，不然 Google 登入會壞；Branding 的首頁、隱私權政策網址也要換成新網域
 - 用戶端 6 個月沒人用，Google 會自動刪除；刪掉後要重建一個、換金鑰
 
 ## 每次更新

@@ -8,7 +8,7 @@ import { withLocale } from "@/domain/i18n/localePath";
  */
 
 /** 可以被收錄的頁面（不含語言）。其他頁面都要寫 noindex，seo.test.ts 會掃 */
-export const INDEXABLE_PAGES = ["/", "/exam", "/exam/[setId]"] as const;
+export const INDEXABLE_PAGES = ["/", "/exam", "/exam/[setId]", "/privacy"] as const;
 
 /** generateMetadata 拿到的網址語言（不認得的由 [locale]/layout 回 404，這裡只是給型別） */
 export function asLocale(value: string): Locale {

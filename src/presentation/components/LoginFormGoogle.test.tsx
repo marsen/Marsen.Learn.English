@@ -106,6 +106,14 @@ describe("LoginForm：用 Google 繼續（#386）", () => {
   });
 });
 
+describe("LoginForm：隱私權政策連結（#392）", () => {
+  it("輸入 email 的第一步有，輸入登入碼的第二步沒有", () => {
+    expect(render()).toContain('href="/privacy"');
+    sent({ sentTo: "a@x.test", sentAt: 1 });
+    expect(render()).not.toContain('href="/privacy"');
+  });
+});
+
 describe("LoginForm：email 註冊滿了", () => {
   it("有 Google 按鈕：請他改用 Google", () => {
     sent({ error: { code: "signupsFull" } });

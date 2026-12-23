@@ -20,7 +20,7 @@ import { reviewFeedback } from "./reviewFeedback";
 
 export type ReviewedSetView = {
   set: ExamSet;
-  /** 給 AI 看的完整回饋（題目、答案、AI 與老師的意見、逐字稿），管理員一鍵複製 */
+  /** 給 AI 看的完整回饋（題目、答案、AI 與老師的意見、逐字稿），管理員一鍵複製；不含老師的 email（#392） */
   feedback: string;
   /** 審稿老師的 email；帳號找不到就是 null */
   reviewerEmail: string | null;
@@ -99,7 +99,7 @@ export class GetAdminDashboard {
         review,
         reviewerEmail,
         reviewedAt: review?.reviewedAt ?? null,
-        feedback: feedbackOf(set, secret, review, reviewerEmail),
+        feedback: feedbackOf(set, secret, review),
       };
     };
     const time = (d: Date | null) => d?.getTime() ?? 0;
@@ -160,11 +160,10 @@ function feedbackOf(
   set: ExamSet,
   secret: ExamSetPrivate | null,
   review: TeacherReview | null,
-  reviewerEmail: string | null,
 ): string {
   if (secret) {
     try {
-      return reviewFeedback(buildReviewView(set, secret, review), reviewerEmail);
+      return reviewFeedback(buildReviewView(set, secret, review));
     } catch {
       // 落到下面的簡短版
     }

@@ -7,6 +7,7 @@ import { Alert } from "./ui/Alert";
 import { Button } from "./ui/Button";
 import { GoogleLogo } from "./GoogleLogo";
 import { CodeInput } from "./CodeInput";
+import { PrivacyLink } from "./PrivacyLink";
 import { LOGIN_CODE_LENGTH, LOGIN_TOKEN_TTL_MINUTES } from "@/domain/auth/loginToken";
 import type { LoginError } from "@/application/auth/authResult";
 import { loginErrorText } from "@/presentation/lib/errorMessages";
@@ -159,6 +160,9 @@ export function LoginForm({
           {requesting ? t("common.sending") : t(submitLabelId ?? "login.sendCode")}
         </Button>
       </form>
+      <p className="text-center text-sm text-muted-foreground">
+        <PrivacyLink newTab />
+      </p>
     </div>
   );
 }
