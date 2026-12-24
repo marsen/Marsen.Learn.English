@@ -113,10 +113,14 @@
   - 影響：`application/stats/getMonthlyStats.ts`、`app/[locale]/admin/stats`、`MonthlyStats.tsx`、`navigation.ts`、翻譯檔、`docs/feature-map.md`
   - 驗證：單元測試；dev 上打開 `/admin/stats`
   - 對應：AC-9
-- [x] T4：部署流程、政策、文件
-  - 影響：`deploy.yml`、`privacy.ts`、翻譯檔、`docs/personal-data.md`、`docs/deploy-cloud-run.md`、`README.md`
+- [x] T4：政策、文件
+  - 影響：`privacy.ts`、翻譯檔、`docs/personal-data.md`、`docs/deploy-cloud-run.md`、`README.md`
+  - 驗證：單元測試；`/privacy` 2.4 的文字和更新日期
+  - 對應：AC-12
+- [ ] T5：部署流程（已寫好，合併後才驗得到）
+  - 影響：`deploy.yml`
   - 驗證：合併後看第一次 Deploy 的最後一步
-  - 對應：AC-10、AC-12
+  - 對應：AC-10
 
 ### 產出前對照
 

@@ -479,7 +479,7 @@
   },
   "stats": {
     "title": "Monthly stats",
-    "description": "Closed months only. A month appears after the first deployment at least 7 days after it ends.",
+    "description": "Closed months only. Once a month has been over for 7 days, it appears after the next deployment.",
     "empty": "No closed months yet.",
     "monthsHeading": "By month",
     "setsHeading": "By test",
@@ -493,7 +493,7 @@
     "colPerfect": "Perfect scores",
     "colLoginSent": "Login codes sent",
     "colLoginUsed": "Login codes used",
-    "guestNote": "Guest: started without logging in, including people who signed up afterwards. Members, teachers and admins are not counted.",
+    "guestNote": "Test figures cover guests only: people who started without logging in, including those who signed up afterwards. Tests started while logged in are not counted. Trial runs by teachers and admins who were not logged in cannot be told apart and are counted, unless they logged in and claimed them before the month was closed. The two login code columns cover everyone and exclude Google logins.",
     "submittedNote": "Submitted: at least one answer filled in; blank papers are not counted. Average and perfect scores cover submitted papers only."
   },
   "uploadSet": {

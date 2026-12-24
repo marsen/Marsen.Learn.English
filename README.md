@@ -76,6 +76,7 @@ pnpm stats:demo --check  # 逐組核對該刪的刪了、該留的還在
 ```
 
 - `stats:demo` 不清空資料庫。重跑時只刪上次的假資料（記號 `stats-demo`），和假資料那幾個月的統計。要整個清掉假資料就跑 `pnpm db:seed`（會清空 dev）
+- 隔月再跑 `stats:demo` 時，上次只有登入碼的假月份統計會留著，統計頁會比印出來的多幾個有數字的月份，不用理。要完全乾淨就跑 `pnpm db:seed`（會清空整個 dev）
 - `db:cleanup` 會真的刪 dev 裡過期的資料，不只假資料
 - `db:cleanup --production` 只給 GitHub Actions 用，本機會中止
 
