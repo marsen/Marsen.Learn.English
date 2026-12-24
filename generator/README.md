@@ -104,7 +104,7 @@ uv run python -m src run --new --topic coral-reefs --text claude # 指定主題�
 uv run python -m src preview results/sets/s4-coral-0001 --open   # 看題目卷、答案，聽錄音
 ```
 
-- **主題**：主題檔的 `"section": 4` 是唯一依據。14 個主題、各 2 個情境（#314），撐得起 28 套完整考卷：每個主題用 2 次、一個情境一次。S4 的筆記（`form.rows`）寫在主題檔裡，所以**每個情境有自己的一組筆記**：12–13 列、分 3–4 段，每個欄位帶 `only_variants: [<情境 id>]`，兩個情境不共用欄位、段標題也不同（只改 `setting` 的話，同主題兩套會有大半筆記一樣、答案也一樣）。情境一律是大學課堂（`setting` 寫哪門課、第幾年、這堂講什麼；#284 要求開場像大學講課，不能是對民眾的公開講座），各帶自己的 `announce`（播報念的「You will hear a lecture about …」整句）。`form.title`、`title`、`about` 兩個情境共用，寫成主題層級。`speakers` 只放一位講者 A。`tests/test_topics_s4.py` 檢查這些。配方和考試設定在 `content/recipes/section4.json`、`content/exam-profile-section4.json`，Section 1 的檔案不受影響。新增主題照〈新增或替換〉的步驟。
+- **主題**：主題檔的 `"section": 4` 是唯一依據。14 個主題、各 2 個情境（#314），28 套完整考卷剛好每個情境用一輪；要出更多套可以再用，但每個情境出現的次數要接近（最多和最少差不超過 1），出題挑用得最少的情境。S4 的筆記（`form.rows`）寫在主題檔裡，所以**每個情境有自己的一組筆記**：12–13 列、分 3–4 段，每個欄位帶 `only_variants: [<情境 id>]`，兩個情境不共用欄位、段標題也不同（只改 `setting` 的話，同主題兩套會有大半筆記一樣、答案也一樣）。情境一律是大學課堂（`setting` 寫哪門課、第幾年、這堂講什麼；#284 要求開場像大學講課，不能是對民眾的公開講座），各帶自己的 `announce`（播報念的「You will hear a lecture about …」整句）。`form.title`、`title`、`about` 兩個情境共用，寫成主題層級。`speakers` 只放一位講者 A。`tests/test_topics_s4.py` 檢查這些。配方和考試設定在 `content/recipes/section4.json`、`content/exam-profile-section4.json`，Section 1 的檔案不受影響。新增主題照〈新增或替換〉的步驟。
 - **選角**：只選一個聲音（講者 A），中年或老年，不拼字；`revoice`、`cast --recast` 也只換講者 A。
 - **AI 寫稿和審稿**：plan、script、ai_review 用各自資料夾裡的 `prompt.s4.md`；盲答和補答案沿用 `prompt.md`。#284 改了 Section 1 的 `ai_review/prompt.md`（審稿指示第 6 條），現有 Section 1 題組的 AI 審稿會標過期，要重跑 AI 審稿（`run --from ai_review --force`）；Section 1 的 plan、script、盲答指示沒有動。
 - **驗證**：規則和 Section 1 同一套，設定不同：第一題之前至少一段開場、全文約 600–750 字。
@@ -122,7 +122,7 @@ uv run python -m src run --new --section 3 --text claude         # 抽一套 Sec
 uv run python -m src preview results/sets/s2-volunteer-0001 --open   # 看題目卷、答案，聽錄音
 ```
 
-- **主題**：各 14 個，每個 2 個情境（#301），撐得起 28 套完整考卷：每個主題用 2 次、一個情境一次，同一個情境不重複用（清單在 `docs/301-…/designs/design.md`，28 套的分配草案在 `content/allocation.json`）。量產時用 `--topic <id> --variant <id>` 指定，`--section` 是純隨機、不避開用過的主題。國家、Host 見〈國家、Host、用詞、拼法〉。新增主題的規則：情境的 `setting` 寫明聽眾（Section 3 是誰和誰討論）、前半單選講什麼、後半配對的五樣東西是什麼，同主題兩個情境的配對對象要不同（只寫聽眾的話，同主題幾套的配對會撞在一起）；同一個 section 的主題 id 第一個字不能重複（題組名稱用它）；Section 3 的 A 年輕是同學、中年以上是導師（看抽到的聲音），情境要寫成兩種都說得通，情境 id 不用 `voices.json` 的 `customer_ages` 的鍵（`student`、`parent`…）。`tests/test_topics_s23.py` 檢查這些。主題檔只寫情境和講者，沒有欄位池和表格：`about`、`announce`（播報念的那句「You will hear …」）、`paper_title`、`speakers`（Section 2 一位、Section 3 兩位）、`variants`。情境（`variants` 裡的一項）也可以帶自己的 `announce`：錄音的播報依「情境 → 主題 → 預設」讀，聽眾不同的情境（例如開放日對居民、歡迎會對新志工）要各寫一句。改了主題檔，用 `topic-usage <主題 id>` 看哪些題組受影響，照它印的指令同步快照、重產（見〈主題檔改了：找影響範圍、重產〉）。配方和設定在 `content/recipes/section{2,3}.json`、`content/exam-profile-section{2,3}.json`（題型與題數在設定的 `question_types`）。
+- **主題**：各 14 個，每個 2 個情境（#301），28 套完整考卷剛好每個情境用一輪；要出更多套可以再用，但每個情境出現的次數要接近（最多和最少差不超過 1），出題挑用得最少的情境。情境清單在 `docs/301-…/designs/design.md`，28 套的分配草案在 `content/allocation.json`。量產時用 `--topic <id> --variant <id>` 指定，`--section` 是純隨機、不避開用過的主題。國家、Host 見〈國家、Host、用詞、拼法〉。新增主題的規則：情境的 `setting` 寫明聽眾（Section 3 是誰和誰討論）、前半單選講什麼、後半配對的五樣東西是什麼，同主題兩個情境的配對對象要不同（只寫聽眾的話，同主題幾套的配對會撞在一起）；同一個 section 的主題 id 第一個字不能重複（題組名稱用它）；Section 3 的 A 年輕是同學、中年以上是導師（看抽到的聲音），情境要寫成兩種都說得通，情境 id 不用 `voices.json` 的 `customer_ages` 的鍵（`student`、`parent`…）。`tests/test_topics_s23.py` 檢查這些。主題檔只寫情境和講者，沒有欄位池和表格：`about`、`announce`（播報念的那句「You will hear …」）、`paper_title`、`speakers`（Section 2 一位、Section 3 兩位）、`variants`。情境（`variants` 裡的一項）也可以帶自己的 `announce`：錄音的播報依「情境 → 主題 → 預設」讀，聽眾不同的情境（例如開放日對居民、歡迎會對新志工）要各寫一句。改了主題檔，用 `topic-usage <主題 id>` 看哪些題組受影響，照它印的指令同步快照、重產（見〈主題檔改了：找影響範圍、重產〉）。配方和設定在 `content/recipes/section{2,3}.json`、`content/exam-profile-section{2,3}.json`（題型與題數在設定的 `question_types`）。
 - **題目是 AI 出的**：抽籤只排題號、題型、陷阱配額；plan 那一步由 AI 出題幹、選項、正確字母，以及每題稿子怎麼安排：正確選項怎麼換句話說、點名排除哪**一個**誘答；另一個錯的選項不點名，靠內容排除。配對題照陷阱欄寫（#299）：paraphrase 不點名其他選項；distractor 點名一個其他選項排除，排除的位置不固定（答案之前、之後、先說像別的再改口），避免學生只要等「排除那句」的下一句。這次改了 plan 指示，#301 之前出的 Section 2、3 題組 plan 以下會標過期（已合成的考卷成品不受影響）。題目卷 `paper.json` 是 `blocks`（格式見 `schema/exam.schema.json`），從 plan 組出來。答案是選項的字母，比對規則 `letter`。
 - **指示檔**：plan、script、ai_review 各有 `prompt.s2.md`、`prompt.s3.md`；盲答沿用 `prompt.md`（選項由程式畫進題目）。
 - **答案唯一靠誰把關**：程式只檢查得到格式（字母、選項數、配對不重複用），選擇題「只有一個答案說得通」**主要靠盲答和 AI 審稿**把關。寫稿指示要求每題最多點名否定一個錯的選項，另一個靠內容自然排除，避免聽起來像在念選項。
@@ -707,9 +707,9 @@ uv run python -m src revoice s1-airport-0001 --role B --to breeze-us-m-old-1    
    - Section 1：說話者、表單、欄位池、情境（見既有檔案）。
    - Section 2、3：情境的 `setting` 寫明聽眾、前半單選講什麼、後半配對五樣東西是什麼（見〈Section 2、3〉）。
    - Section 4：每個情境一組自己的筆記（`only_variants`）、大學課堂、各帶 `announce`（見〈Section 4〉）。筆記句子裡寫的事實講者一定要講到，句子不要把會被原樣念出的提示字放在空格旁邊（例如 `a rough ____` 會讓題目變成只聽一個字）。
-2. **擴充分配表** `content/allocation.json`：28 套完整考卷每套用哪些主題、情境（S1 只寫主題；S2–S4 寫 `[主題, 情境]`）。S2–S4 的 28 個情境（14 個主題 × 2）在 28 套裡**已經全部用掉**，同一個情境不能重複用（測試會擋）。新主題要放進表裡有兩種做法：
+2. **擴充分配表** `content/allocation.json`：28 套完整考卷每套用哪些主題、情境（S1 只寫主題；S2–S4 寫 `[主題, 情境]`）。S2–S4 的 28 個情境（14 個主題 × 2）在 28 套裡各用了一次。同一個情境可以再用，但**每個情境出現的次數要接近**：同一個 section 裡最多和最少差不超過 1（S2–S4 測試會擋；S1 表裡沒寫情境，看實際考卷）。所有情境都出現 2 次以上，再設計新主題。新主題要放進表裡有兩種做法：
    - 換掉某一套同 section 的主題：被換下的主題另一個情境仍在別套用著，測試照樣過。
-   - 往後加第 29 套起：每加一套，S2、S3、S4 都要有還沒用過的情境，所以要先替這三個 section 的某些主題加新情境（S4 是一組新的筆記），再加套。
+   - 往後加第 29 套起：每加一套，S2、S3、S4 各挑用得最少的情境（新主題的情境是 0 次，會先輪到），不必先替主題加新情境。
 3. **檢查不撞題材**：新主題和其他 section 題材相近的（例如 S2 博物館導覽和 S4 燈塔的歷史），把這一對加進 `allocation.json` 的 `apart`，再確認放進的那幾套沒有和 `apart` 裡的主題同一套。同主題兩個情境的焦點（配對對象、筆記段落）也要不同。
 4. **跑測試**：`uv run pytest -q`（主題檔的規則在 `tests/test_topics_s23.py`、`tests/test_topics_s4.py`、`tests/test_locale.py`，分配表在 `tests/test_allocation.py`）、`uv run ruff check .`；再每個情境抽一次看題目卷：`uv run python -m src draw --topic <id> --variant <情境> --seed 1 --out /tmp/x`。
 5. **實際出一套**：`uv run python -m src run --new --topic <id> --variant <情境> --text claude`，看驗證、盲答、AI 審稿。被擋先懷疑主題檔寫得不好（見〈被 AI 審稿擋下時怎麼辦〉）。`--new` 取號只看本機（這個 worktree）的 `results/sets/`，在不同 worktree 各出一套會撞名（例如兩邊都有 `s4-coral-0001`，見 #319）；搬到同一個地方或組卷前先確認名稱。
@@ -721,7 +721,7 @@ uv run python -m src revoice s1-airport-0001 --role B --to breeze-us-m-old-1    
 - 刪掉 `content/topics/<id>.json`；分配表 `content/allocation.json` 裡用到它的格子改成 `null`（待補），`apart` 裡有它的那幾對刪掉。
 - 印出刪了哪個檔、哪幾套的哪一段變成待補、刪了哪些 apart。`--dry-run` 只印不改；id 不存在就報錯、不改任何東西。
 - 已產出的題組、完整考卷**不受影響**（不跟著刪）；要下架由管理員在網站手動刪。
-- `tests/test_allocation.py` 允許 `null` 格子（其他檢查照舊）。待補的格子要補上新主題（照〈新增主題的步驟〉第 2 步）才能量產那一套。目前沒有程式讀分配表（量產由人照表指定 `--topic`／`--variant`），之後若有程式讀它，碰到 `null` 必須報錯，不能靜默跳過。
+- `tests/test_allocation.py` 允許 `null` 格子（其他檢查照舊）。待補的格子要補上新主題（照〈新增主題的步驟〉第 2 步）才能量產那一套。目前沒有程式讀分配表：分配表只是草案，量產時挑用得最少的情境，用 `--topic`／`--variant` 指定。之後若有程式讀它，碰到 `null` 必須報錯，不能靜默跳過。
 
 ## 環境變數
 
