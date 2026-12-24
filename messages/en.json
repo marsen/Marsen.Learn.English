@@ -42,6 +42,7 @@
       "sets": "Sets & reviews",
       "upload": "Upload sets",
       "reviews": "Review log",
+      "stats": "Monthly stats",
       "accounts": "Permissions",
       "studio": "Studio"
     },
@@ -475,6 +476,25 @@
     "colTime": "Time",
     "colSet": "Set",
     "colDecision": "Decision"
+  },
+  "stats": {
+    "title": "Monthly stats",
+    "description": "Closed months only. A month appears after the first deployment at least 7 days after it ends.",
+    "empty": "No closed months yet.",
+    "monthsHeading": "By month",
+    "setsHeading": "By test",
+    "setsEmpty": "No guest attempts in these months.",
+    "colMonth": "Month",
+    "colSet": "Test",
+    "colStarted": "Guest starts",
+    "colSubmitted": "Submitted",
+    "colBrowsers": "Browsers",
+    "colAverage": "Average score",
+    "colPerfect": "Perfect scores",
+    "colLoginSent": "Login codes sent",
+    "colLoginUsed": "Login codes used",
+    "guestNote": "Guest: started without logging in, including people who signed up afterwards. Members, teachers and admins are not counted.",
+    "submittedNote": "Submitted: at least one answer filled in; blank papers are not counted. Average and perfect scores cover submitted papers only."
   },
   "uploadSet": {
     "title": "Upload sets",

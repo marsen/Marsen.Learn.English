@@ -33,6 +33,7 @@ const P: Record<NavIcon, React.ReactNode> = {
       <path d="M9 3v2h6V3M9 11l2 2 4-4M9 17h6" />
     </>
   ),
+  stats: <path d="M4 21h16M7 17v-5M12 17V5M17 17V9" />,
   accounts: (
     <>
       <circle cx="9" cy="8" r="3.5" />

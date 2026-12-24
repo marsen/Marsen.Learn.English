@@ -13,7 +13,7 @@ export type NavItem = {
 };
 
 export type NavIcon =
-  "home" | "exam" | "history" | "sets" | "upload" | "reviews" | "accounts";
+  "home" | "exam" | "history" | "sets" | "upload" | "reviews" | "stats" | "accounts";
 
 const ITEMS: (NavItem & { needs: Permission[] | "any" })[] = [
   { href: "/admin", icon: "home", group: "learn", needs: "any" },
@@ -41,6 +41,12 @@ const ITEMS: (NavItem & { needs: Permission[] | "any" })[] = [
     icon: "reviews",
     group: "manage",
     needs: ["viewReviewLog"],
+  },
+  {
+    href: "/admin/stats",
+    icon: "stats",
+    group: "manage",
+    needs: ["setExamAccess"],
   },
   {
     href: "/admin/accounts",

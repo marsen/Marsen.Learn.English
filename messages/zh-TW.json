@@ -42,6 +42,7 @@
       "sets": "題組與審稿",
       "upload": "上傳題組",
       "reviews": "審稿紀錄",
+      "stats": "每月統計",
       "accounts": "管理權限",
       "studio": "工作室"
     },
@@ -475,6 +476,25 @@
     "colTime": "時間",
     "colSet": "題組",
     "colDecision": "判定"
+  },
+  "stats": {
+    "title": "每月統計",
+    "description": "只列已月結的月份。每個月結束滿 7 天後，第一次部署才會出現。",
+    "empty": "還沒有月結資料。",
+    "monthsHeading": "每月",
+    "setsHeading": "各考卷",
+    "setsEmpty": "這些月份沒有路人作答。",
+    "colMonth": "月份",
+    "colSet": "考卷",
+    "colStarted": "路人開考",
+    "colSubmitted": "交卷",
+    "colBrowsers": "不同瀏覽器",
+    "colAverage": "平均得分率",
+    "colPerfect": "滿分次數",
+    "colLoginSent": "登入碼寄出",
+    "colLoginUsed": "登入碼已使用",
+    "guestNote": "路人：沒登入就開始考的，包含考完才註冊的；不含會員、老師、管理員。",
+    "submittedNote": "交卷：至少填了一格，全空白的不算；平均得分率和滿分只算交卷的。"
   },
   "uploadSet": {
     "title": "上傳題組",

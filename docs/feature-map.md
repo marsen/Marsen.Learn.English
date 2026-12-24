@@ -22,6 +22,7 @@
 | `/admin/sets/[setId]` | 要登入＋功能 | `reviewSets` | teacher | 審稿：聽錄音、逐題評估、送出審核結果 |
 | `/admin/sets/[setId]/edit` | 工作室關卡（只有本機） | `useStudio` | admin | 工作室：審題、逐片聽錄音、重錄、選版、打包 |
 | `/admin/sets/upload` | 要登入＋功能 | `uploadSets` | admin | 上傳題組（set.json＋錄音） |
+| `/admin/stats` | 要登入＋功能 | `setExamAccess` | admin | 每月統計（唯讀）：路人開考、交卷、不同瀏覽器、平均得分率、滿分，登入碼寄出與使用；每月一張表、各考卷一張表，只列已月結的月份 |
 | `/exam` | 公開 | — | admin、teacher、student、路人 | 考卷清單：選一張考卷開始考（學生只列擁有的、寫怎麼來的，看清單時送註冊、每週的考卷；老師列所有上架的，含待審），標出考過的與最高分；學生另有自己的邀請連結（複製、分享） |
 | `/exam/[setId]` | 公開 | — | admin、teacher、student、路人 | 考試：聽錄音作答、交卷 |
 | `/exam/history` | 要登入＋功能 | `keepRecords` | teacher、student | 考試紀錄：自己考過的每一場 |
