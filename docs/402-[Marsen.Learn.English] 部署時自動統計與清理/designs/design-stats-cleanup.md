@@ -69,7 +69,7 @@
 
 ## 5. 分層
 
-- `src/domain/stats`：型別、期限常數、哪些月份該月結、repository port
+- `src/domain/stats`：型別、期限和時區的常數、repository port
 - `src/application/stats`：`RunStatsCleanup`（給腳本）、`GetMonthlyStats`（給統計頁，查權限）
 - `src/infrastructure/persistence/drizzleStatsRepository.ts`：SQL。`db` 必須傳進來，不自己建連線，所以不會載入 `env.ts`（部署時只有 `DATABASE_URL`，載入 `env.ts` 會因為缺其他變數失敗）
 - `scripts/db-cleanup.mts`：讀設定、防呆、組裝、印結果
