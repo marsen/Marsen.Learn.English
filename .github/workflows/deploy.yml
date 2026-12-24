@@ -31,6 +31,15 @@ jobs:
     env:
       HUSKY: 0
     steps:
+      # 手動觸發可以選任何分支（tag 也行）：不是 main 就直接失敗，不跑 migration、不部署。
+      # 用 shell 比完整的 ref：GitHub 運算式比字串不分大小寫，ref_name 分不出同名 tag
+      - name: Require main branch
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::只能從 main 部署。到 Actions → Deploy → Run workflow，分支選 main"
+            exit 1
+          fi
+
       - name: Checkout
         uses: actions/checkout@v7
         with:
