@@ -218,3 +218,34 @@ export const invitations = pgTable(
   },
   (t) => [index("invitations_inviter_id_idx").on(t.inviterId)],
 );
+
+/**
+ * 每月統計（#402）：有這個月的一列＝這個月已月結，之後不再改。月份照台灣時區切。
+ * 只存數字，不放 email、IP、瀏覽器代碼、帳號編號（明細到期會刪，這裡一直留著）。
+ */
+export const statsMonthly = pgTable("stats_monthly", {
+  month: text("month").primaryKey(), // YYYY-MM
+  // 路人用了幾個不同的瀏覽器（全站；不能跨考卷相加，所以不放在下面那張）
+  guestBrowsers: integer("guest_browsers").notNull(),
+  loginSent: integer("login_sent").notNull(),
+  loginUsed: integer("login_used").notNull(),
+  closedAt: timestamp("closed_at", { withTimezone: true }).notNull(),
+});
+
+/** 每月、每份考卷的路人統計（#402）。set_id 不設外鍵，跟作答一樣。 */
+export const statsMonthlySets = pgTable(
+  "stats_monthly_sets",
+  {
+    month: text("month")
+      .notNull()
+      .references(() => statsMonthly.month),
+    setId: text("set_id").notNull(),
+    guestStarted: integer("guest_started").notNull(),
+    guestSubmitted: integer("guest_submitted").notNull(),
+    // 平均得分率＝score_sum ÷ total_sum（只算交卷的）
+    scoreSum: integer("score_sum").notNull(),
+    totalSum: integer("total_sum").notNull(),
+    perfect: integer("perfect").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.month, t.setId] })],
+);
