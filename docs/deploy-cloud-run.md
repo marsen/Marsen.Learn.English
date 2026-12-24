@@ -146,7 +146,7 @@ Google 的規定：<https://support.google.com/cloud/answer/15549049>、<https:/
 | 看到 | 怎麼辦 |
 |---|---|
 | **Schedule watch** 紅燈（每週一檢查，`main` 滿 46 天沒有 commit 就通知，GitHub 會寄信） | 快停用了。最近會合併 PR 就不用理；不會的話，停用後照下一列做 |
-| Deploy 的「Check schedules are enabled」紅燈，或 Actions 裡看到排程已停用 | 到 Actions 左邊點 Monthly cleanup、Schedule watch，各按一次 **Enable workflow** |
+| Deploy 的「Check schedules are enabled」紅燈，或 Actions 裡看到排程已停用 | 到 Actions 左邊點 Monthly cleanup、Schedule watch，各按一次 **Enable workflow**。之後還是沒有 commit 的話，Schedule watch 會每週繼續紅，不用理 |
 
 Monthly cleanup、Schedule watch 手動跑都要選 `main`，選別的會直接失敗。這個檢查寫在所選分支自己的檔案裡：分支把檢查改掉就擋不住，所以不要選別的分支。
 
