@@ -28,7 +28,7 @@
 - [ ] `SITE_URL`（#360）：確認是正式網站對外的網址（`https://…`，就是使用者在網址列看到的那個網域）。canonical、hreflang、Open Graph、`robots.txt`、`sitemap.xml` 的網址都用它，設錯搜尋引擎會收錄到錯的網址
 - [ ] Google Search Console（#360）：上線後提交 `<SITE_URL>/sitemap.xml`；網址改成帶語言（`/zh-TW/…`、`/en/…`），舊網址會 307 導到帶語言的網址
 - [ ] 用 Google 登入（#386）：建 Google 用戶端，設 `GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET`，步驟見下一節「用 Google 登入」。**兩個要一起設**，只設一個新版會啟動失敗；都不設照常啟動，只是沒有「用 Google 繼續」按鈕
-- [ ] 定期人工清理個人資料（#392）：清理機制做好之前（marsen/Marsen.Backlog#342），定期清過期的 `login_tokens` 和沒人認領的舊路人作答，程式不會自動清，隱私權政策寫了只保存必要的期間。**清掉 `login_tokens` 會失去把路人作答對回 email 的線索**，之後有人申請刪除，除非給得出成績頁網址，不然就找不到他沒登入時的作答；順序和 SQL 見 `docs/personal-data.md`「定期清理」
+- [ ] 超過 60 天沒部署時，到 GitHub 的 Actions → Deploy 選 `main` 手動跑一次（#402）：月結統計和清理過期資料只在部署時執行，沒部署就不會清（見「統計與清理」）
 
 ### 用 Google 登入（#386）
 
@@ -114,8 +114,28 @@ Google 的規定：<https://support.google.com/cloud/answer/15549049>、<https:/
 1. 檢查 GitHub Secret `DATABASE_URL` 有設定
 2. `pnpm db:migrate`（正式資料庫）；失敗就停在這裡，不部署
 3. 部署到 Cloud Run，同時把 `DATABASE_URL` 同步到服務上
+4. `pnpm db:cleanup --production`：月結統計、清理過期資料（見下一節）。失敗時 workflow 是紅的，但網站已經是新版
 
 也可以在 GitHub 的 Actions → Deploy 手動按 Run workflow。
+
+### 統計與清理（#402）
+
+部署的最後一步「Monthly stats and cleanup」：
+
+1. 月結：每個月（台灣時區）結束滿 7 天後，把路人開考、交卷、分數、登入碼的數字存進 `stats_monthly`、`stats_monthly_sets`。已月結的不再改。管理員在 `/admin/stats` 看
+2. 刪除過期、而且那個月已月結的明細：登入碼紀錄滿 180 天、沒有帳號的路人作答滿 2 年。會員的作答和其他資料表都不動。**刪掉就救不回來**
+
+紀錄只有月份和筆數（repo 是公開的，Actions 紀錄外人看得到）。
+
+**這一步紅了**：網站不用回滾。打開那次 Deploy 的這一步，看停在哪裡和錯誤代碼：
+
+| 看到 | 怎麼辦 |
+|---|---|
+| `停在「月結」`、`「刪登入碼紀錄」`、`「刪路人作答」` | 通常是資料庫一時連不上：到 Actions → Deploy → Run workflow，選 `main` 再跑一次。月結失敗時一筆都沒刪；已月結的數字不變，會從沒做完的接著做 |
+| 再跑還是一樣 | 錯誤代碼是 5 碼的（例如 `42P01`）查 PostgreSQL 的錯誤代碼表，交給 Claude 修。不急，晚清沒關係 |
+| `中止：…` | 防呆擋下來的，照訊息看缺哪個條件（只有 GitHub Actions 在 `main` 上、有 `DATABASE_URL` 才會跑） |
+
+在 dev 試：`pnpm stats:demo`、`pnpm db:cleanup`，見 `README.md`。規則和已知誤差：`docs/402-…/designs/design-stats-cleanup.md`。
 
 ### 升級 Next.js（#393）
 

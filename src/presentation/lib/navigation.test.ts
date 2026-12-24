@@ -24,12 +24,13 @@ describe("navItemsFor", () => {
       "/admin/sets",
       "/admin/sets/upload",
       "/admin/reviews",
+      "/admin/stats",
       "/admin/accounts",
     ]);
   });
 
   it("應該讓管理員兼老師看到全部", () => {
-    expect(hrefs(["admin", "teacher"])).toHaveLength(7);
+    expect(hrefs(["admin", "teacher"])).toHaveLength(8);
   });
 });
 

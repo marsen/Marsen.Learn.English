@@ -6,7 +6,7 @@
  * 條文裡的「第四條」「Section 4」是寫死的，段落增減或換順序時要一起改。
  * 刪除、查詢等請求怎麼人工處理：docs/personal-data.md。
  */
-export const PRIVACY_UPDATED = "2026-12-23";
+export const PRIVACY_UPDATED = "2026-12-24";
 
 /** 聯絡和申請刪除資料的 email；Marsen 指定公開（#392） */
 export const PRIVACY_CONTACT_EMAIL = "admin@marsen.me";

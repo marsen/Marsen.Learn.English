@@ -1,6 +1,6 @@
-# 個人資料：刪除、查詢申請和定期清理（人工）
+# 個人資料：刪除、查詢申請（人工）和定期清理（自動）
 
-隱私權政策（`/privacy`，#392）承諾的事，程式不會自動做，照這裡人工處理。SQL 到 Neon 的 SQL Editor 執行，**先確認選的是正式資料庫的分支**。
+隱私權政策（`/privacy`，#392）承諾的事，刪除、查詢的申請照這裡人工處理；過期資料由部署流程自動清（最後一節）。SQL 到 Neon 的 SQL Editor 執行，**先確認選的是正式資料庫的分支**。
 
 ## 收到刪除帳號的申請
 
@@ -17,6 +17,7 @@
 - 帳號的作答不會跟著刪，只會脫鉤（`exam_attempts.account_id` 變成空的），之後就找不到是誰的
 - 登入碼紀錄（`login_tokens`）只有 email，跟帳號沒有關聯，不會跟著刪
 - 沒登入時的作答，要用 email 找，只能靠登入碼紀錄裡的瀏覽器代碼（`guest_id`），所以要**先處理它，最後才刪登入碼紀錄**
+- 登入碼紀錄只留 180 天，過了會自動刪。超過 180 天沒寄過登入碼的 email，就對不到他沒登入時的作答，只能請對方給成績頁網址（下面第 4 步）
 
 把 `user@example.com` 換成登入用的 email（小寫），三段分開執行：
 
@@ -132,37 +133,17 @@ WHERE k.email = 'user@example.com';
 
 老師、管理員另外查審稿紀錄（`exam_set_reviews`、`exam_review_log`）和上傳紀錄（`exam_sets.uploaded_by`）。確定是申請人的未登入作答，用「先查」列出的 `id` 再查 `exam_attempts` 的 `answers`、`total`、`results`。申請人給成績頁網址的，照上面「申請人給成績頁網址的未登入作答」核對後，用網址裡的編號查。未登入的作答，`results` 只給題號、作答和對錯（`number`、`given`、`correct`），拿掉 `expected`、`accepted`：那是正解，未登入的人在網站上看不到。意見回饋和來信到 Google 表單、信箱找。
 
-## 定期清理
+## 定期清理（自動）
 
-程式目前不會自動清，登入碼紀錄和路人作答只增不減。清理機制做好之前（marsen/Marsen.Backlog#342），定期（例如每月一次）人工清。
+每次部署的最後一步自動清（#402），不用人工跑 SQL：
 
-**清掉登入碼紀錄，就失去把路人作答對回 email 的線索**：之後那個人申請刪除，除非給得出成績頁網址，不然就找不到他沒登入時的作答。所以順序是先清作答、再清登入碼紀錄，而且還對得到作答的登入碼紀錄先留著，等作答滿 90 天一起清。
+| 資料 | 什麼時候刪 |
+|---|---|
+| 登入碼紀錄（`login_tokens`） | 建立滿 180 天，不管有沒有用過 |
+| 路人作答（`exam_attempts`） | 沒有帳號、開考滿 2 年 |
 
-先看會清掉幾筆：
-
-```sql
-SELECT
-  (SELECT count(*) FROM exam_attempts
-   WHERE account_id IS NULL AND started_at < now() - interval '90 days') AS old_guest_attempts,
-  (SELECT count(*) FROM login_tokens
-   WHERE expires_at < now() - interval '1 day') AS expired_login_tokens;
-```
-
-登入碼紀錄實際清掉的會比較少：還對得到未登入作答的先留著。
-
-再清：
-
-```sql
-BEGIN;
--- 沒人認領的舊路人作答：瀏覽器識別碼最多 90 天，過了連本人也打不開
-DELETE FROM exam_attempts
-WHERE account_id IS NULL AND started_at < now() - interval '90 days';
--- 過期的登入碼紀錄：最近一天的留著（寄送次數的限制要看 24 小時內的紀錄）
-DELETE FROM login_tokens k
-WHERE k.expires_at < now() - interval '1 day'
-  AND NOT EXISTS (
-    SELECT 1 FROM exam_attempts t
-    WHERE t.account_id IS NULL AND t.guest_id = k.guest_id
-  );
-COMMIT;
-```
+- 那個月的統計存好（月結）才會刪。統計只有數字，沒有 email、IP、瀏覽器代碼、帳號編號，不在刪除申請的範圍；申請刪除後，已月結的數字不回改
+- 帳號內的作答（包含登入時認領的）不會自動刪
+- 刪帳號後留下、帳號和瀏覽器代碼都空的作答也不會自動刪：已經對不到人。照上面第 3 步刪帳號就不會留下
+- 只在部署時清，實際刪除會比期限晚一點。超過 60 天沒部署要手動跑一次，見 `docs/deploy-cloud-run.md`「上線必作事項」
+- 期限要改：`src/domain/stats/monthlyStats.ts`，並回來改這張表

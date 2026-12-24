@@ -65,6 +65,21 @@ pnpm lint     # 含分層規則檢查
 pnpm build
 ```
 
+## 每月統計與清理（#402）
+
+部署的最後一步自動跑（`docs/deploy-cloud-run.md`「統計與清理」），數字在 `/admin/stats`。在 dev 驗收，防呆和要準備的設定同 `pnpm db:seed`（`DATABASE_URL`、`E2E_RESET_DB_HOST`）：
+
+```bash
+pnpm stats:demo          # 塞十幾筆假資料，印出清理後應該看到的數字
+pnpm db:cleanup          # 月結統計、刪過期的登入碼紀錄和路人作答
+pnpm stats:demo --check  # 逐組核對該刪的刪了、該留的還在
+```
+
+- `stats:demo` 不清空資料庫。重跑時只刪上次的假資料（記號 `stats-demo`），和假資料那幾個月的統計。要整個清掉假資料就跑 `pnpm db:seed`（會清空 dev）
+- 隔月再跑 `stats:demo` 時，上次只有登入碼的假月份統計會留著，統計頁會比印出來的多幾個有數字的月份，不用理。要完全乾淨就跑 `pnpm db:seed`（會清空整個 dev）
+- `db:cleanup` 會真的刪 dev 裡過期的資料，不只假資料
+- `db:cleanup --production` 只給 GitHub Actions 用，本機會中止
+
 ## 路人主線實跑（Playwright，#378）
 
 **第一次**（已經有就略過）：在平常目錄建 `.env.e2e.local`（被 `.gitignore` 的 `.env*.local` 擋掉），一行，填 dev branch 的主機名稱（`DATABASE_URL` 裡 `@` 後面、第一個 `:` 或 `/` 前面那段）：
