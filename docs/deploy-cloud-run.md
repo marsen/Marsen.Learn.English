@@ -6,7 +6,7 @@
 
 | 變數 | 唯一源頭 | 怎麼到 Cloud Run |
 |---|---|---|
-| `DATABASE_URL`（正式資料庫） | GitHub Secret（repo → Settings → Secrets and variables → Actions） | 每次自動部署同步；只改 Secret 時，到 Actions 手動按 Deploy 的 Run workflow |
+| `DATABASE_URL`（正式資料庫） | GitHub Secret（repo → Settings → Secrets and variables → Actions） | 每次自動部署同步；只改 Secret 時，到 Actions 手動按 Deploy 的 Run workflow（選 `main`） |
 | 其他（`AUTH_SECRET`、`AUTH_TOKEN_TTL`、`SIGNUP_GRANT_COUNT`、`INVITE_GRANT_MAX`、`RESEND_API_KEY`、`MAIL_FROM`、`R2_*`、`AUDIO_CDN_BASE`、`AUDIO_PASS_SECRET`、`SITE_URL`、`GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET`） | Cloud Run 服務設定 | 用 `gcloud run services update` 直接改（見下面） |
 
 - 本機 `.env.local` 連的是開發用資料庫（Neon dev branch），**不放正式資料庫的連線字串**
@@ -116,7 +116,7 @@ Google 的規定：<https://support.google.com/cloud/answer/15549049>、<https:/
 3. 部署到 Cloud Run，同時把 `DATABASE_URL` 同步到服務上
 4. `pnpm db:cleanup --production`：月結統計、清理過期資料（見下一節）。失敗時 workflow 是紅的，但網站已經是新版
 
-也可以在 GitHub 的 Actions → Deploy 手動按 Run workflow。
+也可以在 GitHub 的 Actions → Deploy 手動按 Run workflow，分支選 `main`；選別的會直接失敗，不跑 migration、不部署。這個檢查寫在所選分支自己的 `deploy.yml` 裡，還沒合進這個改動的舊分支擋不住，不要選。
 
 ### 統計與清理（#402）
 
