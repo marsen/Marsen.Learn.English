@@ -1060,7 +1060,7 @@
           },
           "operate": {
             "label": "Operation of the Site",
-            "text": "To manage accounts and tests, calculate teachers' fees, contact teachers regarding their reviews, count the number of persons taking tests and registering (in aggregate only), resolve faults, improve the Site based on feedback, send system notices to administrators, and handle your requests. Administrators may provide teachers' review decisions, comments, and dates to an AI service in order to revise test questions."
+            "text": "To manage accounts and tests, calculate teachers' fees, contact teachers regarding their reviews, compile statistics on the use of the Site (totals only), resolve faults, improve the Site based on feedback, send system notices to administrators, and handle your requests. Administrators may provide teachers' review decisions, comments, and dates to an AI service in order to revise test questions."
           },
           "never": {
             "label": "Commitments",
