@@ -1,7 +1,8 @@
 name: Deploy
 
 # main 的 CI 通過後，自動部署到 Cloud Run（也可以在 GitHub 手動按 Run workflow）。
-# 流程：資料庫 migration → 部署 → 月結統計、清理過期明細。migration 失敗就不部署；清理失敗時網站已經是新版。
+# 流程：資料庫 migration → 部署 → 月結統計、清理過期明細。migration 失敗就不部署；清理失敗時網站已經是新版，
+# 下次部署或每月排程（monthly-cleanup.yml）會接著做。最後檢查排程有沒有被 GitHub 停用。
 # DATABASE_URL 的唯一源頭是 GitHub Secret：每次部署都會同步到 Cloud Run。只改了 Secret 時，手動按 Run workflow 同步。
 # 其他環境變數存在 Cloud Run 服務上（見 docs/deploy-cloud-run.md）；登入 GCP 用 Workload Identity Federation（沒有金鑰）。
 # 第一次設定：scripts/setup-github-deploy.sh
@@ -16,6 +17,7 @@ on:
 permissions:
   contents: read
   id-token: write
+  actions: read # 最後一步查排程的狀態
 
 concurrency:
   group: deploy-cloud-run
@@ -84,6 +86,7 @@ jobs:
       # 只更新 DATABASE_URL，其他環境變數沿用服務上的設定。
       # "^@@@^" 把分隔符號改成 @@@，避免連線字串裡的逗號被 gcloud 當成分隔
       - name: Deploy to Cloud Run
+        id: deploy
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: >
@@ -95,12 +98,35 @@ jobs:
           --quiet
 
       # 月結統計，再刪過期的登入碼紀錄和路人作答（#402，docs/deploy-cloud-run.md「統計與清理」）。
-      # 放最後：失敗不影響已經上線的新版，但要亮紅燈才有人知道
+      # 放在部署後：失敗不影響已經上線的新版，但要亮紅燈才有人知道；下次部署或每月排程會接著做
       - name: Monthly stats and cleanup
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: |
           if ! pnpm db:cleanup --production; then
-            echo "::error::網站已部署，只有統計與清理失敗（資料沒清完，下次部署會接著做）"
+            echo "::error::網站已部署，只有統計與清理失敗（資料沒清完，下次部署或每月排程會接著做）"
+            exit 1
+          fi
+
+      # 公開 repo 60 天沒活動，GitHub 會停用排程，停用後不會自己恢復（#402）。
+      # 清理失敗也要查；查不到狀態只警告，不讓部署變紅
+      - name: Check schedules are enabled
+        if: ${{ !cancelled() && steps.deploy.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          disabled=""
+          for f in monthly-cleanup.yml schedule-watch.yml; do
+            if ! state=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$f" --jq .state); then
+              echo "::warning::查不到排程 ${f} 的狀態，不影響這次部署"
+              continue
+            fi
+            echo "${f}: ${state}"
+            if [ "$state" = "disabled_inactivity" ]; then
+              disabled="${disabled} ${f}"
+            fi
+          done
+          if [ -n "$disabled" ]; then
+            echo "::error::網站已部署，但排程${disabled} 被 GitHub 停用（太久沒有活動）。到 Actions 左邊點那個排程，按 Enable workflow"
             exit 1
           fi

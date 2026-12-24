@@ -1,0 +1,56 @@
+name: Schedule watch
+
+# 公開 repo 60 天沒有活動，GitHub 會停用排程（#402）。停用後排程不會跑，自己發不出通知，
+# 所以在停用前先亮紅燈，讓 GitHub 寄信。已經被停用的由 deploy.yml 最後一步檢查。
+# 不做保活（定期推空的 commit、呼叫 API 重新啟用）：前者要寫入權限、弄髒紀錄；後者沒有文件保證會重算 60 天，
+# 現成的保活工具也因違反 GitHub 服務條款被停用。晚清不會少資料，通知就夠。
+
+on:
+  schedule:
+    - cron: "43 9 * * 1"
+      timezone: "Asia/Taipei"
+  workflow_dispatch:
+    inputs:
+      quiet_days:
+        description: "幾天沒有 commit 就通知（留空＝46；填 0 試通知）"
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # 同 monthly-cleanup.yml：只看 main，選別的分支直接失敗
+      - name: Require main branch
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::只能從 main 執行。到 Actions → Schedule watch → Run workflow，分支選 main"
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # 每週一次，46 天起通知：離 60 天至少還有一週。
+      # 輸入只當文字比對，不放進運算式
+      - name: Check days since last commit
+        env:
+          QUIET_DAYS: ${{ inputs.quiet_days }}
+        run: |
+          limit="${QUIET_DAYS:-46}"
+          if ! [[ "$limit" =~ ^[0-9]{1,3}$ ]]; then
+            echo "::error::quiet_days 要填 0 到 999 的整數，或留空"
+            exit 1
+          fi
+          last=$(git log -1 --format=%ct)
+          now=$(date +%s)
+          days=$(( (now - last) / 86400 ))
+          echo "main 已 ${days} 天沒有 commit（${limit} 天起通知）"
+          if [ "$days" -ge "$limit" ]; then
+            echo "::error::main 已 ${days} 天沒有 commit，滿 60 天 GitHub 會停用排程。最近會合併 PR 就不用理；不會的話，停用後到 Actions 把 Monthly cleanup 和 Schedule watch 各按一次 Enable workflow。晚清不會少資料"
+            exit 1
+          fi

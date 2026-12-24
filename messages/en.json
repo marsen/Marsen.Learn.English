@@ -479,7 +479,7 @@
   },
   "stats": {
     "title": "Monthly stats",
-    "description": "Closed months only. Once a month has been over for 7 days, it appears after the next deployment.",
+    "description": "Closed months only. Once a month has been over for 7 days, it is closed by the next deployment or by the monthly run around the 8th, whichever comes first.",
     "empty": "No closed months yet.",
     "monthsHeading": "By month",
     "setsHeading": "By test",

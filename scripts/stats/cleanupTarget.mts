@@ -16,12 +16,10 @@ export function devTarget(shell: Env, files: DevEnvFiles): Target {
   return t.ok ? { ok: true, mode: "dev", databaseUrl: t.databaseUrl } : t;
 }
 
-/** 正式：只有 GitHub Actions 在 main 上跑才放行（deploy.yml），本機一定不行 */
+/** 正式：只有 GitHub Actions 在 main 上跑才放行（deploy.yml、monthly-cleanup.yml），本機一定不行 */
 function productionTarget(env: Env): Target {
   if (env.GITHUB_ACTIONS !== "true")
-    return stop(
-      "--production 只給 GitHub Actions 的 Deploy 用（GITHUB_ACTIONS 不是 true）",
-    );
+    return stop("--production 只給 GitHub Actions 用（GITHUB_ACTIONS 不是 true）");
   if (env.GITHUB_REF !== "refs/heads/main")
     return stop("--production 只能在 main 上跑（GITHUB_REF 不是 refs/heads/main）");
   const databaseUrl = env.DATABASE_URL?.trim();

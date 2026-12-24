@@ -67,7 +67,7 @@ pnpm build
 
 ## 每月統計與清理（#402）
 
-部署的最後一步自動跑（`docs/deploy-cloud-run.md`「統計與清理」），數字在 `/admin/stats`。在 dev 驗收，防呆和要準備的設定同 `pnpm db:seed`（`DATABASE_URL`、`E2E_RESET_DB_HOST`）：
+部署後和每月 8 日的排程自動跑（`docs/deploy-cloud-run.md`「統計與清理」），數字在 `/admin/stats`。在 dev 驗收，防呆和要準備的設定同 `pnpm db:seed`（`DATABASE_URL`、`E2E_RESET_DB_HOST`）：
 
 ```bash
 pnpm stats:demo          # 塞十幾筆假資料，印出清理後應該看到的數字
