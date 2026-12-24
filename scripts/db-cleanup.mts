@@ -1,7 +1,7 @@
 // 月結統計，再刪過期的登入碼紀錄和路人作答（#402）。規則：src/domain/stats/monthlyStats.ts；設計：docs/402-…/designs/design-stats-cleanup.md
 //   pnpm db:cleanup               dev（防呆同 pnpm db:seed）
-//   pnpm db:cleanup --production  正式，只有 deploy.yml 在 main 上跑得動；不讀任何 .env*
-// 只印月份和筆數。這裡不能載入 env.ts（部署時只有 DATABASE_URL）。
+//   pnpm db:cleanup --production  正式，只有 GitHub Actions（deploy.yml、monthly-cleanup.yml）在 main 上跑得動；不讀任何 .env*
+// 只印月份和筆數。這裡不能載入 env.ts（GitHub Actions 裡只有 DATABASE_URL）。
 import { neon } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-http";
 import { RunStatsCleanup, type CleanupStep } from "@/application/stats/runStatsCleanup";

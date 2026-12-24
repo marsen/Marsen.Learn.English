@@ -28,7 +28,6 @@
 - [ ] `SITE_URL`（#360）：確認是正式網站對外的網址（`https://…`，就是使用者在網址列看到的那個網域）。canonical、hreflang、Open Graph、`robots.txt`、`sitemap.xml` 的網址都用它，設錯搜尋引擎會收錄到錯的網址
 - [ ] Google Search Console（#360）：上線後提交 `<SITE_URL>/sitemap.xml`；網址改成帶語言（`/zh-TW/…`、`/en/…`），舊網址會 307 導到帶語言的網址
 - [ ] 用 Google 登入（#386）：建 Google 用戶端，設 `GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET`，步驟見下一節「用 Google 登入」。**兩個要一起設**，只設一個新版會啟動失敗；都不設照常啟動，只是沒有「用 Google 繼續」按鈕
-- [ ] 超過 60 天沒部署時，到 GitHub 的 Actions → Deploy 選 `main` 手動跑一次（#402）：月結統計和清理過期資料只在部署時執行，沒部署就不會清（見「統計與清理」）
 
 ### 用 Google 登入（#386）
 
@@ -115,25 +114,41 @@ Google 的規定：<https://support.google.com/cloud/answer/15549049>、<https:/
 2. `pnpm db:migrate`（正式資料庫）；失敗就停在這裡，不部署
 3. 部署到 Cloud Run，同時把 `DATABASE_URL` 同步到服務上
 4. `pnpm db:cleanup --production`：月結統計、清理過期資料（見下一節）。失敗時 workflow 是紅的，但網站已經是新版
+5. 檢查每月排程有沒有被 GitHub 停用（見下一節）。被停用時 workflow 是紅的，網站一樣已經是新版
 
 也可以在 GitHub 的 Actions → Deploy 手動按 Run workflow。
 
 ### 統計與清理（#402）
 
-部署的最後一步「Monthly stats and cleanup」：
+兩個時機會自動跑，做的事一樣，重複跑不影響數字：
+
+- 每次部署之後：Deploy 的「Monthly stats and cleanup」
+- 每月 8 日 10:17（台灣時間，GitHub 可能晚一點）：Actions 的 **Monthly cleanup**（`.github/workflows/monthly-cleanup.yml`）。不部署網站、不跑 migration
+
+做的事：
 
 1. 月結：每個月（台灣時區）結束滿 7 天後，把路人開考、交卷、分數、登入碼的數字存進 `stats_monthly`、`stats_monthly_sets`。已月結的不再改。管理員在 `/admin/stats` 看
 2. 刪除過期、而且那個月已月結的明細：登入碼紀錄滿 180 天、沒有帳號的路人作答滿 2 年。會員的作答和其他資料表都不動。**刪掉就救不回來**
 
 紀錄只有月份和筆數（repo 是公開的，Actions 紀錄外人看得到）。
 
-**這一步紅了**：網站不用回滾。打開那次 Deploy 的這一步，看停在哪裡和錯誤代碼：
+**紅了**：網站不用回滾，也不必重新部署。打開那次執行的「Monthly stats and cleanup」，看停在哪裡和錯誤代碼。要重跑：Actions → Monthly cleanup → Run workflow，選 `main`。
 
 | 看到 | 怎麼辦 |
 |---|---|
-| `停在「月結」`、`「刪登入碼紀錄」`、`「刪路人作答」` | 通常是資料庫一時連不上：到 Actions → Deploy → Run workflow，選 `main` 再跑一次。月結失敗時一筆都沒刪；已月結的數字不變，會從沒做完的接著做 |
-| 再跑還是一樣 | 錯誤代碼是 5 碼的（例如 `42P01`）查 PostgreSQL 的錯誤代碼表，交給 Claude 修。不急，晚清沒關係 |
+| `停在「月結」`、`「刪登入碼紀錄」`、`「刪路人作答」` | 通常是資料庫一時連不上：重跑 Monthly cleanup。月結失敗時一筆都沒刪；已月結的數字不變，會從沒做完的接著做 |
+| 剛合併有 migration 的 PR，錯誤代碼 `42P01` 或 `42703` | 正式資料庫還沒有新的資料表或欄位：等 Deploy 跑完再重跑 |
+| 再跑還是一樣 | 錯誤代碼是 5 碼的查 PostgreSQL 的錯誤代碼表，交給 Claude 修。不急，晚清沒關係 |
 | `中止：…` | 防呆擋下來的，照訊息看缺哪個條件（只有 GitHub Actions 在 `main` 上、有 `DATABASE_URL` 才會跑） |
+
+**排程被停用**：公開 repo 60 天沒有活動，GitHub 會停用排程。晚清不會少資料，下次跑會一次補完。
+
+| 看到 | 怎麼辦 |
+|---|---|
+| **Schedule watch** 紅燈（每週一檢查，`main` 滿 46 天沒有 commit 就通知，GitHub 會寄信） | 快停用了。最近會合併 PR 就不用理；不會的話，停用後照下一列做 |
+| Deploy 的「Check schedules are enabled」紅燈，或 Actions 裡看到排程已停用 | 到 Actions 左邊點 Monthly cleanup、Schedule watch，各按一次 **Enable workflow** |
+
+Monthly cleanup、Schedule watch 手動跑都要選 `main`，選別的會直接失敗。這個檢查寫在所選分支自己的檔案裡：分支把檢查改掉就擋不住，所以不要選別的分支。
 
 在 dev 試：`pnpm stats:demo`、`pnpm db:cleanup`，見 `README.md`。規則和已知誤差：`docs/402-…/designs/design-stats-cleanup.md`。
 

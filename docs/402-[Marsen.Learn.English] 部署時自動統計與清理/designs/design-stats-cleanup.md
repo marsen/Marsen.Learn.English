@@ -17,6 +17,8 @@
 | AC-11 | dev 能塞舊資料、跑清理、核對結果 |
 | AC-12 | 政策 2.4、更新日期、人工清理的文件跟程式一致 |
 | AC-13 | lint、format:check、type-check、test、build 都過 |
+| AC-14 | 每月排程自動跑同一套清理，不部署；可以手動觸發；不是 `main` 就失敗，碰不到資料庫 |
+| AC-15 | 排程快被 GitHub 停用、已經被停用時，Marsen 會知道 |
 
 ## 1. 資料表
 
@@ -84,9 +86,23 @@
 - 打錯參數也中止。`stats:demo` 沒有 `--production`
 - 只印月份和筆數。出錯只印步驟和錯誤代碼，不印錯誤物件（裡面可能有連線字串）；repo 是公開的，Actions 紀錄外人看得到
 
-## 7. 部署
+## 7. 什麼時候跑
 
-`deploy.yml` 最後一步，在 Cloud Run 部署成功之後。失敗時網站已經是新版，步驟以 `::error::` 說明只有清理失敗，workflow 亮紅燈。沒清完的下次部署接著做；太久沒部署只是晚清，一次補完。不加排程，超過 60 天沒部署就手動跑一次 Deploy。
+同一個 `pnpm db:cleanup --production`、同一套防呆，兩個時機。重複跑不影響數字，誰先跑到就誰月結：
+
+- **部署後**：`deploy.yml` 在 Cloud Run 部署成功之後跑。失敗時網站已經是新版，以 `::error::` 說明只有清理失敗，workflow 亮紅燈
+- **每月排程**：`monthly-cleanup.yml`，每月 8 日 10:17（台灣時間）。月底滿 7 天是 8 日 00:00，當天就能月結上個月；避開整點，GitHub 整點容易延遲或漏跑。不跑 migration、不部署、不登入 GCP，`DATABASE_URL` 只給清理那一步。第一步擋掉不是 `main` 的
+
+沒清完的，下次部署或下個月排程接著做；晚清一次補完，不會少資料。
+
+### 排程被 GitHub 停用
+
+公開 repo 60 天沒有活動，GitHub 會停用排程，停用後排程自己發不出通知。所以：
+
+- **停用前**：`schedule-watch.yml` 每週看 `main` 最後一個 commit，滿 46 天亮紅燈，GitHub 寄信。46 天加上一週的間隔，離 60 天至少還有一週
+- **停用後**：`deploy.yml` 最後一步查兩個排程的狀態，是 `disabled_inactivity` 就亮紅燈，提醒按 Enable workflow。查不到只警告
+
+不採用保活：定期推 commit 要寫入權限，還會弄髒紀錄；用 API 重新啟用，GitHub 沒有說會重算 60 天；現成的保活工具因違反服務條款被停用。放到私有的 Marsen.Backlog 監看可行，但要多改一個 repo。
 
 ## 8. 統計頁 `/admin/stats`
 
@@ -119,8 +135,16 @@
   - 對應：AC-12
 - [ ] T5：部署流程（已寫好，合併後才驗得到）
   - 影響：`deploy.yml`
-  - 驗證：合併後看第一次 Deploy 的最後一步
+  - 驗證：合併後看第一次 Deploy 的「Monthly stats and cleanup」
   - 對應：AC-10
+- [ ] T6：每月排程（已寫好，合併後才驗得到）
+  - 影響：`monthly-cleanup.yml`、`scheduleWorkflows.test.ts`、文件、統計頁說明
+  - 驗證：合併後手動跑一次 Monthly cleanup；2027-01-08 看第一次排程
+  - 對應：AC-14
+- [ ] T7：60 天停用的通知（已寫好，合併後才驗得到）
+  - 影響：`schedule-watch.yml`、`deploy.yml` 最後一步、`scheduleWorkflows.test.ts`、文件
+  - 驗證：合併後 Schedule watch 填 0 跑一次，收到信；Deploy 最後一步印出兩個排程的狀態
+  - 對應：AC-15
 
 ### 產出前對照
 
