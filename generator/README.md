@@ -399,7 +399,7 @@ src/                程式（Python 套件，指令是 python -m src）
   nb.py nb_ui.py nb_state.py   notebook 的介面
 content/            原料與規則（你維護，進版控）
   topics/           主題庫（每個主題一個 JSON；`section` 欄位決定它屬於哪個 section，沒寫當 1）
-  recipes/          陷阱配方（拼字、相近數字、自我更正、干擾項、換句話說）：section1.json、section4.json
+  recipes/          陷阱配方（自我更正、干擾項、換句話說）：section1.json、section4.json
   exam-profile.json 考試設定（題數、字數、停頓秒數等）；Section 4 的在 exam-profile-section4.json
 results/            產物（整個不進版控）
   sets/             製作中的題組
@@ -655,14 +655,14 @@ uv run python -m src recheck 10987537 --dry-run            # 一份完整考卷�
 
   | 寫法 | 抽出什麼 |
   | --- | --- |
-  | `{"range": [2, 10], "step": 1, "similar_range": [13, 16]}` | 數字；`similar_range` 只在 `similar_numbers` 陷阱用，值域本身沒有 13–19、30–90 這種數字時才要寫 |
+  | `{"range": [2, 10], "step": 1}` | 數字，13–19、30–90 照樣抽得到 |
   | `{"digits": [5, 8]}` | 5–8 碼的編號，不以 0 開頭 |
   | `{"days": [13, 28], "months": [9, 10], "same_month_as": "lost_date"}` | 日期，寫成 `23 May`；`same_month_as` 可省略 |
   | `{"weekdays": ["Monday", …]}` | 星期 |
   | `{"phone": true}` | 虛構號段的電話，前綴在 `exam-profile.json` |
 
-- **依情境換值域**：值域可以另帶 `"variants": {"student": {"range": [190, 290]}}`，抽到那個情境時整組換用裡面那份，不和預設合併（要 `similar_range` 就再寫一次）。
-- **容易聽錯的數字**：陷阱不是 `similar_numbers` 的數字題，還有別的值可選就不抽 13–19、30…90 這種；整個值域都是（例如時薪 13–19）才照用。日期不套用，不然遺失日期幾乎只剩 20 日。
+- **依情境換值域**：值域可以另帶 `"variants": {"student": {"range": [190, 290]}}`，抽到那個情境時整組換用裡面那份，不和預設合併。
+- **數字相近**（`similar_numbers`，13／30 這種）：Section 1 不再出（#407），配方都是 0。陷阱名稱、驗證規則、主題檔的 `allowed_traps`、`similar_range` 留給舊題組，新主題不用寫。
 - **避開重複**：在候選值裡挑用過次數最少的，同次數才用亂數。次數從 `--out` 的上一層資料夾數（跳過自己）：電話看全部 Section 1，星期看全部 Section 1 但只算程式抽的，其他看同主題的同一個欄位。所以同一個 seed 配上不同的既有題組，值會不同；沒給 `--out` 就只看 seed。
 - **AI 沒照用**：plan 自動重寫，仍不對就報錯；事後手改 `plan.json` 由 V13 擋下。要換值就重抽一套。
 - **舊題組**骨架沒有 `value`，照原本的方式走，不受影響。

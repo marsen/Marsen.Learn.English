@@ -1,14 +1,13 @@
 """替 Section 1 的答案抽值（#406）：電話、日期、星期、數字、金額由程式抽，AI 照用。
 
 值域寫在主題檔 `fields_pool[].values`，沒寫的欄位不抽，仍由 AI 填。寫法只有這幾種：
-  {"range": [lo, hi], "step": 1, "similar_range": [lo, hi]}   數字；similar_range 只在 similar_numbers 陷阱用
+  {"range": [lo, hi], "step": 1, "similar_range": [lo, hi]}   數字；similar_range 只在 similar_numbers 陷阱用（配方不再出，#407）
   {"digits": [lo, hi]}                                        幾碼的編號，不以 0 開頭
   {"days": [lo, hi], "months": [1, …], "same_month_as": "<field_id>"}   日期，寫成「23 May」
   {"weekdays": ["Monday", …]}                                 星期
   {"phone": true}                                             虛構號段的電話，前綴在考試設定
 值域可以另帶 "variants": {"<情境>": {…}}，那個情境整組換用裡面那份，不和預設合併。
 抽到的值寫進骨架 slots[].value／wrong_value，從此凍結；用自己的亂數，不影響抽題和選角。
-數字題的陷阱不是 similar_numbers 時，還有別的可選就不用 13–19、30…90 這種容易聽錯的數字。
 避開重複只有一條規則：挑候選值裡用過次數最少的，同次數才用亂數。"""
 import re
 from collections import Counter
@@ -129,8 +128,6 @@ def fill_values(skeleton, topic, profile, out=None):
         pool = [x for x in pools[slot["field_id"]] if _key(x) not in taken and (month is None or _month(x) == month)]
         if not pool:
             raise ValueError(f"欄位 {slot['field_id']}（{slot['trap']}）的值域不夠抽")
-        if slot["type"] == "number" and slot["trap"] != "similar_numbers":      # 沒要考相近數字，就別抽到容易聽錯的；沒別的可選才用
-            pool = [x for x in pool if not confusable_twins(x)] or pool
         value = _pick(pool, used.get(_scope(skeleton["topic"], slot), Counter()), rng)
         taken.add(_key(value))
         return value
