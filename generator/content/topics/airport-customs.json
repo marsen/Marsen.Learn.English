@@ -324,7 +324,15 @@
         "similar_range": [
           15,
           19
-        ]
+        ],
+        "variants": {
+          "student": {
+            "range": [
+              190,
+              290
+            ]
+          }
+        }
       }
     },
     {
@@ -552,7 +560,11 @@
       ],
       "values": {
         "range": [
-          3,
+          2,
+          6
+        ],
+        "similar_range": [
+          13,
           18
         ]
       }

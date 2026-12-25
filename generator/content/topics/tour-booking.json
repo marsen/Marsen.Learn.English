@@ -284,7 +284,19 @@
         "similar_range": [
           13,
           19
-        ]
+        ],
+        "variants": {
+          "couple": {
+            "range": [
+              2,
+              4
+            ],
+            "similar_range": [
+              13,
+              19
+            ]
+          }
+        }
       }
     },
     {

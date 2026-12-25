@@ -7,10 +7,10 @@ from collections import Counter
 import pytest
 
 from src.content import OTHER_SECTIONS, content_for, for_section, load_content
-from src.core.answer import confusable_twins, instruction_limit, number_word_to_digits, parse_date
+from src.core.answer import confusable_twins, instruction_limit, matches_answer, number_word_to_digits, over_limit_forms, parse_date
 from src.core.locale import cast_for_topic
 from src.core.meta import check_chain, load_meta, read_set
-from src.core.values import MONTH_NAMES, WEEKDAYS, WRONG_VALUE_TRAPS, _key, candidates, fill_values, used_values
+from src.core.values import MONTH_NAMES, WEEKDAYS, WRONG_VALUE_TRAPS, _key, candidates, fill_values, for_variant, used_values
 from src.core.prng import create_rng
 from src.errors import AssembleError
 from src.steps.draw import _run, draw_from_topic
@@ -65,10 +65,12 @@ def test_every_program_drawn_field_has_a_range(topic):
 @by_topic
 def test_every_allowed_trap_has_enough_candidates(topic):
     word_limit = instruction_limit(topic["form"])
+    variants = {v["id"] for v in topic["variants"]}
     for f in topic["fields_pool"]:
-        for trap in f["allowed_traps"] if f.get("values") else []:
-            pool = set(candidates(f, trap, topic, PROFILE, create_rng(1)))
-            assert len(pool) >= 3, (f["field_id"], trap)
+        assert set((f.get("values") or {}).get("variants", {})) <= variants, f["field_id"]
+        for variant, trap in [(v, t) for v in sorted(variants) for t in f["allowed_traps"]] if f.get("values") else []:
+            pool = set(candidates(for_variant(f, variant), trap, topic, PROFILE, create_rng(1)))
+            assert len(pool) >= 3, (f["field_id"], variant, trap)
             for x in pool:
                 words = [w for w in x.split() if not w.isdigit()]
                 assert len(words) <= word_limit and len(words) + any(w.isdigit() for w in x.split()) <= f["max_words"]
@@ -121,6 +123,53 @@ def test_drawn_values_never_trip_the_format_rules(topic):
             script = {"turns": turns, "evidence": [{"question_id": a["question_id"], "turn": f"t{i}", "quote": a["answer"]} for i, a in enumerate(plan["answers"])]}
             issues = validate(s, plan, script, build_paper(topic, plan), topic, CONTENT["recipes"], PROFILE)["issues"]
             assert [i for i in issues if i["rule"] in ("V5", "V6", "V9", "V10", "V13")] == []
+
+
+def test_a_variant_replaces_the_whole_range():
+    f = {"field_id": "n", "values": {"range": [2, 8], "similar_range": [13, 19], "variants": {"couple": {"range": [2, 4]}}}}
+    assert for_variant(f, "couple")["values"] == {"range": [2, 4]}
+    assert for_variant(f, "group") is f
+
+
+def test_airport_student_stays_longer_than_the_course():
+    """課程月數沒抽到 similar_numbers 時，停留一定比課程長；那個陷阱的 13–18 個月是已知限制。"""
+    topic = next(t for t in TOPICS if t["id"] == "airport-customs")
+    both = 0
+    for seed in range(300):
+        s = {x["field_id"]: x for x in drawn(topic, seed, "student")["slots"]}
+        if "stay_length" in s:
+            assert 190 <= int(s["stay_length"]["value"]) <= 290
+            if "course_months" in s and s["course_months"]["trap"] != "similar_numbers":
+                both += 1
+                assert int(s["course_months"]["value"]) * 31 < int(s["stay_length"]["value"])
+    assert both
+
+
+def test_three_digit_number_word_is_marked_and_validated_like_any_other():
+    """number_word 的三位數（學生停留晚數）：批改、可接受答案的字數、plan 核對、V3b、V5、V9 都照常。"""
+    words = "two hundred and fifteen"
+    entry = {"answer": "215", "accepted": [words], "answer_policy": "number_word"}
+    assert all(matches_answer("number_word", x, entry) for x in ("215", words, "Two hundred and fifteen"))
+    assert not any(matches_answer("number_word", x, entry) for x in ("15", "250", "two hundred and fifty"))
+    assert over_limit_forms(entry, 2) == [] and confusable_twins("215") == ["50"]
+    topic = next(t for t in TOPICS if t["id"] == "airport-customs")
+    s = next(s for s in (drawn(topic, n, "student") for n in range(2000)) if any(x["field_id"] == "stay_length" and x["trap"] == "similar_numbers" for x in s["slots"]))
+    target = next(x for x in s["slots"] if x["field_id"] == "stay_length")
+    target["value"] = "215"
+    values = reply_to(s)
+    next(v for v in values["values"] if v["question_id"] == target["question_id"])["accepted"] = [words]
+    assert plan_problems(s, values, 2) == []
+    plan = assemble_plan(s, values, "x", 2)
+    answer = next(a for a in plan["answers"] if a["question_id"] == target["question_id"])
+    assert (answer["answer"], answer["accepted"]) == ("215", [words]) and "dropped_accepted" not in plan
+
+    def rules(said):
+        script = {"turns": [{"id": "t1", "speaker": "B", "text": said}], "evidence": [{"question_id": target["question_id"], "turn": "t1", "quote": said}]}
+        issues = validate(s, plan, script, build_paper(topic, plan), topic, CONTENT["recipes"], PROFILE)["issues"]
+        return {i["rule"] for i in issues if i.get("question_id") == target["question_id"]} & {"V3b", "V5", "V6", "V9", "V10", "V13", "V25"}
+    assert rules("215 nights, not 250.") == set()
+    assert rules("215 nights.") == {"V9"}
+    assert rules("250 nights.") == {"V3b"}
 
 
 def test_lost_date_is_before_leaving_date_in_the_same_month():
