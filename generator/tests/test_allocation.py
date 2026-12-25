@@ -32,11 +32,16 @@ def test_every_entry_is_a_real_topic_and_variant_of_that_section():
             assert vid in {v["id"] for v in TOPICS[n][tid]["variants"]}, (s["set"], tid, vid)
 
 
-def test_a_variant_is_used_at_most_once():
-    """同一個情境不重複用；要多出幾套，先替主題加新情境。"""
+def test_variants_are_used_evenly():
+    """#404：同一個 section 裡，每個情境出現的次數最多和最少差不超過 1（主題庫有、表裡沒出現的算 0 次）。
+
+    不檢查 S1：表裡只寫主題、沒寫情境，各主題的情境數又不同，從表看不出平不平均，要看實際考卷。
+    """
     for n in (2, 3, 4):
         used = Counter(tuple(s[f"s{n}"]) for s in PLAN["sets"] if s[f"s{n}"])
-        assert not [k for k, c in used.items() if c > 1], n
+        counts = {(tid, v["id"]): used[(tid, v["id"])] for tid, t in TOPICS[n].items() for v in t["variants"]}
+        low, high = min(counts.values()), max(counts.values())
+        assert high - low <= 1, (n, {k: c for k, c in counts.items() if c in (low, high)})
 
 
 def test_every_topic_in_the_library_is_in_the_plan():
