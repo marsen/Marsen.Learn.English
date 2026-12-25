@@ -7,6 +7,7 @@ from .content import load_content
 from .exam import exam
 from .listen import listen_cmd
 from .move_slices import move_slices
+from .notes_compare import notes_compare
 from .orchestrator import run
 from .over_limit import over_limit
 from .recheck import recheck
@@ -33,6 +34,7 @@ COMMANDS = {
     "topic-usage": topic_usage,
     "topic-remove": topic_remove,
     "over-limit": over_limit,
+    "notes-compare": notes_compare,
     "slices": slices, "retake": retake, "pick": pick, "audition": audition,
     "recheck": recheck, "recheck-pace": recheck,          # recheck-pace 是 #329 的舊名
     "studio": studio,
@@ -72,6 +74,7 @@ USAGE = """用法：
   python -m src topic-usage [<主題 id>] [<results 資料夾>…] [--json]   反查主題被哪些題組、完整考卷用到，主題檔改過後標出不一致、印重產指令（只讀）；不給 id 是每個主題一行的總表
   python -m src topic-remove <主題 id> [--dry-run]   刪主題：刪主題檔、分配表用到它的格子改 null（待補）、apart 裡有它的刪掉；已產出的題組、考卷不受影響；--dry-run 只印不改
   python -m src over-limit [<資料夾>…] [--json]   列出已做好的題組、完整考卷裡超過字數上限的可接受答案（成品 set.json 與工作資料夾都掃，只讀）
+  python -m src notes-compare <set 資料夾>… [--with <sets 資料夾>]   和同情境的其他套逐題對照（新句＋答案、舊句＋答案、答案相同幾題、字面重疊幾題），只讀
   python -m src doctor   檢查這台機器的環境（ffmpeg、Kokoro、claude 指令…）
   python -m src stats [sets 資料夾]   統計：重寫率、盲答警示率、各步耗時
   python -m src stats <題組資料夾|完整考卷資料夾> [--csv]   出題花了多少 token：每一步、每一段、合計；--csv 一行一次呼叫
