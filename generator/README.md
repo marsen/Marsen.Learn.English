@@ -70,7 +70,7 @@ uv run python -m src preview results/sets/<id> --open      # 產生預覽頁並�
 
 | 指令 | 做什麼 |
 | --- | --- |
-| `draw --seed N [--topic …] [--variant …] [--section 4] --out results/sets/<id>` | 抽籤，產生骨架與題目卷；同一個 seed 抽出同樣的題。先決定 section（`--section`，或由 `--topic` 的主題推出，都沒有就是 1），只在那個 section 的主題裡抽 |
+| `draw --seed N [--topic …] [--variant …] [--section 4] --out results/sets/<id>` | 抽籤，產生骨架與題目卷；同一個 seed 抽出同樣的題（Section 1 的數字類答案另外會避開同一層題組用過的，見〈答案的值〉）。先決定 section（`--section`，或由 `--topic` 的主題推出，都沒有就是 1），只在那個 section 的主題裡抽 |
 | `generate plan／script／blind <資料夾> [--text manual／claude]` | 透過文字提供者跑一步 |
 | `prompt`、`assemble` | 手動版：印出給 AI 的 prompt；把 AI 的回覆組回題組檔案 |
 | `paper`、`preview [--open]`、`validate`、`blind` | 題目卷、預覽頁（`--open` 直接打開）、驗證、盲答與標準答案比對 |
@@ -518,7 +518,7 @@ uv run python -m src topic-usage volunteer-programme --json                     
 | `variants[抽到的].setting` | plan、script | plan |
 | `variants[抽到的].announce`、主題的 `announce` | 錄音播報、完整考卷的 scenario（Section 2～4；情境有自己的就輪不到主題的） | 錄音 |
 | `form.rows[抽到的或 printed]` | plan（標籤）、題目卷、script（句型、`says`） | plan |
-| `fields_pool[抽到的]` | 抽題、驗證 V13（`group` 只有抽題用） | 骨架 |
+| `fields_pool[抽到的]` | 抽題、驗證 V13（`group`、`values` 只有抽題用，改了不影響已抽好的題組） | 骨架 |
 | 別的情境、沒抽到的欄位和列 | 只有之後新抽的題會用 | 不影響這套 |
 
 `tests/test_topic_usage.py` 把主題檔每個欄位都改一次，判成「不影響」的一定要在預期清單裡；新增主題欄位或某一步不再讀某個欄位時，那張清單要跟著看一次。
@@ -644,6 +644,24 @@ uv run python -m src recheck 10987537 --dry-run            # 一份完整考卷�
 - **改了哪些檔**：題組的 `audio/takes.json`（那一版的 `score`、`why`、`ok`，另記 `rechecked`：什麼時候改的、原本的分數和說明）、題組的 `audio/speech_check.json`、完整考卷的 `audio/speech_check.json`（同一段錄音的紀錄）、共用池的檢查紀錄 `speech/mixed/announce_cache/<key>.json`、`slice_cache/<key>.json`（#330 搬移前的舊池子；之後重組、組完整考卷才不會把舊標記帶回來）。這些檔的修改時間保持原樣：錄音沒變，完整考卷不會因此被當成「題組比成品新、要重組」；指紋鏈、打包、聽錄音作答都不受影響，不用重跑。
 - 印出每套改了哪幾片、還沒過的是什麼原因，以及「選定版本沒過的片段 N → M」（網站上 ⚠ 從幾個變幾個）。再跑一次不會再改。
 
+### 答案的值（Section 1）
+
+電話、日期、星期、數字、金額由程式在抽籤時抽好，寫進 `skeleton.json` 的 `slots[].value`（`self_correction`、`distractor` 另有 `wrong_value`），AI 照用（#406，`core/values.py`）。姓名、地名、其他文字答案仍由 AI 想。
+
+- **值域**寫在主題檔 `fields_pool[].values`，沒寫的欄位不抽。寫法：
+
+  | 寫法 | 抽出什麼 |
+  | --- | --- |
+  | `{"range": [2, 10], "step": 1, "similar_range": [13, 16]}` | 數字；`similar_range` 只在 `similar_numbers` 陷阱用，值域本身沒有 13–19、30–90 這種數字時才要寫 |
+  | `{"digits": [5, 8]}` | 5–8 碼的編號，不以 0 開頭 |
+  | `{"days": [13, 28], "months": [9, 10], "same_month_as": "lost_date"}` | 日期，寫成 `23 May`；`same_month_as` 可省略 |
+  | `{"weekdays": ["Monday", …]}` | 星期 |
+  | `{"phone": true}` | 虛構號段的電話，前綴在 `exam-profile.json` |
+
+- **避開重複**：在候選值裡挑用過次數最少的，同次數才用亂數。次數從 `--out` 的上一層資料夾數（跳過自己）：電話看全部 Section 1，星期看全部 Section 1 但只算程式抽的，其他看同主題的同一個欄位。所以同一個 seed 配上不同的既有題組，值會不同；沒給 `--out` 就只看 seed。
+- **AI 沒照用**：plan 自動重寫，仍不對就報錯；事後手改 `plan.json` 由 V13 擋下。要換值就重抽一套。
+- **舊題組**骨架沒有 `value`，照原本的方式走，不受影響。
+
 ### 選角
 
 抽籤時依種子替店員 A、客人 B 選聲音，存在 `skeleton.json` 的 `cast`，同一個種子選到的角色不變。聲音名單和規則在 `content/voices.json`，每個聲音有 `engine`、`accent`、`gender`、`age`、`can_spell`、`spell_checked`，新模型另有 `ref`（參考錄音）。年齡和性別是人工試聽分類的；`spell_checked: false` 是拼字還沒經人聽過、暫時當可以拼字。`doctor` 會列出每一類（口音 × 性別 × 年齡）有幾個聲音（不算播報員和 Kokoro）。
@@ -704,7 +722,7 @@ uv run python -m src revoice s1-airport-0001 --role B --to breeze-us-m-old-1    
 
 1. **寫主題檔**：複製 `content/topics/` 裡同一個 section 的既有檔案改寫，抽籤會自動納入。
    - 共同：`section`、`country`（目前都是 `GB`）、`host`（見〈國家、Host、用詞、拼法〉）、`about`；主題 id 的**第一個字**在四個 section 之間都不能和既有主題重複（題組名稱 `s<section>-<第一個字>-NNNN` 用它）；至少 2 個情境，情境 id 不用 `voices.json` 的 `customer_ages` 的鍵；拼法英式。
-   - Section 1：說話者、表單、欄位池、情境（見既有檔案）。
+   - Section 1：說話者、表單、欄位池、情境（見既有檔案）；電話、日期、星期、數字欄位要寫值域 `values`（見〈答案的值〉，`tests/test_values.py` 會擋）。
    - Section 2、3：情境的 `setting` 寫明聽眾、前半單選講什麼、後半配對五樣東西是什麼（見〈Section 2、3〉）。
    - Section 4：每個情境一組自己的筆記（`only_variants`）、大學課堂、各帶 `announce`（見〈Section 4〉）。筆記句子裡寫的事實講者一定要講到，句子不要把會被原樣念出的提示字放在空格旁邊（例如 `a rough ____` 會讓題目變成只聽一個字）。
 2. **擴充分配表** `content/allocation.json`：28 套完整考卷每套用哪些主題、情境（S1 只寫主題；S2–S4 寫 `[主題, 情境]`）。S2–S4 的 28 個情境（14 個主題 × 2）在 28 套裡各用了一次。同一個情境可以再用，但**每個情境出現的次數要接近**：同一個 section 裡最多和最少差不超過 1（S2–S4 測試會擋；S1 表裡沒寫情境，看實際考卷）。所有情境都出現 2 次以上，再設計新主題。新主題要放進表裡有兩種做法：
