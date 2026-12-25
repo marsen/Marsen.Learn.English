@@ -191,7 +191,27 @@
         "none"
       ],
       "answer_policy": "date_equivalence",
-      "max_words": 2
+      "max_words": 2,
+      "values": {
+        "days": [
+          13,
+          28
+        ],
+        "months": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ]
+      }
     },
     {
       "field_id": "house_number",
@@ -203,7 +223,13 @@
       ],
       "answer_policy": "digits_only",
       "max_words": 1,
-      "group": "address"
+      "group": "address",
+      "values": {
+        "range": [
+          12,
+          198
+        ]
+      }
     },
     {
       "field_id": "street_name",
@@ -223,7 +249,10 @@
         "none"
       ],
       "answer_policy": "digits_only",
-      "max_words": 1
+      "max_words": 1,
+      "values": {
+        "phone": true
+      }
     },
     {
       "field_id": "previous_doctor",
@@ -294,7 +323,13 @@
       "max_words": 1,
       "only_variants": [
         "student"
-      ]
+      ],
+      "values": {
+        "range": [
+          9,
+          36
+        ]
+      }
     },
     {
       "field_id": "employer",
@@ -340,7 +375,17 @@
         "none"
       ],
       "answer_policy": "number_word",
-      "max_words": 1
+      "max_words": 1,
+      "values": {
+        "range": [
+          2,
+          12
+        ],
+        "similar_range": [
+          13,
+          15
+        ]
+      }
     },
     {
       "field_id": "appointment_day",
@@ -351,7 +396,16 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "values": {
+        "weekdays": [
+          "Monday",
+          "Tuesday",
+          "Wednesday",
+          "Thursday",
+          "Friday"
+        ]
+      }
     },
     {
       "field_id": "appointment_time",
@@ -362,7 +416,13 @@
       ],
       "answer_policy": "number_word",
       "max_words": 1,
-      "max_value": 12
+      "max_value": 12,
+      "values": {
+        "range": [
+          2,
+          5
+        ]
+      }
     },
     {
       "field_id": "contact_method",
@@ -383,7 +443,13 @@
         "none"
       ],
       "answer_policy": "digits_only",
-      "max_words": 1
+      "max_words": 1,
+      "values": {
+        "digits": [
+          5,
+          8
+        ]
+      }
     }
   ]
 }

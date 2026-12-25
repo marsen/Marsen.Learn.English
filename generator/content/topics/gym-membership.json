@@ -243,7 +243,27 @@
         "none"
       ],
       "answer_policy": "date_equivalence",
-      "max_words": 2
+      "max_words": 2,
+      "values": {
+        "days": [
+          13,
+          28
+        ],
+        "months": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ]
+      }
     },
     {
       "field_id": "house_number",
@@ -255,7 +275,13 @@
       ],
       "answer_policy": "digits_only",
       "max_words": 1,
-      "group": "address"
+      "group": "address",
+      "values": {
+        "range": [
+          12,
+          198
+        ]
+      }
     },
     {
       "field_id": "street_name",
@@ -285,7 +311,10 @@
         "none"
       ],
       "answer_policy": "digits_only",
-      "max_words": 1
+      "max_words": 1,
+      "values": {
+        "phone": true
+      }
     },
     {
       "field_id": "emergency_contact",
@@ -317,7 +346,18 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "values": {
+        "weekdays": [
+          "Monday",
+          "Tuesday",
+          "Wednesday",
+          "Thursday",
+          "Friday",
+          "Saturday",
+          "Sunday"
+        ]
+      }
     },
     {
       "field_id": "preferred_time",
@@ -369,7 +409,13 @@
         "none"
       ],
       "answer_policy": "digits_only",
-      "max_words": 1
+      "max_words": 1,
+      "values": {
+        "range": [
+          20,
+          399
+        ]
+      }
     },
     {
       "field_id": "payment_method",
@@ -414,7 +460,13 @@
       "max_words": 1,
       "only_variants": [
         "student"
-      ]
+      ],
+      "values": {
+        "digits": [
+          5,
+          8
+        ]
+      }
     },
     {
       "field_id": "campus",
@@ -453,7 +505,13 @@
       "max_words": 1,
       "only_variants": [
         "employee"
-      ]
+      ],
+      "values": {
+        "range": [
+          2,
+          19
+        ]
+      }
     },
     {
       "field_id": "former_job",

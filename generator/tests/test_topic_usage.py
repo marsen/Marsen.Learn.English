@@ -475,6 +475,8 @@ EXPECTED_UNAFFECTED = {
         "fields_pool[house_number].group",            # group 只有抽題用；兩個欄位都抽到了，換名字不拆組
         "fields_pool[street_name].group",
         "fields_pool[branch].type",                   # fixture 的骨架是 #321 之前抽的（branch 是 word），主題已改成 place，骨架本來就對不上：快照已經有的問題不算
+        # 值域只有抽題用，抽到的值凍結在骨架（#406）
+        "fields_pool[date_of_birth].values", "fields_pool[house_number].values", "fields_pool[phone].values", "fields_pool[student_number].values", "fields_pool[pickup_day].values",
     },
     "volunteer-programme": {"announce"},              # 兩個情境都有自己的 announce，主題層的那句輪不到
     "memory-sleep": {"about"},                        # Section 4 的 prompt 只讀 title；播報用情境自己的 announce

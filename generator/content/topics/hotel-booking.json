@@ -206,7 +206,10 @@
         "none"
       ],
       "answer_policy": "digits_only",
-      "max_words": 1
+      "max_words": 1,
+      "values": {
+        "phone": true
+      }
     },
     {
       "field_id": "arrival_date",
@@ -216,7 +219,27 @@
         "none"
       ],
       "answer_policy": "date_equivalence",
-      "max_words": 2
+      "max_words": 2,
+      "values": {
+        "days": [
+          13,
+          28
+        ],
+        "months": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ]
+      }
     },
     {
       "field_id": "nights",
@@ -227,7 +250,17 @@
         "none"
       ],
       "answer_policy": "number_word",
-      "max_words": 1
+      "max_words": 1,
+      "values": {
+        "range": [
+          2,
+          10
+        ],
+        "similar_range": [
+          13,
+          16
+        ]
+      }
     },
     {
       "field_id": "guests",
@@ -237,7 +270,17 @@
         "none"
       ],
       "answer_policy": "number_word",
-      "max_words": 1
+      "max_words": 1,
+      "values": {
+        "range": [
+          2,
+          6
+        ],
+        "similar_range": [
+          13,
+          16
+        ]
+      }
     },
     {
       "field_id": "arrival_transport",
@@ -276,7 +319,18 @@
       "max_words": 1,
       "only_variants": [
         "holiday"
-      ]
+      ],
+      "values": {
+        "weekdays": [
+          "Monday",
+          "Tuesday",
+          "Wednesday",
+          "Thursday",
+          "Friday",
+          "Saturday",
+          "Sunday"
+        ]
+      }
     },
     {
       "field_id": "company",
@@ -303,7 +357,13 @@
       "max_words": 1,
       "only_variants": [
         "business"
-      ]
+      ],
+      "values": {
+        "range": [
+          8,
+          40
+        ]
+      }
     },
     {
       "field_id": "room_type",
@@ -357,7 +417,13 @@
         "none"
       ],
       "answer_policy": "digits_only",
-      "max_words": 1
+      "max_words": 1,
+      "values": {
+        "range": [
+          78,
+          185
+        ]
+      }
     },
     {
       "field_id": "card_type",
@@ -378,7 +444,13 @@
         "none"
       ],
       "answer_policy": "digits_only",
-      "max_words": 1
+      "max_words": 1,
+      "values": {
+        "digits": [
+          4,
+          6
+        ]
+      }
     }
   ]
 }

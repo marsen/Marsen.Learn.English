@@ -200,7 +200,10 @@
         "none"
       ],
       "answer_policy": "digits_only",
-      "max_words": 1
+      "max_words": 1,
+      "values": {
+        "phone": true
+      }
     },
     {
       "field_id": "destination",
@@ -220,7 +223,27 @@
         "none"
       ],
       "answer_policy": "date_equivalence",
-      "max_words": 2
+      "max_words": 2,
+      "values": {
+        "days": [
+          13,
+          28
+        ],
+        "months": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ]
+      }
     },
     {
       "field_id": "days",
@@ -231,7 +254,17 @@
         "none"
       ],
       "answer_policy": "number_word",
-      "max_words": 1
+      "max_words": 1,
+      "values": {
+        "range": [
+          3,
+          14
+        ],
+        "similar_range": [
+          13,
+          16
+        ]
+      }
     },
     {
       "field_id": "people",
@@ -242,7 +275,17 @@
         "none"
       ],
       "answer_policy": "number_word",
-      "max_words": 1
+      "max_words": 1,
+      "values": {
+        "range": [
+          2,
+          8
+        ],
+        "similar_range": [
+          13,
+          19
+        ]
+      }
     },
     {
       "field_id": "meeting_point",
@@ -307,7 +350,14 @@
       "max_words": 1,
       "only_variants": [
         "group"
-      ]
+      ],
+      "values": {
+        "range": [
+          100,
+          450
+        ],
+        "step": 5
+      }
     },
     {
       "field_id": "meal_need",
@@ -351,7 +401,13 @@
         "none"
       ],
       "answer_policy": "digits_only",
-      "max_words": 1
+      "max_words": 1,
+      "values": {
+        "range": [
+          240,
+          980
+        ]
+      }
     },
     {
       "field_id": "insurance",
