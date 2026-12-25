@@ -1,5 +1,5 @@
 {
- "note": "28 套完整考卷的分配草案（#301 的 S1–S3、#314 的 S4）。S1 只寫主題（情境由抽籤決定）；S2–S4 寫 [主題, 情境]。apart 是題材相近、不放同一套的主題。最後的分配由 #278 量產時定；新增或換主題時改這裡，tests/test_allocation.py 會檢查。",
+ "note": "28 套完整考卷的分配草案（#301 的 S1–S3、#314 的 S4）。S1 只寫主題（情境由抽籤決定）；S2–S4 寫 [主題, 情境]。apart 是題材相近、不放同一套的主題。每個情境出現的次數要接近（同一個 section 裡最多和最少差不超過 1），量產挑用得最少的情境，這張表只是草案；第 29 套起也一樣，不必先加新情境，所有情境都出現 2 次以上再設計新主題（#404）。新增或換主題時改這裡，tests/test_allocation.py 會檢查。",
  "sets": [
   {"set": 1, "s1": "airport-customs", "s2": ["volunteer-programme", "welcome-evening"], "s3": ["food-waste-survey", "planning"], "s4": ["memory-sleep", "undergraduate"]},
   {"set": 2, "s1": "bike-hire", "s2": ["nature-reserve", "visitor-briefing"], "s3": ["packaging-design", "brainstorm"], "s4": ["roman-concrete", "undergraduate"]},
