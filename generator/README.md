@@ -104,9 +104,11 @@ uv run python -m src run --new --topic coral-reefs --text claude # 指定主題�
 uv run python -m src preview results/sets/s4-coral-0001 --open   # 看題目卷、答案，聽錄音
 ```
 
-- **主題**：主題檔的 `"section": 4` 是唯一依據。14 個主題、各 2 個情境（#314），28 套完整考卷剛好每個情境用一輪；要出更多套可以再用，但每個情境出現的次數要接近（最多和最少差不超過 1），出題挑用得最少的情境。S4 的筆記（`form.rows`）寫在主題檔裡，所以**每個情境有自己的一組筆記**：12–13 列、分 3–4 段，每個欄位帶 `only_variants: [<情境 id>]`，兩個情境不共用欄位、段標題也不同（只改 `setting` 的話，同主題兩套會有大半筆記一樣、答案也一樣）。情境一律是大學課堂（`setting` 寫哪門課、第幾年、這堂講什麼；#284 要求開場像大學講課，不能是對民眾的公開講座），各帶自己的 `announce`（播報念的「You will hear a lecture about …」整句）。`form.title`、`title`、`about` 兩個情境共用，寫成主題層級。`speakers` 只放一位講者 A。`tests/test_topics_s4.py` 檢查這些。配方和考試設定在 `content/recipes/section4.json`、`content/exam-profile-section4.json`，Section 1 的檔案不受影響。新增主題照〈新增或替換〉的步驟。
+- **主題**：主題檔的 `"section": 4` 是唯一依據。14 個主題、各 2 個情境（#314），28 套完整考卷剛好每個情境用一輪；要出更多套可以再用，但每個情境出現的次數要接近（最多和最少差不超過 1），出題挑用得最少的情境。S4 的**筆記表由 AI 每套自己寫**（見下一條）；現有主題檔的 `form.rows` 是「這個情境已經問過的句子」和句型示範，新主題可以不寫（要寫的話每個欄位帶 `only_variants: [<情境 id>]`，兩個情境不共用、段標題也不同）。情境一律是大學課堂（`setting` 寫哪門課、第幾年、這堂講什麼；#284 要求開場像大學講課，不能是對民眾的公開講座），各帶自己的 `announce`（播報念的「You will hear a lecture about …」整句）。`form.title`、`title`、`about` 兩個情境共用，寫成主題層級。`speakers` 只放一位講者 A。`tests/test_topics_s4.py` 檢查這些。配方和考試設定在 `content/recipes/section4.json`、`content/exam-profile-section4.json`，Section 1 的檔案不受影響。新增主題照〈新增或替換〉的步驟。
+- **筆記表（#405）**：plan 那一步同時寫 10 句筆記、段標題和答案，存在 `plan.json` 的 `form`，題目卷從它組出來。抽題時把這個情境問過的句子和答案（主題檔的句子，加上同一個 `sets/` 裡同情境的各套）凍結在 `skeleton.json` 的 `notes.asked`，重複的（答案相同，或實詞重疊 6 成以上）擋下、自動重寫 plan。所以**同一個情境不要同時出兩套，等前一套 plan 寫好再抽下一套**；不同 worktree 的 `results` 互相看不到。考試設定的 `notes_source` 是開關；骨架沒有 `notes` 的舊題組照舊用主題檔的筆記，不會過期。
+- **看和舊的套重不重複**：`uv run python -m src notes-compare results/sets/s4-infant-0003`（只讀），逐題列出和同情境各套的句子、答案。換句話說問同一件事程式判不出來，要人看。
 - **選角**：只選一個聲音（講者 A），中年或老年，不拼字；`revoice`、`cast --recast` 也只換講者 A。
-- **AI 寫稿和審稿**：plan、script、ai_review 用各自資料夾裡的 `prompt.s4.md`；盲答和補答案沿用 `prompt.md`。#284 改了 Section 1 的 `ai_review/prompt.md`（審稿指示第 6 條），現有 Section 1 題組的 AI 審稿會標過期，要重跑 AI 審稿（`run --from ai_review --force`）；Section 1 的 plan、script、盲答指示沒有動。
+- **AI 寫稿和審稿**：plan 用 `prompt.s4-notes.md`（筆記表由 AI 寫的題組），舊題組的 plan 和所有題組的 script、ai_review 用各自資料夾裡的 `prompt.s4.md`；盲答和補答案沿用 `prompt.md`。#284 改了 Section 1 的 `ai_review/prompt.md`（審稿指示第 6 條），現有 Section 1 題組的 AI 審稿會標過期，要重跑 AI 審稿（`run --from ai_review --force`）；Section 1 的 plan、script、盲答指示沒有動。
 - **驗證**：規則和 Section 1 同一套，設定不同：第一題之前至少一段開場、全文約 600–750 字。
 - **錄音**：「Section 4. You will hear a lecture about …」→ 看題 30 秒（設定檔的 `preview_seconds`）→「Now listen carefully and answer questions 1 to 10.」→ 整場演講不中斷 → 結尾 → 30 秒檢查。題號從設定檔的 `first_question` 開始算。
 - **成品**：`set.json` 的 `ielts_section` 是 4。
@@ -239,7 +241,7 @@ uv run python -m src listen results/sets/s1-car-0003 --asr-only           # 只�
 - **拼法**：題目卷和整份稿子都照這份題目的國家拼，連另一國口音的角色說的話也是。
 - **記在哪**：抽籤時寫進 `skeleton.json` 的 `locale`（`{"country": "GB", "host": "A"}`），plan 複製一份。不進 `set.json`（格式不變）。舊題組沒有 `locale`：寫 prompt 時用 A 的口音反推，V23 不查。
 - **說明怎麼給 AI**：國家、Host、拼法、用詞的說明由程式接在 prompt 的說話者區塊後面（`src/core/locale.py`），不寫進指示檔，所以 Section 1 的 plan、script 指示檔不用改，舊題組不會因此過期。
-- **V23 拼法檢查（擋）**：`src/core/spelling.py` 的英式／美式對照表（逐字列出），查題目卷看得到的字和逐字稿。只收另一國幾乎不用的字形；兩國都通的不收（license、practice、meter、tire、check、judgment、aging、learned、analyses）。`-ize`（organize、realize…）在英國題組會擋。`program` 在英國題組只有同一句沒有電腦相關的字（computer、software、app、download、website…）時才擋。單選、配對的題目卷是 plan 寫的，plan 那一步就查；填空題的題目卷來自主題檔，`tests/test_locale.py` 檢查每個主題。
+- **V23 拼法檢查（擋）**：`src/core/spelling.py` 的英式／美式對照表（逐字列出），查題目卷看得到的字和逐字稿。只收另一國幾乎不用的字形；兩國都通的不收（license、practice、meter、tire、check、judgment、aging、learned、analyses）。`-ize`（organize、realize…）在英國題組會擋。`program` 在英國題組只有同一句沒有電腦相關的字（computer、software、app、download、website…）時才擋。單選、配對的題目卷和 Section 4 的筆記表是 plan 寫的，plan 那一步就查；其他填空題的題目卷來自主題檔，`tests/test_locale.py` 檢查每個主題。
 
 ## AI 回覆：自動或手動
 
@@ -363,7 +365,7 @@ plan 回覆有超字數的可接受答案時：標準答案本身在上限內（
 
 1. 看 `results/sets/<id>/review-report.md` 的「疑慮的原因」，知道是哪一題、什麼問題。
 2. 要重寫對話：`uv run python -m src run results/sets/<id> --from script --force --text claude`（重寫、驗證、盲答、重新審稿，再錄音打包）。
-3. 只想改一兩句：手改 `script.json`（題目卷的句子改主題檔和題組的 `content.json`），`accept <set> script --note "改了什麼"`（改了骨架的輸入用 `accept <set> skeleton`），再 `run <set> --from validate --force --text claude`；錄音只會重念改到的片段。
+3. 只想改一兩句：手改 `script.json`（題目卷的句子改主題檔和題組的 `content.json`；筆記表由 AI 寫的 Section 4 改 `plan.json` 的 `form`，`accept <set> plan` 再 `run <set> --from paper`，稿子會跟著過期），`accept <set> script --note "改了什麼"`（改了骨架的輸入用 `accept <set> skeleton`），再 `run <set> --from validate --force --text claude`；錄音只會重念改到的片段。
 4. Section 2、3（單選、配對）：停下來的訊息和 `review-report.md`〈AI 審稿擋下後的處理〉寫了每條意見判在選項還是稿子、哪個額度用完。稿子的問題照第 2 步重寫稿子；選項本身有問題（兩個選項意思重疊）就重出題 `run <set> --from plan --force --text claude`，或重抽一套。人工重跑時額度重新算。
 5. 人工確認其實沒問題才用 `accept <set> ai_review --note "理由"` 放行（這次的和曾被擋的一次放行），再跑同一行 `run` 會接著往下。當初是 `run --new` 或帶了 `--force` 的，改跑 `run <set> --text claude`，不然會再抽一套或整段重做。
 
@@ -430,6 +432,7 @@ tests/              測試（fixtures 測試資料、golden 回歸基準；golde
 - 分組只能寫數字加連字號，每組 1～3 位：1 位念數字（0 念 oh），2 位當一個數念（17 = seventeen；開頭是 0 就一位一位），3 位照電話段念。組之間停一下：`84-17-263` → eighty-four, seventeen, two six three。
 - 只能用在 4 位以上的獨立號碼，電話、金額不能寫。`read_as` 不會進 `set.json`。
 - **V26**：一輪有 4 位以上的號碼，前後各兩輪講到的兩位數（teen／ty 的字，或兩位數字）剛好是號碼的一段，這一輪就要寫 `read_as`，分組裡也要有那一段；分組接起來要等於號碼。**Section 1 擋下；Section 2～4 只警示**（不擋、不觸發重寫）：講稿常有大數字（`12000 visitors` 旁邊講 `twenty years`），很容易剛好對上。年份（#313）、看得出是數量的（#315，`12000 visitors`）不算。沒有 `ielts_section` 的舊題組當 Section 1。
+- **V27 筆記表（#405，擋）**：只查筆記表由 AI 寫的 Section 4。每句剛好一個空格、不在句首、6–16 字；3–4 段、每段至少 2 句；答案是一個小寫英文字、10 個不同、不出現在題目卷其他地方；拼法照國家。plan 收回覆時就查過（另外查和問過的重不重複），驗證再查是抓手改的 `plan.json`；它是 plan 的問題，不會自動重寫稿子。規則在 `src/core/notes.py`。
 - 寫稿 prompt：答案裡有 4 位以上號碼的題組，程式在答案表後面接一段說明（`src/core/read_as.py` 的 `READ_AS_NOTE`），`prompt.md` 沒改，舊題組不會過期。AI 審稿的逐字稿在有 `read_as` 的輪次後面加 `[spoken as: …]`。
 - 舊題組補念法：手改 `script.json` 加 `read_as`（文字不動）→ `accept <set> script --note "…"` → `run <set> --from validate --force --text claude`，錄音只重念補了的那幾句；在完整考卷裡的再用 `exam` 重組。
 
@@ -517,7 +520,7 @@ uv run python -m src topic-usage volunteer-programme --json                     
 | `form.section_styles` | 題目卷（照段標題，這套的列在那一段才相關） | 題目卷 |
 | `variants[抽到的].setting` | plan、script | plan |
 | `variants[抽到的].announce`、主題的 `announce` | 錄音播報、完整考卷的 scenario（Section 2～4；情境有自己的就輪不到主題的） | 錄音 |
-| `form.rows[抽到的或 printed]` | plan（標籤）、題目卷、script（句型、`says`） | plan |
+| `form.rows[抽到的或 printed]` | plan（標籤）、題目卷、script（句型、`says`）；筆記表由 AI 寫的 Section 4 只在抽題時讀 | plan |
 | `fields_pool[抽到的]` | 抽題、驗證 V13（`group` 只有抽題用） | 骨架 |
 | 別的情境、沒抽到的欄位和列 | 只有之後新抽的題會用 | 不影響這套 |
 
@@ -706,7 +709,7 @@ uv run python -m src revoice s1-airport-0001 --role B --to breeze-us-m-old-1    
    - 共同：`section`、`country`（目前都是 `GB`）、`host`（見〈國家、Host、用詞、拼法〉）、`about`；主題 id 的**第一個字**在四個 section 之間都不能和既有主題重複（題組名稱 `s<section>-<第一個字>-NNNN` 用它）；至少 2 個情境，情境 id 不用 `voices.json` 的 `customer_ages` 的鍵；拼法英式。
    - Section 1：說話者、表單、欄位池、情境（見既有檔案）。
    - Section 2、3：情境的 `setting` 寫明聽眾、前半單選講什麼、後半配對五樣東西是什麼（見〈Section 2、3〉）。
-   - Section 4：每個情境一組自己的筆記（`only_variants`）、大學課堂、各帶 `announce`（見〈Section 4〉）。筆記句子裡寫的事實講者一定要講到，句子不要把會被原樣念出的提示字放在空格旁邊（例如 `a rough ____` 會讓題目變成只聽一個字）。
+   - Section 4：情境是大學課堂、各帶 `announce`，`setting` 寫清楚這堂講什麼（AI 照它寫筆記表，見〈Section 4〉）。`form` 只要 `title` 和 `instruction`，不用寫 `rows`、`fields_pool`。
 2. **擴充分配表** `content/allocation.json`：28 套完整考卷每套用哪些主題、情境（S1 只寫主題；S2–S4 寫 `[主題, 情境]`）。S2–S4 的 28 個情境（14 個主題 × 2）在 28 套裡各用了一次。同一個情境可以再用，但**每個情境出現的次數要接近**：同一個 section 裡最多和最少差不超過 1（S2–S4 測試會擋；S1 表裡沒寫情境，看實際考卷）。所有情境都出現 2 次以上，再設計新主題。新主題要放進表裡有兩種做法：
    - 換掉某一套同 section 的主題：被換下的主題另一個情境仍在別套用著，測試照樣過。
    - 往後加第 29 套起：每加一套，S2、S3、S4 各挑用得最少的情境（新主題的情境是 0 次，會先輪到），不必先替主題加新情境。

@@ -6,6 +6,7 @@
 from ...core.choice import is_choice, option_text, paper_text, questions_of
 from ...core.jsonio import jn
 from ...core.locale import locale_of
+from ...core.notes import with_notes
 from ...core.read_as import READ_AS_NOTE, has_long_number
 from ...core.prompt_kit import fill, label_of, read_step_prompt, speakers_text
 from ...core.template import show_template
@@ -80,6 +81,7 @@ def build_choice_script_prompt(topic, plan, profile):
 def build_script_prompt(topic, plan, profile):
     if is_choice(plan["answers"]):
         return build_choice_script_prompt(topic, plan, profile)
+    topic = with_notes(topic, plan)
     variant = next(v for v in topic["variants"] if v["id"] == plan["variant"])
     lo, hi = profile["target_words"]["value"]
 

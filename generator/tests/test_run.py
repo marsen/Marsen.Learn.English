@@ -14,6 +14,13 @@ def qgen(*args):
     return p.returncode, p.stdout, p.stderr
 
 
+def without_ai_notes(content):
+    """現在的題庫，但 Section 4 照 #405 以前的做法抽（筆記表用主題檔寫的）：拿掉考試設定的 notes_source。給測舊題組用。"""
+    s4 = content["sections"]["4"]
+    profile = {k: v for k, v in s4["profile"].items() if k != "notes_source"}
+    return {**content, "sections": {**content["sections"], "4": {**s4, "profile": profile}}}
+
+
 def plan_response(d):
     sk = json.loads((d / "skeleton.json").read_text())
     return {"scenario": {"setting": "A desk.", "accent": "en-GB"},

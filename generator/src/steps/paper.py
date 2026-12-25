@@ -6,6 +6,7 @@ from pathlib import Path
 
 from ..core.choice import CHOICE_INSTRUCTION, is_choice
 from ..core.jsonio import dumps, read_json
+from ..core.notes import BLANK, ai_notes, notes_form, with_notes
 from ..core.template import fields_of, split_template
 from ..errors import StepError
 from .base import Step
@@ -36,6 +37,10 @@ def build_paper(topic, plan=None, skeleton=None):
     items = plan["answers"] if plan else skeleton["slots"]
     if is_choice(items):
         return build_choice_paper(topic, plan, skeleton)
+    if ai_notes(skeleton) and not plan:               # 筆記由 plan 寫（#405）：還沒寫之前排出只有題號的空列
+        plan_form = notes_form([{"field_id": s["field_id"], "section": "", "note": BLANK} for s in items])
+        topic = with_notes(topic, {"form": plan_form})
+    topic = with_notes(topic, plan)
     qid_by_field = {a["field_id"]: a["question_id"] for a in items}
     rows = []
     for row in topic["form"]["rows"]:

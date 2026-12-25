@@ -1,14 +1,15 @@
 """步驟：plan（AI）— 填值
 讀：skeleton.json　寫：plan.json
-AI 只填「值」（答案、可接受寫法、wrong_value）。欄位、陷阱、比對規則、題號一律由骨架決定，
-這裡把兩邊合起來。給 AI 的 prompt 樣板在同資料夾的 prompt.md。
+AI 只填「值」（答案、可接受寫法、wrong_value）；Section 4 連筆記表的句子也是 AI 寫的（#405，prompt.s4-notes.md，存在 plan.form）。
+欄位、陷阱、比對規則、題號一律由骨架決定，這裡把兩邊合起來。給 AI 的 prompt 樣板在同資料夾的 prompt.md。
 """
 import re
 
 from ...core.answer import answer_words, drop_over_limit, instruction_limit, number_word_to_digits, parse_date
 from ...core.choice import CHOICE_INSTRUCTION, CHOICE_KEYS, MATCHING_EXTRA, is_choice, matching_instruction
 from ...core.locale import locale_of
-from ...core.prompt_kit import fill, label_of, printed_text, read_step_prompt, section_of, speakers_text
+from ...core.notes import ai_notes, notes_form, notes_problems
+from ...core.prompt_kit import fill, label_of, printed_text, prompt_key, read_step_prompt, section_of, speakers_text
 from ...core.spelling import spelling_problems
 from ...errors import AssembleError
 from ..base import Step
@@ -148,9 +149,31 @@ def assemble_choice_plan(skeleton, values, set_id):
     return plan
 
 
+def _asked_line(x):
+    return f"- {x['note']}" + (f"   (answer: {' / '.join(x['answers'])})" if x["answers"] else "")
+
+
+def build_notes_plan_prompt(topic, skeleton, profile):
+    """筆記表由 AI 寫（#405）：給情境、每題的陷阱，和這個情境已經問過的句子（骨架凍結的 notes.asked）。"""
+    variant = next(v for v in topic["variants"] if v["id"] == skeleton["variant"])
+    return fill(read_step_prompt("plan", prompt_key(skeleton)), {
+        "TOPIC_TITLE": f"{topic['title']} ({topic['id']}): {topic['about']}",
+        "VARIANT_SETTING": variant["setting"],
+        "ANNOUNCE": variant.get("announce") or f"You will hear a lecture about {topic['about']}.",
+        "SPEAKERS": speakers_text(topic, skeleton.get("cast"), locale_of(skeleton)),
+        "FORM_TITLE": skeleton["notes"]["title"],
+        "FORM_INSTRUCTION": skeleton["notes"]["instruction"],
+        "SLOTS": "\n".join(["| question_id | trap requirement |", "|---|---|", *[f"| {s['question_id']} | {trap_requirement(s)} |" for s in skeleton["slots"]]]),
+        "ASKED": "\n".join(_asked_line(x) for x in skeleton["notes"]["asked"]) or "(none)",
+        "BLACKLIST": ", ".join(profile["fiction"]["name_blacklist"]),
+    })
+
+
 def build_plan_prompt(topic, skeleton, profile):
     if is_choice(skeleton["slots"]):
         return build_choice_plan_prompt(topic, skeleton, profile)
+    if ai_notes(skeleton):
+        return build_notes_plan_prompt(topic, skeleton, profile)
     variant = next(v for v in topic["variants"] if v["id"] == skeleton["variant"])
     slots = "\n".join([
         "| question_id | form label | type | answer_policy | max words | trap requirement |",
@@ -219,6 +242,15 @@ def long_answers(skeleton, values, limit):
             and answer_words(v["answer"], slots[v["question_id"]]["answer_policy"]) > limit]
 
 
+def written_notes_problems(skeleton, values):
+    """AI 寫的筆記表的問題（#405，規則見 core/notes.py），含和這個情境問過的重複；筆記表不是 AI 寫的就沒有。"""
+    if not ai_notes(skeleton):
+        return []
+    n = skeleton["notes"]
+    return notes_problems([v for v in values.get("values") or [] if isinstance(v, dict)], [s["question_id"] for s in skeleton["slots"]],
+                          [n["title"], n["instruction"]], (skeleton.get("locale") or {}).get("country"), n["asked"])
+
+
 def _words_text(n):
     return f"{n} word" + ("" if n == 1 else "s")
 
@@ -231,7 +263,8 @@ def plan_problems(skeleton, values, limit=float("inf")):
             *[f"{q}: the day of a date answer must be 13 or later, so that a date such as 23/5 can only be read one way." for q in early_dates(skeleton, values)],
             *[f"{q}: the answer must be a whole number from 1 to {top}." for q, top in too_big(skeleton, values)],
             *[f"{q}: the answer \"{x}\" has {_words_text(answer_words(x, _policy_of(skeleton, q)))}, but the form allows at most {_words_text(limit)} "
-              "(a/an/the and prepositions count; a number does not). Choose an answer within the limit." for q, x in long_answers(skeleton, values, limit)]]
+              "(a/an/the and prepositions count; a number does not). Choose an answer within the limit." for q, x in long_answers(skeleton, values, limit)],
+            *written_notes_problems(skeleton, values)]
 
 
 def _policy_of(skeleton, qid):
@@ -275,6 +308,9 @@ def assemble_plan(skeleton, values, set_id, limit=float("inf")):
     long = long_answers(skeleton, values, limit)
     if long:
         raise AssembleError("、".join(f"{q} 的答案「{x}」超過說明的字數上限 {limit} 字" for q, x in long))
+    problems = written_notes_problems(skeleton, values)
+    if problems:
+        raise AssembleError("筆記表有問題：" + " ".join(problems))
     # 可接受答案超字數（#309）：標準答案在上限內，剔除那個寫法還有合格的答案，直接剔除並記在 plan.json 的 dropped_accepted
     key, dropped, _ = drop_over_limit({"answers": answers}, limit)
     answers = key["answers"]
@@ -284,6 +320,9 @@ def assemble_plan(skeleton, values, set_id, limit=float("inf")):
         plan["cast"] = skeleton["cast"]
     if skeleton.get("locale"):
         plan["locale"] = skeleton["locale"]                 # 國家和 Host（#284）：寫稿和驗證拼法用，不打包
+    if ai_notes(skeleton):                                  # 筆記表（#405）：paper、script 用 with_notes 套回主題；打包時不放進答案
+        plan["form"] = notes_form([{"field_id": s["field_id"], "section": given[s["question_id"]]["section"].strip(),
+                                    "note": given[s["question_id"]]["note"].strip()} for s in skeleton["slots"]])
     if dropped:
         plan["dropped_accepted"] = dropped
     return plan

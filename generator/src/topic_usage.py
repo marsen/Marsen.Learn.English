@@ -20,6 +20,7 @@ from .core.choice import is_choice
 from .core.jsonio import read_json
 from .core.locale import declared_country, host_of, locale_of
 from .core.meta import iso
+from .core.notes import ai_notes
 from .core.template import fields_of
 from .errors import StepError
 from .exam import TEST_TITLE, exam_id_of
@@ -248,7 +249,7 @@ def _step_changed(fn, old, new):
 
 def skeleton_problems(skeleton, plan, old, new):
     """骨架還合不合目前的主題（validate V13 同一套規則；快照本來就有的問題不算），加上新加的 max_value：答案沒超過就不算（D14）。"""
-    if is_choice(skeleton["slots"]):
+    if is_choice(skeleton["slots"]) or ai_notes(skeleton):     # 不看欄位池：單選、配對，和筆記表由 AI 寫的（#405）
         return []
     if "fields_pool" not in new:
         return ["主題檔沒有欄位池（fields_pool）"]
