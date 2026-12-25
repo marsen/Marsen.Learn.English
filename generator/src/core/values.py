@@ -8,6 +8,7 @@
   {"phone": true}                                             虛構號段的電話，前綴在考試設定
 值域可以另帶 "variants": {"<情境>": {…}}，那個情境整組換用裡面那份，不和預設合併。
 抽到的值寫進骨架 slots[].value／wrong_value，從此凍結；用自己的亂數，不影響抽題和選角。
+數字題的陷阱不是 similar_numbers 時，還有別的可選就不用 13–19、30…90 這種容易聽錯的數字。
 避開重複只有一條規則：挑候選值裡用過次數最少的，同次數才用亂數。"""
 import re
 from collections import Counter
@@ -76,23 +77,28 @@ def _key(value):
 def used_values(sets_dir, skip=None):
     """同一個 sets 資料夾裡 Section 1 題組用過的答案，skip 是正在重抽的自己。回傳 {範圍: Counter}，範圍見 _scope。
     程式抽的看骨架，更早的題組看 plan.json；星期只算程式抽的：舊題組七成是星期四，算進去新題組會一直避開它。"""
-    used = {}
+    used, skip = {}, Path(skip).resolve() if skip else None
     for f in sorted(Path(sets_dir).glob("*/skeleton.json")):
-        if skip and f.parent.resolve() == Path(skip).resolve():
+        if skip and f.parent.resolve() == skip:
             continue
         try:
-            skeleton = read_json(f)
-            plan = f.parent / "plan.json"
-            answers = {a["question_id"]: a["answer"] for a in read_json(plan)["answers"]} if plan.exists() else {}
-        except (ValueError, KeyError):                       # 寫到一半或手改壞的題組，不該讓新題抽不出來
+            found = _answers_in(f.parent)
+        except (ValueError, KeyError, TypeError, AttributeError):      # 寫到一半或手改壞的題組，不該讓新題抽不出來
             continue
-        if skeleton.get("ielts_section", 1) != 1:
-            continue
-        for s in skeleton["slots"]:
-            value = s.get("value") or (answers.get(s["question_id"]) if s["type"] != "word" else None)
-            if value:
-                used.setdefault(_scope(skeleton["topic"], s), Counter())[_key(value)] += 1
+        for scope, key in found:
+            used.setdefault(scope, Counter())[key] += 1
     return used
+
+
+def _answers_in(set_dir):
+    """一套題組要算進次數的答案：[(範圍, 值)]。檔案缺東西就直接丟錯，由 used_values 整套略過。"""
+    skeleton = read_json(set_dir / "skeleton.json")
+    if skeleton.get("ielts_section", 1) != 1:
+        return []
+    plan = set_dir / "plan.json"
+    answers = {a["question_id"]: a["answer"] for a in read_json(plan)["answers"]} if plan.exists() else {}
+    values = [(s, s.get("value") or (answers.get(s["question_id"]) if s["type"] != "word" else None)) for s in skeleton["slots"]]
+    return [(_scope(skeleton["topic"], s), _key(v)) for s, v in values if v]
 
 
 def _scope(topic_id, slot):
@@ -123,6 +129,8 @@ def fill_values(skeleton, topic, profile, out=None):
         pool = [x for x in pools[slot["field_id"]] if _key(x) not in taken and (month is None or _month(x) == month)]
         if not pool:
             raise ValueError(f"欄位 {slot['field_id']}（{slot['trap']}）的值域不夠抽")
+        if slot["type"] == "number" and slot["trap"] != "similar_numbers":      # 沒要考相近數字，就別抽到容易聽錯的；沒別的可選才用
+            pool = [x for x in pool if not confusable_twins(x)] or pool
         value = _pick(pool, used.get(_scope(skeleton["topic"], slot), Counter()), rng)
         taken.add(_key(value))
         return value

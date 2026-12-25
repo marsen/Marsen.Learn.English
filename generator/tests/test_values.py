@@ -3,6 +3,7 @@ import json
 import re
 import shutil
 from collections import Counter
+from itertools import combinations
 
 import pytest
 
@@ -231,6 +232,49 @@ def test_counts_old_sets_from_the_plan_but_not_their_weekdays(tmp_path):
     (tmp_path / "broken" / "skeleton.json").write_text("{")
     assert used_values(tmp_path) == {"phone": {"07700900582": 2}, ("t", "guests"): {"4": 2}}
     assert used_values(tmp_path, skip=tmp_path / "s1-a") == {"phone": {"07700900582": 1}, ("t", "guests"): {"4": 1}}
+
+
+@pytest.mark.parametrize("name, text", [("skeleton.json", x) for x in ("{}", "[]", "null", '{"topic": "t", "slots": [{"question_id": "q01"}]}', '{"topic": "t", "slots": null}')]
+                         + [("plan.json", x) for x in ("{}", "[]", "null", '{"answers": [{"question_id": "q01"}]}')])
+def test_a_malformed_set_is_skipped_whole(tmp_path, name, text):
+    skeleton = {"topic": "t", "slots": [{"question_id": "q01", "field_id": "phone", "type": "phone"}, {"question_id": "q02", "field_id": "n", "type": "number", "value": "4"}]}
+    for d in ("s1-bad", "s1-good"):
+        (tmp_path / d).mkdir()
+        (tmp_path / d / "skeleton.json").write_text(json.dumps(skeleton))
+    (tmp_path / "s1-bad" / name).write_text(text)
+    assert used_values(tmp_path) == {("t", "n"): {"4": 1}}
+    assert run_draw(tmp_path / "s1-new", 1)["skeleton.json"]
+
+
+# ---------- 容易聽錯的數字、值域夠不夠 ----------
+
+def test_confusable_numbers_are_kept_for_their_own_trap():
+    topic = next(t for t in TOPICS if t["id"] == "job-agency")
+
+    def value(field_id, trap, seed):
+        f = next(f for f in topic["fields_pool"] if f["field_id"] == field_id)
+        s = {"topic": topic["id"], "variant": "student", "seed": seed, "slots": [{"question_id": "q01", "field_id": field_id, "type": f["type"], "trap": trap}]}
+        return fill_values(s, topic, PROFILE)[0]
+    for seed in range(60):
+        got = value("hours", "self_correction", seed)
+        assert not confusable_twins(got["value"]) and not confusable_twins(got["wrong_value"])
+        assert confusable_twins(value("hours", "similar_numbers", seed)["value"])
+        assert 13 <= int(value("min_pay", "none", seed)["value"]) <= 19      # 整個值域都是這種數字：照用
+
+
+@by_topic
+def test_ranges_are_big_enough_even_if_every_field_is_drawn(topic):
+    """比實際更嚴：全部欄位都抽到，任兩題改口、一題相近數字，值還是不會用光。"""
+    for variant in topic["variants"]:
+        fields = [f for f in topic["fields_pool"] if f["type"] == "number" and "digits" not in f["values"] and variant["id"] in f.get("only_variants", [variant["id"]])]
+        fixes = [f["field_id"] for f in fields if "self_correction" in f["allowed_traps"]]
+        near = [f["field_id"] for f in fields if "similar_numbers" in f["allowed_traps"]]
+        for two in combinations(fixes, 2):
+            for one in [x for x in near if x not in two]:
+                slots = [{"question_id": f["field_id"], "field_id": f["field_id"], "type": "number",
+                          "trap": "self_correction" if f["field_id"] in two else "similar_numbers" if f["field_id"] == one else "none"} for f in fields]
+                for seed in range(3):
+                    fill_values({"topic": topic["id"], "variant": variant["id"], "seed": seed, "slots": slots}, topic, PROFILE)
 
 
 # ---------- 交給 AI、核對 ----------
