@@ -1,4 +1,4 @@
-"""步驟：validate（程式）— 驗證 V1–V26
+"""步驟：validate（程式）— 驗證 V1–V27
 讀：skeleton、plan、script、paper、主題庫、配方、考試設定　寫：驗證結果登記進 meta.json
 「擋」級問題不通過，要帶原因讓 AI 重寫；「警示」級只提醒。每條規則（V1–V15）在下面各函式的註解與訊息裡說明。
 """
@@ -10,6 +10,7 @@ from ..core.answer import bare_last_word_turns, drop_over_limit, find_in_text, f
 from ..core.jsonio import jn, read_json
 from ..core.locale import host_of, locale_of
 from ..core.normalize import normalize
+from ..core.notes import ai_notes, notes_of, notes_problems
 from ..core.read_as import read_as_problems
 from ..core.spelling import describe_problems, paper_texts, spelling_problems
 from ..core.template import field_order
@@ -34,7 +35,10 @@ def _same_set(a, b):
 def skeleton_topic_problems(skeleton, topic):
     """V13 裡「骨架對主題」那段：抽到的欄位還在欄位池、陷阱還允許、屬於這個情境、type／answer_policy／max_words 一樣、
     題號順序照表格列、成組欄位沒被拆開。回傳 [(訊息, 題號或 None)]，照檢查順序。
-    validate 和 topic-usage（主題檔改過後，舊題組的骨架還合不合）共用這一份規則。"""
+    validate 和 topic-usage（主題檔改過後，舊題組的骨架還合不合）共用這一份規則。
+    筆記表由 AI 寫的題組（#405）不從欄位池抽，沒有東西可以對；筆記本身由 V27 查。"""
+    if ai_notes(skeleton):
+        return []
     out = []
     row_index = field_order(topic)
     for i, s in enumerate(skeleton["slots"]):
@@ -470,6 +474,14 @@ def validate(skeleton, plan, script, paper, topic, recipes, profile):
             block("V24", f"Section 3 要由 Host（{host}）先開口，逐字稿第一輪 {first['id']} 是 {first['speaker']} 說的")
 
     _check_read_as(script, skeleton.get("ielts_section") or 1, block, warn)
+
+    # ---- V27 AI 寫的筆記表合規則（#405）：plan 收回覆時查過，這裡抓手改 plan.json 的。
+    # 不查和問過的句子重不重複：那是出題時的要求，題組做好之後不因此擋下 ----
+    if ai_notes(skeleton):
+        notes = notes_of(plan, None)
+        ids = [s["question_id"] for s in skeleton["slots"]]
+        for problem in notes_problems(notes, ids, [paper["title"], paper["instruction"]], country):
+            block("V27", f"筆記表不合規則：{problem}")
 
     if choice:
         _check_choice(skeleton, plan, script, paper, recipes, evidence_span, block, warn)

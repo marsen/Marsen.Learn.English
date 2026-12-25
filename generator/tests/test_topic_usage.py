@@ -18,12 +18,14 @@ from src.core.artifact import hash_of
 from src.core.locale import cast_for_topic
 from src.core.meta import check_chain, load_meta, read_set
 from src.core.choice import is_choice
+from src.runner import run_step
+from src.steps import step_by_name
 from src.exam import exam_id_of
 from src.steps.plan import assemble_plan
 from src.steps.validate import skeleton_topic_problems
 from src.topic_usage import all_topics, compare_set, exam_commands, field_changes, find_exams, find_sets, overview, resolve_roots, usage
 
-from .test_run import FIX, plan_response, stamp_ready, stamped_fixture
+from .test_run import FIX, plan_response, stamp_ready, stamped_fixture, without_ai_notes
 
 ROOT = Path(__file__).resolve().parent.parent
 TOPICS = all_topics(load_content())
@@ -69,9 +71,10 @@ def s1_set(root, name="s1-library-0001", cast=True):
 
 
 def drawn(root, name, tid, seed=7, variant=None):
-    """抽一套（有選角、有快照，還沒有 plan）。"""
+    """抽一套（有選角、有快照，還沒有 plan）。Section 4 照 #405 以前的做法抽（筆記表取自主題檔）；AI 寫筆記表的在 test_notes.py。"""
     d = Path(root) / "sets" / name
-    assert main(["draw", "--seed", str(seed), "--topic", tid, *(["--variant", variant] if variant else []), "--out", str(d)]) == 0
+    flags = {"seed": str(seed), "topic": tid, "out": str(d), **({"variant": variant} if variant else {})}
+    assert run_step(step_by_name("draw"), {"args": [], "flags": flags, "content": without_ai_notes(load_content())}) == 0
     return d
 
 

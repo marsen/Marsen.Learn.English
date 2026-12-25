@@ -5,6 +5,7 @@ from pathlib import Path
 from .cast import cast_note, describe
 from .locale import locale_note
 from .jsonio import read_text
+from .notes import ai_notes
 from .template import fields_of, show_template
 
 
@@ -12,14 +13,22 @@ STEPS_DIR = Path(__file__).resolve().parent.parent / "steps"
 
 
 def prompt_file(step_dir, section=1):
-    """某個步驟給 AI 的指示檔。Section 1 用 prompt.md；其他 section 有專用檔 prompt.s<N>.md 就用它，沒有就沿用 prompt.md。"""
-    own = Path(step_dir) / f"prompt.s{section}.md"
-    return own if section != 1 and own.exists() else Path(step_dir) / "prompt.md"
+    """某個步驟給 AI 的指示檔。Section 1 用 prompt.md；其他 section 有專用檔 prompt.s<N>.md 就用它，沒有就沿用 prompt.md。
+    section 也可以是 prompt_key 給的「4-notes」：先找 prompt.s4-notes.md，沒有就照 Section 4 找（#405）。"""
+    step_dir, key = Path(step_dir), str(section)
+    names = [f"prompt.s{k}.md" for k in dict.fromkeys([key, key.split("-")[0]]) if k != "1"]
+    return next((step_dir / n for n in names if (step_dir / n).exists()), step_dir / "prompt.md")
 
 
 def section_of(skeleton):
     """題組是雅思聽力的哪個 section：骨架的 ielts_section，沒寫（Section 1 和舊題組）就是 1。"""
     return (skeleton or {}).get("ielts_section", 1)
+
+
+def prompt_key(skeleton):
+    """選指示檔用的鍵：筆記表由 AI 寫的 Section 4（#405）是 "4-notes"，其他就是 section。
+    只用來找指示檔和算它的指紋；題組是哪個 section（打包、選角）一律看 section_of。"""
+    return "4-notes" if ai_notes(skeleton) else section_of(skeleton)
 
 
 def step_prompt_file(name, section=1):

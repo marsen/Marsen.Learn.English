@@ -9,7 +9,7 @@ from pathlib import Path
 from ..errors import ProviderError
 from .jsonio import read_json
 from .meta import iso, prompt_hash
-from .prompt_kit import section_of
+from .prompt_kit import prompt_key
 
 FILE = "events.jsonl"
 REVIEW_REDO = "review_redo"      # AI 審稿擋下後的自動處理：redo 是 plan（重抽）｜script（重寫）｜stop（到上限停下）（#302）｜over_limit（超字數照規則不收，放行，#309）
@@ -34,11 +34,11 @@ def log_event(d, step, code, seconds, need_meta=True, **extra):
 
 def usage_event(kind, d, event):
     """要記進 events.jsonl 的用量欄位：提供者給的（usage、claude_version、claude_args）加上這一步 prompt 的指紋。
-    提供者沒給（手動模式）就是 usage: null。section 和步驟讀檔用同一個來源（骨架，section_of），記的才是實際讀的那個檔（#304）。"""
+    提供者沒給（手動模式）就是 usage: null。section 和步驟讀檔用同一個來源（骨架，prompt_key），記的才是實際讀的那個檔（#304）。"""
     event = {"usage": None, **(event or {})}
     try:
         sk = Path(d) / "skeleton.json"
-        event["prompt_hash"] = prompt_hash(kind, section_of(read_json(sk) if sk.exists() else None))
+        event["prompt_hash"] = prompt_hash(kind, prompt_key(read_json(sk) if sk.exists() else None))
     except (OSError, ValueError, KeyError, TypeError):
         pass
     return event
