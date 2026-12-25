@@ -229,7 +229,27 @@
         "none"
       ],
       "answer_policy": "date_equivalence",
-      "max_words": 2
+      "max_words": 2,
+      "values": {
+        "days": [
+          13,
+          28
+        ],
+        "months": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ]
+      }
     },
     {
       "field_id": "house_number",
@@ -241,7 +261,13 @@
       ],
       "answer_policy": "digits_only",
       "max_words": 1,
-      "group": "address"
+      "group": "address",
+      "values": {
+        "range": [
+          12,
+          198
+        ]
+      }
     },
     {
       "field_id": "street_name",
@@ -271,7 +297,10 @@
         "none"
       ],
       "answer_policy": "digits_only",
-      "max_words": 1
+      "max_words": 1,
+      "values": {
+        "phone": true
+      }
     },
     {
       "field_id": "licence_number",
@@ -281,7 +310,13 @@
         "none"
       ],
       "answer_policy": "digits_only",
-      "max_words": 1
+      "max_words": 1,
+      "values": {
+        "digits": [
+          5,
+          8
+        ]
+      }
     },
     {
       "field_id": "car_type",
@@ -303,7 +338,18 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "values": {
+        "weekdays": [
+          "Monday",
+          "Tuesday",
+          "Wednesday",
+          "Thursday",
+          "Friday",
+          "Saturday",
+          "Sunday"
+        ]
+      }
     },
     {
       "field_id": "pickup_place",
@@ -325,7 +371,17 @@
         "none"
       ],
       "answer_policy": "number_word",
-      "max_words": 1
+      "max_words": 1,
+      "values": {
+        "range": [
+          3,
+          14
+        ],
+        "similar_range": [
+          13,
+          16
+        ]
+      }
     },
     {
       "field_id": "insurance",
@@ -367,7 +423,14 @@
         "none"
       ],
       "answer_policy": "digits_only",
-      "max_words": 1
+      "max_words": 1,
+      "values": {
+        "range": [
+          120,
+          380
+        ],
+        "step": 10
+      }
     },
     {
       "field_id": "payment_method",
@@ -442,7 +505,16 @@
       "max_words": 1,
       "only_variants": [
         "business"
-      ]
+      ],
+      "values": {
+        "weekdays": [
+          "Monday",
+          "Tuesday",
+          "Wednesday",
+          "Thursday",
+          "Friday"
+        ]
+      }
     },
     {
       "field_id": "passengers",
@@ -456,7 +528,17 @@
       "max_words": 1,
       "only_variants": [
         "family"
-      ]
+      ],
+      "values": {
+        "range": [
+          2,
+          6
+        ],
+        "similar_range": [
+          13,
+          15
+        ]
+      }
     },
     {
       "field_id": "cottage",

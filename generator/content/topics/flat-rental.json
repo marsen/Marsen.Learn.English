@@ -206,7 +206,10 @@
         "none"
       ],
       "answer_policy": "digits_only",
-      "max_words": 1
+      "max_words": 1,
+      "values": {
+        "phone": true
+      }
     },
     {
       "field_id": "area",
@@ -227,7 +230,17 @@
         "none"
       ],
       "answer_policy": "number_word",
-      "max_words": 1
+      "max_words": 1,
+      "values": {
+        "range": [
+          2,
+          5
+        ],
+        "similar_range": [
+          13,
+          15
+        ]
+      }
     },
     {
       "field_id": "budget",
@@ -238,7 +251,14 @@
         "none"
       ],
       "answer_policy": "digits_only",
-      "max_words": 1
+      "max_words": 1,
+      "values": {
+        "range": [
+          650,
+          1450
+        ],
+        "step": 10
+      }
     },
     {
       "field_id": "move_date",
@@ -248,7 +268,27 @@
         "none"
       ],
       "answer_policy": "date_equivalence",
-      "max_words": 2
+      "max_words": 2,
+      "values": {
+        "days": [
+          13,
+          28
+        ],
+        "months": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ]
+      }
     },
     {
       "field_id": "furniture",
@@ -297,7 +337,17 @@
       "max_words": 1,
       "only_variants": [
         "student"
-      ]
+      ],
+      "values": {
+        "range": [
+          2,
+          6
+        ],
+        "similar_range": [
+          13,
+          15
+        ]
+      }
     },
     {
       "field_id": "children",
@@ -310,7 +360,17 @@
       "max_words": 1,
       "only_variants": [
         "family"
-      ]
+      ],
+      "values": {
+        "range": [
+          2,
+          4
+        ],
+        "similar_range": [
+          13,
+          15
+        ]
+      }
     },
     {
       "field_id": "school",
@@ -367,7 +427,16 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "values": {
+        "weekdays": [
+          "Monday",
+          "Tuesday",
+          "Wednesday",
+          "Thursday",
+          "Friday"
+        ]
+      }
     },
     {
       "field_id": "contact_time",
@@ -387,7 +456,17 @@
         "none"
       ],
       "answer_policy": "number_word",
-      "max_words": 1
+      "max_words": 1,
+      "values": {
+        "range": [
+          3,
+          5
+        ],
+        "similar_range": [
+          13,
+          15
+        ]
+      }
     }
   ]
 }

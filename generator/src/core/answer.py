@@ -138,6 +138,24 @@ def note_of(answer, evidence):
     return new or answer.get("note")
 
 
+def confusable_twins(answer):
+    """答案裡容易聽錯的數字對應的另一個：含 13 就是 30，含 40 就是 14。沒有就是空清單（similar_numbers 陷阱用不了）。"""
+    digits = re.sub(r"\D", "", answer, flags=re.ASCII)
+    twins = {}
+    for x, y in zip(digits, digits[1:]):
+        if x == "1" and y in "3456789":
+            twins[f"{y}0"] = True
+        if y == "0" and x in "3456789":
+            twins[f"1{x}"] = True
+    return list(twins)
+
+
+def appears_in(answer, printed):
+    """答案有沒有整個字出現在題目卷印出來的文字裡（洩漏）。"""
+    a = normalize(answer)
+    return a in printed.lower() and bool(re.search(_NOT_WORDCHAR_BEFORE + re.escape(a) + _NOT_WORDCHAR_AFTER, printed, re.IGNORECASE))
+
+
 def _dash_to_space(s):
     return re.sub(r"\s+", " ", normalize(s).replace("-", " "))
 

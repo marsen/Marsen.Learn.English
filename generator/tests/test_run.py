@@ -22,9 +22,10 @@ def without_ai_notes(content):
 
 
 def plan_response(d):
+    """假的 plan 回覆：骨架抽好值的題照用（#406），其他隨便填。"""
     sk = json.loads((d / "skeleton.json").read_text())
     return {"scenario": {"setting": "A desk.", "accent": "en-GB"},
-            "values": [{"question_id": s["question_id"], "answer": f"Alpha{i}", "accepted": [], **({"wrong_value": f"Beta{i}"} if s["trap"] in ("self_correction", "distractor") else {}), "note": "n"} for i, s in enumerate(sk["slots"])]}
+            "values": [{"question_id": s["question_id"], "answer": s.get("value") or f"Alpha{i}", "accepted": [], **({"wrong_value": s.get("wrong_value") or f"Beta{i}"} if s["trap"] in ("self_correction", "distractor") else {}), "note": "n"} for i, s in enumerate(sk["slots"])]}
 
 
 def test_bad_arguments(tmp_path):

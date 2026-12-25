@@ -1,16 +1,16 @@
 """步驟：plan（AI）— 填值
 讀：skeleton.json　寫：plan.json
-AI 只填「值」（答案、可接受寫法、wrong_value）；Section 4 連筆記表的句子也是 AI 寫的（#405，prompt.s4-notes.md，存在 plan.form）。
+AI 只填「值」（答案、可接受寫法、wrong_value）；骨架已經抽好值的題（#406）要照用。
+Section 4 連筆記表的句子也是 AI 寫的（#405，prompt.s4-notes.md，存在 plan.form）。
 欄位、陷阱、比對規則、題號一律由骨架決定，這裡把兩邊合起來。給 AI 的 prompt 樣板在同資料夾的 prompt.md。
 """
-import re
-
 from ...core.answer import answer_words, drop_over_limit, instruction_limit, number_word_to_digits, parse_date
 from ...core.choice import CHOICE_INSTRUCTION, CHOICE_KEYS, MATCHING_EXTRA, is_choice, matching_instruction
 from ...core.locale import locale_of
 from ...core.notes import ai_notes, notes_form, notes_problems
 from ...core.prompt_kit import fill, label_of, printed_text, prompt_key, read_step_prompt, section_of, speakers_text
 from ...core.spelling import spelling_problems
+from ...core.values import changed_values, spaced_prefix
 from ...errors import AssembleError
 from ..base import Step
 from ..draw import NAME_TYPES
@@ -31,6 +31,10 @@ PLAN_NAME_NONE = ("PLAIN NAME: it will still be spelled out letter by letter in 
 
 
 def trap_requirement(s):
+    if s.get("value"):                                       # 程式抽好的值（#406）：陷阱要的條件抽值時就滿足了
+        wrong = f'; wrong_value must be exactly "{s["wrong_value"]}"' if s.get("wrong_value") else ""
+        date = " Do not add a day of the week to this date." if s["type"] == "date" else ""
+        return f'FIXED VALUE: the program has already chosen this. answer must be exactly "{s["value"]}"{wrong}.{date}'
     text = PLAN_NAME_NONE if s["type"] in NAME_TYPES and s["trap"] == "none" else PLAN_TRAP[s["trap"]]
     return f"{text} The answer must be a whole number from 1 to {s['max_value']}." if s.get("max_value") else text
 
@@ -189,7 +193,7 @@ def build_plan_prompt(topic, skeleton, profile):
         "FORM_INSTRUCTION": topic["form"]["instruction"],
         "PRINTED_ROWS": printed_text(topic),
         "SLOTS": slots,
-        "PHONE_PREFIX": re.sub(r"^(\d{5})(\d{3})$", r"\1 \2", profile["fiction"]["phone_prefix"]),
+        "PHONE_PREFIX": spaced_prefix(profile),
         "EMAIL_DOMAIN": profile["fiction"]["email_domain"],
         "BLACKLIST": ", ".join(profile["fiction"]["name_blacklist"]),
     })
@@ -221,6 +225,12 @@ def too_big(skeleton, values):
         if s.get("max_value") and n is not None and not 1 <= int(n) <= s["max_value"]:
             out.append((s["question_id"], s["max_value"]))
     return out
+
+
+def not_as_drawn(skeleton, values):
+    """沒照用程式抽好的值的題：[(題號, 鍵, 該有的值)]（#406）。"""
+    given = {v.get("question_id"): v for v in values.get("values") or []}
+    return [(s["question_id"], k, want) for s in skeleton["slots"] if s["question_id"] in given for k, want in changed_values(s, given[s["question_id"]])]
 
 
 def limit_of(load):
@@ -262,6 +272,7 @@ def plan_problems(skeleton, values, limit=float("inf")):
     return [*[f"{q}: this question's trap needs `wrong_value`. Put the wrong value in the `wrong_value` key." for q in missing_wrong_values(skeleton, values)],
             *[f"{q}: the day of a date answer must be 13 or later, so that a date such as 23/5 can only be read one way." for q in early_dates(skeleton, values)],
             *[f"{q}: the answer must be a whole number from 1 to {top}." for q, top in too_big(skeleton, values)],
+            *[f'{q}: the program has already chosen this value; `{k}` must be exactly "{want}".' for q, k, want in not_as_drawn(skeleton, values)],
             *[f"{q}: the answer \"{x}\" has {_words_text(answer_words(x, _policy_of(skeleton, q)))}, but the form allows at most {_words_text(limit)} "
               "(a/an/the and prepositions count; a number does not). Choose an answer within the limit." for q, x in long_answers(skeleton, values, limit)],
             *written_notes_problems(skeleton, values)]
@@ -305,6 +316,9 @@ def assemble_plan(skeleton, values, set_id, limit=float("inf")):
     big = too_big(skeleton, values)
     if big:
         raise AssembleError("、".join(f"{q} 的答案要在 1 到 {top} 之間" for q, top in big))
+    changed = not_as_drawn(skeleton, values)
+    if changed:
+        raise AssembleError("、".join(f"{q} 的 {k} 要照用程式抽好的「{want}」" for q, k, want in changed))
     long = long_answers(skeleton, values, limit)
     if long:
         raise AssembleError("、".join(f"{q} 的答案「{x}」超過說明的字數上限 {limit} 字" for q, x in long))

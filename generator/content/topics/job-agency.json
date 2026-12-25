@@ -193,7 +193,27 @@
         "none"
       ],
       "answer_policy": "date_equivalence",
-      "max_words": 2
+      "max_words": 2,
+      "values": {
+        "days": [
+          13,
+          28
+        ],
+        "months": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ]
+      }
     },
     {
       "field_id": "town",
@@ -212,7 +232,10 @@
         "none"
       ],
       "answer_policy": "digits_only",
-      "max_words": 1
+      "max_words": 1,
+      "values": {
+        "phone": true
+      }
     },
     {
       "field_id": "job_type",
@@ -234,7 +257,13 @@
         "none"
       ],
       "answer_policy": "number_word",
-      "max_words": 1
+      "max_words": 1,
+      "values": {
+        "range": [
+          12,
+          30
+        ]
+      }
     },
     {
       "field_id": "start_day",
@@ -245,7 +274,16 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "values": {
+        "weekdays": [
+          "Monday",
+          "Tuesday",
+          "Wednesday",
+          "Thursday",
+          "Friday"
+        ]
+      }
     },
     {
       "field_id": "shift",
@@ -267,7 +305,13 @@
         "none"
       ],
       "answer_policy": "digits_only",
-      "max_words": 1
+      "max_words": 1,
+      "values": {
+        "range": [
+          13,
+          19
+        ]
+      }
     },
     {
       "field_id": "subject",
@@ -294,7 +338,18 @@
       "max_words": 2,
       "only_variants": [
         "student"
-      ]
+      ],
+      "values": {
+        "days": [
+          13,
+          28
+        ],
+        "months": [
+          3,
+          6,
+          12
+        ]
+      }
     },
     {
       "field_id": "current_employer",
@@ -321,7 +376,17 @@
       "max_words": 1,
       "only_variants": [
         "career"
-      ]
+      ],
+      "values": {
+        "range": [
+          2,
+          8
+        ],
+        "similar_range": [
+          13,
+          16
+        ]
+      }
     },
     {
       "field_id": "previous_job",
@@ -342,7 +407,17 @@
         "none"
       ],
       "answer_policy": "number_word",
-      "max_words": 1
+      "max_words": 1,
+      "values": {
+        "range": [
+          2,
+          9
+        ],
+        "similar_range": [
+          13,
+          18
+        ]
+      }
     },
     {
       "field_id": "skill",
@@ -395,7 +470,13 @@
         "none"
       ],
       "answer_policy": "digits_only",
-      "max_words": 1
+      "max_words": 1,
+      "values": {
+        "digits": [
+          5,
+          8
+        ]
+      }
     }
   ]
 }

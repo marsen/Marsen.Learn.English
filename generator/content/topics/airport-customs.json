@@ -236,7 +236,27 @@
         "none"
       ],
       "answer_policy": "date_equivalence",
-      "max_words": 2
+      "max_words": 2,
+      "values": {
+        "days": [
+          13,
+          28
+        ],
+        "months": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ]
+      }
     },
     {
       "field_id": "passport_number",
@@ -246,7 +266,13 @@
         "none"
       ],
       "answer_policy": "digits_only",
-      "max_words": 1
+      "max_words": 1,
+      "values": {
+        "digits": [
+          8,
+          9
+        ]
+      }
     },
     {
       "field_id": "nationality",
@@ -289,7 +315,25 @@
         "none"
       ],
       "answer_policy": "number_word",
-      "max_words": 1
+      "max_words": 1,
+      "values": {
+        "range": [
+          15,
+          28
+        ],
+        "similar_range": [
+          15,
+          19
+        ],
+        "variants": {
+          "student": {
+            "range": [
+              190,
+              290
+            ]
+          }
+        }
+      }
     },
     {
       "field_id": "return_date",
@@ -299,7 +343,27 @@
         "none"
       ],
       "answer_policy": "date_equivalence",
-      "max_words": 2
+      "max_words": 2,
+      "values": {
+        "days": [
+          13,
+          28
+        ],
+        "months": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ]
+      }
     },
     {
       "field_id": "accommodation_name",
@@ -384,7 +448,17 @@
         "none"
       ],
       "answer_policy": "number_word",
-      "max_words": 1
+      "max_words": 1,
+      "values": {
+        "range": [
+          2,
+          4
+        ],
+        "similar_range": [
+          13,
+          15
+        ]
+      }
     },
     {
       "field_id": "food_item",
@@ -406,7 +480,14 @@
         "none"
       ],
       "answer_policy": "digits_only",
-      "max_words": 1
+      "max_words": 1,
+      "values": {
+        "range": [
+          250,
+          950
+        ],
+        "step": 10
+      }
     },
     {
       "field_id": "duty_free_item",
@@ -446,7 +527,10 @@
         "none"
       ],
       "answer_policy": "digits_only",
-      "max_words": 1
+      "max_words": 1,
+      "values": {
+        "phone": true
+      }
     },
     {
       "field_id": "university",
@@ -473,7 +557,17 @@
       "max_words": 1,
       "only_variants": [
         "student"
-      ]
+      ],
+      "values": {
+        "range": [
+          2,
+          6
+        ],
+        "similar_range": [
+          13,
+          18
+        ]
+      }
     }
   ]
 }

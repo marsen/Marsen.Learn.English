@@ -41,7 +41,8 @@ def test_random_draw_picks_a_topic_and_matches_plain_draw(root):
         name = nb_state.new_set(seed=seed)
         sk = json.loads((root / "results" / "sets" / name / "skeleton.json").read_text())
         expected = draw(seed, c["topics"], c["recipes"], c["profile"])
-        assert sk["topic"] == expected["topic"] and sk["slots"] == expected["slots"]      # 和命令列不指定主題時抽出的一樣
+        slots = [{k: v for k, v in s.items() if k not in ("value", "wrong_value")} for s in sk["slots"]]      # 抽好的值看同一層的題組（#406），在 test_values.py 測
+        assert sk["topic"] == expected["topic"] and slots == expected["slots"]      # 和命令列不指定主題時抽出的一樣
         assert name.startswith("s1-" + sk["topic"].split("-")[0])
 
 

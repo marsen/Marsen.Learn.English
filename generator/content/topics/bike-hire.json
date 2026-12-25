@@ -197,7 +197,10 @@
         "none"
       ],
       "answer_policy": "digits_only",
-      "max_words": 1
+      "max_words": 1,
+      "values": {
+        "phone": true
+      }
     },
     {
       "field_id": "bikes",
@@ -208,7 +211,17 @@
         "none"
       ],
       "answer_policy": "number_word",
-      "max_words": 1
+      "max_words": 1,
+      "values": {
+        "range": [
+          2,
+          6
+        ],
+        "similar_range": [
+          13,
+          16
+        ]
+      }
     },
     {
       "field_id": "hire_days",
@@ -219,7 +232,17 @@
         "none"
       ],
       "answer_policy": "number_word",
-      "max_words": 1
+      "max_words": 1,
+      "values": {
+        "range": [
+          2,
+          14
+        ],
+        "similar_range": [
+          13,
+          16
+        ]
+      }
     },
     {
       "field_id": "start_day",
@@ -230,7 +253,18 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "values": {
+        "weekdays": [
+          "Monday",
+          "Tuesday",
+          "Wednesday",
+          "Thursday",
+          "Friday",
+          "Saturday",
+          "Sunday"
+        ]
+      }
     },
     {
       "field_id": "bike_type",
@@ -292,7 +326,13 @@
       "max_words": 1,
       "only_variants": [
         "local"
-      ]
+      ],
+      "values": {
+        "digits": [
+          4,
+          6
+        ]
+      }
     },
     {
       "field_id": "workplace",
@@ -350,7 +390,13 @@
         "none"
       ],
       "answer_policy": "digits_only",
-      "max_words": 1
+      "max_words": 1,
+      "values": {
+        "range": [
+          12,
+          38
+        ]
+      }
     },
     {
       "field_id": "deposit",
@@ -360,7 +406,14 @@
         "none"
       ],
       "answer_policy": "digits_only",
-      "max_words": 1
+      "max_words": 1,
+      "values": {
+        "range": [
+          50,
+          250
+        ],
+        "step": 10
+      }
     },
     {
       "field_id": "id_document",
