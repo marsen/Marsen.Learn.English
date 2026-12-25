@@ -109,6 +109,8 @@ def test_drawn_values_are_well_formed_and_distinct(topic):
                     elif x["type"] == "word":
                         assert v in WEEKDAYS
                     else:
+                        spec = for_variant(fields[x["field_id"]], variant["id"])["values"]
+                        assert "range" not in spec or spec["range"][0] <= int(v) <= spec["range"][1]      # 13 個小孩這種值域外的不出（#407）
                         assert re.fullmatch(r"[1-9]\d*", v) and int(number_word_to_digits(v)) <= x.get("max_value", 10 ** 9)
 
 
@@ -133,14 +135,14 @@ def test_a_variant_replaces_the_whole_range():
 
 
 def test_airport_student_stays_longer_than_the_course():
-    """課程月數沒抽到 similar_numbers 時，停留一定比課程長；那個陷阱的 13–18 個月是已知限制。"""
+    """停留晚數一定比課程月數長。"""
     topic = next(t for t in TOPICS if t["id"] == "airport-customs")
     both = 0
     for seed in range(300):
         s = {x["field_id"]: x for x in drawn(topic, seed, "student")["slots"]}
         if "stay_length" in s:
             assert 190 <= int(s["stay_length"]["value"]) <= 290
-            if "course_months" in s and s["course_months"]["trap"] != "similar_numbers":
+            if "course_months" in s:
                 both += 1
                 assert int(s["course_months"]["value"]) * 31 < int(s["stay_length"]["value"])
     assert both
@@ -154,9 +156,9 @@ def test_three_digit_number_word_is_marked_and_validated_like_any_other():
     assert not any(matches_answer("number_word", x, entry) for x in ("15", "250", "two hundred and fifty"))
     assert over_limit_forms(entry, 2) == [] and confusable_twins("215") == ["50"]
     topic = next(t for t in TOPICS if t["id"] == "airport-customs")
-    s = next(s for s in (drawn(topic, n, "student") for n in range(2000)) if any(x["field_id"] == "stay_length" and x["trap"] == "similar_numbers" for x in s["slots"]))
+    s = next(s for s in (drawn(topic, n, "student") for n in range(2000)) if any(x["field_id"] == "stay_length" and x["trap"] == "none" for x in s["slots"]))
     target = next(x for x in s["slots"] if x["field_id"] == "stay_length")
-    target["value"] = "215"
+    target.update(value="215", trap="similar_numbers")       # 配方不再出這種陷阱（#407），舊題組還有，V9 要照樣擋
     values = reply_to(s)
     next(v for v in values["values"] if v["question_id"] == target["question_id"])["accepted"] = [words]
     assert plan_problems(s, values, 2) == []
@@ -246,35 +248,52 @@ def test_a_malformed_set_is_skipped_whole(tmp_path, name, text):
     assert run_draw(tmp_path / "s1-new", 1)["skeleton.json"]
 
 
-# ---------- 容易聽錯的數字、值域夠不夠 ----------
+# ---------- 不出相近數字（#407）、值域夠不夠 ----------
 
-def test_confusable_numbers_are_kept_for_their_own_trap():
-    topic = next(t for t in TOPICS if t["id"] == "job-agency")
+def test_recipes_are_distinct_ten_questions_and_never_ask_for_similar_numbers():
+    recipes = CONTENT["recipes"]
+    assert all(sum(r["traps"].values()) == 10 and r["traps"]["similar_numbers"] == 0 for r in recipes)
+    assert len({json.dumps(r["traps"], sort_keys=True) for r in recipes}) == len(recipes)
 
-    def value(field_id, trap, seed):
-        f = next(f for f in topic["fields_pool"] if f["field_id"] == field_id)
-        s = {"topic": topic["id"], "variant": "student", "seed": seed, "slots": [{"question_id": "q01", "field_id": field_id, "type": f["type"], "trap": trap}]}
-        return fill_values(s, topic, PROFILE)[0]
-    for seed in range(60):
-        got = value("hours", "self_correction", seed)
-        assert not confusable_twins(got["value"]) and not confusable_twins(got["wrong_value"])
-        assert confusable_twins(value("hours", "similar_numbers", seed)["value"])
-        assert 13 <= int(value("min_pay", "none", seed)["value"]) <= 19      # 整個值域都是這種數字：照用
+
+@by_topic
+def test_every_recipe_can_be_drawn_for_every_variant(topic):
+    for recipe in CONTENT["recipes"]:
+        for variant in topic["variants"]:
+            for seed in range(20):
+                s = draw_from_topic(seed, topic, [recipe], PROFILE, variant["id"])
+                got = Counter(x["trap"] for x in s["slots"])
+                assert len(s["slots"]) == 10 and got == {t: n for t, n in recipe["traps"].items() if n}
+
+
+@pytest.mark.parametrize("topic_id, field_id", [("job-agency", "hours"), ("gym-membership", "work_floor"), ("tour-booking", "people")])
+def test_plain_numbers_use_the_whole_range(tmp_path, topic_id, field_id):
+    """值域內的 13–19、30–90 不再避開，值域外的（夫妻 13 人）抽不到。每次都挑沒用過的值，抽「值域大小」次剛好抽完一輪，和種子無關。"""
+    topic = next(t for t in TOPICS if t["id"] == topic_id)
+    f = next(f for f in topic["fields_pool"] if f["field_id"] == field_id)
+    variant = topic["variants"][0]["id"]                     # tour-booking 是 couple
+    lo, hi = for_variant(f, variant)["values"]["range"]
+    got = []
+    for i in range(hi - lo + 1):
+        d = tmp_path / f"s1-x-{i}"
+        s = {"topic": topic_id, "variant": variant, "seed": i, "slots": [{"question_id": "q01", "field_id": field_id, "type": "number", "trap": "none"}]}
+        s["slots"] = fill_values(s, topic, PROFILE, d)
+        d.mkdir()
+        (d / "skeleton.json").write_text(json.dumps(s), encoding="utf-8")
+        got.append(int(s["slots"][0]["value"]))
+    assert sorted(got) == list(range(lo, hi + 1))
 
 
 @by_topic
 def test_ranges_are_big_enough_even_if_every_field_is_drawn(topic):
-    """比實際更嚴：全部欄位都抽到，任兩題改口、一題相近數字，值還是不會用光。"""
+    """比實際更嚴：全部欄位都抽到，任兩題改口，值還是不會用光。"""
     for variant in topic["variants"]:
         fields = [f for f in topic["fields_pool"] if f["type"] == "number" and "digits" not in f["values"] and variant["id"] in f.get("only_variants", [variant["id"]])]
         fixes = [f["field_id"] for f in fields if "self_correction" in f["allowed_traps"]]
-        near = [f["field_id"] for f in fields if "similar_numbers" in f["allowed_traps"]]
         for two in combinations(fixes, 2):
-            for one in [x for x in near if x not in two]:
-                slots = [{"question_id": f["field_id"], "field_id": f["field_id"], "type": "number",
-                          "trap": "self_correction" if f["field_id"] in two else "similar_numbers" if f["field_id"] == one else "none"} for f in fields]
-                for seed in range(3):
-                    fill_values({"topic": topic["id"], "variant": variant["id"], "seed": seed, "slots": slots}, topic, PROFILE)
+            slots = [{"question_id": f["field_id"], "field_id": f["field_id"], "type": "number", "trap": "self_correction" if f["field_id"] in two else "none"} for f in fields]
+            for seed in range(3):
+                fill_values({"topic": topic["id"], "variant": variant["id"], "seed": seed, "slots": slots}, topic, PROFILE)
 
 
 # ---------- 交給 AI、核對 ----------

@@ -346,7 +346,7 @@ def test_new_max_value_with_answer_too_big_means_redraw(lib_set):
 
 
 def test_new_max_value_without_plan_cannot_be_checked(tmp_path):
-    d = drawn(tmp_path / "results", "s1-library-0001", "library-card", seed=3)
+    d = drawn(tmp_path / "results", "s1-library-0001", "library-card", seed=2)      # 這個種子有抽到數字欄位
     fid = next(s["field_id"] for s in json.loads((d / "skeleton.json").read_text())["slots"] if s["type"] == "number")
     r = compare_set(d, edited("library-card", lambda t: pool(t, fid).update(max_value=12)))
     assert r["redo_from"] == "skeleton" and any("還沒有 plan" in x for x in r["reasons"])
