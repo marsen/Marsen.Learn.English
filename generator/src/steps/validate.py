@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 from ..core.choice import CHOICE_KEYS, MATCHING_EXTRA, option_text, questions_of
-from ..core.answer import bare_last_word_turns, drop_over_limit, find_in_text, find_spelled, instruction_limit, note_of
+from ..core.answer import appears_in, bare_last_word_turns, confusable_twins, drop_over_limit, find_in_text, find_spelled, instruction_limit, note_of
 from ..core.jsonio import jn, read_json
 from ..core.locale import host_of, locale_of
 from ..core.normalize import normalize
@@ -303,8 +303,7 @@ def validate(skeleton, plan, script, paper, topic, recipes, profile):
         row = row_of_field.get(a["field_id"])
         visible = " | ".join(x for x in [paper["title"], paper["instruction"], row.get("label") if row else None,
                                          *[p.get("text") for p in (row["parts"] if row else [])]] if x)
-        pat = r"(?<![^\W_])" + re.escape(normalize(a["answer"])) + r"(?![^\W_])"
-        if re.search(pat, visible, re.IGNORECASE):
+        if appears_in(a["answer"], visible):
             block("V6", f"答案「{a['answer']}」出現在題目卷：{visible}", a["question_id"])
 
     # ---- V7 / V8 / V9 陷阱 ----
@@ -340,14 +339,7 @@ def validate(skeleton, plan, script, paper, topic, recipes, profile):
             if not found:
                 block("V7", f"干擾值「{a['wrong_value']}」沒有出現在證據前後各兩輪內", qid)
         elif a["trap"] == "similar_numbers":
-            digits = re.sub(r"\D", "", a["answer"], flags=re.ASCII)
-            counter = {}
-            for i in range(len(digits) - 1):
-                x, y = digits[i], digits[i + 1]
-                if x == "1" and y in "3456789":
-                    counter[f"{y}0"] = True
-                if y == "0" and x in "3456789":
-                    counter[f"1{x}"] = True
+            counter = confusable_twins(a["answer"])
             if not counter:
                 block("V9", f"答案「{a['answer']}」裡沒有可混淆的數字（如 13 與 30）", qid)
                 continue
