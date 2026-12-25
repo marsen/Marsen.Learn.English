@@ -1,6 +1,7 @@
 {
   "section": { "value": 4, "source": "product" },
   "first_question": { "value": 1, "source": "product", "note": "播報的題號從幾號開始；合成完整考卷時（#281）改成 31" },
+  "notes_source": { "value": "ai", "source": "product", "note": "筆記表的句子由 AI 每套自己寫（#405）；沒有這一項就從主題檔的 form.rows 抽" },
   "question_count": { "value": 10, "source": "third_party" },
   "play_once": { "value": true, "source": "idp" },
   "preview_seconds": { "value": 30, "source": "product", "note": "演講開始前看題一次；錄音實際用這個秒數" },

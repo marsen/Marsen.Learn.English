@@ -38,8 +38,8 @@ def test_academic_topics_with_distinct_short_names():
     assert not set(shorts) & {t["id"].split("-")[0] for t in C["topics"]}          # 不和 Section 1 的主題簡稱重複
     for t in topics:
         assert [s["id"] for s in t["speakers"]] == ["A"]                           # 一人獨白
-        assert all(f["type"] == "word" for f in t["fields_pool"])                  # 沒有姓名、地名、電話欄位
-        assert len(t["fields_pool"]) >= 10 and t["about"]
+        assert all(f["type"] == "word" for f in t.get("fields_pool", []))          # 沒有姓名、地名、電話欄位；新主題可以不寫欄位池（#405）
+        assert t["about"]
         assert instruction_limit({"instruction": t["form"]["instruction"]}) == 1
 
 

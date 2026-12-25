@@ -11,6 +11,7 @@ from ..core.artifact import make_artifact_info
 from ..core.cast import NAME_TYPES
 from ..core.jsonio import dumps
 from ..core.locale import cast_for_topic
+from ..core.notes import ai_notes, asked_notes
 from ..core.preview import render_preview
 from ..core.prng import create_rng
 from ..core.template import field_order
@@ -88,9 +89,31 @@ def draw_choice(seed, topic, recipes, profile, variant_id=None, previous_recipe=
             "artifact": make_artifact_info(topic, recipes, profile)}
 
 
+def draw_notes(seed, topic, recipes, profile, variant_id=None, previous_recipe=None):
+    """筆記表由 AI 寫的題組（考試設定有 notes_source，#405）：不用欄位池，骨架只排題號和陷阱，句子和答案由 plan 那一步寫。
+    notes.asked 是這個情境問過的句子（這裡只有主題檔寫的；寫進題組資料夾時 _run 再併入同層的題組）。"""
+    rng = create_rng(seed)
+    variant = next((v for v in topic["variants"] if v["id"] == variant_id), None) if variant_id else rng.pick(topic["variants"])
+    if not variant:
+        raise DrawError("UNKNOWN_VARIANT", f"沒有這個情境變體：{variant_id}")
+    total = profile["question_count"]["value"]
+    usable = [r for r in recipes if r["id"] != previous_recipe and sum(r["traps"].values()) == total]
+    if not usable:
+        raise DrawError("NO_ELIGIBLE_CANDIDATE", f"排不出骨架：沒有陷阱數量加起來是 {total} 的配方")
+    recipe = rng.pick(usable)
+    traps = rng.shuffle([t for t in sorted(recipe["traps"]) for _ in range(recipe["traps"][t])])
+    slots = [{"question_id": f"q{i:02d}", "field_id": f"note_{i}", "type": "word", "trap": trap, "answer_policy": "exact_word", "max_words": 1}
+             for i, trap in enumerate(traps, 1)]
+    return {"seed": seed, "topic": topic["id"], "variant": variant["id"], "recipe": recipe["id"], "slots": slots,
+            "notes": {"title": topic["form"]["title"], "instruction": topic["form"]["instruction"], "asked": asked_notes(topic, variant["id"])},
+            "artifact": make_artifact_info(topic, recipes, profile)}
+
+
 def draw_from_topic(seed, topic, recipes, profile, variant_id=None, previous_recipe=None):
     if "question_types" in profile:                           # 單選、配對的 section；Section 1、4 的設定沒有這一項，走原本的路
         return draw_choice(seed, topic, recipes, profile, variant_id, previous_recipe)
+    if (profile.get("notes_source") or {}).get("value") == "ai":      # 沒有這一項（Section 1、舊的 Section 4 快照）就照主題檔的欄位池抽
+        return draw_notes(seed, topic, recipes, profile, variant_id, previous_recipe)
     rng = create_rng(seed)
     total = profile["question_count"]["value"]
     max_attempts = profile["max_draw_attempts"]["value"]
@@ -204,6 +227,9 @@ def _run(ctx):
         skeleton["slots"] = fill_values(skeleton, topic, profile, flags.get("out"))
     except ValueError as e:
         raise StepError(str(e), 2)
+    if flags.get("out") and ai_notes(skeleton):             # 同一個資料夾裡同情境的題組問過什麼，抽題當下凍結進骨架
+        out = Path(flags["out"]).resolve()
+        skeleton["notes"]["asked"] = asked_notes(topic, skeleton["variant"], out.parent, skip=out)
     result = {"stdout": dumps(skeleton)}
     if flags.get("out"):
         paper = build_paper(topic=topic, skeleton=skeleton)

@@ -6,9 +6,9 @@ from pathlib import Path
 
 from . import blocked
 from .artifact import GENERATOR_VERSION, SCHEMA_VERSION, hash_of, make_artifact_info, stale_inputs
-from .choice import is_choice
 from .jsonio import dumps, read_json, read_text
-from .prompt_kit import section_of, step_prompt_file
+from .notes import paper_from_plan
+from .prompt_kit import prompt_key, section_of, step_prompt_file
 
 MAX_RETRIES = 2
 # 選擇題被 AI 審稿擋下後，一次 run 最多自動重抽 plan、重寫稿子各幾次（#302，Marsen 2026-11-27 核可各 1 次）
@@ -90,15 +90,15 @@ def stamp(meta, set_, stage, extra=None, now=None):
     """登記某個階段的產物。extra：model、mode、by、note 等；回傳 meta。"""
     extra = extra or {}
     c = current_hashes(set_)
-    sec = section_of_set(set_)
+    sec = prompt_key(set_.get("skeleton"))
     at = iso(now)
     prev = meta["stages"].get(stage)
     base = {
         "skeleton": lambda: {"hash": c["skeleton"]},
         "plan": lambda: {"hash": c["plan"], "from": {"skeleton": c["skeleton"]}, "prompt": prompt_hash("plan", sec)},
         "script": lambda: {"hash": c["script"], "from": {"plan": c["plan"]}, "prompt": prompt_hash("script", sec)},
-        # 單選、配對的題目卷是從 plan 組出來的（題目和選項是 plan 出的），plan 變了題目卷就過期；填空的題目卷只看骨架
-        "paper": lambda: {"hash": c["paper"], "from": {"skeleton": c["skeleton"], **({"plan": c["plan"]} if is_choice((set_.get("skeleton") or {}).get("slots")) else {})}},
+        # 單選、配對和 AI 寫筆記表（#405）的題目卷是從 plan 組出來的，plan 變了題目卷就過期；其他填空的題目卷只看骨架
+        "paper": lambda: {"hash": c["paper"], "from": {"skeleton": c["skeleton"], **({"plan": c["plan"]} if paper_from_plan(set_.get("skeleton")) else {})}},
         "validate": lambda: {"from": {"plan": c["plan"], "script": c["script"], "paper": c["paper"]}},
         "blind": lambda: {"from": {"plan": c["plan"], "script": c["script"], "paper": c["paper"], "check": c["check"]}, "prompt": prompt_hash("blind", sec)},
         "ai_review": lambda: {"hash": c["ai_review"], "from": {"plan": c["plan"], "script": c["script"], "paper": c["paper"], "check": c["check"], "answer_fix": c["answer_fix"]}, "prompt": prompt_hash("ai_review", sec)},
@@ -207,7 +207,7 @@ def accept(meta, set_, stage, note, now=None, content=None):
     if stage == "script":
         s["from"] = {"plan": c["plan"]}
     if stage in ("plan", "script"):
-        s["prompt"] = prompt_hash(stage, section_of_set(set_))   # 人認可的是「這份產物符合現在的指示」，指示改過也一併記下新指紋
+        s["prompt"] = prompt_hash(stage, prompt_key(set_.get("skeleton")))   # 人認可的是「這份產物符合現在的指示」，指示改過也一併記下新指紋
     if stage == "ai_review":
         s["released"] = True                                   # 人看過，放行這次的審稿結果；重新審稿時 stamp 會換掉這筆
         blocked.release(meta, note, iso(now))                  # 曾被擋、還沒關的意見一起關掉（#309）
@@ -219,7 +219,7 @@ def accept(meta, set_, stage, note, now=None, content=None):
 def check_chain(meta, set_, content):
     """逐階段檢查：ok / stale / missing / failed / warned。"""
     c = current_hashes(set_)
-    sec = section_of_set(set_)
+    sec = prompt_key(set_.get("skeleton"))
     out = []
 
     def add(stage, state, reason=""):

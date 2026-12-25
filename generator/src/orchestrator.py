@@ -21,6 +21,7 @@ from .core.artifact import hash_of
 from .core.blocked import open_items, same
 from .core.choice import is_choice
 from .core.jsonio import read_json
+from .core.notes import paper_from_plan
 from .core.report import VERDICT_LABEL, build_report, gate_line, write_report
 from .core.events import REVIEW_REDO, log_event
 from .core.meta import MAX_RETRIES, REVIEW_REDO_LIMIT, audio_fingerprint, check_chain, count_rewrite, drop_blocked, has_meta, load_meta, read_set, record_over_limit, reset_retries, retry_allowed
@@ -121,8 +122,8 @@ def decide(d, stage, content, flags):
         if state == "ok":
             return "skip", "錄音已是最新"
         return "run", reason or "還沒錄音"
-    if name == "paper" and state != "ok" and _is_choice_set(d):
-        return "run", "照 plan 重組題目卷"                  # 單選、配對的題目卷取自 plan，plan 出來或重寫之後都要重組
+    if name == "paper" and state != "ok" and paper_from_plan(read_json(d / "skeleton.json")):
+        return "run", "照 plan 重組題目卷"                  # 單選、配對和 AI 寫的筆記表取自 plan，plan 出來或重寫之後都要重組
     if name == "bundle":
         if _is_choice_set(d):
             return "skip", "單選、配對的題組不單獨打包（網站還不能收），用 exam 指令合成完整考卷"
@@ -202,7 +203,7 @@ def _rewrite_script(d, content, flags, out, feedback, message):
     return code
 
 
-PLAN_SIDE_RULE = re.compile(r"^擋\s+V25\b", re.MULTILINE)       # 驗證輸出裡 plan 那邊的規則（#309）
+PLAN_SIDE_RULE = re.compile(r"^擋\s+V(?:25|27)\b", re.MULTILINE)       # 驗證輸出裡 plan 那邊的規則（#309、#405）
 
 
 def _auto_rewrite(d, content, flags, out, validate_text):
@@ -210,9 +211,9 @@ def _auto_rewrite(d, content, flags, out, validate_text):
     validate = step_by_name("validate")
     while True:
         if PLAN_SIDE_RULE.search(validate_text):
-            out("    可接受答案超過字數上限（V25）是 plan 的問題，重寫對話修不好，停下來等你處理：")
+            out("    可接受答案超過字數上限（V25）、筆記表不合規則（V27）是 plan 的問題，重寫對話修不好，停下來等你處理：")
             out(f"      重做 plan：python -m src run {d} --from plan --force --text claude")
-            out("      或手改 plan.json 刪掉那個寫法，再 accept plan")
+            out("      或手改 plan.json（V25 刪掉那個寫法、V27 改 form 的句子），再 accept plan")
             return 1
         meta = load_meta(d)
         if not retry_allowed(meta, "script"):
