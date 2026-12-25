@@ -13,6 +13,7 @@ from ..core.normalize import normalize
 from ..core.read_as import read_as_problems
 from ..core.spelling import describe_problems, paper_texts, spelling_problems
 from ..core.template import field_order
+from ..core.values import changed_values
 from .base import Step
 from .draw import NAME_TYPES
 
@@ -68,7 +69,7 @@ def skeleton_topic_problems(skeleton, topic):
 
 
 def _check_consistency(skeleton, plan, topic, recipes, total, slot_of, block):
-    """V13 骨架與 plan、配方、主題一致（題數、陷阱配額、欄位池、順序、成組欄位、plan 對骨架）。"""
+    """V13 骨架與 plan、配方、主題一致（題數、陷阱配額、欄位池、順序、成組欄位、plan 對骨架，含程式抽好的值 #406）。"""
     recipe = next((r for r in recipes if r["id"] == skeleton["recipe"]), None)
     if not recipe:
         block("V13", f"找不到配方 {skeleton['recipe']}")
@@ -91,6 +92,8 @@ def _check_consistency(skeleton, plan, topic, recipes, total, slot_of, block):
         for k in ["field_id", "type", "trap", "answer_policy"]:
             if a.get(k) != s.get(k):
                 block("V13", f"{a['question_id']} 的 {k} 與骨架不一致（plan: {a.get(k)}，骨架: {s.get(k)}）", a["question_id"])
+        for k, want in changed_values(s, a):
+            block("V13", f"{a['question_id']} 的 {k} 不是程式抽好的值（plan: {a.get(k)}，骨架: {want}）", a["question_id"])
 
 
 def _check_choice(skeleton, plan, script, paper, recipes, evidence_span, block, warn):

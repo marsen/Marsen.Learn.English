@@ -1,6 +1,6 @@
 """步驟：draw（程式）— 抽籤
 讀：主題庫（content/topics）、陷阱配方、考試設定、種子　寫：skeleton.json、paper.json、preview.html、meta.json
-不用 AI。同樣的輸入與種子產生同樣的骨架。抽題的核心邏輯在本檔上半，檔案最下面是步驟本身。
+不用 AI。同樣的輸入與種子產生同樣的骨架；Section 1 的電話、日期、星期、數字另外看同一層既有的題組，避開用過的值（core/values.py）。抽題的核心邏輯在本檔上半，檔案最下面是步驟本身。
 """
 import time
 from datetime import datetime, timezone
@@ -14,6 +14,7 @@ from ..core.locale import cast_for_topic
 from ..core.preview import render_preview
 from ..core.prng import create_rng
 from ..core.template import field_order
+from ..core.values import fill_values
 from ..errors import StepError
 from .base import Step
 from .paper import build_paper
@@ -200,6 +201,7 @@ def _run(ctx):
         skeleton["ielts_section"] = section                  # Section 1 不寫，骨架和以前一個字都不差
     try:
         skeleton["cast"], skeleton["locale"] = cast_for_topic(skeleton, topic, content["voices"])
+        skeleton["slots"] = fill_values(skeleton, topic, profile, flags.get("out"))
     except ValueError as e:
         raise StepError(str(e), 2)
     result = {"stdout": dumps(skeleton)}
