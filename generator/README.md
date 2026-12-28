@@ -649,7 +649,7 @@ uv run python -m src recheck 10987537 --dry-run            # 一份完整考卷�
 
 ### 答案的值（Section 1）
 
-電話、日期、星期、數字、金額由程式在抽籤時抽好，寫進 `skeleton.json` 的 `slots[].value`（`self_correction`、`distractor` 另有 `wrong_value`），AI 照用（#406，`core/values.py`）。姓名、地名、其他文字答案仍由 AI 想。
+電話、日期、星期、數字、金額和文字答案由程式在抽籤時抽好，寫進 `skeleton.json` 的 `slots[].value`（`self_correction`、`distractor` 另有 `wrong_value`），AI 照用（#406、#409，`core/values.py`）。姓名、地名仍由 AI 想，文字欄位只有一個例外（`tests/test_values.py` 的 `WRITTEN_BY_AI`，附理由）。
 
 - **值域**寫在主題檔 `fields_pool[].values`，沒寫的欄位不抽。寫法：
 
@@ -659,11 +659,19 @@ uv run python -m src recheck 10987537 --dry-run            # 一份完整考卷�
   | `{"digits": [5, 8]}` | 5–8 碼的編號，不以 0 開頭 |
   | `{"days": [13, 28], "months": [9, 10], "same_month_as": "lost_date"}` | 日期，寫成 `23 May`；`same_month_as` 可省略 |
   | `{"weekdays": ["Monday", …]}` | 星期 |
+  | `{"words": ["train", "ferry", …]}` | 文字答案，從候選裡抽 |
   | `{"phone": true}` | 虛構號段的電話，前綴在 `exam-profile.json` |
 
 - **依情境換值域**：值域可以另帶 `"variants": {"student": {"range": [190, 290]}}`，抽到那個情境時整組換用裡面那份，不和預設合併。
+- **文字候選怎麼挑**（`words`）：
+  - 測試會擋：至少 6 個（真實選項就少、或多放就會和同套別的欄位矛盾的欄位至少 3 個，列在 `FEW_CHOICES`）；不超過字數上限；英式拼法；同一份沒有同一個字；整張表印的字不能用；題句是 `a {}` 就不能母音開頭；兩個字的候選，最後一個字不能是表上或別欄候選的字（V17 會一直擋）。
+  - 要人看：
+    - 不放同義詞、上下位詞、同音字、難拼的字；單複數要合句子
+    - 避開會自然接名詞的形容詞：`Breakfast option: continental`，客人會說 continental breakfast，照寫就被算錯，改放 porridge 這類名詞。欄位本來就問形容詞的（顏色、房型）照放
+    - 和那一列印的事實、情境、同套其他欄位都不矛盾；情境不同就用 `variants`
+    - 任兩個都要能「一個說了被否定、另一個是答案」（`distractor` 的錯誤值從同一份抽），而且沒有一個明顯比其他合理
 - **數字相近**（`similar_numbers`，13／30 這種）：Section 1 不再出（#407），配方都是 0。陷阱名稱、驗證規則、主題檔的 `allowed_traps`、`similar_range` 留給舊題組，新主題不用寫。
-- **避開重複**：在候選值裡挑用過次數最少的，同次數才用亂數。次數從 `--out` 的上一層資料夾數（跳過自己）：電話看全部 Section 1，星期看全部 Section 1 但只算程式抽的，其他看同主題的同一個欄位。所以同一個 seed 配上不同的既有題組，值會不同；沒給 `--out` 就只看 seed。
+- **避開重複**：在候選值裡挑用過次數最少的，同次數才用亂數。次數從 `--out` 的上一層資料夾數（跳過自己）：電話看全部 Section 1，星期看全部 Section 1 但只算程式抽的，其他看同主題的同一個欄位。舊題組裡 AI 自己想的文字答案，每個不同的答案只算 1 次，不然以前最常見的答案會變成一定不會出現。所以同一個 seed 配上不同的既有題組，值會不同；沒給 `--out` 就只看 seed。
 - **AI 沒照用**：plan 自動重寫，仍不對就報錯；事後手改 `plan.json` 由 V13 擋下。要換值就重抽一套。
 - **舊題組**骨架沒有 `value`，照原本的方式走，不受影響。
 
@@ -727,7 +735,7 @@ uv run python -m src revoice s1-airport-0001 --role B --to breeze-us-m-old-1    
 
 1. **寫主題檔**：複製 `content/topics/` 裡同一個 section 的既有檔案改寫，抽籤會自動納入。
    - 共同：`section`、`country`（目前都是 `GB`）、`host`（見〈國家、Host、用詞、拼法〉）、`about`；主題 id 的**第一個字**在四個 section 之間都不能和既有主題重複（題組名稱 `s<section>-<第一個字>-NNNN` 用它）；至少 2 個情境，情境 id 不用 `voices.json` 的 `customer_ages` 的鍵；拼法英式。
-   - Section 1：說話者、表單、欄位池、情境（見既有檔案）；電話、日期、星期、數字欄位要寫值域 `values`（見〈答案的值〉，`tests/test_values.py` 會擋）。
+   - Section 1：說話者、表單、欄位池、情境（見既有檔案）；姓名、地名以外的欄位都要寫值域 `values`，文字欄位列候選（見〈答案的值〉，`tests/test_values.py` 會擋）。
    - Section 2、3：情境的 `setting` 寫明聽眾、前半單選講什麼、後半配對五樣東西是什麼（見〈Section 2、3〉）。
    - Section 4：情境是大學課堂、各帶 `announce`，`setting` 寫清楚這堂講什麼（AI 照它寫筆記表，見〈Section 4〉）。`form` 只要 `title` 和 `instruction`，不用寫 `rows`、`fields_pool`。
 2. **擴充分配表** `content/allocation.json`：28 套完整考卷每套用哪些主題、情境（S1 只寫主題；S2–S4 寫 `[主題, 情境]`）。S2–S4 的 28 個情境（14 個主題 × 2）在 28 套裡各用了一次。同一個情境可以再用，但**每個情境出現的次數要接近**：同一個 section 裡最多和最少差不超過 1（S2–S4 測試會擋；S1 表裡沒寫情境，看實際考卷）。所有情境都出現 2 次以上，再設計新主題。新主題要放進表裡有兩種做法：

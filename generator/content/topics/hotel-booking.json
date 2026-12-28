@@ -291,7 +291,17 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "values": {
+        "words": [
+          "train",
+          "bus",
+          "taxi",
+          "ferry",
+          "plane",
+          "tram"
+        ]
+      }
     },
     {
       "field_id": "occasion",
@@ -305,7 +315,17 @@
       "max_words": 2,
       "only_variants": [
         "holiday"
-      ]
+      ],
+      "values": {
+        "words": [
+          "retirement",
+          "graduation",
+          "reunion",
+          "birthday",
+          "promotion",
+          "wedding"
+        ]
+      }
     },
     {
       "field_id": "excursion_day",
@@ -374,7 +394,17 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 2
+      "max_words": 2,
+      "values": {
+        "words": [
+          "corner",
+          "standard",
+          "superior",
+          "deluxe",
+          "modern",
+          "classic"
+        ]
+      }
     },
     {
       "field_id": "view",
@@ -385,7 +415,19 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 2
+      "max_words": 2,
+      "values": {
+        "words": [
+          "harbour",
+          "river",
+          "castle",
+          "lake",
+          "park",
+          "cathedral",
+          "bridge",
+          "mountains"
+        ]
+      }
     },
     {
       "field_id": "meal_plan",
@@ -396,7 +438,18 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 2
+      "max_words": 2,
+      "values": {
+        "words": [
+          "porridge",
+          "pancakes",
+          "toast",
+          "waffles",
+          "fruit salad",
+          "smoked salmon",
+          "boiled eggs"
+        ]
+      }
     },
     {
       "field_id": "special_request",
@@ -406,7 +459,18 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 2
+      "max_words": 2,
+      "values": {
+        "words": [
+          "fridge",
+          "flowers",
+          "kettle",
+          "fan",
+          "heater",
+          "desk",
+          "iron"
+        ]
+      }
     },
     {
       "field_id": "room_rate",
@@ -434,7 +498,17 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 2
+      "max_words": 2,
+      "values": {
+        "words": [
+          "cash",
+          "cheque",
+          "credit card",
+          "debit card",
+          "bank transfer",
+          "voucher"
+        ]
+      }
     },
     {
       "field_id": "booking_reference",

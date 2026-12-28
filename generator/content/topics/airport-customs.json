@@ -283,7 +283,19 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "values": {
+        "words": [
+          "American",
+          "Canadian",
+          "Australian",
+          "Kenyan",
+          "Brazilian",
+          "Norwegian",
+          "Mexican",
+          "German"
+        ]
+      }
     },
     {
       "field_id": "occupation",
@@ -294,7 +306,33 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 2
+      "max_words": 2,
+      "values": {
+        "words": [
+          "architect",
+          "dentist",
+          "nurse",
+          "journalist",
+          "accountant",
+          "photographer",
+          "lawyer",
+          "librarian"
+        ],
+        "variants": {
+          "student": {
+            "words": [
+              "barista",
+              "cashier",
+              "lifeguard",
+              "receptionist",
+              "tutor",
+              "cleaner",
+              "gardener",
+              "babysitter"
+            ]
+          }
+        }
+      }
     },
     {
       "field_id": "flight_origin",
@@ -386,7 +424,19 @@
       "max_words": 2,
       "only_variants": [
         "tourist"
-      ]
+      ],
+      "values": {
+        "words": [
+          "cycling",
+          "hiking",
+          "sailing",
+          "fishing",
+          "painting",
+          "surfing",
+          "golf",
+          "climbing"
+        ]
+      }
     },
     {
       "field_id": "tour_booking",
@@ -400,7 +450,19 @@
       "max_words": 2,
       "only_variants": [
         "tourist"
-      ]
+      ],
+      "values": {
+        "words": [
+          "castle",
+          "cave",
+          "garden",
+          "museum",
+          "boat",
+          "brewery",
+          "cathedral",
+          "vineyard"
+        ]
+      }
     },
     {
       "field_id": "event",
@@ -414,7 +476,17 @@
       "max_words": 2,
       "only_variants": [
         "business"
-      ]
+      ],
+      "values": {
+        "words": [
+          "conference",
+          "seminar",
+          "workshop",
+          "presentation",
+          "trade fair",
+          "product launch"
+        ]
+      }
     },
     {
       "field_id": "host_company",
@@ -438,7 +510,17 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "values": {
+        "words": [
+          "train",
+          "coach",
+          "tram",
+          "taxi",
+          "ferry",
+          "minibus"
+        ]
+      }
     },
     {
       "field_id": "bags",
@@ -469,7 +551,19 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 2
+      "max_words": 2,
+      "values": {
+        "words": [
+          "cheese",
+          "honey",
+          "chocolate",
+          "rice",
+          "bread",
+          "jam",
+          "pasta",
+          "ginger"
+        ]
+      }
     },
     {
       "field_id": "cash_amount",
@@ -498,7 +592,19 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 2
+      "max_words": 2,
+      "values": {
+        "words": [
+          "perfume",
+          "sunglasses",
+          "headphones",
+          "wine",
+          "toys",
+          "lipstick",
+          "batteries",
+          "gin"
+        ]
+      }
     },
     {
       "field_id": "gift_for",
@@ -508,7 +614,30 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 2
+      "max_words": 2,
+      "values": {
+        "words": [
+          "cousins",
+          "friends",
+          "grandparents",
+          "nephews",
+          "godchildren",
+          "aunts",
+          "colleagues"
+        ],
+        "variants": {
+          "business": {
+            "words": [
+              "clients",
+              "colleagues",
+              "friends",
+              "cousins",
+              "grandparents",
+              "nephews"
+            ]
+          }
+        }
+      }
     },
     {
       "field_id": "contact_surname",

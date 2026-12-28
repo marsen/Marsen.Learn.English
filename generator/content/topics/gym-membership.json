@@ -335,7 +335,19 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "values": {
+        "words": [
+          "silver",
+          "gold",
+          "bronze",
+          "platinum",
+          "premium",
+          "classic",
+          "standard",
+          "diamond"
+        ]
+      }
     },
     {
       "field_id": "start_day",
@@ -368,7 +380,15 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "values": {
+        "words": [
+          "mornings",
+          "lunchtime",
+          "afternoons",
+          "evenings"
+        ]
+      }
     },
     {
       "field_id": "goal",
@@ -378,7 +398,19 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 2
+      "max_words": 2,
+      "values": {
+        "words": [
+          "flexibility",
+          "stamina",
+          "strength",
+          "balance",
+          "posture",
+          "relaxation",
+          "confidence",
+          "weight loss"
+        ]
+      }
     },
     {
       "field_id": "class_interest",
@@ -389,7 +421,19 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 2
+      "max_words": 2,
+      "values": {
+        "words": [
+          "boxing",
+          "yoga",
+          "dance",
+          "spinning",
+          "judo",
+          "aerobics",
+          "karate",
+          "meditation"
+        ]
+      }
     },
     {
       "field_id": "sport_background",
@@ -399,7 +443,19 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 2
+      "max_words": 2,
+      "values": {
+        "words": [
+          "badminton",
+          "squash",
+          "volleyball",
+          "tennis",
+          "hockey",
+          "basketball",
+          "rugby",
+          "golf"
+        ]
+      }
     },
     {
       "field_id": "locker_number",
@@ -426,7 +482,27 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 2
+      "max_words": 2,
+      "values": {
+        "words": [
+          "direct debit",
+          "credit card",
+          "debit card",
+          "cash",
+          "cheque",
+          "bank transfer"
+        ],
+        "variants": {
+          "student": {
+            "words": [
+              "direct debit",
+              "cash",
+              "cheque",
+              "bank transfer"
+            ]
+          }
+        }
+      }
     },
     {
       "field_id": "visit_frequency",
@@ -436,7 +512,16 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 2
+      "max_words": 2,
+      "values": {
+        "words": [
+          "once",
+          "three times",
+          "four times",
+          "five times",
+          "six times"
+        ]
+      }
     },
     {
       "field_id": "heard_from",
@@ -447,7 +532,41 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 2
+      "max_words": 2,
+      "values": {
+        "words": [
+          "friends",
+          "relatives",
+          "colleagues",
+          "neighbours",
+          "social media",
+          "leaflets",
+          "posters"
+        ],
+        "variants": {
+          "student": {
+            "words": [
+              "classmates",
+              "flatmates",
+              "friends",
+              "relatives",
+              "social media",
+              "leaflets",
+              "posters"
+            ]
+          },
+          "retiree": {
+            "words": [
+              "friends",
+              "relatives",
+              "neighbours",
+              "social media",
+              "leaflets",
+              "posters"
+            ]
+          }
+        }
+      }
     },
     {
       "field_id": "student_card_number",
@@ -525,7 +644,19 @@
       "max_words": 2,
       "only_variants": [
         "retiree"
-      ]
+      ],
+      "values": {
+        "words": [
+          "translator",
+          "librarian",
+          "nurse",
+          "plumber",
+          "pilot",
+          "carpenter",
+          "farmer",
+          "journalist"
+        ]
+      }
     },
     {
       "field_id": "doctor",

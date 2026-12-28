@@ -327,7 +327,25 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 2
+      "max_words": 2,
+      "values": {
+        "words": [
+          "hatchback",
+          "saloon",
+          "convertible",
+          "minivan"
+        ],
+        "variants": {
+          "family": {
+            "words": [
+              "hatchback",
+              "saloon",
+              "minivan",
+              "minibus"
+            ]
+          }
+        }
+      }
     },
     {
       "field_id": "pickup_day",
@@ -360,7 +378,18 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 2
+      "max_words": 2,
+      "values": {
+        "words": [
+          "harbour",
+          "airport",
+          "shopping centre",
+          "town hall",
+          "stadium",
+          "university",
+          "market"
+        ]
+      }
     },
     {
       "field_id": "rental_days",
@@ -392,7 +421,15 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 2
+      "max_words": 2,
+      "values": {
+        "words": [
+          "theft",
+          "breakdown",
+          "windscreen",
+          "tyres"
+        ]
+      }
     },
     {
       "field_id": "extra_item",
@@ -403,7 +440,29 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 2
+      "max_words": 2,
+      "values": {
+        "words": [
+          "phone holder",
+          "bike rack",
+          "cool box",
+          "blanket",
+          "torch",
+          "map"
+        ],
+        "variants": {
+          "family": {
+            "words": [
+              "child seat",
+              "phone holder",
+              "bike rack",
+              "roof box",
+              "torch",
+              "map"
+            ]
+          }
+        }
+      }
     },
     {
       "field_id": "fuel_policy",
@@ -413,7 +472,15 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 2
+      "max_words": 2,
+      "values": {
+        "words": [
+          "petrol",
+          "diesel",
+          "electric",
+          "hybrid"
+        ]
+      }
     },
     {
       "field_id": "deposit",
@@ -441,7 +508,17 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 2
+      "max_words": 2,
+      "values": {
+        "words": [
+          "cash",
+          "cheque",
+          "credit card",
+          "debit card",
+          "bank transfer",
+          "voucher"
+        ]
+      }
     },
     {
       "field_id": "heard_from",
@@ -452,7 +529,18 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 2
+      "max_words": 2,
+      "values": {
+        "words": [
+          "friends",
+          "relatives",
+          "colleagues",
+          "neighbours",
+          "social media",
+          "leaflets",
+          "posters"
+        ]
+      }
     },
     {
       "field_id": "destination",
@@ -532,7 +620,7 @@
       "values": {
         "range": [
           2,
-          6
+          4
         ],
         "similar_range": [
           13,

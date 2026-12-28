@@ -273,7 +273,18 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 2
+      "max_words": 2,
+      "values": {
+        "words": [
+          "latex",
+          "shellfish",
+          "peanuts",
+          "eggs",
+          "pollen",
+          "milk",
+          "wool"
+        ]
+      }
     },
     {
       "field_id": "medication",
@@ -284,7 +295,17 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 2
+      "max_words": 2,
+      "values": {
+        "words": [
+          "aspirin",
+          "insulin",
+          "eye drops",
+          "fish oil",
+          "antibiotics",
+          "multivitamins"
+        ]
+      }
     },
     {
       "field_id": "condition",
@@ -295,7 +316,19 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 2
+      "max_words": 2,
+      "values": {
+        "words": [
+          "backache",
+          "earache",
+          "headaches",
+          "sore throat",
+          "rash",
+          "blood test",
+          "vaccination",
+          "tiredness"
+        ]
+      }
     },
     {
       "field_id": "course",
@@ -309,7 +342,19 @@
       "max_words": 2,
       "only_variants": [
         "student"
-      ]
+      ],
+      "values": {
+        "words": [
+          "architecture",
+          "chemistry",
+          "economics",
+          "geography",
+          "law",
+          "music",
+          "nursing",
+          "philosophy"
+        ]
+      }
     },
     {
       "field_id": "visa_months",
@@ -365,7 +410,19 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 2
+      "max_words": 2,
+      "values": {
+        "words": [
+          "swimming",
+          "running",
+          "yoga",
+          "cycling",
+          "tennis",
+          "rowing",
+          "dancing",
+          "climbing"
+        ]
+      }
     },
     {
       "field_id": "exercise_hours",
@@ -433,7 +490,15 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "values": {
+        "words": [
+          "email",
+          "text",
+          "post",
+          "voicemail"
+        ]
+      }
     },
     {
       "field_id": "insurance_number",

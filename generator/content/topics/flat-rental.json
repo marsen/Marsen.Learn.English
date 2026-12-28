@@ -299,7 +299,14 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 2
+      "max_words": 2,
+      "values": {
+        "words": [
+          "furnished",
+          "unfurnished",
+          "partly furnished"
+        ]
+      }
     },
     {
       "field_id": "must_have",
@@ -310,7 +317,19 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 2
+      "max_words": 2,
+      "values": {
+        "words": [
+          "garden",
+          "balcony",
+          "dishwasher",
+          "bath",
+          "fireplace",
+          "lift",
+          "freezer",
+          "washing machine"
+        ]
+      }
     },
     {
       "field_id": "university",
@@ -394,7 +413,19 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 2
+      "max_words": 2,
+      "values": {
+        "words": [
+          "cat",
+          "dog",
+          "rabbit",
+          "parrot",
+          "hamster",
+          "tortoise",
+          "snake",
+          "lizard"
+        ]
+      }
     },
     {
       "field_id": "occupation",
@@ -405,7 +436,33 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 2
+      "max_words": 2,
+      "values": {
+        "words": [
+          "nurse",
+          "translator",
+          "receptionist",
+          "baker",
+          "photographer",
+          "librarian",
+          "chef",
+          "journalist"
+        ],
+        "variants": {
+          "student": {
+            "words": [
+              "barista",
+              "cashier",
+              "lifeguard",
+              "receptionist",
+              "tutor",
+              "cleaner",
+              "gardener",
+              "babysitter"
+            ]
+          }
+        }
+      }
     },
     {
       "field_id": "transport",
@@ -416,7 +473,17 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "values": {
+        "words": [
+          "tram",
+          "train",
+          "ferry",
+          "car",
+          "bike",
+          "scooter"
+        ]
+      }
     },
     {
       "field_id": "viewing_day",
@@ -446,7 +513,16 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 2
+      "max_words": 2,
+      "values": {
+        "words": [
+          "mornings",
+          "lunchtime",
+          "afternoons",
+          "evenings",
+          "weekends"
+        ]
+      }
     },
     {
       "field_id": "deposit_weeks",
