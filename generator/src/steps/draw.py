@@ -15,6 +15,7 @@ from ..core.locale import cast_for_topic
 from ..core.notes import ai_notes, asked_notes
 from ..core.preview import render_preview
 from ..core.prng import create_rng
+from ..core.say_check import SAY_RULES
 from ..core.template import field_order
 from ..core.values import fill_values
 from ..errors import StepError
@@ -233,6 +234,7 @@ def _run(ctx):
         if out:
             skeleton["notes"]["asked"] = asked_notes(topic, skeleton["variant"], out.parent, skip=out)
         skeleton["amounts"] = draw_amounts(seed, topic["id"], skeleton["variant"], out and out.parent, skip=out)
+    skeleton["say_rules"] = SAY_RULES
     result = {"stdout": dumps(skeleton)}
     if flags.get("out"):
         paper = build_paper(topic=topic, skeleton=skeleton)

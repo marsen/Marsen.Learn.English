@@ -1,0 +1,228 @@
+"""#414 V29：確定念得對的寫法才放行。放行的句子逐字核對錄音文字；擋下的每一條，說明裡建議的寫法自己也要過得了。"""
+import json
+import re
+
+import pytest
+
+from src.content import load_content
+from src.core.say_check import CAPS, HINTS, SAY_NOTE, SAY_RULES, say_problems, script_say_problems, spoken
+from src.orchestrator import run_stages
+from src.runner import run_step
+from src.steps import step_by_name
+from src.steps.draw import draw, pick_section
+from src.steps.paper import build_paper
+from src.steps.plan import assemble_plan
+from src.steps.script import build_script_prompt
+from src.steps.validate import validate
+from tests.test_notes import load, new_set, put, reply, script_reply
+
+C = load_content()
+
+
+def words(text):
+    return re.findall(r"[a-zé']+", text.lower().replace("’", "'"))
+
+
+RIGHT = [line.split(" | ") for line in """\
+3.7 metres | three point seven metres
+2.05 per cent | two point zero five per cent
+1,450.5 tonnes | one thousand four hundred and fifty point five tonnes
+2.5 million people | two point five million people
+48,500 homes | forty-eight thousand five hundred homes
+12000 visitors | twelve thousand visitors
+a 2.5-metre wave | a two point five-metre wave
+a 2,000-word essay | a two thousand-word essay
+a 30-day trial | a thirty-day trial
+5- to 7-year-olds | five- to seven-year-olds
+8-, 9- and 10-year-olds | eight-, nine- and ten-year-olds
+5 to 10 minutes | five to ten minutes
+1.5 to 2 metres | one point five to two metres
+between 1.4 and 3.7 metres | between one point four and three point seven metres
+1,500 to 2,000 metres | one thousand five hundred to two thousand metres
+the 21st visitor | the twenty-first visitor
+the mid-19th century | the mid-nineteenth century
+a 19th-century house | a nineteenth-century house
+the late 1970s | the late nineteen seventies
+minus 5 degrees Celsius | minus five degrees Celsius
+1 in 5 people | one in five people
+£2.5 million | two point five million pounds
+£1450 | one thousand four hundred and fifty pounds
+£4.99 | four pounds ninety-nine
+£1.05 | one pound five
+£1 | one pound
+£5 per person | five pounds per person
+£10 to £20 | ten pounds to twenty pounds
+£10 million to £20 million | ten million pounds to twenty million pounds
+£500,000 to £2 million | five hundred thousand pounds to two million pounds
+a £2.5 million project | a two point five million pound project
+a £2.5-million bridge | a two point five million pound bridge
+the £2.5 million project | the two point five million pound project
+the £10 deposit | the ten pound deposit
+the £4.50 ticket | the four pound fifty ticket
+a separate £3 ticket | a separate three pound ticket
+each £10 weekly ticket | each ten pound weekly ticket
+£480 down | four hundred and eighty pounds down
+7:30 | seven thirty
+12:05 | twelve oh five
+18:45 | eighteen forty-five
+9:00 | nine o'clock
+8 a.m. | eight a.m.
+23 May | twenty-three May
+the 14th of March | the fourteenth of March
+3 May 2010 | three May twenty ten
+August 1957 | August nineteen fifty-seven
+the years from 1914 to 1918 | the years from nineteen fourteen to nineteen eighteen
+flat 12 | flat twelve
+café owners in the UK | café owners in the UK
+Mrs O'Brien and Dr. McDonald | Mrs O'Brien and Dr. McDonald
+St John's church | St John's church
+an X-ray and a T-shirt | an X-ray and a T-shirt
+PhD students, GPs and an ID card | PhD students, GPs and an ID card""".splitlines()]
+FRAMES = [("It is {} today.", "It is {} today."), ("(roughly {})", "(roughly {})"), ("“It was {},” she said.", "“It was {},” she said."),
+          ("In 1995, at 7:30, they counted {}.", "In nineteen ninety-five, at seven thirty, they counted {}."),
+          ("In the 1970s it rose to {}; then it fell.", "In the nineteen seventies it rose to {}; then it fell.")]
+
+
+@pytest.mark.parametrize("written, said", RIGHT)
+def test_what_is_allowed_is_read_out_right(written, said):
+    for text, want in FRAMES:
+        text = text.format(written)
+        assert say_problems(text) == [], text
+        assert words(spoken.say_numbers(spoken.prep(text))) == words(want.format(said))
+
+
+@pytest.mark.parametrize("text, said", [
+    ("My number is 38165.", "My number is three eight one six five."),
+    ("The one under my name is 2918460.", "The one under my name is two nine one eight four six zero."),
+    ("Was that 5280?", "Was that five two eight zero?"),
+    ("Your reference is 0482.", "Your reference is zero four eight two."),
+    ("It's 07700 900 418.", "It's oh double seven double oh, nine double oh, four one eight."),
+    ("It's carol.whitby@example.com, all lower case.", "It's carol dot whitby at example dot com, all lower case."),
+    ("Write to p.lawson@example.com.", "Write to p dot lawson at example dot com."),
+    ("Born on 23 August 1957.", "Born on twenty-three August nineteen fifty-seven."),
+    ("Hmm, the budget is £1450.", "Hmm, the budget is one thousand four hundred and fifty pounds."),
+    ("It's 14 Bramley Road, flat 3.", "It's fourteen Bramley Road, flat three."),
+])
+def test_section_1_forms_pass(text, said):
+    assert say_problems(text) == []
+    assert words(spoken.say_numbers(spoken.prep(text))) == words(said)
+
+
+def test_spelling_and_read_as_pass():
+    assert say_problems("It's Halden, H-A-L-D-E-N.") == []
+    assert say_problems("It's 1384 on the front.", {"1384": "1-3-8-4"}) == []
+    assert say_problems("It's 8417263, so seventeen in the middle.", {"8417263": "84-17-263"}) == []
+    assert say_problems("It's 1384 on the front.") and say_problems("It's 1384kg.", {"1384": "1-3-8-4"})
+
+
+BLOCKED = """\
+¥500 a day | $3,000 | €2.5 million | ₩500 | £2.5m | £300k | £12.5 | £0.50 | £.50 | £1.99p | £3,000-a-year | £2.5 million-a-year | £20-odd | £5 50 | £2 and a half million
+£10 up to £20 million | £10 to around £20 million | £10 to £20 million | between £10 and 20 million | £10, or £20 to £30 million | £10 Million | £2.5 Million | £5-£10 | £5 – £10 | £1.5–2 million
+two £5 notes | £4.99 strikes most of us | the £20 million allocated to it | the £3  ticket
+3200 bridges | the 1987 flood | 23 August, 1957 | 1500 BC | in 1450 homes | in 1450 wells | in 1450 men | between 1200 and 1500 people | from 1450 to 2,000 metres | by 2100 | 1995-1998 | 2019-20 | 2019/20
+the total is 3250 | the number of visitors is 3250 | about 1995 | 30000 pieces | 300 000 people | 528 416 073 | 5 20 people | 12,34 | 1000th | 1,001st | 1,450kg
+at 7.30 | 1.25 to 2 metres | 1.5 to 2,000 metres | a score of 4.3 | a magnitude of 6.5 | 2.5.1 | 2.5x | .5 metres
+00:30 | 14:00 | 24:15 | 7:30pm | 7:00 a.m. | 7am | 7 pm | 3:1 | 16:9
+No. 5 | no. 5 | 5-10 minutes | 5 - 10 minutes | 5—10 minutes | 24/7 | 1/2 | 3 1/2 | 2½ | -5 degrees | −5 degrees | 5 x 3 | 5 × 3 | #5 | 4x4 | 10%% | 20°C
+30mph | 30 mph | 5 km | 5-km run | 3 m | 6 mins | 50p | 5 oz | km/h | 5k | 10K
+the 60s | the ’60s | under-16s | 1980s and 90s | 1st/2nd
+Henry VIII | Elizabeth II | George V | World War II | Type II | CO2 | A4 | M25 | B12 | X4 | COVID-19 | Boeing 747-400 | 3D | MP3
+NASA | GCSE | MSc | pH | Ph.D. students | I.D. card | e.g. this | etc. | approx. five | Prof. Hall | Fig. 3 | and/or | R&D | a & b | *very* | example.com | NOT
+020 7946 0018 | +44 7700 900418 | 07700 900418 | call 999 | ring 101 for help | tom92@example.com | sm.kt@example.com | word–word | so… | 48\u00a0500 homes""".replace("%%", "%")
+
+
+@pytest.mark.parametrize("bad", [x.strip() for line in BLOCKED.splitlines() for x in line.split(" | ")])
+def test_what_is_not_sure_is_blocked(bad):
+    for frame in ("They said {} there.", "So {}.", "Now, {}, then."):
+        found = say_problems(frame.format(bad))
+        assert found, frame.format(bad)
+        assert all(message and fix for message, fix in found)
+
+
+SUGGESTED = """\
+£500 | 500 dollars | 4.5 per cent | 5,000 | £2.50 | £3 | £3,000 | fifty pence | 20 degrees Celsius | the 1960s | the sixties | under-sixteens | 5 to 10 minutes | from 1914 to 1918 | minus 5 degrees
+half | two thirds | 24 hours a day | 2019 to 2020 | 7:30 | 7 a.m. | three to one | two point five point one | 07700 900 123 | zero four eight | 30 miles an hour | 50 pence | carbon dioxide | bus number 4
+six point five | from 1995 to 1998 | 1,450 homes | in 1995, homes were cheap | the £3 ticket | at £3, it is cheap | notes worth £5 | the £20 million that was spent | nine nine nine
+in 1987 | twenty-one hundred | Henry the Eighth | the First World War | for example | a 5-kilometre walk | acidity of eight point one | the American space agency | £10 million | £10 million to £20 million"""
+
+
+@pytest.mark.parametrize("good", [x.strip() for line in SUGGESTED.splitlines() for x in line.split(" | ")])
+def test_every_suggested_form_passes(good):
+    if good != "2019 to 2020":                         # 單獨一段沒有年份的證據，說明裡是配 from 用
+        assert say_problems(f"They said {good}.") == [], good
+    assert say_problems("It ran from 2019 to 2020.") == []
+
+
+def test_the_message_says_how_to_rewrite():
+    fixes = {bad: " ".join(fix for _, fix in say_problems(f"They said {bad} there.")) for bad in ("¥500", "£10 to £20 million", "3200 bridges", "the 1987 flood", "by 2150", "the 60s", "5 km")}
+    assert "in words" in fixes["¥500"] and "£10 million to £20 million" in fixes["£10 to £20 million"]
+    assert "3,200" in fixes["3200 bridges"] and "in 1987" in fixes["the 1987 flood"] and "twenty-one fifty" in fixes["by 2150"]
+    assert "sixties" in fixes["the 60s"] and "kilometres" in fixes["5 km"]
+    assert all(re.compile(p) for p, _, _ in HINTS)
+
+
+def test_the_note_for_the_writer_only_shows_forms_that_pass():
+    for good in ("1,450 homes", "2.5 million", "3.7 metres", "£10 million to £20 million", "at £4.99, it looks cheap", "the £3 ticket", "in 1987", "May 2010", "from 1914 to 1918",
+                 "7:30", "7 a.m.", "the 23rd of May", "07700 900 123", "5 to 10 minutes", "5-year-old"):
+        assert good in SAY_NOTE and say_problems(f"It was {good}.") == []
+    assert "The number is 38165." in SAY_NOTE and say_problems("The number is 38165.") == []
+    assert all(c in SAY_NOTE and say_problems(f"It is the {c}.") == [] for c in CAPS)
+
+
+def test_it_checks_the_slices_that_are_really_recorded():
+    """2,000 metres 在下一片，1995 那一片自己念得對。"""
+    assert say_problems("It opened in 1995. 2,000 metres away, Mr. Hall watched. It's 5218. People came.") == []
+
+
+# ---- 接到骨架、寫稿說明、驗證 ----
+
+def test_every_section_gets_the_flag_and_the_note(tmp_path):
+    for n, topic in enumerate(("hotel-booking", "museum-visit", "essay-feedback", "infant-language"), 1):
+        out = tmp_path / f"s{n}"
+        assert run_step(step_by_name("draw"), {"args": [], "flags": {"seed": "3", "section": str(n), "out": str(out)}, "content": C}) == 0, topic
+        assert load(out, "skeleton.json")["say_rules"] == SAY_RULES
+
+
+def _set(text=None, rules=True):
+    _, topics, recipes, profile = pick_section(C, "infant-language")
+    sk = {**draw(3, topics, recipes, profile, variant_id="bilingual-children"), "ielts_section": 4, "locale": {"country": "GB", "host": "A"}}
+    if rules:
+        sk["say_rules"] = 1
+    plan = assemble_plan(sk, reply(sk), "s")
+    script = {"set_id": "s", **script_reply(plan)}
+    if text:
+        script["turns"][0]["text"] += f" {text}"
+    result = validate(sk, plan, script, build_paper(topics[0], plan), topics[0], recipes, profile)
+    return sk, plan, topics[0], profile, [i for i in result["issues"] if i["level"] == "block"]
+
+
+def test_v29_only_runs_when_the_skeleton_asks_for_it():
+    assert _set()[-1] == [] and _set("It cost £10 Million.", rules=False)[-1] == []
+    issue, = _set("It cost £10 Million.")[-1]
+    assert issue["rule"] == "V29" and "t1" in issue["message"] and "small letters" in issue["message"]
+
+
+def test_the_note_is_added_only_for_new_sets():
+    sk, plan, topic, profile, _ = _set()
+    plain = build_script_prompt(topic, plan, profile)
+    assert build_script_prompt(topic, plan, profile, {"slots": []}) == plain and SAY_NOTE not in plain
+    assert build_script_prompt(topic, plan, profile, sk) == f"{plain.rstrip()}\n\n{SAY_NOTE}\n"
+
+
+def test_a_doubtful_form_is_rewritten_with_the_reason(tmp_path, fake):
+    d = new_set(tmp_path)
+    sk = load(d, "skeleton.json")
+    good = script_reply(assemble_plan(sk, reply(sk), d.name))
+    bad = json.loads(json.dumps(good).replace("48,500 recordings", "48,500 recordings, at £10 to £20 million,"))
+    assert bad != good
+    fake.queue(put(tmp_path / "r" / "p.json", reply(sk)), put(tmp_path / "r" / "s1.json", bad), put(tmp_path / "r" / "s2.json", good))
+    log = []
+    assert run_stages(d, C, until="validate", flags={"text": "claude"}, out=log.append) == 0, "\n".join(log)
+    prompts = [c["prompt"] for c in fake.calls()]
+    assert SAY_NOTE in prompts[1] and "V29" in prompts[2] and "give both amounts their size (£10 million to £20 million)" in prompts[2]
+
+
+def test_problems_name_the_turn():
+    script = json.loads('{"turns": [{"id": "t1", "text": "Fine."}, {"id": "t2", "text": "It is 5 km."}]}')
+    (message, fix), = script_say_problems(script)
+    assert message.startswith("t2 ") and fix.startswith("t2: ")

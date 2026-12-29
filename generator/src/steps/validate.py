@@ -1,4 +1,4 @@
-"""步驟：validate（程式）— 驗證 V1–V28
+"""步驟：validate（程式）— 驗證 V1–V29
 讀：skeleton、plan、script、paper、主題庫、配方、考試設定　寫：驗證結果登記進 meta.json
 「擋」級問題不通過，要帶原因讓 AI 重寫；「警示」級只提醒。每條規則（V1–V15）在下面各函式的註解與訊息裡說明。
 """
@@ -13,6 +13,7 @@ from ..core.locale import host_of, locale_of
 from ..core.normalize import normalize
 from ..core.notes import ai_notes, notes_of, notes_problems
 from ..core.read_as import read_as_problems
+from ..core.say_check import script_say_problems
 from ..core.spelling import describe_problems, paper_texts, spelling_problems
 from ..core.template import field_order
 from ..core.values import changed_values
@@ -496,10 +497,15 @@ def validate(skeleton, plan, script, paper, topic, recipes, profile):
         for problem in notes_problems(notes, ids, [paper["title"], paper["instruction"]], country):
             block("V27", f"筆記表不合規則：{problem}")
 
-    # ---- V28 講稿裡的大數、小數（#414）：至少一個、和同情境的舊講稿不重複、不在答案旁邊、錄音念得對。骨架有 amounts 才查 ----
+    # ---- V28 講稿裡的大數、小數（#414）：至少一個、和同情境的舊講稿不重複、不在答案旁邊。骨架有 amounts 才查 ----
     if skeleton.get("amounts"):
         for message, fix in amounts_problems(skeleton["amounts"], skeleton["variant"], script, _answer_sentences(plan, script, evidence_span)):
             block("V28", f"{message}。{fix}")
+
+    # ---- V29 確定念得對的寫法才放行（#414）。骨架有 say_rules 才查，舊題組結果不變 ----
+    if skeleton.get("say_rules"):
+        for message, fix in script_say_problems(script):
+            block("V29", f"{message}。{fix}")
 
     if choice:
         _check_choice(skeleton, plan, script, paper, recipes, evidence_span, block, warn)

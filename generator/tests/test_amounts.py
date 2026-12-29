@@ -5,7 +5,7 @@ import json
 import pytest
 
 from src.content import content_for, load_content
-from src.core.amounts import amounts_note, amounts_problems, draw_amounts, find_amounts, script_amounts, spoken
+from src.core.amounts import amounts_note, amounts_problems, draw_amounts, find_amounts, script_amounts
 from src.core.meta import check_chain, load_meta, read_set
 from src.orchestrator import run_stages
 from src.steps.draw import draw, pick_section
@@ -49,7 +49,6 @@ def found(text):
 ])
 def test_amounts_are_found_by_value(text, expected):
     assert found(text) == expected
-    assert all(x["unit"] for x in find_amounts(text))
 
 
 @pytest.mark.parametrize("text", [
@@ -57,11 +56,6 @@ def test_amounts_are_found_by_value(text, expected):
     "a few million", "40 times", "over 10 years", "Room 1205", "the Apollo 11 mission", "every 90 minutes"])
 def test_years_times_and_small_numbers_are_not_amounts(text):
     assert found(text) == []
-
-
-def test_a_decimal_without_a_unit_is_found_but_marked():
-    assert [(x["text"], x["unit"]) for x in find_amounts("a 4.3 drawn from 2,000 reviews")] == [("4.3", False), ("2,000", True)]
-    assert not find_amounts("It opens at 7.30 every day.")[0]["unit"]
 
 
 def test_the_whole_sentence_is_kept_and_decimals_do_not_split_it():
@@ -115,7 +109,7 @@ def test_draw_adds_amounts_without_changing_the_rest(tmp_path):
     sk = load(new_set(tmp_path), "skeleton.json")
     _, topics, recipes, profile = pick_section(C, "infant-language")
     plain = draw(3, topics, recipes, profile, variant_id="bilingual-children")
-    assert "amounts" not in plain and set(sk) - set(plain) == {"amounts", "ielts_section", "cast", "locale"}
+    assert "amounts" not in plain and set(sk) - set(plain) == {"amounts", "ielts_section", "cast", "locale", "say_rules"}
     assert {k: sk[k] for k in ("seed", "topic", "variant", "recipe", "slots")} == {k: plain[k] for k in ("seed", "topic", "variant", "recipe", "slots")}
 
 
@@ -127,7 +121,7 @@ def test_the_note_goes_after_the_untouched_prompt():
     plan = assemble_plan(sk, reply(sk), "s")
     plain = build_script_prompt(topics[0], plan, profile)
     amounts = {"styles": ["thousands", "percent"], "used": [{"text": "£4.99", "value": 4.99, "sentence": "A jar at £4.99 looks cheap.", "set_id": "x", "variant": "v"}]}
-    full = build_script_prompt(topics[0], plan, profile, amounts)
+    full = build_script_prompt(topics[0], plan, profile, {"amounts": amounts})
     assert full.startswith(plain.rstrip()) and "48,500 homes" in full and "4.5 per cent" in full and '- £4.99: "A jar at £4.99 looks cheap."' in full
     assert amounts_note(None) == "" and "(none)" in amounts_note(AMOUNTS)
 
@@ -144,11 +138,7 @@ USED = {"styles": ["millions", "measure"], "used": [
     {"text": "3.7", "value": 3.7, "sentence": "It is 3.7 metres.", "set_id": "other", "variant": "w"}]}
 
 
-@pytest.mark.parametrize("text", ["Some 48,500 homes.", "It is 3.7 metres long.", "It cost £2.6 million.", "From 1914–1918, it grew by 2.5 per cent.",
-                                  "It opens at 7:30 and has 2,000 seats.", "It is 1.5 to 2.5 metres.",
-                                  "It is 1.5 to 2 metres.", "Between 0.5 and 1 per cent.", "It cost £10 to £20, or £10 million to £20 million.",
-                                  "They paid £10 and 20 million people watched.", "Between £10 and £20 for 48,500 homes.", "It holds 2500 people.",
-                                  "It cost £500,000 to £2 million.", "Between £800,000 and £1.2 million.", "The U.S. built 48,500 homes. It starts at 10 a.m. and ends."])
+@pytest.mark.parametrize("text", ["Some 48,500 homes.", "It is 3.7 metres long.", "It cost £2.6 million.", "It opens at 7:30 and has 2,000 seats.", "It is £4.98, or 2.5 metres."])
 def test_good_lectures_have_no_problems(text):
     assert problems(text, USED) == []
 
@@ -157,41 +147,9 @@ def test_good_lectures_have_no_problems(text):
     ("Nothing to see in 1995.", "沒有大數或小數"),
     ("A jar at £6.99.", "沒有大數或小數"),                                     # 小額價格不算達成下限
     ("In all 2,500,000 came.", "同一個值"), ("Two and a half million came.", "同一個值"), ("Some 48,500 jars at £4.99.", "同一個值"),
-    ("A 4.3 is good.", "沒有單位"), ("It opens at 7.30 daily.", "沒有單位"),
-    ("It cost $3,000.", "念不對"), ("It cost €2.5 million.", "念不對"), ("It cost £2.6m to build 48,500 homes.", "念不對"), ("It is 3.8m long, or 3.8 metres.", "念不對"),
-    ("It cost £10 to £20 million.", "念不對"), ("It cost between £10 and £20 million.", "念不對"), ("It cost £1.25 to £2.6 million.", "念不對"),
-    ("It cost £10 to 20 million.", "念不對"), ("It cost between £10 and 20 million.", "念不對"), ("It cost £10 or £20 million.", "念不對"),
-    ("It is 1.5 to 2,000 metres.", "one.five to two thousand"), ("It is 1.5 to 2000 metres.", "one.five to two thousand"), ("It cost £2.5 Million.", "pounds.five"),
-    ("Some 30000 pieces.", "念不對"), ("It is 30000km away.", "念不對"), ("It cost £30000.", "念不對"),
-    ("It rose by 4.5%.", "念不對"), ("It is 1.5–2.5 metres.", "念不對"), ("Some 48,500 lasted 30-40 days.", "念不對"), ("It is £1.5 to £2.6 million.", "念不對"),
 ])
 def test_each_rule_is_reported(text, expected):
     assert any(expected in p for p in problems(text, USED)), problems(text, USED)
-
-
-NUMBERS = [
-    ("3.7 metres", "three point seven metres"), ("2.05 per cent", "two point zero five per cent"), ("0.5 seconds", "zero point five seconds"),
-    ("12.5 degrees Celsius", "twelve point five degrees Celsius"), ("1,450.5 tonnes", "one thousand four hundred and fifty point five tonnes"),
-    ("2.5 million people", "two point five million people"), ("48,500 homes", "forty-eight thousand five hundred homes"),
-    ("1.4 to 3.7 metres", "one point four to three point seven metres"), ("1.5 to 2 metres", "one point five to two metres"),
-    ("0.5 or 1 per cent", "zero point five or one per cent"), ("1.5 to 300 kilometres", "one point five to three hundred kilometres"),
-    ("1,500 to 2,000 metres", "one thousand five hundred to two thousand metres"), ("1.5 to 2 million people", "one point five to two million people"),
-    ("£2.5 million", "two point five million pounds"), ("£340 billion", "three hundred and forty billion pounds"),
-    ("£10 million to £20 million", "ten million pounds to twenty million pounds"), ("£500,000 to £2 million", "five hundred thousand pounds to two million pounds"),
-    ("£1,200", "one thousand two hundred pounds")]
-FRAMES = [
-    ("It is {} today.", "It is {} today."), ("In 1995, it was {}.", "In nineteen ninety-five, it was {}."),
-    ("From the 1970s it rose to {}; then it fell.", "From the nineteen seventies it rose to {}; then it fell."),
-    ("In the U.S. it was {} at 10 a.m. daily.", "In the U.S. it was {} at ten a.m. daily."),
-    ("(roughly {}) at 7:30", "(roughly {}) at seven thirty"), ("\"It was {},\" she said.", "\"It was {},\" she said.")]
-
-
-@pytest.mark.parametrize("written, said", NUMBERS)
-def test_what_v28_allows_is_read_out_right(written, said):
-    for text, want in FRAMES:
-        text = text.format(written)
-        assert problems(text) == [], text
-        assert spoken.say_numbers(spoken.prep(text)) == want.format(said)
 
 
 def _set(turn=None, wrong=False):
