@@ -61,7 +61,7 @@
 - 沒有單位的小數（pH 8.1、magnitude 6.5）會被 V28 擋，因為錄音認不出它是小數
 - `the £2.5 million project` 念成 the 2.5 million **pounds** project：只有 `a` 後面的金額當形容詞，和原本 `the £10 deposit` 一樣。寫稿說明請 AI 不要把金額放在名詞前，程式不擋
 - 金額範圍中間夾字（`£10 up to £20 million`、`£10 to around £20 million`）或量級大寫（`£10 to £20 Million`、`£10 Million`）沒有擋
-- 4 位數沒有逗號、後面又不是認得的單位（`2500 megawatt-hours`）會一位一位念，沒有擋（年份、編號也是 4 位數）；說明請 AI 寫逗號
+- 4 位數沒有逗號，多數情況會一位一位念（`2500 hours`、`2000 per cent`），沒有擋（年份、編號也是 4 位數）；說明請 AI 寫逗號
 - 單位表沒列的單位（newtons、Celsius、parts per million）前面的小數會被擋，多一次重寫
 - 像時間的小數接整數（`1.25 to 2 metres`）認不出來，會被 V28 擋
 - 文字寫的小數（`three point seven metres`）不算達成下限，也不比重複
