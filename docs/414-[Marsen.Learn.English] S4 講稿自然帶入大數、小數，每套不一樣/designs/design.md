@@ -74,6 +74,21 @@ Marsen 的要求：出稿時就一次寫對，不靠重錄。所以是允許清�
 - 用代稱講（It's 4550、Sorry, 582937、ends in 7316）：同一輪前文或前 4 輪要出現過編號名詞
 - 比主管定的再緊一點：was 不算（The number was 4550 比較像數量）、membership 不能單獨接 is、number 前面只准固定的字
 
+### 金額念 pound 還是 pounds：V29 自己判斷，再和錄音文字比
+
+第二版的 V29 和錄音文字共用同一個判斷（`money_as_adjective`），判斷錯就兩邊一起錯，`the £60 one`、`the £90 million set aside` 念錯還放行。改成 `say_check.py` 的 `_unit` 只看自己的表，回答 pound、pounds 或不確定；不確定、或和錄音文字不一樣就擋。
+
+| 念 | 認得的寫法 |
+| --- | --- |
+| pound | `a`＋金額＋一般的字；`the／your／a separate…`＋金額＋**名詞表**的字，中間最多夾一個種類字（`the £3 bus fare`） |
+| pounds | 後面是標點、句尾；is／was、for／of 這類虛詞；`per person`、`a week`、today、more…；spent、raised 這類分詞（下一個字要是虛詞） |
+| 擋 | 其他全部：`the £60 one`、`set aside`、`£10 extra fee`、`£25 tickets`（前面沒有 the）、`the £45 room or the £60` |
+
+- **名詞表只收單數可數名詞**：`the £10` 後面接它，不可能讀成「某某花了那 £10」。cost、money、research、people 不收。不用詞性工具，也不從詞表推（詞表不分名詞動詞）
+- **錄音念法（`spoken.py`）一個字都沒改**，已錄音的不受影響。它判斷錯的由 V29 擋；沒有 `say_rules` 的舊題組照舊，358 套舊稿沒有一句碰到
+- 有測試把 `money_as_adjective` 換成永遠答錯，確認 V29 會擋
+- `1000s`、前面沒有 the 的 `1990s of`、年份範圍接 `each day`、清單內名字後面的 I／V／X 也擋
+
 ### 沒逗號的 1000–2099：年份要有證據
 
 from、by、between、around 後面也可能是數量（`rose from 1250 to 1870`），所以另外要證據才當年份；in、since、until、月份後面的照舊。
@@ -107,18 +122,21 @@ from、by、between、around 後面也可能是數量（`rose from 1250 to 1870`
 
 - V29 保證的是**送進引擎的文字對**；引擎自己念錯，仍靠聽寫檢查重錄
 - **只保證非 Kokoro 的聲音**。Kokoro 收到的是數字，`7:05` 會念 seven zero five、`9:00` 念 nine zero zero；整套用 `--speech kokoro` 連小數都沒有 point。預設的混用模型小數正常，對話也不再選 Kokoro，所以不擋
-- 念得對但認不出來的會多一次重寫：`£4.99 strikes us`、`the £4.99 meals`、`the 2015 report`（要寫 a report in 2015）、`the war ended in 1945`、`Room 111`、`the code was 4550`、清單外的縮寫（NASA、GCSE、PIN、VAT）、詞表沒有的短名字（Max、Jan）
+- 念得對但認不出來的會多一次重寫：`£4.99 strikes us`、`the £4.99 meals`、名詞表沒有的東西（`the £20 fountain`）、`HMS`、`the 2015 report`（要寫 a report in 2015）、`the war ended in 1945`、`Room 111`、`the code was 4550`、清單外的縮寫（NASA、GCSE、PIN、VAT）、詞表沒有的短名字（Max、Jan）
 - 沒逗號的 4 位數靠前後的字判斷，句中沒有線索的仍可能念錯：
   - 數量念成編號：單獨一句 `The number is 4550.`／`The policy is 4550.`；前 4 輪講過編號，又用 `It's 4550.` 講數量
-  - 數量念成年份：差 100 以內的 from…to、between…and，前面又沒有清單裡的數量字（rise、soar、sold、there were…），例如 `They planted between 1450 and 1500.`、`It reached from 1850 to 1870.`、`It attracts between 1450 and 1500 each day.`；in、since、until、before、after 後面的照年份念
+  - 數量念成年份：差 100 以內的 from…to、between…and，前面又沒有清單裡的數量字（rise、soar、sold、there were…），例如 `They planted between 1450 and 1500.`、`It reached from 1850 to 1870.`；in、since、until、before、after 後面的照年份念
 - 5 個字母以上、不在數字後、又不在小清單的縮寫抓不到
 - 認字只看拼法：一字兩讀（read、lead）、人名地名的念法查不到
+- 名詞表的字後面又接一個主詞時看不出來（`the £10 station staff paid` 念 pound）；結尾像 builders、members 的有擋
+- 沒有 `say_rules` 的舊題組，金額仍照 `spoken.py` 的判斷念
+- 聽寫檢查：稿子同時有 million 和 metres 時，漏念 million 又聽成 `3.7m` 會放過；長句只錯一個數字低於 15% 門檻，抓不到（main 就有）
 - 答案本身是擋下的寫法時（例如答案是 GCSE），重寫稿子修不好，會停下來等人。舊題組的答案沒有這種
 - 同**主題**要等前一套講稿寫好才能抽下一套，不然看不到對方用過的數字；不同 worktree 的 `results` 互相看不到
 - 接在 prompt 後面的說明以後改了，題組不會標過期（指紋只算 `prompt*.md`）
 - 文字寫的小數（`three point seven metres`）不算達成下限，也不比重複；整串用文字寫的 `two million five hundred thousand` 算錯值
 - 換單位說同一件事（2 公里、2,000 公尺）值不同，程式抓不到；帶數字的句子有沒有過度概括，也靠審稿
-- 舊題組有 3 句已錄音的年份念錯（`s1-airport-0001` t8、`s1-airport-0002` t6、`s3-oral-0001` t25），這次不修
+- 舊題組有 3 句已錄音的年份念錯，另有 PBI
 
 ## 不做
 
