@@ -332,12 +332,12 @@ the £10 deposit | the £2.5 million project | a £10 deposit | a £60 one | a �
 your £45 room | each £10 ticket | a separate £3 ticket | an extra £10 fee | the £4.50 ticket | the £2.5-million bridge | a £2.5-million repair"""
 SURE_POUNDS = """\
 £10 today | £10 per person | £10 a week | £5 each | £10 more | £10 extra | £10 off | £10 cheaper | £10 altogether | £10 last week | the £20 million spent on it | the £90 million that was set aside
-the £12 applies to it | the £10 is paid | the £5 for lunch | for every £10 spent | an extra £10 per night | a further £2 million a year | the £90 million a year that it costs | £4 million restoring the canal | £10 million annually"""
+the £12 applies to it | the £10 is paid | the £5 for lunch | the £20 million the council gave | for every £10 spent | an extra £10 per night | a further £2 million a year | the £90 million a year that it costs | £4 million restoring the canal | £10 million annually"""
 UNSURE = """\
 the £90 million set aside for it | the £60 one | the £18 one had it | the £2 million going to it | the £2 million coming from it | the £2 million available for it | the £5 shown on it
 the £10 one-day ticket | the £10 all-day ticket | the £10 last-minute ticket | the £10 extra fee | the £10 total cost | the £10 cost us | the £10 return | the £20 million lost treasure
 £25 tickets | £3 bus fare | £10 extra fee | £10 all day ticket | £5 each way fare | £20 last minute ticket | £5 down payment | £10 weekly ticket | £10 per person fee | the £10 per person charge | a £10 per person charge
-a £10 to £15 ticket | the £10 or £15 ticket | the £20 million bridge builders received | the £10 a day habit | £20-note | the £20-note | £2.5-million repairs | the museum's £20 million wing | two £5 notes | the £10 Hall ticket"""
+a £10 to £15 ticket | the £10 or £15 ticket | the £20 million bridge builders received | the £10 a day habit | £20-note | the £20-note | £2.5-million repairs | the museum's £20 million wing | two £5 notes | the £10 Hall ticket | the £45 room or the £60 | the £45 room, not the £60 on the left"""
 
 
 def split(table):

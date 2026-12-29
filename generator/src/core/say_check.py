@@ -62,13 +62,18 @@ _ENDS_IN = re.compile(r"\b(?:ends?|ending|ended) in $", re.IGNORECASE)
 _EXTENSION = re.compile(r"\bextension(?: number)?(?:'s| is)? $", re.IGNORECASE)
 _SERVICE = {"call", "calls", "caller", "callers", "line", "number", "operator", "operators", "service", "services", "team"}
 
-# 金額念 pound 還是 pounds（_unit）：自己列，不用 spoken 的判斷，兩邊才會真的互相核對
+# 金額念 pound 還是 pounds（_unit）：自己列，不用 spoken 的判斷，兩邊才會真的互相核對。
+# _PRICED 只收單數可數名詞（和幾個不會當動詞的複數）：the £10 後面接它，不可能讀成「某某花了那 £10」。不可數的（cost、money、research）、複數的人不收
 _PRICED = set("ticket tickets deposit fee fare charge fine bill coin coins note notes voucher vouchers prize grant loan budget bonus discount refund penalty pass "
               "room seat meal book shirt bottle bag dress jacket phone laptop bicycle bike car house flat gift hamper "
               "membership wing breakfast lunch package option rate price payment donation upgrade hotel library theatre gallery stadium harbour reservoir "
-              "project scheme programme contract bridge building museum factory railway tunnel dam road station ship plant centre campaign fund tour course workshop".split())
+              "project scheme programme contract bridge building museum factory railway tunnel dam road station ship plant centre campaign fund tour course workshop "
+              "menu supplement surcharge subscription scholarship subsidy award bargain guidebook map lamp sofa coat jumper watch necklace vase kettle camera computer tablet television headset helmet tent guitar "
+              "suite studio cottage cabin cinema restaurant café aquarium laboratory lab school hospital airport port pier marina park garden lighthouse barrier breakwater barrage lagoon wall farm "
+              "platform prototype turbine generator battery cable pipeline pump reactor satellite rocket telescope probe mission expedition survey trial system network plan deal refit extension statue painting sculpture boat ferry yacht".split())
 _PRICED_KIND = set("bus train taxi coach ferry parking cloakroom entry entrance admission registration booking cleaning delivery membership key day daily weekly monthly annual yearly quarterly "
-                   "student adult child family gift cash government research railway restoration refundable".split())
+                   "student adult child family gift cash government research railway restoration refundable "
+                   "wind tidal wave sea flood storm visitor visitors heritage arts sports science energy lottery council new large small double twin standard basic premium late set starter concert football swimming leather steel concrete".split())
 _OWNER = r"(?:the|(?<!\bis )(?<!\bwas )(?:this|that)|its|their|our|your|my|his|her|each|every|another)"
 _BETWEEN = (r"(?:additional|annual|average|basic|current|entire|estimated|extra|final|first|flat|full|further|huge|initial|massive|maximum|minimum|modest|new|normal|one-off|optional|"
             r"original|planned|proposed|refundable|non-refundable|second|separate|single|small|special|standard|total|usual|whole)")
@@ -76,16 +81,17 @@ _OWNED = re.compile(rf"\b{_OWNER} (?:{_BETWEEN} )?$|\b[Aa]n? {_BETWEEN} $", re.I
 _ARTICLE = re.compile(r"\b[Aa]n? $")
 _NOT_A_NOUN = set("is isn't was wasn't were weren't are aren't will won't would wouldn't has hasn't had hadn't have haven't can can't could couldn't may might must should does doesn't did didn't do don't "
                   "for of to from in on at by with within without into towards toward between until below above after before under over during through against because "
-                  "and or but that which who when while where whereas if as than so it i you we they he she "
+                  "and or but that which who when while where whereas if as than so it i you we they he she the its their our your my his her this these those "
                   "applies goes went came fell grew took gave bought buys includes lasts means".split())
 _PER = {"a", "an", "per", "each", "every"}
 _LOOSE = _NOT_A_NOUN | _PER | set("last least worth left all both once twice early straight sounds seems looks covers gets makes takes gives pays comes counts helps more less altogether apart today tonight "
-                                  "tomorrow yesterday now then up down out back upfront instead about not plus even just only again either there here the this these those my your our his her their its how what why "
+                                  "tomorrow yesterday now then up down out back upfront instead about not plus even just only again either there here how what why "
                                   "depending including compared overall".split())
 _BEFORE_A_THING = set("the a an its their his her our your my these those this".split())
 _SPENT = set("spent raised paid borrowed owed earned saved awarded invested".split())
 _MAYBE_KIND = set("extra total off cash change return single cheaper later hourly daily weekly monthly quarterly yearly early family".split())
 _DOERS = re.compile(r"(?!covers$|offers$|delivers$)\w+(?:ers|ors|ists|ians)$|(?:people|students|children|companies)$")
+_SAME_THING = re.compile(rf"£[\d,.]+(?: {spoken.MAGNITUDE})?(?: [a-z]+)? (?:{'|'.join(sorted(_PRICED))})\b.* (?:or|than|and|not|to|for) the $", re.IGNORECASE)      # the £45 room or the £60
 _ENDS_HERE = re.compile(r"[.,;:!?)\"'”’…—]|$| [–—(]")
 UNSURE_AMOUNT = ('write "a" or "the" + the amount + one plain noun (the £45 room, the £2.5 million project); otherwise move the thing to the front ("the one at £60", "an extra fee of £10", "at £4.99, it looks cheap") '
                  'or put "that was" after the amount ("the £90 million that was set aside")')
@@ -260,6 +266,8 @@ def _unit(before, after, joined=False):
     article, owned = _ARTICLE.search(before), _OWNED.search(before)
     if article:
         return "pound" if word and word.lower() not in _LOOSE else None
+    if _SAME_THING.search(before) and word not in _PRICED | _PRICED_KIND:
+        return None
     if owned or joined:
         noun, then = (word, second) if word in _PRICED else (second, third) if word in _PRICED_KIND else ("", "")
         if noun in _PRICED and not _DOERS.match(then):
