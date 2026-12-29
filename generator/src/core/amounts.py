@@ -2,7 +2,7 @@
 
 程式抽講法（millions／thousands、measure／percent），數值由 AI 照內容挑；用過的列給它避開，同情境重複的由 V28 擋。
 骨架有 amounts 的題組才有這一段；沒有的（之前抽好的、Section 1–3）不查、也不補。
-怎樣算年份、數量、有單位的小數，和錄音念法共用 speech/common/spoken.py，稿子過得了檢查，錄音就念得對。
+怎樣算年份、數量、有單位的小數，和錄音念法共用 speech/common/spoken.py。小數念不念得對，V28 直接看實際的錄音文字；金額範圍靠規則擋（_UNSUPPORTED）。
 """
 import re
 from fractions import Fraction
@@ -33,14 +33,15 @@ _UNSUPPORTED = [
     (re.compile(r"\d[\d,.]*\s*%"), "write \"per cent\""),
     (re.compile(r"£\d[\d,]*\.(?:\d|\d{3,})(?![\d.]|[ -](?:thousand|million|billion|trillion))"), "write a price with two decimals (£2.50) or with its size (£2.5 million)"),
 ]
-_MONEY = r"£\d+(?:,\d{3})*(?:\.\d+)?"
+_MONEY = r"£\d{1,3}(?:\.\d+)?"            # 1,000 以上的前一個金額（£500,000 to £2 million）念得對，不擋
 _SIZED = r"\d+(?:,\d{3})*(?:\.\d+)?[ -](?:thousand|million|billion|trillion)\b"
 _UNSUPPORTED += [
     # 前一個金額沒有量級、後一個才有：錄音會念成 ten pounds to twenty million pounds
     (re.compile(rf"{_MONEY} (?:to|and|or) £{_SIZED}|{_MONEY} to {_SIZED}|\b[Bb]etween {_MONEY} and {_SIZED}"),
      "give both amounts their size (£10 million to £20 million)"),
-    (re.compile(r"(?<![\w.,:])£?\d{5,}(?!\w)"), "write a large number with commas (30,000)"),
+    (re.compile(r"(?<![\w.,:])£?\d{5,}(?!\d)"), "write a large number with commas (30,000)"),
 ]
+_BROKEN_POINT = re.compile(rf"\S*\w\.(?:{'|'.join([*spoken.ONES, *spoken.TENS[2:]])})\b\S*", re.IGNORECASE)      # 錄音文字裡沒念 point 的小數：one.five、pounds.five；U.S.、a.m. 不算
 _DASH_RANGE = re.compile(r"£?\d[\d,.]*\s*[-–—]\s*£?\d[\d,.]*")
 
 
@@ -224,6 +225,11 @@ def amounts_problems(amounts, variant, script, avoid):
     for t in script["turns"]:
         for bad, fix in _unsupported(t["text"]):
             out.append((f"「{bad}」（{t['id']}）的寫法錄音念不對", f"\"{bad}\": {fix}."))
+        said = spoken.say_numbers(spoken.prep(t["text"], t.get("read_as")))
+        for m in _BROKEN_POINT.finditer(said):
+            around = said[max(0, m.start() - 20):m.end() + 20].strip()
+            out.append((f"{t['id']} 有小數念不對，錄音會念成「{around}」",
+                        "A decimal here is not read out correctly: put a unit in full straight after it, and write both ends of a range of large numbers in full (1,500 to 2,000 metres)."))
     return out
 
 

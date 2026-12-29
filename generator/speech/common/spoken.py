@@ -240,7 +240,7 @@ DECIMAL_UNIT = re.compile(
     r"square|cubic|hectares?|acres?|degrees?|(?:kilo)?calories?|knots?|decibels?|(?:kilo|mega)?hertz|"
     r"(?:kilo|mega|giga)?(?:watts?|watt-hours?|joules?|volts?)|(?:kilo|mega)?pascals?)\b", re.IGNORECASE)
 
-INT_AFTER_LINK = re.compile(r"\s*(?:to|and|or|[-–])\s*(?:\d{1,3}(?:,\d{3})+|\d+)(?![.,:]?\d)")      # 1.5 to 2 metres 的「to 2」
+INT_AFTER_LINK = re.compile(r"\s*(?:to|and|or|[-–])\s*\d{1,3}(?![.,:]?\d)")      # 1.5 to 2 metres 的「to 2」；2,000、2000 不認：prep 會先換成英文字，念的時候就看不到了
 
 
 def decimals(text):

@@ -5,7 +5,7 @@ import json
 import pytest
 
 from src.content import content_for, load_content
-from src.core.amounts import amounts_note, amounts_problems, draw_amounts, find_amounts, script_amounts
+from src.core.amounts import amounts_note, amounts_problems, draw_amounts, find_amounts, script_amounts, spoken
 from src.core.meta import check_chain, load_meta, read_set
 from src.orchestrator import run_stages
 from src.steps.draw import draw, pick_section
@@ -147,7 +147,8 @@ USED = {"styles": ["millions", "measure"], "used": [
 @pytest.mark.parametrize("text", ["Some 48,500 homes.", "It is 3.7 metres long.", "It cost £2.6 million.", "From 1914–1918, it grew by 2.5 per cent.",
                                   "It opens at 7:30 and has 2,000 seats.", "It is 1.5 to 2.5 metres.",
                                   "It is 1.5 to 2 metres.", "Between 0.5 and 1 per cent.", "It cost £10 to £20, or £10 million to £20 million.",
-                                  "They paid £10 and 20 million people watched.", "Between £10 and £20 for 48,500 homes.", "It holds 2500 people."])
+                                  "They paid £10 and 20 million people watched.", "Between £10 and £20 for 48,500 homes.", "It holds 2500 people.",
+                                  "It cost £500,000 to £2 million.", "Between £800,000 and £1.2 million.", "The U.S. built 48,500 homes. It starts at 10 a.m. and ends."])
 def test_good_lectures_have_no_problems(text):
     assert problems(text, USED) == []
 
@@ -160,11 +161,37 @@ def test_good_lectures_have_no_problems(text):
     ("It cost $3,000.", "念不對"), ("It cost €2.5 million.", "念不對"), ("It cost £2.6m to build 48,500 homes.", "念不對"), ("It is 3.8m long, or 3.8 metres.", "念不對"),
     ("It cost £10 to £20 million.", "念不對"), ("It cost between £10 and £20 million.", "念不對"), ("It cost £1.25 to £2.6 million.", "念不對"),
     ("It cost £10 to 20 million.", "念不對"), ("It cost between £10 and 20 million.", "念不對"), ("It cost £10 or £20 million.", "念不對"),
-    ("Some 30000 pieces.", "念不對"), ("It cost £30000.", "念不對"),
+    ("It is 1.5 to 2,000 metres.", "one.five to two thousand"), ("It is 1.5 to 2000 metres.", "one.five to two thousand"), ("It cost £2.5 Million.", "pounds.five"),
+    ("Some 30000 pieces.", "念不對"), ("It is 30000km away.", "念不對"), ("It cost £30000.", "念不對"),
     ("It rose by 4.5%.", "念不對"), ("It is 1.5–2.5 metres.", "念不對"), ("Some 48,500 lasted 30-40 days.", "念不對"), ("It is £1.5 to £2.6 million.", "念不對"),
 ])
 def test_each_rule_is_reported(text, expected):
     assert any(expected in p for p in problems(text, USED)), problems(text, USED)
+
+
+NUMBERS = [
+    ("3.7 metres", "three point seven metres"), ("2.05 per cent", "two point zero five per cent"), ("0.5 seconds", "zero point five seconds"),
+    ("12.5 degrees Celsius", "twelve point five degrees Celsius"), ("1,450.5 tonnes", "one thousand four hundred and fifty point five tonnes"),
+    ("2.5 million people", "two point five million people"), ("48,500 homes", "forty-eight thousand five hundred homes"),
+    ("1.4 to 3.7 metres", "one point four to three point seven metres"), ("1.5 to 2 metres", "one point five to two metres"),
+    ("0.5 or 1 per cent", "zero point five or one per cent"), ("1.5 to 300 kilometres", "one point five to three hundred kilometres"),
+    ("1,500 to 2,000 metres", "one thousand five hundred to two thousand metres"), ("1.5 to 2 million people", "one point five to two million people"),
+    ("£2.5 million", "two point five million pounds"), ("£340 billion", "three hundred and forty billion pounds"),
+    ("£10 million to £20 million", "ten million pounds to twenty million pounds"), ("£500,000 to £2 million", "five hundred thousand pounds to two million pounds"),
+    ("£1,200", "one thousand two hundred pounds")]
+FRAMES = [
+    ("It is {} today.", "It is {} today."), ("In 1995, it was {}.", "In nineteen ninety-five, it was {}."),
+    ("From the 1970s it rose to {}; then it fell.", "From the nineteen seventies it rose to {}; then it fell."),
+    ("In the U.S. it was {} at 10 a.m. daily.", "In the U.S. it was {} at ten a.m. daily."),
+    ("(roughly {}) at 7:30", "(roughly {}) at seven thirty"), ("\"It was {},\" she said.", "\"It was {},\" she said.")]
+
+
+@pytest.mark.parametrize("written, said", NUMBERS)
+def test_what_v28_allows_is_read_out_right(written, said):
+    for text, want in FRAMES:
+        text = text.format(written)
+        assert problems(text) == [], text
+        assert spoken.say_numbers(spoken.prep(text)) == want.format(said)
 
 
 def _set(turn=None, wrong=False):
