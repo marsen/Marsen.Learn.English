@@ -18,7 +18,7 @@
 import hashlib
 from pathlib import Path
 
-from ..core.answer import drop_over_limit, dropped_text, full_key, instruction_limit, note_of, read_fixes
+from ..core.answer import drop_over_limit, dropped_text, full_key, instruction_limit, note_of, read_added
 from ..core.artifact import GENERATOR_VERSION
 from ..core.jsonio import dumps, read_json
 from ..core.meta import check_chain, load_meta, read_set, section_of_set
@@ -181,7 +181,7 @@ def prepare_bundle(d, content):
     # 標準答案在上限內：超字數的寫法直接從 set.json 剔除、列在 warnings（不改工作資料夾，指紋鏈不受影響）；
     # 標準答案本身超過上限才不打包
     limit = instruction_limit(paper)
-    key, dropped, stuck = drop_over_limit(full_key(plan, paper, read_fixes(d)), limit)
+    key, dropped, stuck = drop_over_limit(full_key(plan, paper, read_added(d)), limit)
     if stuck:
         return {"ok": False, "warnings": warnings, "problems": [
             *[f"{q} 可接受答案「{x}」超過說明的字數上限（{limit} 字，冠詞也算），標準答案本身也超過上限" for q, x in stuck],

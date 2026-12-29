@@ -9,7 +9,7 @@
 """
 import json
 
-from ...core.answer import drop_over_limit, full_key, instruction_limit, read_fixes
+from ...core.answer import drop_over_limit, full_key, instruction_limit, read_added
 from ...core.artifact import hash_of
 from ...core.jsonio import read_json
 from ...core.prompt_kit import fill, prompt_part, read_step_prompt, section_of
@@ -85,7 +85,7 @@ def kept(findings, items):
 def _set_section(load, d):
     """題組資料夾 → 給 builder 的一段：答案清單和打包出去的一樣（含 AI 補的、冠詞寫法，剔除超字數的）。"""
     paper, script = load("paper.json"), load("script.json")
-    key = drop_over_limit(full_key(load("plan.json"), paper, read_fixes(d)), instruction_limit(paper))[0]
+    key = drop_over_limit(full_key(load("plan.json"), paper, read_added(d)), instruction_limit(paper))[0]
     section = section_of(read_json(d / "skeleton.json") if (d / "skeleton.json").exists() else None)
     return {"section": section, "paper": paper, "turns": script["turns"], "answers": key["answers"]}
 

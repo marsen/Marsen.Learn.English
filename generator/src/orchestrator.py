@@ -20,7 +20,7 @@ from .content import content_for
 from .core.artifact import hash_of
 from .core.blocked import open_items, same
 from .core.choice import is_choice
-from .core.jsonio import read_json
+from .core.jsonio import dumps, loads, read_json
 from .core.notes import paper_from_plan
 from .core.report import VERDICT_LABEL, build_report, gate_line, write_report
 from .core.events import REVIEW_REDO, log_event
@@ -192,7 +192,10 @@ def _rewrite_script(d, content, flags, out, feedback, message):
     script = next(s for s in STAGES if s["name"] == "script")
     fb = d / "prompts" / "script.feedback.md"
     fb.parent.mkdir(parents=True, exist_ok=True)
-    fb.write_text(f"{feedback}\n\nYour previous output was:\n{(d / 'script.json').read_text(encoding='utf-8')}", encoding="utf-8")
+    previous = (d / "script.json").read_text(encoding="utf-8")
+    if "lead_forms" in (old := loads(previous)):               # 程式加的欄位（#415），不是 AI 寫的，不給它看
+        previous = dumps({k: v for k, v in old.items() if k != "lead_forms"}) + "\n"
+    fb.write_text(f"{feedback}\n\nYour previous output was:\n{previous}", encoding="utf-8")
     out(message)
     bak = _archive_response(d, script)
     if bak:
