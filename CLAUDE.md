@@ -41,6 +41,7 @@ Clean Architecture（Monolith，全在 Next.js 內）：`app（路由／Server A
 - **驗收**：`pnpm lint` + `pnpm test` + `pnpm build` 都要過；改 generator 另跑 `cd generator && uv run ruff check . && uv run pytest -q`
 - **測試**：Vitest，測試檔跟原始碼放一起（`*.test.ts`），描述用中文；domain／application 必測
 - **格式**：Prettier（`pnpm format`）
+- **註解**：預設不寫。只寫程式看不出來的「為什麼」（奇怪的寫法、外部限制、踩過的坑）；不重述程式在做什麼，不抄畫面文字。舊註解改到那段時順手刪
 - **UI**：目前是暫用樣式，之後會整體改
 - **多語系**：所有文字一律放翻譯檔（管理員才看得到的也一樣）、後端只回錯誤代碼、共用的詞放 `common`／`roles`／`examSet`；細節見 `docs/i18n.md`
 - 溝通語言：中文

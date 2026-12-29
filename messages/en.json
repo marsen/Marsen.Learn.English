@@ -746,7 +746,7 @@
     "correctAnswer": "Correct answer",
     "transcript": "Transcript (the answer is highlighted)",
     "evidence": "Evidence:",
-    "playLine": "Play this line",
+    "playLine": "Play",
     "stopLine": "Stop",
     "lineAria": "Question {n}: {action}",
     "lineFailed": "Couldn't play the recording. Try again later.",
