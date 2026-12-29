@@ -16,7 +16,7 @@
 | 只告訴 AI 用過哪些 | 否 | 數值不重複，但講法會集中在同一種（例如都是 million） |
 | **混合** | **是** | 程式抽講法、列出用過的；AI 挑合內容的數字；程式查有沒有重複 |
 
-- **講法**：大數從 millions／thousands 抽一種，小數從 measure（3.7 metres）／percent（4.5 per cent）抽一種。同情境的講稿用得最少的優先，一樣少才看種子。只是優先選項，內容不合可以換，程式不查
+- **講法**：大數從 millions／thousands 抽一種，小數從 measure（3.7 metres）／percent（4.5 per cent）抽一種。同情境用得最少的優先，一樣少才看種子。一套「用過」的講法＝講稿實際用的加上它抽到的，抽到沒用上的也算，不然會一直抽到同一個。只是優先選項，內容不合可以換，程式不查
 - **亂數**另開一串，陷阱、題號、選角的結果不變
 
 ## 流程
@@ -40,12 +40,12 @@
 2. 不能和同**情境**的舊講稿是同一個值（同主題另一個情境的只在說明裡請 AI 避開）
 3. 不在答案的證據句，也不在講出 `wrong_value` 的句子
 4. 每個小數後面有單位（時間寫 `7:30`）
-5. 擋錄音念不對的寫法：`$`、`€`、`2.5m`／`3bn`／`5k`、`%`、破折號範圍
+5. 擋錄音念不對的寫法：`$`、`€`、`2.5m`／`3bn`／`5k`、`%`、破折號範圍、5 位以上沒有逗號的數字、只有後一個有量級的金額範圍（`£10 to £20 million`，要寫 `£10 million to £20 million`）
 
 ## 念法
 
 - **所有聲音**（`prep`）：`£2.5 million` → 2.5 million pounds；`a £2.5 million project` → a 2.5 million pound project
-- **非 Kokoro**（`say_numbers`）：`3.7 metres` → three point seven metres、`2.05` → two point zero five。要有證據才換（後面有單位、0 開頭、千分位、三位以上、前面有 about／over 而且不像時間），`7.30`、`a 4.3 drawn from`、`Version 2.5.1` 不動
+- **非 Kokoro**（`say_numbers`）：`3.7 metres` → three point seven metres、`2.05` → two point zero five。要有證據才換（後面有單位、0 開頭、千分位、三位以上、前面有 about／over 而且不像時間；範圍看後一個數，`1.5 to 2 metres` 也算），`7.30`、`a 4.3 drawn from`、`Version 2.5.1` 不動
 - **錄音檢查**：稿子照嚴格規則，聽到的字放寬；`.5` 當 `0.5`；數字中間的 point 少一個判「小數沒念對」；trillion 和 million 一樣不能少
 
 ## 舊題組不受影響
@@ -58,7 +58,11 @@
 - 不同 worktree 的 `results` 互相看不到
 - 接在 prompt 後面的說明以後改了，題組不會標過期（指紋只算 `prompt.s4.md`）
 - 沒有單位的小數（pH 8.1、magnitude 6.5）會被 V28 擋，因為錄音認不出它是小數
-- `the £2.5 million project` 念成 the 2.5 million **pounds** project：只有 `a` 後面的金額當形容詞，和原本 `the £10 deposit` 一樣
+- `the £2.5 million project` 念成 the 2.5 million **pounds** project：只有 `a` 後面的金額當形容詞，和原本 `the £10 deposit` 一樣。寫稿說明請 AI 不要把金額放在名詞前，程式不擋
+- 像時間的小數接整數（`1.25 to 2 metres`）認不出來，會被 V28 擋
+- 文字寫的小數（`three point seven metres`）不算達成下限，也不比重複
+- 整串用文字寫的 `two million five hundred thousand` 算錯值，重複比對會漏（說明要求寫阿拉伯數字）
+- 帶數字的句子可能事實過度概括（試出的 consumer-0008：「幾乎每戶都用洗衣粉」），程式查不出來，靠審稿
 - 換單位說同一件事（2 公里、2,000 公尺）值不同，程式抓不到，靠說明和人看
 
 ## 不做
