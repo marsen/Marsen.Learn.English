@@ -504,7 +504,7 @@ def validate(skeleton, plan, script, paper, topic, recipes, profile):
 
     # ---- V29 確定念得對的寫法才放行（#414）。骨架有 say_rules 才查，舊題組結果不變 ----
     if skeleton.get("say_rules"):
-        for message, fix in script_say_problems(script):
+        for message, fix in script_say_problems(script, plan):
             block("V29", f"{message}。{fix}")
 
     if choice:

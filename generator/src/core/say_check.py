@@ -2,11 +2,12 @@
 
 三道都過才放行，每一道都看錄音時真正切出來的那一片（spoken.split_turn、spoken.sentences）：
 1. 每個含數字的片段要是認得的寫法，而且知道該怎麼念
-2. 每個字要是一般的字；縮寫、全大寫只有清單內的可以
+2. 短的字、緊接數字的字要在詞表（say_words.txt）裡；縮寫、全大寫只有清單內的可以
 3. 照 1 算出該念的字，要和送進語音引擎的文字（spoken.prep → say_numbers）完全一樣
 骨架有 say_rules 的題組才查。以後規則加嚴就把 SAY_RULES 加 1、舊的照原本那一版跑，已抽好的題組結果才不會變。
 """
 import re
+from pathlib import Path
 
 from .read_as import spoken
 
@@ -16,10 +17,21 @@ CAPS = {"OK", "ID", "UK", "US", "EU", "BBC", "SIM", "GP", "HR", "CV", "GPS", "TV
 MIXED = {"PhD"}
 DOTTED = {"a.m.", "p.m.", "U.K.", "U.S.", "O.K."}
 TITLES = {"mr", "mrs", "ms", "dr"}
-NO_VOWEL = {"hmm", "hm", "mm", "mmm", "shh"}
-SHORTENED = {"etc", "approx", "prof", "vol", "fig", "dept", "est", "ave", "incl", "excl", "misc", "max", "min", "mins", "sec", "secs"}
-UNIT_LETTERS = {"m", "g", "l", "k", "p", "c", "f", "w", "v", "b", "mm", "oz", "gal", "am", "lb", "lbs"}
-_MARK = "\ue000"                         # 認得的片段先換成這個記號，念法另外記；後面才看得出它黏著什麼字
+_LISTED = set(Path(__file__).with_name("say_words.txt").read_text(encoding="utf-8").split())
+WORDS = {w for w in _LISTED if w.islower()}
+NAMES = _LISTED - WORDS                  # 句中大寫的短字要在這裡：the Hall、York；on Sat 不在
+SHORT = 4
+AFTER_NUMBER = set("a add age ago aid aim air all an and any are arm art as ask at ate bad bag bat bay bed bee bid big bit bow box boy bus but buy by cab can cap car cat cow cry cup cut day did dig do "
+                   "dog dry due dug eat egg end era eye fan far fat fed fee few fit fix fly for fox fun gap gas get god got gun guy gym had has he hen her his hit hop hot how i ice if ill in ink is it "
+                   "jam jar jet job jog joy key kid kit lab law lay led leg let lie lot low mad man map may men met mix mud my new nor not now nut oak of off oh oil old on one or our out owe own pan "
+                   "pay pen per pet pie pig pop pot put ran raw red rid rob rot row rub rug run sad sat saw say sea see set she shy sit six ski sky so sum tax tea ten the tie tip to toe too top toy "
+                   "try tub two up us use van via war was way we web wet who why win won yes yet you zoo".split())
+# 詞表不查的長字、和該套自己的字裡，仍然要擋的縮寫
+ABBREVIATIONS = set("approx assoc assn attn blvd capt cmdr corp dept govt incl excl intl natl mgmt prof secy sched thurs tues weds wedn sept "
+                    "mon tue wed thu thur fri sat sun jan feb mar apr jun jul aug sep oct nov dec "
+                    "km kms cm mm kg kgs mg ml ft yd yds lb lbs oz ha hr hrs min mins sec secs yr yrs wk wks mth mths deg temp max est ext tel ref no nos vol fig ave rd sq hwy apt etc misc am pm pp vs".split())
+_WORD_PREFIX = {"co", "de", "eco", "ex", "mid", "multi", "non", "pre", "re", "semi", "sub", "un"}
+_MARK = "\ue000"
 _NUM = r"(?:[1-9]\d{0,2}(?:,\d{3})+|0|[1-9]\d{0,2})"
 _COMMA = r"[1-9]\d{0,2}(?:,\d{3})+"
 _TAIL = r"(?P<tail>(?:-[a-z]+)*)"
@@ -33,14 +45,19 @@ _ORDINAL = re.compile(rf"(?P<head>(?:mid|late|early)-)?(?P<n>[1-9]\d{{0,2}})(?:s
 _MONEY = re.compile(rf"£(?P<n>{_NUM}|[1-9]\d{{3,6}})(?P<frac>\.\d+)?(?:-(?P<size>{_SIZE}))?(?P<tail>-(?!(?:an?|per|odd|plus|worth|off|ish|or)\b)[a-z]+)?")
 _DECIMAL = re.compile(rf"(?P<n>{_NUM}|[1-9]\d{{3,6}})\.(?P<frac>\d+){_TAIL}")
 _WHOLE = re.compile(rf"(?P<head>[A-Za-z]?[a-z]{{2,}}-)?(?P<n>{_NUM})(?P<to>-to-(?P<n2>[1-9]\d{{0,2}}))?{_TAIL}")
-_HANGING = re.compile(r"(?P<n>[1-9]\d{0,2})-")                        # 5- to 7-year-olds 的前一半
+_HANGING = re.compile(r"(?P<n>[1-9]\d{0,2})-")
 _LONG = re.compile(rf"(?P<n>\d{{4,}}){_TAIL}")
 
-_ID_CUE = re.compile(r"\b(?:(?:number|code)(?! of)|reference|ID|card|licen[cs]e|passport|account|membership|policy|invoice)\b"
-                     r"|\b(?:it's|it is|says|that|that's)(?:,? (?:um|er|uh|only|just))?,? $"
-                     r"|\b(?:ends? in|digits are) $", re.IGNORECASE)
-_LONG_ID_CUE = re.compile(r"(?:\bis |^[\"'“‘(]*|[,:;] )$")                     # 5 位以上沒寫逗號的，單獨講也看得出是編號（Sorry, 582937.）
-_EMERGENCY = re.compile(r"\b(?:call|dial|ring|phone|NHS)(?:ing|led|ed)? $", re.IGNORECASE)
+_ID_NOUN = r"(?<!total )(?<!average )(?:\b(?:number|code)s?(?! of\b)|\b(?:reference|ID|card|licen[cs]e|passport|account|policy|invoice)\b)"
+_NOT_ID = r"had|has|have|by|from|to|year|month|week|day|time|then|peak|size|balance"
+_ID_BEFORE = re.compile(rf"{_ID_NOUN}[,:]? $"
+                        rf"|{_ID_NOUN}(?: (?!(?:{_NOT_ID})\b)[\w']+| (?:need|needs|have) to){{0,6}},? is(?:,? (?:um|er|uh))?,? $", re.IGNORECASE)
+_HOW_MANY = re.compile(r"\b(?:numbers? of|total|average|population|how many)\b", re.IGNORECASE)
+_ID_MENTION = re.compile(rf"{_ID_NOUN}|\bmembership\b", re.IGNORECASE)
+_ID_POINTER = re.compile(r"(?:\b(?:it's|it is|that's|that is|it says|was that|is that|(?:ends?|ending|ended) in|no,|sorry,)(?:,? (?:um|er|uh|only|just))?,? |^[\"'“‘(]*)$", re.IGNORECASE)
+_ENDS_IN = re.compile(r"\b(?:ends?|ending|ended) in $", re.IGNORECASE)
+_EXTENSION = re.compile(r"\bextension(?: number)?(?:'s| is)? $", re.IGNORECASE)
+_SERVICE = {"call", "calls", "caller", "callers", "line", "number", "operator", "operators", "service", "services", "team"}
 _NOUN_OR_NOT = {"change", "return", "off", "cash", "right", "people", "children", "women", "men"}      # the £10 return／the £10 people pay：可能是名詞也可能不是
 _CLOCK_LIKE = re.compile(r"(?:[1-9]|1\d|2[0-4])\.[0-5]\d")
 _CLOCK_UNIT = re.compile(r"[ -](?:hours?|minutes?|seconds?|days?|weeks?|months?|years?|times|out of|points?|pounds?|per (?!cent\b))")
@@ -55,7 +72,7 @@ _SIZE_AFTER = re.compile(rf" (?P<size>{_SIZE})(?![\w-])")
 _REGNAL = re.compile(r"\b(?:Elizabeth|Charles|James|William|George|Henry|Edward|Richard|Mary|Louis|War|Part|Phase|Type) (?:I(?=[.,;:!?)]|$)|V\b|X\b)")
 
 ADD_UNIT = "put a unit in full straight after a decimal (3.7 metres, 4.5 per cent), or write it in words (six point five); write a time as 7:30"
-READ_AS_FIX = 'say it at the end of a sentence with "number" or "it\'s" ("The number is 38165.")'
+READ_AS_FIX = 'say what it is just before it, at the end of a sentence ("The number is 38165.")'
 HINTS = [      # (看起來像, 說明, 怎麼寫)；只用來挑說明，擋不擋和這裡無關
     (r"[$€¥]", "貨幣符號", 'write money in pounds (£500), or write the currency in words ("500 dollars")'),
     (r"%|‰", "百分號", 'write "per cent" (4.5 per cent)'),
@@ -67,7 +84,7 @@ HINTS = [      # (看起來像, 說明, 怎麼寫)；只用來挑說明，擋不
     (r"\d[-–]\d", "用橫線連起來的數字", 'write a range with "to" (5 to 10 minutes, from 1914 to 1918)'),
     (r"^[-–−+±]\d", "正負號", 'write "minus" or "plus" as a word (minus 5 degrees)'),
     (r"\d/\d|[½¼¾⅓⅔]", "斜線或分數", 'write it in words ("half", "two thirds", "24 hours a day", "2019 to 2020")'),
-    (r"\d:\d", "時間或比例", "write a time as 7:30 or 7 a.m., from 1:00 to 23:59; write a ratio in words (three to one)"),
+    (r"\d:\d", "時間或比例", "write a time as 7:30 or 7 a.m., and a ratio in words (three to one)"),
     (r"^\d+\.\d+\.", "多個小數點", 'write it in words ("two point five point one")'),
     (r"^0\d", "0 開頭的數字", "write a phone number as 07700 900 123; write any other code in words, digit by digit (zero four eight)"),
     (r"^\d{1,3}[A-Z]$", "數字黏著字母", "write it in words (flat four B)"),
@@ -96,8 +113,8 @@ def _hint(core):
 class _Slice:
     """一片錄音的檢查。replace() 把認得的片段換成記號、記下念法；bad() 記問題。"""
 
-    def __init__(self, text):
-        self.text, self.said, self.out = text, [], []
+    def __init__(self, text, before="", known=frozenset()):
+        self.text, self.before, self.known, self.said, self.out = text, before, known, [], []
 
     def bad(self, piece, what, fix):
         self.out.append((f"「{piece}」（{what}）錄音不確定念得對", f'"{piece}": {fix}.'))
@@ -146,7 +163,11 @@ def _years(s):
         piece, after = s.text[a:b], s.text[b:]
         joined_to = re.match(r"(?: (?:to|and|or|until|till) |-|–)(\d[\d,.]*)", after)
         word = _next_word(s.text, b)
-        if re.search(r"[-–]\d", piece) and " to " not in said:
+        if _ENDS_IN.search(s.text[:a]) and not piece.endswith("s"):
+            s.bad(piece, "看不出是年份還是編號", f'if it is a code, add "read_as": {{"{piece}": "{"-".join(piece)}"}} to this turn; if it is a year, use another verb (it finished in {piece})')
+        elif re.match(r" of (?:them|these|those|the|us|you)\b", after):
+            s.bad(f"{piece} of", "看不出是年份還是數量", f"write a quantity with a comma ({int(piece[:4]):,} of them)")
+        elif re.search(r"[-–]\d", piece) and " to " not in said:
             s.bad(piece, "年份範圍", 'write a range of years with "to" (from 1995 to 1998)')
         elif joined_to and b + joined_to.start(1) not in converted and len(joined_to[1]) >= 4:
             s.bad(piece + joined_to[0], "看不出是年份還是數量", "write quantities with a comma (1,450 to 2,000 metres)")
@@ -198,12 +219,17 @@ def _decimal_words(n, frac):
     return spoken.number_words(_value(n)) + (f" point {_reading_digits(frac)}" if frac else "")
 
 
+def _counts_something(text, b):
+    word = _next_word(text, b)
+    return bool(word) and word.lower() not in _SERVICE and (word[0].isupper() or spoken.takes_noun(word))
+
+
 def _whole(s, a, b, core, m):
-    before, after, n = s.text[:a], s.text[b:], _value(m["n"])
+    before, n = s.text[:a], _value(m["n"])
     if re.search(r"\b[Nn]o\. $", before):
         s.bad(f"No. {core}", "編號縮寫", 'write "number" (number 5)')
-    elif 100 <= n <= 999 and _EMERGENCY.search(before) and not (re.match(r" [a-z]", after) and spoken.takes_noun(_next_word(s.text, b))):
-        s.bad(core, "電話號碼", "write a short phone number in words, digit by digit (nine nine nine)")
+    elif _EXTENSION.search(before) or core in ("101", "111", "112", "999") and not _counts_something(s.text, b):
+        s.bad(core, "電話號碼", f"write a short phone number in words, digit by digit ({_reading_digits(core)})")
     to = f" to {spoken.number_words(_value(m['n2']))}" if m["to"] else ""
     return (m["head"] or "") + spoken.number_words(n) + to + m["tail"]
 
@@ -211,13 +237,17 @@ def _whole(s, a, b, core, m):
 def _long(s, a, b, core, m, quantities):
     """沒有逗號的 4 位以上數字，不是年份的：看得出是數量，或是句子最後的編號，才知道怎麼念。"""
     n, after = m["n"], s.text[b:]
+    if _EXTENSION.search(s.text[:a]):
+        s.bad(core, "電話號碼", f"write an extension in words, digit by digit ({_reading_digits(n)})")
+        return _reading_digits(n)
     year_like = len(n) == 4 and 1000 <= int(n) <= 2099
     if a in quantities:
         if year_like and not spoken.QTY_UNIT.match(after) and not m["tail"]:
             s.bad(core, "看不出是年份還是數量", f"write a quantity with a comma ({int(n):,}), or a year as \"in {n}\"")
         return quantities[a] + m["tail"]
     ends = not after or re.match(r"[.,!?;:)\"'”’]", after)
-    is_code = _ID_CUE.search(s.text[:a]) or (len(n) >= 5 and _LONG_ID_CUE.search(s.text[:a]))
+    before = s.text[:a]
+    is_code = _ID_BEFORE.search(before) and _MARK not in before and not _HOW_MANY.search(before) or _ID_POINTER.search(before) and _ID_MENTION.search(s.before + before)
     if m["tail"] or not ends or not is_code or year_like or n.endswith("00"):
         groups = "-".join(n)
         year = f'; write a year with "in" or a month (in {n}, August {n})' if year_like else ""
@@ -246,6 +276,10 @@ def _numbers(s):
             half_day = re.match(r"\s*[ap]\.m", text[b:])
             if (1 <= h <= 12 or 13 <= h <= 23 and mm) and not (half_day and (mm == 0 or h > 12)):
                 said = spoken.number_words(h) + (" o'clock" if mm == 0 else (" oh " if mm < 10 else " ") + spoken.number_words(mm))
+            elif h <= 23 and (h or mm):
+                clock = f"{(h - 1) % 12 + 1}{'' if mm == 0 else ':' + m['m']} {'a' if h < 12 else 'p'}.m."
+                s.bad(core, "時間", f"write {clock}")
+                said = " "
         elif m := _ORDINAL.fullmatch(core):
             said = (m["head"] or "") + spoken.ordinal_words(int(m["n"])) + m["tail"]
         elif core.startswith("£"):
@@ -275,30 +309,58 @@ def _numbers(s):
         if next_number and not _TIME.fullmatch(core):
             s.bad(f"{core} {next_number[1]}", "兩個數字連在一起", "put a word or a comma between two numbers; write a code without spaces (528416073)")
         for part in re.findall(r"-([a-z]+)", core):
-            if part in UNIT_LETTERS or not _part_ok(part):
-                s.bad(core, "單位縮寫", "write the unit in full (a 5-kilometre walk)")
+            if not _after_number_ok(part):
+                s.bad(core, "單位縮寫", f'write "{part}" in full, or use another word (a 5-kilometre walk)')
     s.replace(spans)
 
 
-def _part_ok(part):
-    """連字號隔開的一段字：一般的字、單一大寫字母、清單內的縮寫。"""
+def _stem(word):
+    """don't、she's、York's 拿掉後面，只查前面的字。"""
+    word = re.sub(r"(?<=[a-zé])n't$", "", word) if word.lower() not in ("can't", "won't", "shan't", "ain't") else "not"
+    return re.sub(r"(?<=.)'(?:s|d|ll|ve|re|m)?$", "", word)
+
+
+def _after_number_ok(word, followed_by_name=False):
+    word = _stem(word)
+    if word == "I" or word in CAPS | MIXED or word.rstrip("s") in CAPS or word in NAMES:
+        return True
+    if word[:1].isupper() and len(word) > SHORT:
+        return followed_by_name or word.lower() in WORDS and word.lower() not in ABBREVIATIONS
+    return word in AFTER_NUMBER if len(word) < SHORT else word in WORDS
+
+
+def _part_ok(s, part, starts, before="", prefix=False):
+    """連字號隔開的一段字：短的要在詞表、人名地名或這一套自己的字裡；長的只擋縮寫清單。"""
     if not re.fullmatch(r"[A-Za-zÀ-ÖØ-öø-ÿ']+", part):
         return False
     word = re.sub(r"(?<=.)'?s$", "", part) if re.match(r"[A-Z]+'?s$", part) else part
-    if len(word) == 1:
-        return word.isupper() or word == "a"
+    if len(_stem(word)) == 1:
+        return word[0].isupper() or word == "a"
     if word.isupper():
         return word in CAPS
-    if word in MIXED or word.lower() in TITLES | NO_VOWEL:
+    if word in MIXED or word in ("Mr", "Mrs", "Ms", "Dr") or word.lower() in ("o'clock", "ma'am"):
         return True
     if not re.fullmatch(r"[A-Za-zÀ-ÖØ-öø-ÿ]?[a-zß-öø-ÿ']+|(?:Mc|Mac|O'|D')[A-Z][a-z]+(?:'s)?|(?:[A-Z][a-z]{2,}){2,}(?:'s)?", word):
         return False
-    return bool(re.search(r"[aeiouyà-öø-ÿ]", word.lower())) and word.lower() not in SHORTENED
+    word = _stem(word)
+    if starts and word == "Ha":
+        return True
+    if word.lower() in ABBREVIATIONS and word.lower() not in ("no", "sat", "sun", "am"):
+        return False
+    if len(word) > SHORT or prefix and word.lower() in _WORD_PREFIX or word in s.known:
+        return True
+    if word in ("Sun", "Sat"):
+        return word == "Sun" and bool(re.search(r"\b(?:the|our) $", before, re.IGNORECASE))
+    return word in NAMES or word.lower() in WORDS and (starts or word.islower())
+
+
+_STARTS = re.compile(r"(?:^|[.!?:…] |[\"“‘(\[]|(?:^|\s)'|[–—] )[\"'“‘(\[]*$")
 
 
 def _check_words(s):
     text = s.text.replace("’", "'").replace("‘", "'")
     for m in re.finditer(r"[^\s—]+", text):
+        lead = m[0][:len(m[0]) - len(m[0].lstrip(_LEAD))]
         token = m[0].lstrip(_LEAD).rstrip(",!?;:)]\"'”")
         token = token if token.endswith("..") else re.sub(r"[.,!?;:)\]\"'”]+(?=\.$)|(?<=[!?])['\"]*$", "", token).rstrip("!?'\"")
         dotted = re.sub(r"\.+$", ".", token)
@@ -311,23 +373,26 @@ def _check_words(s):
             continue
         ends_with_dot = token.endswith(".")
         word = token.rstrip(".").rstrip("'\"”)")
-        after = text[m.end():]
+        before, after = text[:m.start()], text[m.end():]
         if ends_with_dot and re.match(r" [a-z]", after) and word.lower() not in TITLES and word != "St" and not re.fullmatch(r"[A-Z]", word) and "..." not in token:
             s.bad(token.replace(_MARK, "…"), "縮寫", "write the word in full, without a full stop in the middle of the sentence")
             continue
-        if word == "St" and re.match(r" [A-Z]", after) and not re.search(r"\S [A-Z][\w']* $", text[:m.start()]):
+        if word == "St" and re.match(r" [A-Z]", after) and not re.search(r"\S [A-Z][\w']* $", before):
             continue
-        after_number = re.search(_MARK + r"(?:[a-z-]*) $", text[:m.start()]) and not text[:m.start()].endswith("- ")
-        if after_number and (word.lower() in UNIT_LETTERS and not (word.isupper() and word in CAPS) or (word == "in" and re.match(r"[.,;)]|$", text[m.end() - (len(m[0]) - len(token)):]))):
-            s.bad(f"{word}", "單位縮寫", "write the unit in full (metres, kilograms, minutes, 8 a.m.)")
+        after_number = not lead and word[0] != _MARK and re.search(_MARK + r"(?:[a-z-]*) $", before) and not before.endswith("- ") and word != "o'clock"
+        inches = word == "in" and re.match(r"[.,;)]|$", text[m.end() - (len(m[0]) - len(token)):])
+        if after_number and (inches or not _after_number_ok(word.split("-")[0], re.match(r" [A-Z]", after))):
+            s.bad(word, "單位縮寫", f'"{word}" straight after a number may be an abbreviation: write it in full (metres, kilometres, minutes, 8 a.m.) or use another word')
             continue
-        for i, part in enumerate(word.split("-")):
+        parts = word.split("-")
+        for i, part in enumerate(parts):
             if part == "e" and i == 0 and "-" in word or part in ("", _MARK) or part == _MARK + "'s":
                 continue
-            if not _part_ok(part):
+            starts = i > 0 or bool(lead) or bool(_STARTS.search(before))
+            if not _part_ok(s, part, starts, before, prefix=i < len(parts) - 1):
                 shown = word.replace(_MARK, "…")
                 s.bad(shown, "縮寫或不是一般的字",
-                      "write it in full as ordinary words (kilometres, doctor, \"and\", \"for example\", Henry the Eighth); "
+                      "it may be an abbreviation or a name the voice does not know: write it in full as ordinary words (kilometres, Monday, doctor, \"for example\", Henry the Eighth) or use another word; "
                       f"the only abbreviations allowed are {', '.join(sorted(CAPS | MIXED))}, a.m., p.m., Mr, Mrs, Ms and Dr")
                 break
     m = _REGNAL.search(text)
@@ -338,8 +403,8 @@ def _check_words(s):
 _PLAIN = re.compile(r"[A-Za-zÀ-ÖØ-öø-ÿ.,!?;:'\"“”‘’() -]")
 
 
-def _slice_problems(text, read_as):
-    s = _Slice(text)
+def _slice_problems(text, read_as, before="", known=frozenset()):
+    s = _Slice(text, before, known)
     for m in _BIG_CASE.finditer(text):
         s.bad(m[0], "量級大寫", "write the size in small letters (£10 million)")
     for m in _SMALL_FIRST.finditer(text):
@@ -362,21 +427,37 @@ def _slice_problems(text, read_as):
     return s.out
 
 
-def say_problems(text, read_as=None):
-    """一輪講稿裡不確定念得對的寫法：[(訊息, 給 AI 的英文說明)]。"""
+def say_problems(text, read_as=None, before="", known=frozenset()):
+    """一輪講稿裡不確定念得對的寫法：[(訊息, 給 AI 的英文說明)]。before：前幾輪的話；known：這一套自己的字。"""
     out = []
     for m in re.finditer(r"\bno\. \d+", text):
         out.append((f"「{m[0]}」（編號縮寫）錄音不確定念得對", f'"{m[0]}": write "number" (number 5).'))
     for kind, piece in spoken.split_turn(text):
         for part in spoken.sentences(piece) if kind == "say" else ():
-            out += _slice_problems(part, read_as)
+            out += _slice_problems(part, read_as, f"{before} ", known)
+            before += f" {part}"
     return list(dict.fromkeys(out))
 
 
-def script_say_problems(script):
+_NOT_SAID = {"accepted", "answer_policy", "artifact", "cast", "field_id", "locale", "question_id", "recipe", "set_id", "topic", "trap", "type", "variant"}
+
+
+def set_words(plan):
+    """這一套的答案、筆記、題目、情境裡的字；縮寫和緊接數字的不算。"""
+    def texts(value):
+        if isinstance(value, dict):
+            return [x for k, v in value.items() if k not in _NOT_SAID for x in texts(v)]
+        return [x for v in value for x in texts(v)] if isinstance(value, list) else [value] if isinstance(value, str) else []
+    found = {w for x in texts(plan) for w in re.findall(r"(?<![\w.])(?<!\d )[A-Za-zÀ-ÖØ-öø-ÿ]{2,}(?![\w.]*[@.]\w)", x)}
+    return frozenset(w for w in found if w.lower() not in ABBREVIATIONS)
+
+
+def script_say_problems(script, plan=None):
     """V29：整份講稿，每個問題加上輪次。"""
-    return [(f"{t['id']} {message}", f"{t['id']}: {fix}") for t in script["turns"]
-            for message, fix in say_problems(t["text"], t["read_as"] if isinstance(t.get("read_as"), dict) else None)]
+    known, turns = set_words(plan or {}), script["turns"]
+    return [(f"{t['id']} {message}", f"{t['id']}: {fix}") for i, t in enumerate(turns)
+            for message, fix in say_problems(t["text"], t["read_as"] if isinstance(t.get("read_as"), dict) else None,
+                                             " ".join(x["text"] for x in turns[max(0, i - 4):i]), known)]
 
 
 SAY_NOTE = "\n".join([
@@ -390,10 +471,11 @@ SAY_NOTE = "\n".join([
     "- Years: with \"in\", \"since\", \"from ... to\" or a month before them (in 1987, May 2010, from 1914 to 1918), and a comma after them if a noun or a verb comes next. Say \"a study in 2012\" or \"the flood of August 1987\", never \"a 2012 study\" or \"the 1987 flood\". Decades: the 1960s, or \"the sixties\". From 2100 on: in words.",
     "- Times: 7:30, or 7 a.m. (never 7.30, 7am, 7:00 a.m. or 14:00). Dates: 23 May, the 23rd of May.",
     "- Phone numbers: 07700 900 123. Any other number of 4 or more digits that is a code: no comma or spaces, at the end of a sentence that says what it is (\"The number is 38165.\"). "
+    "Short service numbers and extensions: in words, digit by digit (one one one, extension two one four). "
     "If the code is between 1000 and 2099 or ends in 00, also add \"read_as\" to that turn, for example \"read_as\": {\"1384\": \"1-3-8-4\"}.",
     "- An answer that is an amount of money is written exactly as given, with £ in front and no comma added (£1450).",
     "- Ranges with \"to\" (5 to 10 minutes), never a dash or slash between numbers. Ages: \"5-year-old\", \"under-sixteens\".",
-    f"- Units and abbreviations in full (kilometres, minutes, number 5, for example, and so on). The only abbreviations allowed: {', '.join(sorted(CAPS | MIXED))}, a.m., p.m., Mr, Mrs, Ms, Dr. "
+    f"- Units and abbreviations in full (kilometres, minutes, number 5, Monday, September, for example, and so on). The only abbreviations allowed: {', '.join(sorted(CAPS | MIXED))}, a.m., p.m., Mr, Mrs, Ms, Dr. "
     "Anything else in words (\"carbon dioxide\", \"the American space agency\", \"Henry the Eighth\"); no capitals for emphasis.",
     "- No symbols: $, €, %, &, /, °, +, *, …. Put a space on both sides of a dash.",
     "If the checker rejects something, change only how it is written or the wording around it. Never change an answer or a real figure to get past it.",

@@ -93,10 +93,8 @@ def test_what_is_allowed_is_read_out_right(written, said):
 
 @pytest.mark.parametrize("text, said", [
     ("My number is 38165.", "My number is three eight one six five."),
-    ("The one under my name is 2918460.", "The one under my name is two nine one eight four six zero."),
-    ("Sorry, 582937.", "Sorry, five eight two nine three seven."),
-    ("The last four digits are 5216.", "The last four digits are five two one six."),
-    ("Was that 5280?", "Was that five two eight zero?"),
+    ("The number under my name is 2918460.", "The number under my name is two nine one eight four six zero."),
+    ("The number you need to quote is 48213.", "The number you need to quote is four eight two one three."),
     ("Your reference is 0482.", "Your reference is zero four eight two."),
     ("It's 07700 900 418.", "It's oh double seven double oh, nine double oh, four one eight."),
     ("It's carol.whitby@example.com, all lower case.", "It's carol dot whitby at example dot com, all lower case."),
@@ -108,6 +106,68 @@ def test_what_is_allowed_is_read_out_right(written, said):
 def test_section_1_forms_pass(text, said):
     assert say_problems(text) == []
     assert words(spoken.say_numbers(spoken.prep(text))) == words(said)
+
+
+@pytest.mark.parametrize("text", ["Sorry, 582937.", "Was that 5280?", "It's 4550.", "It ends in 7316.", "“48213.”"])
+def test_a_bare_code_needs_an_earlier_mention(text):
+    assert say_problems(text) and say_problems(text, before="So many people came. The total number of visitors rose.")
+    assert say_problems(text, before="Could I take your card number?") == [] and say_problems(f"Your booking reference? {text}") == []
+
+
+@pytest.mark.parametrize("text", [
+    "By 1990 the number had fallen to 4550.", "The policy cut the total to 4550.", "The population is 48213.", "The number rose to 12550, then fell.", "In 1990 the number was 4550.",
+    "The total number is 4550.", "The average number was 12550.", "The number of homes is 4550.", "The account has 4550.", "The number went from 48213.", "Around 1450 of them left.",
+])
+def test_a_quantity_without_a_comma_is_never_read_as_a_code(text):
+    assert say_problems(text) and say_problems(text, before="Your card number is 38165.")
+    assert "comma" in " ".join(fix for _, fix in say_problems(text))
+
+
+def test_a_code_that_looks_like_a_year_needs_read_as():
+    for text in ("It ends in 1845.", "It's the one ending in 1998.", "It ended in 1845."):
+        assert '"read_as"' in say_problems(text, before="Your card number, please.")[0][1]
+    assert say_problems("It ends in 1845.", {"1845": "1-8-4-5"}) == []
+
+
+SHORTENED = """\
+200 ha | 5 yrs old | 5 yd | 5 deg | 100 kcal | 5 psi | 5 ins long | Mon to Fri | Sept | On 5 Aug | Tel | Ext | Hwy | on Sat | on Wed | the 5 Mar show | on Sun | Thurs | approx | 5 zorp | 5 blit | 5 zorpels | 5-blit | 5 Kbo | zorp | Kbo | 5 D
+£5 zorp | 2.5 blit | 5 tpm | 12 Dec | temp | info for Jan | the Gen | St. | in Oct | 3 vols | ha"""
+
+
+@pytest.mark.parametrize("bad", [x.strip() for line in SHORTENED.splitlines() for x in line.split(" | ")])
+def test_an_abbreviation_is_blocked_even_if_nobody_listed_it(bad):
+    for frame in ("They said {} there.", "It was {}.", "Now, {}, then."):
+        assert say_problems(frame.format(bad)), frame.format(bad)
+
+
+def test_the_message_names_the_word():
+    assert "「zorp」" in say_problems("He said zorp.")[0][0] and "「kcal」" in say_problems("It was 100 kcal.")[0][0]
+
+
+def test_ordinary_short_words_pass():
+    for text in ("The Sun is 5 light years away.", "York and Bath sat by the sea in May.", "He sat 5 men on a bus.", "Don't, she'd say, it's 5 o'clock.", "I'm sure they've 8 new keys.", "The co-worker re-read it.", "It's 5 May.",
+                 "We need 14 Oak Road.", "“Go on,” said Tom. ‘Yes.’", "Ha, no way."):
+        assert say_problems(text) == [], text
+
+
+def test_the_words_of_the_set_itself_pass():
+    plan = {"answers": [{"answer": "Zorp", "accepted": ["Blit"]}], "form": {"rows": [{"template": "Open Mon to Fri, 200 ha, {}"}]}}
+    script = {"turns": [{"id": "t1", "text": "Ask Zorp."}, {"id": "t2", "text": "Ask Blit."}, {"id": "t3", "text": "It's Mon."}, {"id": "t4", "text": "It's 5 ha."}, {"id": "t5", "text": "It's 5 Zorp."}]}
+    assert [m[:2] for m, _ in script_say_problems(script, plan)] == ["t2", "t3", "t4", "t5"]
+
+
+def test_the_checker_sees_the_four_turns_before():
+    turns = [{"id": f"t{i}", "text": text} for i, text in enumerate(["Your card number?", "Right.", "Yes.", "Fine.", "It's 4550.", "It's 4550."])]
+    assert [m[:2] for m, _ in script_say_problems({"turns": turns})] == ["t5"]
+
+
+def test_short_service_numbers_and_times_say_exactly_what_to_write():
+    for text, fix in (("Call the NHS on 111.", "one one one"), ("Phone the police on 101.", "one zero one"), ("Ask for extension 214.", "two one four"), ("Call the 999 operator.", "nine nine nine"),
+                      ("It's at 14:00.", "write 2 p.m."), ("It's at 7:00 a.m.", "write 7 a.m."), ("It's at 00:30.", "write 12:30 a.m."), ("It's at 19:30 p.m.", "write 7:30 p.m.")):
+        (_, said), = say_problems(text)
+        assert fix in said, text
+    for text in ("Dial one one one.", "Extension two one four.", "It's at 2 p.m.", "It's at 7 a.m.", "It's at 12:30 a.m.", "The 999 homes.", "They built 101 homes."):
+        assert say_problems(text) == [], text
 
 
 def test_spelling_and_read_as_pass():
@@ -173,7 +233,7 @@ def test_the_note_for_the_writer_only_shows_forms_that_pass():
 
 def test_it_checks_the_slices_that_are_really_recorded():
     """2,000 metres 在下一片，1995 那一片自己念得對。"""
-    assert say_problems("It opened in 1995. 2,000 metres away, Mr. Hall watched. It's 5218. People came.") == []
+    assert say_problems("It opened in 1995. 2,000 metres away, Mr. Hall watched. The number is 5218. People came.") == []
 
 
 # ---- 接到骨架、寫稿說明、驗證 ----
