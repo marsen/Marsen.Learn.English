@@ -1,10 +1,11 @@
-"""替 Section 1 的答案抽值（#406）：電話、日期、星期、數字、金額由程式抽，AI 照用。
+"""替 Section 1 的答案抽值：電話、日期、星期、數字、金額（#406）和文字答案（#409）由程式抽，AI 照用。
 
 值域寫在主題檔 `fields_pool[].values`，沒寫的欄位不抽，仍由 AI 填。寫法只有這幾種：
   {"range": [lo, hi], "step": 1, "similar_range": [lo, hi]}   數字；similar_range 只在 similar_numbers 陷阱用（配方不再出，#407）
   {"digits": [lo, hi]}                                        幾碼的編號，不以 0 開頭
   {"days": [lo, hi], "months": [1, …], "same_month_as": "<field_id>"}   日期，寫成「23 May」
   {"weekdays": ["Monday", …]}                                 星期
+  {"words": ["train", …]}                                     文字答案的候選
   {"phone": true}                                             虛構號段的電話，前綴在考試設定
 值域可以另帶 "variants": {"<情境>": {…}}，那個情境整組換用裡面那份，不和預設合併。
 抽到的值寫進骨架 slots[].value／wrong_value，從此凍結；用自己的亂數，不影響抽題和選角。
@@ -55,6 +56,8 @@ def candidates(field, trap, topic, profile, rng):
         out = [f"{d} {MONTH_NAMES[m - 1]}" for m in spec["months"] for d in range(lo, hi + 1)]
     elif "weekdays" in spec:
         out = list(spec["weekdays"])
+    elif "words" in spec:
+        out = list(spec["words"])
     elif spec.get("phone"):
         out = [f"{spaced_prefix(profile)} {n:03d}" for n in range(1000)]
     else:
@@ -73,36 +76,54 @@ def _key(value):
     return re.sub(r"\s", "", normalize(value))
 
 
+_WEEKDAY_KEYS = {_key(d) for d in WEEKDAYS}
+
+
 def used_values(sets_dir, skip=None):
     """同一個 sets 資料夾裡 Section 1 題組用過的答案，skip 是正在重抽的自己。回傳 {範圍: Counter}，範圍見 _scope。
-    程式抽的看骨架，更早的題組看 plan.json；星期只算程式抽的：舊題組七成是星期四，算進去新題組會一直避開它。"""
-    used, skip = {}, Path(skip).resolve() if skip else None
+    程式抽的看骨架，更早的題組看 plan.json；星期只算程式抽的：舊題組七成是星期四，算進去新題組會一直避開它。
+    AI 自己想的文字答案，同欄位每個不同的答案只算 1 次（#409）：照次數算，以前最常出現的答案會變成一定不會出現。"""
+    used, written, skip = {}, set(), Path(skip).resolve() if skip else None
     for f in sorted(Path(sets_dir).glob("*/skeleton.json")):
         if skip and f.parent.resolve() == skip:
             continue
         try:
-            found = _answers_in(f.parent)
+            counted, once = _answers_in(f.parent)
         except (ValueError, KeyError, TypeError, AttributeError):      # 寫到一半或手改壞的題組，不該讓新題抽不出來
             continue
-        for scope, key in found:
+        for scope, key in counted:
             used.setdefault(scope, Counter())[key] += 1
+        written.update(once)
+    for scope, key in written:                                         # 全部讀完再加，結果和檔案順序無關
+        used.setdefault(scope, Counter())[key] += 1
     return used
 
 
 def _answers_in(set_dir):
-    """一套題組要算進次數的答案：[(範圍, 值)]。檔案缺東西就直接丟錯，由 used_values 整套略過。"""
+    """一套題組用過的答案：(照次數算的, 只算 1 次的)，都是 [(範圍, 值)]。檔案缺東西就直接丟錯，由 used_values 整套略過。"""
     skeleton = read_json(set_dir / "skeleton.json")
     if skeleton.get("ielts_section", 1) != 1:
-        return []
+        return [], []
     plan = set_dir / "plan.json"
     answers = {a["question_id"]: a["answer"] for a in read_json(plan)["answers"]} if plan.exists() else {}
-    values = [(s, s.get("value") or (answers.get(s["question_id"]) if s["type"] != "word" else None)) for s in skeleton["slots"]]
-    return [(_scope(skeleton["topic"], s), _key(v)) for s, v in values if v]
+    counted, once = [], []
+    for s in skeleton["slots"]:
+        value = s.get("value") or answers.get(s["question_id"])
+        if not value:
+            continue
+        item = (_scope(skeleton["topic"], s, value), _key(value))
+        if s.get("value") or s["type"] != "word":
+            counted.append(item)
+        elif item[0] != "weekday":
+            once.append(item)
+    return counted, once
 
 
-def _scope(topic_id, slot):
+def _scope(topic_id, slot, value):
     """在哪個範圍裡避開重複：電話、星期看全部 Section 1，其他看同主題的同一個欄位。"""
-    return {"phone": "phone", "word": "weekday"}.get(slot["type"]) or (topic_id, slot["field_id"])
+    if slot["type"] == "phone":
+        return "phone"
+    return "weekday" if _key(value) in _WEEKDAY_KEYS else (topic_id, slot["field_id"])
 
 
 def _pick(pool, used, rng):
@@ -128,7 +149,7 @@ def fill_values(skeleton, topic, profile, out=None):
         pool = [x for x in pools[slot["field_id"]] if _key(x) not in taken and (month is None or _month(x) == month)]
         if not pool:
             raise ValueError(f"欄位 {slot['field_id']}（{slot['trap']}）的值域不夠抽")
-        value = _pick(pool, used.get(_scope(skeleton["topic"], slot), Counter()), rng)
+        value = _pick(pool, used.get(_scope(skeleton["topic"], slot, pool[0]), Counter()), rng)
         taken.add(_key(value))
         return value
 
@@ -149,7 +170,7 @@ def fill_values(skeleton, topic, profile, out=None):
 
 def changed_values(slot, given):
     """骨架抽好的值沒照用的地方：[(鍵, 該有的值)]。plan 收回覆和驗證 V13 共用。
-    骨架沒有 value（文字題、舊題組）就不查；wrong_value 沒填另有規則在查。"""
+    骨架沒有 value（姓名、地名、舊題組）就不查；wrong_value 沒填另有規則在查。"""
     out = []
     if slot.get("value") and str(given.get("answer")).strip() != slot["value"]:
         out.append(("answer", slot["value"]))

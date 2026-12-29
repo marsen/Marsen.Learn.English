@@ -1,6 +1,6 @@
 """步驟：draw（程式）— 抽籤
 讀：主題庫（content/topics）、陷阱配方、考試設定、種子　寫：skeleton.json、paper.json、preview.html、meta.json
-不用 AI。同樣的輸入與種子產生同樣的骨架；Section 1 的電話、日期、星期、數字另外看同一層既有的題組，避開用過的值（core/values.py）。抽題的核心邏輯在本檔上半，檔案最下面是步驟本身。
+不用 AI。同樣的輸入與種子產生同樣的骨架；Section 1 的電話、日期、星期、數字、文字另外看同一層既有的題組，避開用過的值（core/values.py）。抽題的核心邏輯在本檔上半，檔案最下面是步驟本身。
 """
 import time
 from datetime import datetime, timezone

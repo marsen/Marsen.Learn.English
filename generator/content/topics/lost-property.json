@@ -246,7 +246,17 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 2
+      "max_words": 2,
+      "values": {
+        "words": [
+          "backpack",
+          "suitcase",
+          "briefcase",
+          "handbag",
+          "satchel",
+          "jacket"
+        ]
+      }
     },
     {
       "field_id": "colour",
@@ -257,7 +267,19 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "values": {
+        "words": [
+          "purple",
+          "green",
+          "red",
+          "blue",
+          "brown",
+          "orange",
+          "yellow",
+          "black"
+        ]
+      }
     },
     {
       "field_id": "material",
@@ -268,7 +290,17 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "values": {
+        "words": [
+          "canvas",
+          "leather",
+          "nylon",
+          "polyester",
+          "plastic",
+          "tweed"
+        ]
+      }
     },
     {
       "field_id": "brand",
@@ -289,7 +321,18 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 2
+      "max_words": 2,
+      "values": {
+        "words": [
+          "notebook",
+          "camera",
+          "calculator",
+          "torch",
+          "scarf",
+          "wallet",
+          "hairbrush"
+        ]
+      }
     },
     {
       "field_id": "value",
@@ -365,7 +408,18 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 2
+      "max_words": 2,
+      "values": {
+        "words": [
+          "bookshop",
+          "lift",
+          "toilet",
+          "kiosk",
+          "waiting room",
+          "luggage rack",
+          "car park"
+        ]
+      }
     },
     {
       "field_id": "route_number",
@@ -395,7 +449,19 @@
       "max_words": 2,
       "only_variants": [
         "commuter"
-      ]
+      ],
+      "values": {
+        "words": [
+          "library",
+          "hospital",
+          "museum",
+          "bank",
+          "theatre",
+          "bakery",
+          "supermarket",
+          "college"
+        ]
+      }
     },
     {
       "field_id": "season_ticket",
@@ -493,7 +559,15 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "values": {
+        "words": [
+          "email",
+          "text",
+          "post",
+          "voicemail"
+        ]
+      }
     },
     {
       "field_id": "reference_number",

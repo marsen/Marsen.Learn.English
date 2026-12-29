@@ -240,7 +240,18 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 2
+      "max_words": 2,
+      "values": {
+        "words": [
+          "pottery",
+          "painting",
+          "sewing",
+          "carpentry",
+          "sculpture",
+          "gardening",
+          "cookery"
+        ]
+      }
     },
     {
       "field_id": "level",
@@ -251,7 +262,27 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "values": {
+        "words": [
+          "elementary",
+          "improver",
+          "intermediate",
+          "advanced"
+        ],
+        "variants": {
+          "beginner": {
+            "words": [
+              "green",
+              "blue",
+              "yellow",
+              "orange",
+              "purple",
+              "red"
+            ]
+          }
+        }
+      }
     },
     {
       "field_id": "class_day",
@@ -352,7 +383,18 @@
       "max_words": 2,
       "only_variants": [
         "beginner"
-      ]
+      ],
+      "values": {
+        "words": [
+          "pencils",
+          "scissors",
+          "towels",
+          "sponges",
+          "string",
+          "old clothes",
+          "plastic bags"
+        ]
+      }
     },
     {
       "field_id": "previous_course",
@@ -366,7 +408,19 @@
       "max_words": 2,
       "only_variants": [
         "returning"
-      ]
+      ],
+      "values": {
+        "words": [
+          "photography",
+          "knitting",
+          "baking",
+          "drawing",
+          "Italian",
+          "computing",
+          "yoga",
+          "first aid"
+        ]
+      }
     },
     {
       "field_id": "student_id",
@@ -395,7 +449,18 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 2
+      "max_words": 2,
+      "values": {
+        "words": [
+          "relaxation",
+          "confidence",
+          "friendship",
+          "creativity",
+          "curiosity",
+          "boredom",
+          "career change"
+        ]
+      }
     },
     {
       "field_id": "occupation",
@@ -406,7 +471,19 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 2
+      "max_words": 2,
+      "values": {
+        "words": [
+          "nurse",
+          "plumber",
+          "dentist",
+          "lawyer",
+          "mechanic",
+          "hairdresser",
+          "librarian",
+          "receptionist"
+        ]
+      }
     },
     {
       "field_id": "fee",
@@ -434,7 +511,17 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 2
+      "max_words": 2,
+      "values": {
+        "words": [
+          "resident",
+          "volunteer",
+          "carer",
+          "parent",
+          "veteran",
+          "donor"
+        ]
+      }
     },
     {
       "field_id": "payment_method",
@@ -445,7 +532,17 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 2
+      "max_words": 2,
+      "values": {
+        "words": [
+          "cash",
+          "cheque",
+          "credit card",
+          "debit card",
+          "bank transfer",
+          "voucher"
+        ]
+      }
     },
     {
       "field_id": "heard_from",
@@ -456,7 +553,18 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 2
+      "max_words": 2,
+      "values": {
+        "words": [
+          "friends",
+          "relatives",
+          "colleagues",
+          "neighbours",
+          "social media",
+          "leaflets",
+          "posters"
+        ]
+      }
     }
   ]
 }

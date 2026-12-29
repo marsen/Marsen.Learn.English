@@ -1,4 +1,4 @@
-"""#406 Section 1 的電話、日期、星期、數字、金額由程式抽，AI 照用。"""
+"""Section 1 的電話、日期、星期、數字、金額（#406）和文字答案（#409）由程式抽，AI 照用。"""
 import json
 import re
 import shutil
@@ -8,9 +8,11 @@ from itertools import combinations
 import pytest
 
 from src.content import OTHER_SECTIONS, content_for, for_section, load_content
-from src.core.answer import confusable_twins, instruction_limit, matches_answer, number_word_to_digits, over_limit_forms, parse_date
+from src.core.answer import appears_in, confusable_twins, instruction_limit, matches_answer, number_word_to_digits, over_limit_forms, parse_date
 from src.core.locale import cast_for_topic
 from src.core.meta import check_chain, load_meta, read_set
+from src.core.notes import same_word
+from src.core.spelling import spelling_problems
 from src.core.values import MONTH_NAMES, WEEKDAYS, WRONG_VALUE_TRAPS, _key, candidates, fill_values, for_variant, used_values
 from src.core.prng import create_rng
 from src.errors import AssembleError
@@ -52,15 +54,42 @@ def reply_to(skeleton):
                                        for i, s in enumerate(skeleton["slots"])]}
 
 
-def needs_values(f):
-    return f["type"] in ("date", "phone", "number") or f["field_id"].endswith("_day")
+# 留給 AI 想的文字欄位（主題, 欄位）→ 理由（#409）
+WRITTEN_BY_AI = {("tour-booking", "occasion"): "情境寫明是慶祝紀念日的夫妻，anniversary 以外的答案都和情境矛盾"}
+# 真實選項就少、或多放就會和同套別的欄位矛盾的欄位：至少 3 個候選，其他至少 6 個
+FEW_CHOICES = {("bike-hire", "frame_size"), ("car-rental", "car_type"), ("car-rental", "insurance"), ("car-rental", "fuel_policy"),
+               ("clinic-registration", "contact_method"), ("course-enrolment", "level"), ("flat-rental", "furniture"), ("flat-rental", "contact_time"),
+               ("gym-membership", "preferred_time"), ("gym-membership", "visit_frequency"), ("gym-membership", "payment_method"), ("job-agency", "shift"),
+               ("library-card", "notification"), ("lost-property", "contact_method"), ("tour-booking", "seat"), ("tour-booking", "insurance")}
+
+
+def needs_values(topic, f):
+    return f["type"] in ("date", "phone", "number") or f["type"] == "word" and (topic["id"], f["field_id"]) not in WRITTEN_BY_AI
+
+
+def words_of(topic, variant):
+    """這個情境抽得到的文字欄位：{欄位: 候選}。"""
+    fields = [for_variant(f, variant) for f in topic["fields_pool"] if f.get("values") and variant in f.get("only_variants", [variant])]
+    return {f["field_id"]: f["values"]["words"] for f in fields if "words" in f["values"]}
+
+
+def printed_on(topic, variant=None):
+    """整張表印的字和一定會講到的字，不只這個欄位那一列。給了情境就不看別的情境專用的列。"""
+    others = {f["field_id"] for f in topic["fields_pool"] if variant and variant not in f.get("only_variants", [variant])}
+    rows = [r for r in topic["form"]["rows"] if r.get("field_id") not in others]
+    return " | ".join([topic["form"]["title"], *[re.sub(r"\{\w*\}", " | ", " | ".join([r["label"], r.get("section", ""), r.get("printed", ""), r.get("template", ""), *r.get("says", [])]))
+                                                 for r in rows]])
+
+
+def split(text):
+    return re.findall(r"[a-z]+", text.lower())
 
 
 # ---------- 值域 ----------
 
 @by_topic
 def test_every_program_drawn_field_has_a_range(topic):
-    assert [f["field_id"] for f in topic["fields_pool"] if needs_values(f) != bool(f.get("values"))] == []
+    assert [f["field_id"] for f in topic["fields_pool"] if needs_values(topic, f) != bool(f.get("values"))] == []
 
 
 @by_topic
@@ -76,6 +105,34 @@ def test_every_allowed_trap_has_enough_candidates(topic):
                 words = [w for w in x.split() if not w.isdigit()]
                 assert len(words) <= word_limit and len(words) + any(w.isdigit() for w in x.split()) <= f["max_words"]
                 assert trap != "similar_numbers" or confusable_twins(x)
+
+
+@by_topic
+def test_word_candidates_follow_the_rules(topic):
+    printed, rows = printed_on(topic), {r.get("field_id"): r.get("template", "") for r in topic["form"]["rows"]}
+    for variant in (v["id"] for v in topic["variants"]):
+        for field_id, words in words_of(topic, variant).items():
+            where = (topic["id"], variant, field_id)
+            assert len(words) >= (3 if where[::2] in FEW_CHOICES else 6), where
+            assert [x for x in words if appears_in(x, printed) or any(same_word(x, w) for w in split(printed))] == [], where
+            assert [(a, b) for a, b in combinations(words, 2) if same_word(a, b)] == [], where
+            assert spelling_problems([(x, x) for x in words], topic["country"]) == [], where
+            if re.search(r"\ba \{\}", rows[field_id]):
+                assert [x for x in words if x[0].lower() in "aeiou"] == [], where
+
+
+@by_topic
+def test_word_candidates_do_not_clash_with_the_other_fields(topic):
+    """同一套的其他欄位：不能有同一個字的另一種寫法。
+    兩個字的候選，最後一個字也不能出現在表上或別欄的候選裡：對話一定會講到，V17 會一直擋。"""
+    for variant in (v["id"] for v in topic["variants"]):
+        fields, printed = words_of(topic, variant), split(printed_on(topic, variant))
+        for field_id, words in fields.items():
+            others = [x for f, xs in fields.items() if f != field_id for x in xs]
+            for a in words:
+                rest, last = [b for b in others if b != a], split(a)[-1]
+                assert [b for b in rest if same_word(a, b)] == [], (topic["id"], variant, field_id, a)
+                assert " " not in a or last not in [*printed, *(w for b in rest for w in split(b))], (topic["id"], variant, field_id, a)
 
 
 def test_printed_words_and_unknown_specs_are_refused():
@@ -94,7 +151,7 @@ def test_drawn_values_are_well_formed_and_distinct(topic):
     for variant in topic["variants"]:
         for seed in range(120):
             s = drawn(topic, seed, variant["id"])
-            assert {x["field_id"] for x in fixed(s)} == {x["field_id"] for x in s["slots"] if needs_values(fields[x["field_id"]])}
+            assert {x["field_id"] for x in fixed(s)} == {x["field_id"] for x in s["slots"] if needs_values(topic, fields[x["field_id"]])}
             values = [v for x in fixed(s) for v in (x["value"], x.get("wrong_value")) if v]
             assert len({_key(v) for v in values}) == len(values)
             for x in fixed(s):
@@ -107,7 +164,7 @@ def test_drawn_values_are_well_formed_and_distinct(topic):
                     elif x["type"] == "phone":
                         assert re.fullmatch(r"07700 900 \d{3}", v)
                     elif x["type"] == "word":
-                        assert v in WEEKDAYS
+                        assert v in (words_of(topic, variant["id"]).get(x["field_id"]) or WEEKDAYS)
                     else:
                         spec = for_variant(fields[x["field_id"]], variant["id"])["values"]
                         assert "range" not in spec or spec["range"][0] <= int(v) <= spec["range"][1]      # 13 個小孩這種值域外的不出（#407）
@@ -209,7 +266,7 @@ def test_a_batch_repeats_no_phone_and_spreads_weekdays(tmp_path):
                 n += 1
                 s = run_draw(tmp_path / f"s1-x-{n:04d}", n, topic=topic["id"], variant=variant["id"])["skeleton.json"]
                 phones += [x["value"] for x in s["slots"] if x["type"] == "phone"]
-                days.update({x["value"] for x in fixed(s) if x["type"] == "word"})
+                days.update({x["value"] for x in fixed(s) if x["value"] in WEEKDAYS})
     assert len(phones) > 20 and len(set(phones)) == len(phones)
     assert max(days.values()) <= n / 5
 
@@ -234,6 +291,57 @@ def test_counts_old_sets_from_the_plan_but_not_their_weekdays(tmp_path):
     (tmp_path / "broken" / "skeleton.json").write_text("{")
     assert used_values(tmp_path) == {"phone": {"07700900582": 2}, ("t", "guests"): {"4": 2}}
     assert used_values(tmp_path, skip=tmp_path / "s1-a") == {"phone": {"07700900582": 1}, ("t", "guests"): {"4": 1}}
+
+
+def word_set(folder, name, answer, drawn_by_program=False, topic="car-rental", field_id="fuel_policy"):
+    """一套只有一題文字題的題組；drawn_by_program 決定答案是骨架抽的，還是 AI 自己想的。"""
+    d = folder / name
+    d.mkdir(parents=True)
+    s = {"question_id": "q01", "field_id": field_id, "type": "word", **({"value": answer} if drawn_by_program else {})}
+    (d / "skeleton.json").write_text(json.dumps({"topic": topic, "slots": [s]}))
+    (d / "plan.json").write_text(json.dumps({"answers": [{"question_id": "q01", "answer": answer}]}))
+
+
+def test_words_written_by_ai_count_once_and_drawn_words_count_every_time(tmp_path):
+    sets = [("diesel", False), ("diesel", False), ("Diesel", False), ("petrol", False), ("petrol", True), ("hybrid", True), ("hybrid", True)]
+    for folder, order in (("a", sets), ("b", sets[::-1])):
+        for i, (answer, by_program) in enumerate(order):
+            word_set(tmp_path / folder, f"s1-x-{i}", answer, by_program)
+        word_set(tmp_path / folder, "s1-y-0", "diesel", field_id="insurance")          # 別的欄位
+        word_set(tmp_path / folder, "s1-y-1", "diesel", topic="bike-hire")              # 別的主題
+        word_set(tmp_path / folder, "s1-y-2", "Thursday", field_id="pickup_day")        # 舊的星期不算
+        word_set(tmp_path / folder, "s1-y-3", "Friday", True, field_id="pickup_day")
+        assert used_values(tmp_path / folder) == {("car-rental", "fuel_policy"): {"diesel": 1, "petrol": 2, "hybrid": 2}, ("car-rental", "insurance"): {"diesel": 1},
+                                                  ("bike-hire", "fuel_policy"): {"diesel": 1}, "weekday": {"friday": 1}}
+
+
+def draw_word(folder, i, topic, field_id, variant):
+    d = folder / f"s1-new-{i:03d}"
+    s = {"topic": topic["id"], "variant": variant, "seed": i, "slots": [{"question_id": "q01", "field_id": field_id, "type": "word", "trap": "none"}]}
+    s["slots"] = fill_values(s, topic, PROFILE, d)
+    d.mkdir()
+    (d / "skeleton.json").write_text(json.dumps(s), encoding="utf-8")
+    return s["slots"][0]["value"]
+
+
+def test_the_old_favourite_waits_one_round_and_then_comes_back(tmp_path):
+    """12 套舊題組都是 diesel：先把沒用過的抽過一輪，之後和別的一樣常出現，不會變成一定不是 diesel。"""
+    topic = next(t for t in TOPICS if t["id"] == "car-rental")
+    for i in range(12):
+        word_set(tmp_path, f"s1-old-{i}", "diesel")
+    got = [draw_word(tmp_path, i, topic, "fuel_policy", "tourist") for i in range(11)]
+    assert set(got[:3]) == {"petrol", "electric", "hybrid"} and Counter(got) == {"petrol": 3, "electric": 3, "hybrid": 3, "diesel": 2}
+
+
+@by_topic
+def test_forty_sets_of_a_topic_spread_every_word_field(topic, tmp_path):
+    seen = {}
+    for i in range(40):
+        for x in run_draw(tmp_path / f"s1-x-{i:04d}", i, topic=topic["id"])["skeleton.json"]["slots"]:
+            if x["type"] == "word" and x.get("value") and x["value"] not in WEEKDAYS:
+                seen.setdefault(x["field_id"], Counter())[x["value"]] += 1
+    often = {f: c for f, c in seen.items() if c.total() >= 8}
+    assert often and {f: c for f, c in often.items() if max(c.values()) > 0.4 * c.total()} == {}
 
 
 @pytest.mark.parametrize("name, text", [("skeleton.json", x) for x in ("{}", "[]", "null", '{"topic": "t", "slots": [{"question_id": "q01"}]}', '{"topic": "t", "slots": null}')]
@@ -323,12 +431,24 @@ def test_a_reply_that_changes_the_value_is_sent_back(given, key):
     assert plan_problems(s, good) == [] and assemble_plan(s, good, "x")["answers"][0]["answer"] == "23 May"
 
 
+def test_a_drawn_word_must_be_used_as_it_is():
+    s = {"topic": "hotel-booking", "variant": "holiday", "recipe": "T0", "seed": 1,
+         "slots": [slot(field_id="view", type="word", trap="distractor", answer_policy="exact_word", value="lake", wrong_value="castle")]}
+    assert 'answer must be exactly "lake"; wrong_value must be exactly "castle".' in build_plan_prompt(next(t for t in TOPICS if t["id"] == "hotel-booking"), s, PROFILE)
+    changed = {"values": [{"question_id": "q01", "answer": "harbour", "wrong_value": "castle"}]}
+    assert plan_problems(s, changed) == ['q01: the program has already chosen this value; `answer` must be exactly "lake".']
+    with pytest.raises(AssembleError, match="照用程式抽好的"):
+        assemble_plan(s, changed, "x")
+    assert plan_problems(s, {"values": [{"question_id": "q01", "answer": "lake", "wrong_value": "castle"}]}) == []
+
+
+@pytest.mark.parametrize("kind", ["word", "date"])
 @pytest.mark.parametrize("key", ["answer", "wrong_value"])
-def test_v13_blocks_a_hand_edited_value(key):
+def test_v13_blocks_a_hand_edited_value(key, kind):
     topic = next(t for t in TOPICS if t["id"] == "hotel-booking")
-    s = next(s for s in (drawn(topic, n) for n in range(200)) if any(x.get("wrong_value") for x in s["slots"]))
+    s = next(s for s in (drawn(topic, n) for n in range(200)) if any(x.get("wrong_value") and x["type"] == kind for x in s["slots"]))
     plan = assemble_plan(s, reply_to(s), "x")
-    target = next(x["question_id"] for x in s["slots"] if x.get("wrong_value"))
+    target = next(x["question_id"] for x in s["slots"] if x.get("wrong_value") and x["type"] == kind)
     script = {"turns": [], "evidence": []}
 
     def v13():
@@ -347,6 +467,7 @@ OLD = json.loads((FIX / "set-sample" / "skeleton.json").read_text(encoding="utf-
 def test_old_skeletons_keep_their_prompt_and_still_assemble():
     topic = next(t for t in TOPICS if t["id"] == OLD["topic"])
     assert not fixed(OLD)
+    assert {s["field_id"] for s in OLD["slots"]} & set(words_of(topic, OLD["variant"]))       # 有現在會抽的文字題（#409）
     prompt = build_plan_prompt(topic, OLD, PROFILE)
     assert "FIXED VALUE" not in prompt
     without_ranges = {**topic, "fields_pool": [{k: v for k, v in f.items() if k != "values"} for f in topic["fields_pool"]]}

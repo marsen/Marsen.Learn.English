@@ -294,7 +294,33 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 2
+      "max_words": 2,
+      "values": {
+        "words": [
+          "nurse",
+          "carpenter",
+          "dentist",
+          "plumber",
+          "journalist",
+          "architect",
+          "florist",
+          "chef"
+        ],
+        "variants": {
+          "student": {
+            "words": [
+              "barista",
+              "cashier",
+              "lifeguard",
+              "receptionist",
+              "tutor",
+              "cleaner",
+              "gardener",
+              "babysitter"
+            ]
+          }
+        }
+      }
     },
     {
       "field_id": "student_number",
@@ -327,7 +353,19 @@
       "max_words": 2,
       "only_variants": [
         "student"
-      ]
+      ],
+      "values": {
+        "words": [
+          "architecture",
+          "chemistry",
+          "economics",
+          "geography",
+          "law",
+          "music",
+          "nursing",
+          "philosophy"
+        ]
+      }
     },
     {
       "field_id": "years_resident",
@@ -400,7 +438,30 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 2
+      "max_words": 2,
+      "values": {
+        "words": [
+          "research",
+          "audiobooks",
+          "workshops",
+          "magazines",
+          "films",
+          "printing",
+          "book club"
+        ],
+        "variants": {
+          "parent": {
+            "words": [
+              "homework",
+              "audiobooks",
+              "comics",
+              "workshops",
+              "films",
+              "book club"
+            ]
+          }
+        }
+      }
     },
     {
       "field_id": "membership_type",
@@ -411,7 +472,17 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "values": {
+        "words": [
+          "annual",
+          "monthly",
+          "standard",
+          "premium",
+          "basic",
+          "digital"
+        ]
+      }
     },
     {
       "field_id": "interest",
@@ -422,7 +493,19 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 2
+      "max_words": 2,
+      "values": {
+        "words": [
+          "astronomy",
+          "history",
+          "poetry",
+          "art",
+          "photography",
+          "music",
+          "wildlife",
+          "cookery"
+        ]
+      }
     },
     {
       "field_id": "visit_frequency",
@@ -432,7 +515,17 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 2
+      "max_words": 2,
+      "values": {
+        "words": [
+          "once",
+          "twice",
+          "three times",
+          "four times",
+          "five times",
+          "six times"
+        ]
+      }
     },
     {
       "field_id": "heard_from",
@@ -443,7 +536,18 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 2
+      "max_words": 2,
+      "values": {
+        "words": [
+          "friends",
+          "relatives",
+          "colleagues",
+          "neighbours",
+          "social media",
+          "leaflets",
+          "posters"
+        ]
+      }
     },
     {
       "field_id": "notification",
@@ -454,7 +558,15 @@
         "none"
       ],
       "answer_policy": "exact_word",
-      "max_words": 1
+      "max_words": 1,
+      "values": {
+        "words": [
+          "email",
+          "text",
+          "post",
+          "voicemail"
+        ]
+      }
     },
     {
       "field_id": "child_age",
