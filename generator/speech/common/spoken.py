@@ -10,6 +10,8 @@ PHONE_RE = re.compile(r"\b\d{5} \d{3} \d{3}\b")
 LONG_NUMBER = r"(?<![\d£$.,])\d{4,}(?![\d,.]\d)"      # 4 位以上的獨立號碼（不含電話段、金額、小數）；validate 的 V26 也用這個
 GROUPS_RE = re.compile(r"^\d{1,3}(?:-\d{1,3})+$")    # read_as 的分組寫法：84-17-263
 EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")          # carol.whitby@example.com；錄音檢查（check.py）比對時也認這種寫法
+MAGNITUDE = r"(?:thousand|million|billion|trillion)"
+BIG_MONEY_RE = re.compile(r"(?P<article>\b[Aa]n? )?£(?P<amount>\d+(?:,\d{3})*(?:\.\d+)?)[ -]?(?P<size>" + MAGNITUDE + r")\b")     # £2.5 million（#414）
 MONEY_RE = re.compile(r"(?P<article>\b[Aa]n? )?£(?P<amount>\d+(?:,\d{3})*)(?:\.(?P<pence>\d{2}))?")
 
 
@@ -35,6 +37,11 @@ def _money(m):
     unit = "pound" if article or amount == "1" else "pounds"     # a £10 deposit 的金額當形容詞用，單位不加 s
     tail = f" {int(pence)}" if pence and int(pence) else ""
     return f"{article}{amount} {unit}{tail}"
+
+
+def _big_money(m):
+    """£2.5 million → 2.5 million pounds；a £2.5 million project 的金額當形容詞用，單位不加 s（#414）。"""
+    return f"{m['article'] or ''}{m['amount']} {m['size']} {'pound' if m['article'] else 'pounds'}"
 
 
 def group_words(groups):
@@ -76,7 +83,8 @@ def prep(text, read_as=None, quantities=True):
         text = say_quantities(text)
     # 4 位以上純數字（房號、郵遞區號、編號）逐位念
     text = re.sub(LONG_NUMBER, lambda m: " ".join(DIGIT[int(c)] for c in m.group(0)), text)
-    # 金額：單位念在數字後面，數字交給語音引擎
+    # 金額：單位念在數字後面，數字交給語音引擎；帶 million 這類字的要先換（#414），不然會變成 2 pounds.5 million
+    text = BIG_MONEY_RE.sub(_big_money, text)
     return MONEY_RE.sub(_money, text)
 
 
@@ -222,11 +230,58 @@ def _int(m):
     return int(m[0].replace(",", ""))
 
 
-def say_numbers(text):
-    """把 prep 之後還留著的阿拉伯數字改成英文字。新的語音模型看到數字常念錯，Kokoro 不需要。"""
+DECIMAL_RE = re.compile(r"(?<![\w£$€.,:])(?P<int>\d{1,3}(?:,\d{3})+|\d+)\.(?P<frac>\d+)(?![.,:]?\d)(?![A-Za-z])")
+PERCENT_SIGN = re.compile(r"\s*%")
+DECIMAL_UNIT = re.compile(
+    r"\s*[%°]|(?:\s+|-)(?:per|percent|percentage|out of|times|fold|points?|" + MAGNITUDE + r"|"
+    r"(?:kilo|centi|milli|micro|nano)?met(?:re|er)s?|km|cm|mm|microns?|miles?|yards?|feet|foot|inch(?:es)?|light[- ]years?|"
+    r"(?:kilo|milli|micro)?grams?|kilos?|kg|tonnes?|tons?|pounds?|ounces?|(?:milli)?lit(?:re|er)s?|pints?|gallons?|"
+    r"(?:milli)?seconds?|minutes?|hours?|days?|weeks?|months?|years?|decades?|centur(?:y|ies)|"
+    r"square|cubic|hectares?|acres?|degrees?|(?:kilo)?calories?|knots?|decibels?|(?:kilo|mega)?hertz|"
+    r"(?:kilo|mega|giga)?(?:watts?|watt-hours?|joules?|volts?)|(?:kilo|mega)?pascals?)\b", re.IGNORECASE)
+
+
+def decimals(text):
+    """文字裡的小數（#414）：[(match, 後面有沒有單位, 念的時候要不要念 point)]。金額、時間 7:30、版本號 2.5.1 不算。
+    要有證據才念 point，沒證據的不動（7.30 可能是時間，a 4.3 drawn from 2,000 這種舊稿照舊）：
+    ① 後面有單位、量級、per cent、times（3.7 metres、2.5 million、a 2.5-metre wave）
+    ② 0 開頭、有千分位、小數 3 位以上（0.5、12,000.5、1.125）
+    ③ 前面有 about、over…，而且寫法不像時間（about 2.5；about 7.30 不算）
+    ④ 用 to／and／or 接的後一個數已經算（from 1.4 to 3.7 metres 的 1.4；後面有單位也跟著算有）"""
+    ms = list(DECIMAL_RE.finditer(text))
+    unit, say = [], []
+    for m in ms:
+        timey = bool(re.fullmatch(r"[1-9]|1\d|2[0-4]", m["int"]) and re.fullmatch(r"[0-5]\d", m["frac"]))
+        unit.append(bool(DECIMAL_UNIT.match(text, m.end()) or (not timey and QTY_UNIT.match(text, m.end()))))   # At 7.30 students arrive 是時間
+        cue = not timey and QTY_CUE.search(text[max(0, m.start() - 30):m.start()])
+        say.append(bool(unit[-1] or m["int"] == "0" or "," in m["int"] or len(m["frac"]) > 2 or cue))
+    for i in range(len(ms) - 2, -1, -1):
+        if QTY_LINK.match(text[ms[i].end():ms[i + 1].start()]):
+            unit[i], say[i] = unit[i] or unit[i + 1], say[i] or say[i + 1]
+    return list(zip(ms, unit, say))
+
+
+def say_decimals(text, loose=False):
+    """3.7 metres → three point seven metres、2.05 per cent → two point zero five per cent、4.5% → four point five per cent。
+    loose=True 只給錄音檢查聽到的字用：每個小數都念 point。"""
+    out, last = [], 0
+    for m, _, say in decimals(text):
+        if say or loose:
+            out += [text[last:m.start()], number_words(int(m["int"].replace(",", ""))), " point ", " ".join(DIGIT[int(c)] for c in m["frac"])]
+            last = m.end()
+            percent = PERCENT_SIGN.match(text, last)
+            if percent:
+                out.append(" per cent")
+                last = percent.end()
+    return "".join(out) + text[last:]
+
+
+def say_numbers(text, loose=False):
+    """把 prep 之後還留著的阿拉伯數字改成英文字。新的語音模型看到數字常念錯，Kokoro 不需要。loose 見 say_decimals。"""
     def clock(m):
         h, mm = int(m[1]), int(m[2])
         return number_words(h) + (" o'clock" if mm == 0 else " oh " + number_words(mm) if mm < 10 else " " + number_words(mm))
+    text = say_decimals(text, loose)                       # 要在千分位、整數之前，不然 3.7 會變成 three.seven（#414）
     text = re.sub(r"\b(\d{1,2}):(\d{2})\b", clock, text)
     text = re.sub(r"\b(\d+)(?:st|nd|rd|th)\b", lambda m: ordinal_words(int(m[1])), text)
     text = re.sub(r"\b" + COMMA_NUMBER + r"\b(?!\.\d)", lambda m: number_words(int(m[0].replace(",", ""))), text)     # 金額留下的 1,250 pounds（#315）
