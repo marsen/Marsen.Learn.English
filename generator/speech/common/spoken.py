@@ -20,11 +20,11 @@ AFTER_POUNDS = frozenset("""
 a about above across after again ago all aside already also although altogether always an and annually any apart are as at away back because been before below
 between but by can cash change cheaper could did do does down during each either else even ever every except extra for from had has have he her here hers him his
 how however i if in including inside instead into is it its itself just last later least left less like maybe me might more most much must my never next no nor not now
-of off on once one only onto or our out over overall per perhaps plus quite rather really return right she should since so some still such than that the their them
+of off on once one only onto or our out over overall per perhaps please plus quite rather really return right she should since so some still such than that the their them
 then there these they this those though through throughout to today together tomorrow tonight too total towards under unless until up upwards upfront very via
 was we were what when where whereas wherever whether which while who whole whose why will with within without worth would yesterday yet you your
-applies buys comes costs counts covers gets gives goes helps includes lasts makes means pays sounds takes
-awarded borrowed bought brought built came cost earned fell found gave given got grew grows invested kept lent lost made needed owed paid raised saved
+applies buys comes counts covers gets gives goes helps includes lasts makes means pays sounds takes
+awarded borrowed bought brought built came earned fell found gave given got grew grows invested kept lent lost made needed owed paid raised saved
 sold spent taken took went won
 """.split())
 _DETERMINER = r"(?:the|(?<!\bis )(?<!\bwas )(?:this|that)|its|their|our|your|my|his|her|each|every|another)"
@@ -48,7 +48,11 @@ def money_as_adjective(text, start, end, joined=False):
     if _ARTICLE.search(before):
         return True
     noun = bool(follow and takes_noun(follow[1]))
-    return noun and (joined or bool(_BEFORE_ADJECTIVE.search(before)))
+    return noun and (joined or after_determiner(before))
+
+
+def after_determiner(before):
+    return bool(_BEFORE_ADJECTIVE.search(before))
 
 
 def letter_text(letter):

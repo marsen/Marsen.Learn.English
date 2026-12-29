@@ -94,6 +94,8 @@ def test_what_is_allowed_is_read_out_right(written, said):
 @pytest.mark.parametrize("text, said", [
     ("My number is 38165.", "My number is three eight one six five."),
     ("The one under my name is 2918460.", "The one under my name is two nine one eight four six zero."),
+    ("Sorry, 582937.", "Sorry, five eight two nine three seven."),
+    ("The last four digits are 5216.", "The last four digits are five two one six."),
     ("Was that 5280?", "Was that five two eight zero?"),
     ("Your reference is 0482.", "Your reference is zero four eight two."),
     ("It's 07700 900 418.", "It's oh double seven double oh, nine double oh, four one eight."),
@@ -118,15 +120,15 @@ def test_spelling_and_read_as_pass():
 BLOCKED = """\
 ¥500 a day | $3,000 | €2.5 million | ₩500 | £2.5m | £300k | £12.5 | £0.50 | £.50 | £1.99p | £3,000-a-year | £2.5 million-a-year | £20-odd | £5 50 | £2 and a half million
 £10 up to £20 million | £10 to around £20 million | £10 to £20 million | between £10 and 20 million | £10, or £20 to £30 million | £10 Million | £2.5 Million | £5-£10 | £5 – £10 | £1.5–2 million
-two £5 notes | £4.99 strikes most of us | the £20 million allocated to it | the £3  ticket
+two £5 notes | £4.99 strikes most of us | the £20 million allocated to it | the £3  ticket | that £2 million costs us | the £10 return | the £10 million Dr Hall raised | the £10 people pay
 3200 bridges | the 1987 flood | 23 August, 1957 | 1500 BC | in 1450 homes | in 1450 wells | in 1450 men | between 1200 and 1500 people | from 1450 to 2,000 metres | by 2100 | 1995-1998 | 2019-20 | 2019/20
-the total is 3250 | the number of visitors is 3250 | about 1995 | 30000 pieces | 300 000 people | 528 416 073 | 5 20 people | 12,34 | 1000th | 1,001st | 1,450kg
-at 7.30 | 1.25 to 2 metres | 1.5 to 2,000 metres | a score of 4.3 | a magnitude of 6.5 | 2.5.1 | 2.5x | .5 metres
+the total is 3250 | the number of visitors is 3250 | about 1995 | 30000 pieces | the total came to 32512 | a 2012 study | 300 000 people | 528 416 073 | 5 20 people | 12,34 | 1000th | 1,001st | 1,450kg
+at 7.30 | 1.25 to 2 metres | 1.5 to 2,000 metres | a score of 4.3 | a magnitude of 6.5 | 2.5.1 | 2.5x | .5 metres | at 10.30 hours | 1.25 hours | 9.05 per day | 3.50 pounds | a 2.1 degree in history
 00:30 | 14:00 | 24:15 | 7:30pm | 7:00 a.m. | 7am | 7 pm | 3:1 | 16:9
 No. 5 | no. 5 | 5-10 minutes | 5 - 10 minutes | 5—10 minutes | 24/7 | 1/2 | 3 1/2 | 2½ | -5 degrees | −5 degrees | 5 x 3 | 5 × 3 | #5 | 4x4 | 10%% | 20°C
 30mph | 30 mph | 5 km | 5-km run | 3 m | 6 mins | 50p | 5 oz | km/h | 5k | 10K
 the 60s | the ’60s | under-16s | 1980s and 90s | 1st/2nd
-Henry VIII | Elizabeth II | George V | World War II | Type II | CO2 | A4 | M25 | B12 | X4 | COVID-19 | Boeing 747-400 | 3D | MP3
+Henry VIII | Elizabeth II | George V | World War II | Type II | CO2 | A4 | M25 | B12 | X4 | COVID-19 | Boeing 747-400 | 3D | MP3 | 4B | SW1A
 NASA | GCSE | MSc | pH | Ph.D. students | I.D. card | e.g. this | etc. | approx. five | Prof. Hall | Fig. 3 | and/or | R&D | a & b | *very* | example.com | NOT
 020 7946 0018 | +44 7700 900418 | 07700 900418 | call 999 | ring 101 for help | tom92@example.com | sm.kt@example.com | word–word | so… | 48\u00a0500 homes""".replace("%%", "%")
 
@@ -143,7 +145,7 @@ SUGGESTED = """\
 £500 | 500 dollars | 4.5 per cent | 5,000 | £2.50 | £3 | £3,000 | fifty pence | 20 degrees Celsius | the 1960s | the sixties | under-sixteens | 5 to 10 minutes | from 1914 to 1918 | minus 5 degrees
 half | two thirds | 24 hours a day | 2019 to 2020 | 7:30 | 7 a.m. | three to one | two point five point one | 07700 900 123 | zero four eight | 30 miles an hour | 50 pence | carbon dioxide | bus number 4
 six point five | from 1995 to 1998 | 1,450 homes | in 1995, homes were cheap | the £3 ticket | at £3, it is cheap | notes worth £5 | the £20 million that was spent | nine nine nine
-in 1987 | twenty-one hundred | Henry the Eighth | the First World War | for example | a 5-kilometre walk | acidity of eight point one | the American space agency | £10 million | £10 million to £20 million"""
+in 1987 | twenty-one hundred | Henry the Eighth | the First World War | for example | a 5-kilometre walk | a score of eight point one | an hour and a quarter | an upper second | flat four B | S W one | £3.50 | a study in 2012 | the American space agency | £10 million | £10 million to £20 million"""
 
 
 @pytest.mark.parametrize("good", [x.strip() for line in SUGGESTED.splitlines() for x in line.split(" | ")])
@@ -162,7 +164,7 @@ def test_the_message_says_how_to_rewrite():
 
 
 def test_the_note_for_the_writer_only_shows_forms_that_pass():
-    for good in ("1,450 homes", "2.5 million", "3.7 metres", "£10 million to £20 million", "at £4.99, it looks cheap", "the £3 ticket", "in 1987", "May 2010", "from 1914 to 1918",
+    for good in ("1,450 homes", "2.5 million", "3.7 metres", "£10 million to £20 million", "at £4.99, it looks cheap", "the £3 ticket", "in 1987", "May 2010", "a study in 2012", "the flood of August 1987", "from 1914 to 1918",
                  "7:30", "7 a.m.", "the 23rd of May", "07700 900 123", "5 to 10 minutes", "5-year-old"):
         assert good in SAY_NOTE and say_problems(f"It was {good}.") == []
     assert "The number is 38165." in SAY_NOTE and say_problems("The number is 38165.") == []

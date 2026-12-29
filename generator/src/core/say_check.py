@@ -37,8 +37,13 @@ _HANGING = re.compile(r"(?P<n>[1-9]\d{0,2})-")                        # 5- to 7-
 _LONG = re.compile(rf"(?P<n>\d{{4,}}){_TAIL}")
 
 _ID_CUE = re.compile(r"\b(?:(?:number|code)(?! of)|reference|ID|card|licen[cs]e|passport|account|membership|policy|invoice)\b"
-                     r"|\b(?:it's|it is|says|that|that's)(?:,? (?:um|er|uh|only|just))?,? $|\bis $", re.IGNORECASE)
+                     r"|\b(?:it's|it is|says|that|that's)(?:,? (?:um|er|uh|only|just))?,? $"
+                     r"|\b(?:ends? in|digits are) $", re.IGNORECASE)
+_LONG_ID_CUE = re.compile(r"(?:\bis |^[\"'“‘(]*|[,:;] )$")                     # 5 位以上沒寫逗號的，單獨講也看得出是編號（Sorry, 582937.）
 _EMERGENCY = re.compile(r"\b(?:call|dial|ring|phone|NHS)(?:ing|led|ed)? $", re.IGNORECASE)
+_NOUN_OR_NOT = {"change", "return", "off", "cash", "right", "people", "children", "women", "men"}      # the £10 return／the £10 people pay：可能是名詞也可能不是
+_CLOCK_LIKE = re.compile(r"(?:[1-9]|1\d|2[0-4])\.[0-5]\d")
+_CLOCK_UNIT = re.compile(r"[ -](?:hours?|minutes?|seconds?|days?|weeks?|months?|years?|times|out of|points?|pounds?|per (?!cent\b))")
 _SURE_YEAR = re.compile(r"\b(?:year|early|mid|late|circa) $|\bmid-$", re.IGNORECASE)
 _HEDGED = r"(?: (?:up|or so|right|all the way|perhaps|maybe))?"
 _SMALL_FIRST = re.compile(rf"£(?P<a>\d{{1,3}})(?:\.\d+)?(?:{_HEDGED},? to(?: [a-z]+){{0,3}}|(?<=\d) (?:and|or)(?: (?:up to|around|about|nearly|almost|over|roughly|perhaps|maybe|some|even|as much as|"
@@ -65,8 +70,9 @@ HINTS = [      # (看起來像, 說明, 怎麼寫)；只用來挑說明，擋不
     (r"\d:\d", "時間或比例", "write a time as 7:30 or 7 a.m., from 1:00 to 23:59; write a ratio in words (three to one)"),
     (r"^\d+\.\d+\.", "多個小數點", 'write it in words ("two point five point one")'),
     (r"^0\d", "0 開頭的數字", "write a phone number as 07700 900 123; write any other code in words, digit by digit (zero four eight)"),
+    (r"^\d{1,3}[A-Z]$", "數字黏著字母", "write it in words (flat four B)"),
     (r"^\d[\d,.]*[a-z]+$", "數字黏著單位", "write the unit in full after a space (3.7 metres, 30 miles an hour, 50 pence, 8 a.m.)"),
-    (r"^[A-Za-z]+-?\d", "字母黏著數字", 'write it in words ("carbon dioxide", "bus number 4")'),
+    (r"^[A-Za-z]+-?\d", "字母黏著數字", 'write it in words ("carbon dioxide", "bus number 4", a postcode as "S W one")'),
 ]
 
 
@@ -88,17 +94,13 @@ def _hint(core):
 
 
 class _Slice:
-    """一片錄音的檢查。mark() 把認得的片段換成記號、記下念法；bad() 記問題。"""
+    """一片錄音的檢查。replace() 把認得的片段換成記號、記下念法；bad() 記問題。"""
 
     def __init__(self, text):
         self.text, self.said, self.out = text, [], []
 
     def bad(self, piece, what, fix):
         self.out.append((f"「{piece}」（{what}）錄音不確定念得對", f'"{piece}": {fix}.'))
-
-    def mark(self, said):
-        self.said.append(said)
-        return _MARK
 
     def expected(self):
         said = iter(self.said)
@@ -180,7 +182,8 @@ def _money(s, a, b, m):
     if word and not single and spoken.takes_noun(word):
         s.bad(piece, "看不出金額是不是在形容後面的字",
               'put "a", "the" or "each" straight before the amount if it describes the next word (the £3 ticket), or keep the two apart ("the ticket costs £3", "at £3, it")')
-    elif word and adjective and not article and not tail and (re.search(r"(?:[^s]s|ed)$", word.lower())):
+    elif word and not article and not tail and (adjective or spoken.after_determiner(s.text[:a])) and (
+            word.lower() in _NOUN_OR_NOT or word[0].isupper() and word != "I" or adjective and re.search(r"(?:[^s'’]s|ed)$", word.lower())):
         s.bad(piece, "看不出金額是不是在形容後面的字", 'keep the amount and the next word apart ("notes worth £5", "the £20 million that was spent")')
     unit = "pound" if single else "pounds"
     if big:
@@ -214,7 +217,8 @@ def _long(s, a, b, core, m, quantities):
             s.bad(core, "看不出是年份還是數量", f"write a quantity with a comma ({int(n):,}), or a year as \"in {n}\"")
         return quantities[a] + m["tail"]
     ends = not after or re.match(r"[.,!?;:)\"'”’]", after)
-    if m["tail"] or not ends or not (cue := _ID_CUE.search(s.text[:a])) or (cue[0] == "is " and len(n) < 5) or year_like or n.endswith("00"):
+    is_code = _ID_CUE.search(s.text[:a]) or (len(n) >= 5 and _LONG_ID_CUE.search(s.text[:a]))
+    if m["tail"] or not ends or not is_code or year_like or n.endswith("00"):
         groups = "-".join(n)
         year = f'; write a year with "in" or a month (in {n}, August {n})' if year_like else ""
         year = f"; write this year in words ({spoken.year_words(int(n))})" if len(n) == 4 and 2100 <= int(n) <= 2199 else year
@@ -253,6 +257,10 @@ def _numbers(s):
             said = _decimal_words(m["n"], m["frac"]) + m["tail"]
             if not says_point.get(a):
                 s.bad(core, "看不出是小數還是時間", ADD_UNIT)
+            elif _CLOCK_LIKE.fullmatch(core) and _CLOCK_UNIT.match(text[b:]):
+                s.bad(core + _CLOCK_UNIT.match(text[b:])[0], "看不出是小數、時間還是金額", 'write a time as 7:30, a price as £3.50, and a length of time in words ("an hour and a quarter")')
+            elif re.search(r"\b[Aa] $", text[:a]) and re.match(r"2\.[12] degree(?:[.,;)?!]|$| in\b| from\b)", text[a:]):
+                s.bad(f"{core} degree", "學位等級", 'write "an upper second" or "a lower second"')
         elif m := _WHOLE.fullmatch(core):
             said = _whole(s, a, b, core, m)
         elif _HANGING.fullmatch(core) and re.match(r"(?: (?:to|and|or)|,) \d", text[b:]):
@@ -307,7 +315,7 @@ def _check_words(s):
         if ends_with_dot and re.match(r" [a-z]", after) and word.lower() not in TITLES and word != "St" and not re.fullmatch(r"[A-Z]", word) and "..." not in token:
             s.bad(token.replace(_MARK, "…"), "縮寫", "write the word in full, without a full stop in the middle of the sentence")
             continue
-        if word == "St" and re.match(r" [A-Z]", after):
+        if word == "St" and re.match(r" [A-Z]", after) and not re.search(r"\S [A-Z][\w']* $", text[:m.start()]):
             continue
         after_number = re.search(_MARK + r"(?:[a-z-]*) $", text[:m.start()]) and not text[:m.start()].endswith("- ")
         if after_number and (word.lower() in UNIT_LETTERS and not (word.isupper() and word in CAPS) or (word == "in" and re.match(r"[.,;)]|$", text[m.end() - (len(m[0]) - len(token)):]))):
@@ -375,11 +383,11 @@ SAY_NOTE = "\n".join([
     "## How to write numbers and abbreviations (a program checks every turn)",
     "The transcript is turned into speech by a machine, so write only forms it is sure to read correctly:",
     "- Quantities of 1,000 or more: with commas (1,450 homes; 48,500). Up to 999: plain digits. Very large ones: 2.5 million.",
-    "- Decimals: with a unit in full straight after (3.7 metres, 4.5 per cent); any other decimal in words (a pH of eight point one is \"acidity of eight point one\").",
+    "- Decimals: with a unit in full straight after (3.7 metres, 4.5 per cent); any other decimal in words (a score of eight point one). A length of time with a fraction in words (an hour and a quarter).",
     "- Money: £3, £2.50, £3,000, £2.5 million (small letters, one space). Both ends of a range get their size: £10 million to £20 million. Less than a pound: fifty pence. "
     "If the amount describes the next noun, put \"a\" or \"the\" straight before it (the £3 ticket). Never put a verb or another noun straight after an amount in any other case: "
     "\"at £4.99, it looks cheap\", not \"£4.99 looks cheap\".",
-    "- Years: with \"in\", \"since\", \"from ... to\" or a month before them (in 1987, May 2010, from 1914 to 1918), and a comma or a verb after them, not a plural noun. Decades: the 1960s, or \"the sixties\". From 2100 on: in words.",
+    "- Years: with \"in\", \"since\", \"from ... to\" or a month before them (in 1987, May 2010, from 1914 to 1918), and a comma after them if a noun or a verb comes next. Say \"a study in 2012\" or \"the flood of August 1987\", never \"a 2012 study\" or \"the 1987 flood\". Decades: the 1960s, or \"the sixties\". From 2100 on: in words.",
     "- Times: 7:30, or 7 a.m. (never 7.30, 7am, 7:00 a.m. or 14:00). Dates: 23 May, the 23rd of May.",
     "- Phone numbers: 07700 900 123. Any other number of 4 or more digits that is a code: no comma or spaces, at the end of a sentence that says what it is (\"The number is 38165.\"). "
     "If the code is between 1000 and 2099 or ends in 00, also add \"read_as\" to that turn, for example \"read_as\": {\"1384\": \"1-3-8-4\"}.",
