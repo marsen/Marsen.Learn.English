@@ -13,7 +13,7 @@ import time
 from pathlib import Path
 
 from .content import content_for, load_content
-from .core.answer import full_key, read_fixes
+from .core.answer import full_key, read_added
 from .core.events import log_event, usage_event
 from .core.jsonio import dumps, read_json
 from .core.listen import describe, find_mismatches, section_heard, unclear_of, wrong_answers
@@ -114,7 +114,7 @@ def listen(d, flags, out=print, transcribe=None, provider=None):
         if not (sd / "plan.json").exists():
             raise StepError(f"找不到題組資料夾 {sd}（或裡面沒有 plan.json）", 1)
         paper, script = read_json(sd / "paper.json"), read_json(sd / "script.json")
-        plan = full_key(read_json(sd / "plan.json"), paper, read_fixes(sd), articles=False)
+        plan = full_key(read_json(sd / "plan.json"), paper, read_added(sd), articles=False)
         heard_of = section_heard(heard["turns"], sec["section"] if is_exam else None)
         evidence = {e["question_id"]: e for e in script.get("evidence", [])}
         found = find_mismatches(plan, script, heard_of)

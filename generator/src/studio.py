@@ -7,7 +7,7 @@ import tomllib
 from pathlib import Path
 
 from .content import content_for
-from .core.answer import full_key, read_fixes
+from .core.answer import full_key, read_added
 from .core.jsonio import read_json
 from .core.meta import check_chain, has_meta, load_meta, read_set
 from .core.report import build_report
@@ -77,7 +77,7 @@ def draft_of(d, content):
     st = {o["stage"]: o for o in check_chain(meta, set_, content)}
     paper, plan, script, timing = (read_json(d / n) for n in ("paper.json", "plan.json", "script.json", "audio/timing.json"))
     transcript, _ = build_transcript(script, timing, [a["question_id"] for a in plan["answers"]])
-    key = full_key(plan, paper, read_fixes(d))
+    key = full_key(plan, paper, read_added(d))
     audio = (d / "audio/full.mp3").read_bytes()
     return build_set_json(meta, set_, st, paper, plan, script, timing, key, transcript, build_report(d, content), audio), None
 

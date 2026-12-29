@@ -9,7 +9,7 @@ import re
 from pathlib import Path
 
 from ...core.events import logged_generate
-from ...core.answer import ARTICLE_RULE, count_words, full_key, instruction_limit, read_fixes, takes_article
+from ...core.answer import ARTICLE_RULE, count_words, full_key, instruction_limit, read_added, read_fixes, takes_article
 from ...core.jsonio import dumps, read_json
 from ...core.normalize import normalize
 from ...core.prompt_kit import fill, read_step_prompt, section_of
@@ -63,8 +63,8 @@ def fix_answers(d, gate, flags, out, add=True, can_rewrite=True):
     不然剛做完的審稿會過期，人 accept 之後走不下去（#309）。"""
     d = Path(d)
     paper, script = read_json(d / "paper.json"), read_json(d / "script.json")
-    fixes = read_fixes(d)
-    plan = full_key(read_json(d / "plan.json"), paper, fixes, articles=False)
+    fixes = read_fixes(d)                                   # 存檔只存 AI 補的；給 AI 看的清單另含對話說了前導字的（#415）
+    plan = full_key(read_json(d / "plan.json"), paper, read_added(d), articles=False)
     by_id = {a["question_id"]: a for a in plan["answers"]}
     problems = [f for f in gate if f.get("category") == FIXABLE and f.get("question_id") in by_id]
     replies = {}

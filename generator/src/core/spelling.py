@@ -49,6 +49,14 @@ def foreign_words(country):
     return _US if country == "GB" else _GB if country == "US" else {}
 
 
+def spellings(word):
+    """這個字的英美兩種拼法（小寫、英式在前）；沒有另一種拼法就只有它自己。"""
+    w = word.lower()
+    gb = _US.get(w, w)
+    us = _GB.get(gb)
+    return [gb, us] if us else [gb]
+
+
 def spelling_problems(texts, country):
     """texts：[(位置, 文字)]。回傳 [(位置, 寫錯的字, 建議的寫法)]，同一個位置同一個字只報一次。"""
     bad = foreign_words(country)

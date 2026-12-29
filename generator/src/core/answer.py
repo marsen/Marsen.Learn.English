@@ -4,6 +4,7 @@ from pathlib import Path
 
 from .jsonio import read_json
 from .normalize import normalize
+from .spelling import spellings
 
 MONTHS = {
     "january": 1, "jan": 1, "february": 2, "feb": 2, "march": 3, "mar": 3, "april": 4, "apr": 4, "may": 5,
@@ -32,6 +33,12 @@ _NOT_WORDCHAR_AFTER = r"(?![^\W_])"
 INSTRUCTION_LIMITS = {"ONE": 1, "TWO": 2, "THREE": 3}
 ARTICLES = ("a", "an", "the")
 NOT_NOUNS = ("once", "twice", "thrice")
+# 客人常在答案前面多說的字（some cheese、my cousins），照寫意思一樣，自動補收（#415）
+LEAD_WORDS = ("some", "my", "your", "our", "his", "her")
+# 認得、但不補收：判斷「前面已經有這種字」時一起看
+DETERMINERS = (*ARTICLES, *LEAD_WORDS, "their")
+# 答案後面接這些字，答案本身就是完整的名詞（some medicine in there）；接別的字可能還沒說完（our harbour shop），不補
+AFTER_ANSWER = ("in", "at", "on", "for", "to", "from", "with", "of", "over", "back", "here", "there", "who", "told", "said", "recommended", "went", "is", "are", "was", "were")
 ARTICLE_RULE = "a leading a/an/the is also right if the whole answer stays within the word limit"
 
 
@@ -94,7 +101,7 @@ def article_variants(answer, limit):
     """多寫冠詞也算對的寫法。加上冠詞後超過字數就不算；結尾是 s 的多半是複數，不加 a／an。
     大寫開頭（星期、專有名詞）、含數字、次數副詞前面不會有冠詞，不補。"""
     words = answer.split()
-    if not words or words[0].lower() in ARTICLES or count_words(answer) + 1 > limit:
+    if not words or words[0].lower() in DETERMINERS or count_words(answer) + 1 > limit:
         return []
     if answer[0].isupper() or re.search(r"[0-9]", answer) or answer.lower() in NOT_NOUNS:
         return []
@@ -114,8 +121,93 @@ def takes_article(a):
     return a["type"] == "word" and a["answer_policy"] == "exact_word"
 
 
+_AFTER_OK = re.compile(rf"""\s*(?:$|[.,;:!?…)"”–—])|\s+-\s|\s+(?:{'|'.join(AFTER_ANSWER)})(?![\w-])""", re.IGNORECASE)
+_DENIED = re.compile(r"(?:(?<![\w'-])not|n't)\s+\Z", re.IGNORECASE)
+_PRINTED_DETERMINER = re.compile(rf"(?:(?<![\w'-])(?:{'|'.join((*DETERMINERS, 'any', 'no', 'this', 'that', 'these', 'those'))})|\w's|s')\s*$", re.IGNORECASE)
+
+
+def _same_word_key(s):
+    """比對用：不分大小寫、連字號和英美拼法。"""
+    return [spellings(w)[0] for w in _dash_to_space(s).split()]
+
+
+def _spoken_lead(text, forms):
+    """對話這一輪緊接在答案前面的前導字。沒說、說了兩種、說的是「不是」（not my car）、或答案後面還沒說完，都是 None。"""
+    text = re.sub("[‘’ʼ]", "'", text)
+    leads, complete, denied = set(), False, False
+    for form in forms:
+        words = r"[\s-]+".join(f"(?:{'|'.join(map(re.escape, spellings(w)))})" for w in _dash_to_space(form).split())
+        for m in re.finditer(rf"(?<![\w'-])({'|'.join((*LEAD_WORDS, 'their'))})\s+{words}(?![\w'-])", text, re.IGNORECASE):
+            leads.add(m.group(1).lower())
+            complete = complete or bool(_AFTER_OK.match(text, m.end()))
+            denied = denied or bool(_DENIED.search(text, 0, m.start()))
+    lead = leads.pop() if len(leads) == 1 and complete and not denied else None
+    return lead if lead in LEAD_WORDS else None
+
+
+def _takes_lead(form):
+    """這個寫法前面能不能加前導字：大寫開頭（專有名詞）、含數字、已經有冠詞或前導字的不能。"""
+    words = form.split()
+    return bool(words) and not form.strip()[0].isupper() and not re.search(r"[0-9]", form) and words[0].lower() not in DETERMINERS
+
+
+def _printed_before(paper, qid):
+    """題目卷上空格前面緊接著印的字；空格在最前面時是那一列的標題（整句的列不印標題）。"""
+    for r in paper.get("rows") or []:
+        before = "" if r.get("inline") else str(r.get("label") or "")
+        for p in r.get("parts") or []:
+            if p.get("blank") == qid:
+                return before
+            before = str(p.get("text") or "")
+    return ""
+
+
+def _evidence_text(script):
+    """{題號: 證據那一輪說的話}。AI 回覆可能缺欄位（之後驗證會擋），缺的就不收。"""
+    said = {t.get("id"): t["text"] for t in script["turns"] if isinstance(t, dict) and isinstance(t.get("id"), str) and isinstance(t.get("text"), str)}
+    return {e.get("question_id"): said[e.get("turn")] for e in script.get("evidence") or []
+            if isinstance(e, dict) and isinstance(e.get("question_id"), str) and isinstance(e.get("turn"), str) and e["turn"] in said}
+
+
+def find_lead_forms(plan, paper, script):
+    """對話真的說出「前導字＋答案」、照寫又沒超過字數的寫法（#415）：[{question_id, accepted}]，只列有的題。
+    拿不準的一律不補，留給 AI 審稿。"""
+    limit, said, out = instruction_limit(paper), _evidence_text(script), []
+    for a in plan["answers"]:
+        q = a["question_id"]
+        if not takes_article(a) or q not in said or _PRINTED_DETERMINER.search(re.sub("[‘’ʼ]", "'", _printed_before(paper, q))):
+            continue
+        known = [a["answer"], *(a.get("accepted") or [])]
+        wrong = _same_word_key(a.get("wrong_value") or "")
+        wrong = wrong[1:] if wrong and wrong[0] in DETERMINERS else wrong
+        forms = [x for x in known if _takes_lead(x)]
+        lead = _spoken_lead(said[q], forms)
+        found = [f"{lead} {x}" for x in forms if lead and _same_word_key(x) != wrong and _spoken_lead(said[q], [x])]
+        have = {normalize(x) for x in known}
+        found = [x for x in dict.fromkeys(found) if normalize(x) not in have and count_words(x) <= limit]
+        if found:
+            out.append({"question_id": q, "accepted": found})
+    return out
+
+
+def read_added(d):
+    """plan 以外補收的寫法：AI 補的（answer_fix.json）＋對話說了前導字的（script.json 的 lead_forms）：{題號: [寫法]}。
+    稿子可能手改過，lead_forms 只收對話現在還有說的。沒有 lead_forms 的舊題組就是 read_fixes。"""
+    added, f = read_fixes(d), Path(d) / "script.json"
+    script = read_json(f) if f.exists() else {}
+    if not script.get("lead_forms"):
+        return added
+    said = _evidence_text(script)
+    for x in script["lead_forms"]:
+        q = x["question_id"]
+        still = [form for form in x["accepted"] if _spoken_lead(said.get(q, ""), [form.split(" ", 1)[1]]) == form.split(" ", 1)[0]]
+        if still:
+            added[q] = [*added.get(q, []), *still]
+    return added
+
+
 def full_key(plan, paper, fixes, articles=True):
-    """完整的答案清單：plan 的可接受答案，加上 AI 補的，再加上一般文字答案的冠詞寫法。不改動傳進來的 plan。
+    """完整的答案清單：plan 的可接受答案，加上補收的（fixes，見 read_added），再加上一般文字答案的冠詞寫法。不改動傳進來的 plan。
     articles=False 給 AI 看：冠詞用一句規則說明就好，一條條列出來它會去挑 `a posture` 這種寫法的毛病。"""
     limit = instruction_limit(paper)
     answers = []
