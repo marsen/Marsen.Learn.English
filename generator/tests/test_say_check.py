@@ -5,7 +5,7 @@ import re
 import pytest
 
 from src.content import load_content
-from src.core.say_check import _PRICED, _PRICED_KIND, CAPS, HINTS, SAY_NOTE, SAY_RULES, WORDS, say_problems, script_say_problems, spoken
+from src.core.say_check import _PRICED, _PRICED_KIND, _VERB_TOO, CAPS, HINTS, SAY_NOTE, SAY_RULES, WORDS, say_problems, script_say_problems, spoken
 from src.orchestrator import run_stages
 from src.runner import run_step
 from src.steps import step_by_name
@@ -329,7 +329,7 @@ def test_problems_name_the_turn():
 
 SURE_POUND = """\
 the £10 deposit | the £2.5 million project | a £10 deposit | a £60 one | a £10 all-day ticket | a £20 return ticket | the £3 bus fare | the £25 tickets | the £35 annual membership | the £20 million government grant
-your £45 room | each £10 ticket | a separate £3 ticket | an extra £10 fee | the £4.50 ticket | the £2.5-million bridge | a £2.5-million repair"""
+your £45 room | each £10 ticket | a separate £3 ticket | the full £10 fee | the £4.50 ticket | the £2.5-million bridge | a £2.5-million repair"""
 SURE_POUNDS = """\
 £10 today | £10 per person | £10 a week | £5 each | £10 more | £10 extra | £10 off | £10 cheaper | £10 altogether | £10 last week | the £20 million spent on it | the £90 million that was set aside
 the £12 applies to it | the £10 is paid | the £5 for lunch | the £20 million the council gave | for every £10 spent | an extra £10 per night | a further £2 million a year | the £90 million a year that it costs | £4 million restoring the canal | £10 million annually"""
@@ -409,9 +409,63 @@ def test_an_activity_after_an_amount_is_never_taken_for_the_thing_it_buys(word):
 
 
 def test_a_fee_for_an_activity_and_a_plain_spending_still_pass():
-    for text, unit in (("Pay the £10 parking fee.", "ten pound parking"), ("There's an extra £5 booking charge.", "five pound booking"), ("It is a £2 million building.", "two million pound building"),
+    for text, unit in (("Pay the £10 parking fee.", "ten pound parking"), ("There's a separate £5 booking charge.", "five pound booking"), ("It is a £2 million building.", "two million pound building"),
                        ("They spent £2 million building a wall.", "two million pounds building")):
         assert say_problems(text) == [] and unit in spoken.say_numbers(spoken.prep(text)), text
+
+
+WRONG_IN_REVIEW = """\
+He made an extra £50 painting the fence.
+The council spent a further £200,000 building a new wall.
+The council spent a further £20 million building flood defences.
+For an extra £10 breakfast is included.
+For an extra £3 dessert is included.
+For an extra £20 upgrade to a sea view.
+Did the £500 fund the whole trip?
+Would another £5 million fund the final stage?
+We made another £200 gift wrapping.
+Will the extra £2 million house more families?
+They raised another £400 house to house.
+The £10 station staff paid was refunded.
+The £2 million hospital trusts saved was reinvested.
+The £2 million museum staff raised was spent.
+The £2 million school lost was found.
+For the £10 breakfast is included.
+For the £20 upgrade to a sea view.
+For the £20 tickets are included.
+The £500 tickets raised went on tea.
+For the £15 drink as much as you like.
+Did the £500 fund you for a week?
+What would the £500 fund first?
+Every £10 ticket sales bring in helps.
+The £10 car washing raised went on tea.
+The £20 book a room for two.
+They need the £20 park their car."""
+
+
+@pytest.mark.parametrize("text", WRONG_IN_REVIEW.splitlines())
+def test_a_noun_that_is_really_a_subject_or_a_verb_is_blocked(text):
+    assert say_problems(text) or "pounds" in spoken.say_numbers(spoken.prep(text)) and " pound " not in spoken.say_numbers(spoken.prep(text))
+
+
+NEXT_WORDS = ("the", "a", "its", "their", "me", "it", "you", "more", "all", "staff", "trusts", "wrapping", "three")
+
+
+@pytest.mark.parametrize("noun", sorted(_PRICED))
+def test_every_listed_noun_needs_proof_after_it(noun):
+    for owner in ("an extra", "another", "a further", "their first", "the extra"):
+        for amount in ("£10", "£2 million"):
+            assert say_problems(f"They paid {owner} {amount} {noun}."), noun
+    for word in NEXT_WORDS:
+        if word != "you" or noun in _VERB_TOO:
+            assert say_problems(f"They know the £10 {noun} {word} thing."), (noun, word)
+
+
+def test_common_ways_to_go_on_after_the_thing_pass():
+    for text in ("The £10 ticket is cheap.", "The £30 fee you mentioned is gone.", "The £45 room at the back is quieter.", "The £2 million grant that we won helped.", "Does the £10 ticket include tea?", "The £10 ticket covers tea.",
+                 "The £90 million bridge took six years.", "The £25 tickets are gone.", "The £15 book sells well.", "The £20 deposit, which we return, is small.", "The £5 million project was delayed.", "A £10 breakfast the guests like.",
+                 "The £10 ticket I bought is lost.", "We paid the £10 fee yesterday.", "Is there a £10 charge?", "I paid for the £45 room on Monday."):
+        assert say_problems(text) == [] and " pound " in spoken.say_numbers(spoken.prep(text)), text
 
 
 def test_thousands_decades_and_ranges_that_are_quantities():

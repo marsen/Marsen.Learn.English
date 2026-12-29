@@ -5774,6 +5774,8 @@ burrowes
 burrowing
 burrows
 burry
+bursaries
+bursary
 burse
 burst
 bursting

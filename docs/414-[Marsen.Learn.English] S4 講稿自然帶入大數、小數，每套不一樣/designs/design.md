@@ -40,7 +40,7 @@
 2. 不能和同**情境**的舊講稿是同一個值（同主題另一個情境的只在說明裡請 AI 避開）
 3. 不在答案的證據句，也不在講出 `wrong_value` 的句子
 
-## V29（擋，骨架有 `say_rules` 才查）：確定念得對的才放行
+## V29（擋，骨架有 `say_rules` 才查）：認得的寫法才放行
 
 Marsen 的要求：出稿時就一次寫對，不靠重錄。所以是允許清單，認不出來的就擋（`src/core/say_check.py`）。
 
@@ -85,6 +85,8 @@ Marsen 的要求：出稿時就一次寫對，不靠重錄。所以是允許清�
 | 擋 | 其他全部：`the £60 one`、`set aside`、`£10 extra fee`、`£25 tickets`（前面沒有 the）、`the £45 room or the £60` |
 
 - **名詞表只收單數可數名詞**：`the £10` 後面接它，不可能讀成「某某花了那 £10」。cost、money、research、people 不收。building、painting 也不收：`an extra £50 painting the fence` 是「花 £50 去漆」；修飾字裡的 parking、booking、cleaning、swimming 只有後面接 fee、charge 這類收費才算（`the £10 parking fee`）。不用詞性工具，也不從詞表推（詞表不分名詞動詞）
+- **名詞後面還要有證據**：`the £500 fund the trip`、`the £10 station staff paid` 的名詞其實是動詞或主詞。所以 `the £N 名詞` 後面只准標點、介詞、連接詞、關係詞、助動詞和清單內的動詞、副詞，其他擋。問句（`Did the £500 fund…`）、不用冠詞的名詞（breakfast、membership）再緊一點。`a £N 名詞` 的 a 一定跟著單數名詞，不用查
+- **追加的金額一律不當形容詞**：`an extra／another／a further／their first £N`＋名詞都擋（`For an extra £3 dessert is included`），改寫成 `an extra fee of £10`
 - **錄音念法（`spoken.py`）一個字都沒改**，已錄音的不受影響。它判斷錯的由 V29 擋；沒有 `say_rules` 的舊題組照舊，358 套舊稿沒有一句碰到
 - 有測試把 `money_as_adjective` 換成永遠答錯，確認 V29 會擋
 - `1000s`、前面沒有 the 的 `1990s of`、年份範圍接 `each day`、清單內名字後面的 I／V／X 也擋
@@ -128,7 +130,7 @@ from、by、between、around 後面也可能是數量（`rose from 1250 to 1870`
   - 數量念成年份：差 100 以內的 from…to、between…and，前面又沒有清單裡的數量字（rise、soar、sold、there were…），例如 `They planted between 1450 and 1500.`、`It reached from 1850 to 1870.`；in、since、until、before、after 後面的照年份念
 - 5 個字母以上、不在數字後、又不在小清單的縮寫抓不到
 - 認字只看拼法：一字兩讀（read、lead）、人名地名的念法查不到
-- 名詞表的字後面又接一個主詞時看不出來（`the £10 station staff paid`、`the £2 million hospital trusts saved` 念 pound）；結尾像 builders、members 的有擋
+- 名詞其實是動詞、後面剛好又接介詞時仍可能看不出來（`They need the £10 ship to France.` 念 pound）；AI 寫的 1,966 句沒出現過
 - 沒有 `say_rules` 的舊題組，金額仍照 `spoken.py` 的判斷念
 - 聽寫檢查：稿子同時有 million 和 metres 時，漏念 million 又聽成 `3.7m` 會放過；長句只錯一個數字低於 15% 門檻，抓不到（main 就有）
 - 答案本身是擋下的寫法時（例如答案是 GCSE），重寫稿子修不好，會停下來等人。舊題組的答案沒有這種

@@ -74,7 +74,7 @@ _PRICED = set("ticket tickets deposit fee fare charge fine bill coin coins note 
               "platform prototype turbine generator battery cable pipeline pump reactor satellite rocket telescope probe mission expedition survey trial system network plan deal refit extension statue sculpture boat ferry yacht "
               "cake desk clock candle suitcase umbrella dish razor mattress massage steak pizza sandwich salad burger dessert drink cup mug plate bowl chair table mirror rug carpet blanket pillow towel scarf belt wallet "
               "handbag backpack rucksack skirt sweater pen notebook toy game puzzle kit basket box jar printer speaker toaster blender microwave fridge machine device gadget keyboard charger "
-              "version model item product alternative lesson session permit licence fountain".split())
+              "pair guide cushion badge scanner microscope hall salary allowance bursary cheque legacy key textbook festival figure footpath version model item product alternative lesson session permit licence fountain".split())
 _PRICED_KIND = set("bus train taxi coach ferry parking cloakroom entry entrance admission registration booking cleaning delivery membership key day daily weekly monthly annual yearly quarterly "
                    "student adult child family gift cash government research railway restoration refundable "
                    "wind tidal wave sea flood storm visitor heritage arts sports science energy lottery council new large small double twin standard basic premium late set starter concert football swimming leather steel concrete".split())
@@ -95,8 +95,28 @@ _LOOSE = _NOT_A_NOUN | _PER | set("last least worth left all both once twice ear
 _BEFORE_A_THING = set("the a an its their his her our your my these those this".split())
 _SPENT = set("spent raised paid borrowed owed earned saved awarded invested".split())
 _MAYBE_KIND = set("extra total off cash change return single cheaper later hourly daily weekly monthly quarterly yearly early family".split())
-_DOERS = re.compile(r"(?!covers$|offers$|delivers$)\w+(?:ers|ors|ists|ians)$|(?:people|students|children|companies)$")
+# 金額後面的「名詞」也可能是主詞或動詞（For an extra £3 dessert is included、the £500 fund the trip），所以再看兩件事：
+# 追加的金額一律不當形容詞；其他的，名詞後面接的字要能證明它真的是名詞
+_ADDED = re.compile(r"\b(?:another|\w+ (?:extra|additional|further|first|second|final)) $", re.IGNORECASE)
+_AFTER_A_THING = set("for of to from in on at by with within without into towards toward until before after under over during through against because near beside behind above below across along around between among as than like despite since "
+                     "and or but nor that which who whose when while where if so although though unless whereas once i we they he she "
+                     "is isn't was wasn't has hasn't had hadn't will won't would wouldn't can can't could couldn't may might must should does doesn't did didn't "
+                     "applies covers includes goes comes lasts means buys looks seems sounds feels works starts begins ends opens closes runs helps allows offers entitles contains depends remains stands "
+                     "covered included lasted went came began became fell grew looked seemed turned started ended opened reopened closed failed collapsed arrived survived remained stood ran helped allowed attracted won proved "
+                     "changed worked built designed sold bought finished completed launched described mentioned called broke sank led "
+                     "now then today yesterday tomorrow tonight last next again alone itself too also still never always only just even already soon later here there instead not actually really finally eventually usually "
+                     "simply probably clearly quickly barely nearly completely really ever almost far first mostly largely partly easily rarely often sometimes suddenly immediately "
+                     "gets holds changes supports provides produces attracts spans sells surprises puts matters proves lies led sat felt surprised provided supported produced improved disappeared replaced increased reduced encouraged caused "
+                     "encourages reduces increases improves".split())
+_MONEY_VERBS = set("costs brings makes takes gives needs saves earns raises pays loses cost brought made took gave needed saved earned raised paid lost said thought".split())      # 那 £10 可以是這些字的受詞，名詞不用冠詞時（the £10 school raised）就分不清
+_AFTER_THINGS = {"are", "aren't", "were", "weren't", "have", "haven't"}
+_BASE_VERBS = set("be keep matter do have fund make give take pay bring attract need get include cover go come last apply buy mean work start begin end open help allow offer seem look sound feel change".split())
+_VERB_TOO = set("fund book house park ship bridge charge tour bill fine plant upgrade refund".split())
+_NEEDS_NO_ARTICLE = set("book park ship upgrade refund drink breakfast lunch dessert membership school hospital tickets coins notes vouchers".split())      # for the £10 breakfast is…、did the £20 upgrade to…
+_VERB_NEXT = re.compile(r"\b(?:for|with|from|did|do|does|would|will|could|can|should|might|may|must|let|help|helped|make|made|see|saw) \w+ (?:\w+ )?$", re.IGNORECASE)
+_ASKED = re.compile(r"\b(?:did|do|does|would|will|could|can|should|might|may|must) \w+ (?:\w+ )?$", re.IGNORECASE)
 _SAME_THING = re.compile(rf"£[\d,.]+(?: {spoken.MAGNITUDE})?(?: [a-z]+)? (?:{'|'.join(sorted(_PRICED))})\b.* (?:or|than|and|not|to|for) the $", re.IGNORECASE)      # the £45 room or the £60
+_WORD_NEXT = re.compile(r" ([A-Za-z][\w'’-]*)")
 _ENDS_HERE = re.compile(r"[.,;:!?)\"'”’…—]|$| [–—(]")
 UNSURE_AMOUNT = ('move the thing to the front ("the cake at £28", "the one at £60", "an extra fee of £10", "at £4.99, it looks cheap"); "the" + the amount + a noun is only sure for common nouns (the £45 room, the £2.5 million project); '
                  'if the money is spent on doing something, put a comma or "on" after the amount ("an extra £50 on painting the fence"), and otherwise put "that was" after the amount ("the £90 million that was set aside")')
@@ -261,12 +281,25 @@ def _years(s):
     s.replace(spans)
 
 
+def _really_a_thing(before, noun, after):
+    """£N 後面的 noun 確定是被形容的東西，不是主詞或動詞；after 是 noun 後面的文字。"""
+    if _ADDED.search(before) or noun in _NEEDS_NO_ARTICLE and _VERB_NEXT.search(before) or noun in _VERB_TOO and _ASKED.search(before):
+        return False
+    m = _WORD_NEXT.match(after)
+    if not m:
+        return bool(_ENDS_HERE.match(after))
+    word = "I" if m[1] == "I" else m[1].replace("’", "'")
+    return (word.lower() if word == "I" else word) in _AFTER_A_THING or noun.endswith("s") and word in _AFTER_THINGS \
+        or word in _MONEY_VERBS and noun not in _NEEDS_NO_ARTICLE or word == "you" and noun not in _VERB_TOO or word in _BASE_VERBS and bool(_ASKED.search(before))
+
+
 def _unit(before, after, joined=False):
     """金額念 pound、pounds，還是看不出來（None）。只認表列的寫法；joined 是 £2.5-million bridge。"""
     words = []
-    while len(words) < 3 and (m := re.match(r" ([A-Za-z][\w'’-]*)", after)):
+    rest = [after]
+    while len(words) < 3 and (m := _WORD_NEXT.match(rest[-1])):
         words.append(m[1] if m[1][0].isupper() and m[1] != "I" else m[1].replace("’", "'").lower())
-        after = after[m.end():]
+        rest.append(rest[-1][m.end():])
     word, second, third = [*words, "", "", ""][:3]
     article, owned = _ARTICLE.search(before), _OWNED.search(before)
     if article:
@@ -274,9 +307,9 @@ def _unit(before, after, joined=False):
     if _SAME_THING.search(before) and word not in _PRICED | _PRICED_KIND:
         return None
     if owned or joined:
-        noun, then = (word, second) if word in _PRICED else (second, third) if word in _PRICED_KIND else ("", "")
+        noun, then = (word, rest[1]) if word in _PRICED else (second, rest[2]) if word in _PRICED_KIND and second else ("", "")
         listed = _ACTIVITY_PRICE if word in _PRICED_KIND and word.endswith("ing") else _PRICED
-        if noun in listed and not _DOERS.match(then):
+        if noun in listed and (joined or _really_a_thing(before, noun, then)):
             return "pound"
         if joined:
             return None
