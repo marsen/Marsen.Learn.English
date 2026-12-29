@@ -240,6 +240,8 @@ DECIMAL_UNIT = re.compile(
     r"square|cubic|hectares?|acres?|degrees?|(?:kilo)?calories?|knots?|decibels?|(?:kilo|mega)?hertz|"
     r"(?:kilo|mega|giga)?(?:watts?|watt-hours?|joules?|volts?)|(?:kilo|mega)?pascals?)\b", re.IGNORECASE)
 
+INT_AFTER_LINK = re.compile(r"\s*(?:to|and|or|[-–])\s*(?:\d{1,3}(?:,\d{3})+|\d+)(?![.,:]?\d)")      # 1.5 to 2 metres 的「to 2」
+
 
 def decimals(text):
     """文字裡的小數（#414）：[(match, 後面有沒有單位, 念的時候要不要念 point)]。金額、時間 7:30、版本號 2.5.1 不算。
@@ -247,12 +249,15 @@ def decimals(text):
     ① 後面有單位、量級、per cent、times（3.7 metres、2.5 million、a 2.5-metre wave）
     ② 0 開頭、有千分位、小數 3 位以上（0.5、12,000.5、1.125）
     ③ 前面有 about、over…，而且寫法不像時間（about 2.5；about 7.30 不算）
-    ④ 用 to／and／or 接的後一個數已經算（from 1.4 to 3.7 metres 的 1.4；後面有單位也跟著算有）"""
+    ④ 用 to／and／or 接的後一個數已經算（from 1.4 to 3.7 metres 的 1.4；後面有單位也跟著算有）
+    ⑤ 後一個數是整數、後面有單位（1.5 to 2 metres、between 0.5 and 1 per cent）；前一個像時間的不套用（7.30 to 9 days）"""
     ms = list(DECIMAL_RE.finditer(text))
     unit, say = [], []
     for m in ms:
         timey = bool(re.fullmatch(r"[1-9]|1\d|2[0-4]", m["int"]) and re.fullmatch(r"[0-5]\d", m["frac"]))
-        unit.append(bool(DECIMAL_UNIT.match(text, m.end()) or (not timey and QTY_UNIT.match(text, m.end()))))   # At 7.30 students arrive 是時間
+        whole = not timey and INT_AFTER_LINK.match(text, m.end())
+        ends = [m.end(), *([whole.end()] if whole else [])]
+        unit.append(any(DECIMAL_UNIT.match(text, e) or (not timey and QTY_UNIT.match(text, e)) for e in ends))   # At 7.30 students arrive 是時間
         cue = not timey and QTY_CUE.search(text[max(0, m.start() - 30):m.start()])
         say.append(bool(unit[-1] or m["int"] == "0" or "," in m["int"] or len(m["frac"]) > 2 or cue))
     for i in range(len(ms) - 2, -1, -1):

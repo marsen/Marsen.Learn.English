@@ -43,6 +43,9 @@ def test_big_money_and_decimals_for_every_voice(text, kokoro, others):
     ("from 1.4 to 3.7 metres", "from one point four to three point seven metres"),
     ("between 1.4 and 3.7 metres", "between one point four and three point seven metres"),
     ("about 2.5", "about two point five"),
+    ("1.5 to 2 metres", "one point five to two metres"),
+    ("between 0.5 and 1 per cent", "between zero point five and one per cent"),
+    ("1.5 to 2 million people", "one point five to two million people"),
     ("a score of 4.3 out of 5", "a score of four point three out of five"),
     ("1.8 people per home", "one point eight people per home"),
 ])
@@ -50,7 +53,7 @@ def test_decimals_are_said_with_point(text, said):
     assert say_numbers(prep(text)) == said
 
 
-@pytest.mark.parametrize("text", ["a 4.3 drawn from it", "Version 2.5.1", "about 7.30", "at 9.40", "At 7.30 students arrive", "at 7.30."])
+@pytest.mark.parametrize("text", ["a 4.3 drawn from it", "Version 2.5.1", "about 7.30", "at 9.40", "At 7.30 students arrive", "at 7.30.", "from 7.30 to 9 days later", "a 4.3 and 5 others"])
 def test_without_evidence_nothing_becomes_a_decimal(text):
     assert spoken.say_decimals(text) == text
 

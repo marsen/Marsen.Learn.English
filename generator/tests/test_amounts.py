@@ -101,6 +101,16 @@ def test_the_least_used_style_of_the_same_situation_comes_first(tmp_path):
     assert fresh == [tuple(draw_amounts(s, "coral-reefs", "reef-life", tmp_path)["styles"]) for s in range(40)]
 
 
+def test_a_style_that_was_drawn_but_not_used_still_counts(tmp_path):
+    put_set(tmp_path, "a", "About 2.5 million came.")
+    f = tmp_path / "a" / "skeleton.json"
+    put(f, {**json.loads(f.read_text()), "amounts": {"styles": ["millions", "percent"], "used": []}})
+    for seed in range(20):                                                   # millions 抽到也用到，只算 1 次
+        assert draw_amounts(seed, "infant-language", "bilingual-children", tmp_path)["styles"] == ["thousands", "measure"]
+    put_set(tmp_path, "b", "Some 48,500 homes. It is 3.7 metres long.")
+    assert len({tuple(draw_amounts(s, "infant-language", "bilingual-children", tmp_path)["styles"]) for s in range(40)}) == 4
+
+
 def test_draw_adds_amounts_without_changing_the_rest(tmp_path):
     sk = load(new_set(tmp_path), "skeleton.json")
     _, topics, recipes, profile = pick_section(C, "infant-language")
@@ -135,7 +145,9 @@ USED = {"styles": ["millions", "measure"], "used": [
 
 
 @pytest.mark.parametrize("text", ["Some 48,500 homes.", "It is 3.7 metres long.", "It cost £2.6 million.", "From 1914–1918, it grew by 2.5 per cent.",
-                                  "It opens at 7:30 and has 2,000 seats.", "It is 1.5 to 2.5 metres."])
+                                  "It opens at 7:30 and has 2,000 seats.", "It is 1.5 to 2.5 metres.",
+                                  "It is 1.5 to 2 metres.", "Between 0.5 and 1 per cent.", "It cost £10 to £20, or £10 million to £20 million.",
+                                  "They paid £10 and 20 million people watched.", "Between £10 and £20 for 48,500 homes.", "It holds 2500 people."])
 def test_good_lectures_have_no_problems(text):
     assert problems(text, USED) == []
 
@@ -146,6 +158,9 @@ def test_good_lectures_have_no_problems(text):
     ("In all 2,500,000 came.", "同一個值"), ("Two and a half million came.", "同一個值"), ("Some 48,500 jars at £4.99.", "同一個值"),
     ("A 4.3 is good.", "沒有單位"), ("It opens at 7.30 daily.", "沒有單位"),
     ("It cost $3,000.", "念不對"), ("It cost €2.5 million.", "念不對"), ("It cost £2.6m to build 48,500 homes.", "念不對"), ("It is 3.8m long, or 3.8 metres.", "念不對"),
+    ("It cost £10 to £20 million.", "念不對"), ("It cost between £10 and £20 million.", "念不對"), ("It cost £1.25 to £2.6 million.", "念不對"),
+    ("It cost £10 to 20 million.", "念不對"), ("It cost between £10 and 20 million.", "念不對"), ("It cost £10 or £20 million.", "念不對"),
+    ("Some 30000 pieces.", "念不對"), ("It cost £30000.", "念不對"),
     ("It rose by 4.5%.", "念不對"), ("It is 1.5–2.5 metres.", "念不對"), ("Some 48,500 lasted 30-40 days.", "念不對"), ("It is £1.5 to £2.6 million.", "念不對"),
 ])
 def test_each_rule_is_reported(text, expected):
@@ -198,7 +213,7 @@ def test_second_set_avoids_the_first_and_is_rewritten_on_a_repeat(tmp_path, fake
 
     second = new_set(tmp_path, "s4-infant-0002", seed=4)
     sk = load(second, "skeleton.json")
-    assert [(u["set_id"], u["value"]) for u in sk["amounts"]["used"]] == [(first.name, 48500)] and sk["amounts"]["styles"][0] == "millions"
+    assert [(u["set_id"], u["value"]) for u in sk["amounts"]["used"]] == [(first.name, 48500)]
     sk["notes"]["asked"] = []                                                # 這裡只看數字，不管筆記重複
     put(second / "skeleton.json", sk)
     plan = assemble_plan(sk, reply(sk), second.name)

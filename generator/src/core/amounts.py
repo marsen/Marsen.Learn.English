@@ -33,6 +33,14 @@ _UNSUPPORTED = [
     (re.compile(r"\d[\d,.]*\s*%"), "write \"per cent\""),
     (re.compile(r"£\d[\d,]*\.(?:\d|\d{3,})(?![\d.]|[ -](?:thousand|million|billion|trillion))"), "write a price with two decimals (£2.50) or with its size (£2.5 million)"),
 ]
+_MONEY = r"£\d+(?:,\d{3})*(?:\.\d+)?"
+_SIZED = r"\d+(?:,\d{3})*(?:\.\d+)?[ -](?:thousand|million|billion|trillion)\b"
+_UNSUPPORTED += [
+    # 前一個金額沒有量級、後一個才有：錄音會念成 ten pounds to twenty million pounds
+    (re.compile(rf"{_MONEY} (?:to|and|or) £{_SIZED}|{_MONEY} to {_SIZED}|\b[Bb]etween {_MONEY} and {_SIZED}"),
+     "give both amounts their size (£10 million to £20 million)"),
+    (re.compile(r"(?<![\w.,:])£?\d{5,}(?!\w)"), "write a large number with commas (30,000)"),
+]
 _DASH_RANGE = re.compile(r"£?\d[\d,.]*\s*[-–—]\s*£?\d[\d,.]*")
 
 
@@ -136,19 +144,21 @@ def _least_used(styles, counts, rng):
 
 def draw_amounts(seed, topic_id, variant, sets_dir=None, skip=None):
     """骨架的 amounts：{styles: [大數講法, 小數講法], used: [{text, value, sentence, set_id, variant}]}。
-    used 是同一個 sets_dir 裡同主題（各情境）講稿用過的，同一套同一個值只留第一次。講法挑同情境的講稿用得最少的，一樣少才看種子。"""
+    used 是同一個 sets_dir 裡同主題（各情境）講稿用過的，同一套同一個值只留第一次。
+    講法挑同情境用得最少的，一樣少才看種子。一套算用過的講法：講稿實際用的，加上它抽到的（抽到但內容不合沒用上的也算，不然會一直抽到同一個）。"""
     used, counts = [], {}
-    for f in sorted(Path(sets_dir).glob("*/script.json")) if sets_dir else []:
+    for f in sorted(Path(sets_dir).glob("*/skeleton.json")) if sets_dir else []:
         d = f.parent
-        if (skip and d.resolve() == Path(skip).resolve()) or not (d / "skeleton.json").exists():
+        if skip and d.resolve() == Path(skip).resolve():
             continue
-        sk = read_json(d / "skeleton.json")
+        sk = read_json(f)
         if sk.get("topic") != topic_id:
             continue
-        found = list({x["value"]: x for x in reversed(script_amounts(read_json(f)))}.values())[::-1]
+        script = read_json(d / "script.json") if (d / "script.json").exists() else None
+        found = list({x["value"]: x for x in reversed(script_amounts(script))}.values())[::-1]
         used += [{**{k: x[k] for k in ("text", "value", "sentence")}, "set_id": d.name, "variant": sk.get("variant")} for x in found]
         if sk.get("variant") == variant:
-            for style in {x["style"] for x in found if x["style"]}:
+            for style in {x["style"] for x in found if x["style"]} | set((sk.get("amounts") or {}).get("styles", [])):
                 counts[style] = counts.get(style, 0) + 1
     rng = create_rng(seed ^ SEED_SALT)
     return {"styles": [_least_used(list(BIG_STYLES), counts, rng), _least_used(list(DECIMAL_STYLES), counts, rng)], "used": used}
@@ -174,7 +184,9 @@ def amounts_note(amounts):
         "- The noun after the number must not make sense in any blank of the notes.",
         "- The number must be true or realistic for this subject, must not contradict the notes, and must matter to the point being made. "
         "Say \"around\", \"nearly\" or \"just over\" when the real figure is approximate. If you cannot find a natural place for one, choose another fact instead of forcing it in.",
-        "- Write: £ for money (£2.5 million); \"million\", \"per cent\" and units in full; a unit straight after every decimal (3.7 metres); ranges as \"1.5 to 2.5 metres\"; times as 7:30. "
+        "- Write: £ for money (£2.5 million); \"million\", \"per cent\" and units in full; a unit straight after every decimal (3.7 metres); ranges as \"1.5 to 2.5 metres\"; times as 7:30; commas in large numbers (30,000). "
+        "Give both ends of a money range their size (£10 million to £20 million), and do not put an amount of money in front of a noun: "
+        "write \"a plan costing £340 million\", not \"the £340 million plan\". "
         "Do not write $, €, %, 2.5m, 3bn, or a dash between two numbers.",
         "",
         "Numbers already used in other lectures on this topic:",
