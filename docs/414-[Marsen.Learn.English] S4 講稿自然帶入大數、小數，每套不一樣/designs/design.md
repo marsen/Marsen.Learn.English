@@ -86,6 +86,7 @@ Marsen 的要求：出稿時就一次寫對，不靠重錄。所以是允許清�
 
 - **名詞表只收單數可數名詞**：`the £10` 後面接它，不可能讀成「某某花了那 £10」。cost、money、research、people 不收。building、painting 也不收：`an extra £50 painting the fence` 是「花 £50 去漆」；修飾字裡的 parking、booking、cleaning、swimming 只有後面接 fee、charge 這類收費才算（`the £10 parking fee`）。不用詞性工具，也不從詞表推（詞表不分名詞動詞）
 - **名詞後面還要有證據**：`the £500 fund the trip`、`the £10 station staff paid` 的名詞其實是動詞或主詞。所以 `the £N 名詞` 後面只准標點、介詞、連接詞、關係詞、助動詞和清單內的動詞、副詞，其他擋。問句（`Did the £500 fund…`）、不用冠詞的名詞（breakfast、membership）再緊一點。`a £N 名詞` 的 a 一定跟著單數名詞，不用查
+- **兩個金額並排**：`the £45 or the £60 room` 的第一個分不清，擋，改寫成 `the room at £45 or the one at £60`
 - **追加的金額一律不當形容詞**：`an extra／another／a further／their first £N`＋名詞都擋（`For an extra £3 dessert is included`），改寫成 `an extra fee of £10`
 - **錄音念法（`spoken.py`）一個字都沒改**，已錄音的不受影響。它判斷錯的由 V29 擋；沒有 `say_rules` 的舊題組照舊，358 套舊稿沒有一句碰到
 - 有測試把 `money_as_adjective` 換成永遠答錯，確認 V29 會擋
@@ -124,13 +125,13 @@ from、by、between、around 後面也可能是數量（`rose from 1250 to 1870`
 
 - V29 保證的是**送進引擎的文字對**；引擎自己念錯，仍靠聽寫檢查重錄
 - **只保證非 Kokoro 的聲音**。Kokoro 收到的是數字，`7:05` 會念 seven zero five、`9:00` 念 nine zero zero；整套用 `--speech kokoro` 連小數都沒有 point。預設的混用模型小數正常，對話也不再選 Kokoro，所以不擋
-- 念得對但認不出來的會多一次重寫：`£4.99 strikes us`、`the £4.99 meals`、名詞表沒有的東西（`the £20 cushion`、`the £5 million building`）、is／was 後面的 this／that（`Is this £10 fee optional?`）、`HMS`、`the 2015 report`（要寫 a report in 2015）、`the war ended in 1945`、`Room 111`、`the code was 4550`、清單外的縮寫（NASA、GCSE、PIN、VAT）、詞表沒有的短名字（Max、Jan）
+- 念得對但認不出來的會多一次重寫：`£4.99 strikes us`、`the £4.99 meals`、名詞表沒有的東西（`the £2 shampoo`、`the £5 million building`）、is／was 後面的 this／that（`Is this £10 fee optional?`）、`HMS`、`the 2015 report`（要寫 a report in 2015）、`the war ended in 1945`、`Room 111`、`the code was 4550`、清單外的縮寫（NASA、GCSE、PIN、VAT）、詞表沒有的短名字（Max、Jan）
 - 沒逗號的 4 位數靠前後的字判斷，句中沒有線索的仍可能念錯：
   - 數量念成編號：單獨一句 `The number is 4550.`／`The policy is 4550.`；前 4 輪講過編號，又用 `It's 4550.` 講數量
   - 數量念成年份：差 100 以內的 from…to、between…and，前面又沒有清單裡的數量字（rise、soar、sold、there were…），例如 `They planted between 1450 and 1500.`、`It reached from 1850 to 1870.`；in、since、until、before、after 後面的照年份念
 - 5 個字母以上、不在數字後、又不在小清單的縮寫抓不到
 - 認字只看拼法：一字兩讀（read、lead）、人名地名的念法查不到
-- 名詞其實是動詞、後面剛好又接介詞時仍可能看不出來（`They need the £10 ship to France.` 念 pound）；AI 寫的 1,966 句沒出現過
+- 名詞其實是動詞、後面剛好又接介詞時仍可能看不出來（`They need the £10 ship to France.` 念 pound）；少了逗號的 `For the £12 salad is included.` 也是。AI 寫的 2,428 句沒出現過
 - 沒有 `say_rules` 的舊題組，金額仍照 `spoken.py` 的判斷念
 - 聽寫檢查：稿子同時有 million 和 metres 時，漏念 million 又聽成 `3.7m` 會放過；長句只錯一個數字低於 15% 門檻，抓不到（main 就有）
 - 答案本身是擋下的寫法時（例如答案是 GCSE），重寫稿子修不好，會停下來等人。舊題組的答案沒有這種

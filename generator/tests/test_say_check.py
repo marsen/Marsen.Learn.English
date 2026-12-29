@@ -236,7 +236,7 @@ def test_what_is_not_sure_is_blocked(bad):
 SUGGESTED = """\
 £500 | 500 dollars | 4.5 per cent | 5,000 | £2.50 | £3 | £3,000 | fifty pence | 20 degrees Celsius | the 1960s | the sixties | under-sixteens | 5 to 10 minutes | from 1914 to 1918 | minus 5 degrees
 half | two thirds | 24 hours a day | 2019 to 2020 | 7:30 | 7 a.m. | three to one | two point five point one | 07700 900 123 | zero four eight | 30 miles an hour | 50 pence | carbon dioxide | bus number 4
-six point five | from 1995 to 1998 | 1,450 homes | in 1995, homes were cheap | the £3 ticket | at £3, it is cheap | the cake at £28 | an extra £50 on painting the fence | an extra £50, painting the fence | notes worth £5 | the £20 million that was spent | nine nine nine
+six point five | from 1995 to 1998 | 1,450 homes | in 1995, homes were cheap | the £3 ticket | at £3, it is cheap | the cake at £28 | the room at £45 or the one at £60 | an extra £50 on painting the fence | an extra £50, painting the fence | notes worth £5 | the £20 million that was spent | nine nine nine
 in 1987 | twenty-one hundred | Henry the Eighth | the First World War | for example | a 5-kilometre walk | a score of eight point one | an hour and a quarter | an upper second | flat four B | S W one | £3.50 | a study in 2012 | the American space agency | £10 million | £10 million to £20 million"""
 
 
@@ -337,7 +337,8 @@ UNSURE = """\
 the £90 million set aside for it | the £60 one | the £18 one had it | the £2 million going to it | the £2 million coming from it | the £2 million available for it | the £5 shown on it
 the £10 one-day ticket | the £10 all-day ticket | the £10 last-minute ticket | the £10 extra fee | the £10 total cost | the £10 cost us | the £10 return | the £20 million lost treasure
 £25 tickets | £3 bus fare | £10 extra fee | £10 all day ticket | £5 each way fare | £20 last minute ticket | £5 down payment | £10 weekly ticket | £10 per person fee | the £10 per person charge | a £10 per person charge
-a £10 to £15 ticket | the £10 or £15 ticket | the £20 million bridge builders received | the £10 a day habit | the £10 visitors book | £20-note | the £20-note | £2.5-million repairs | the museum's £20 million wing | two £5 notes | the £10 Hall ticket | the £45 room or the £60 | the £45 room, not the £60 on the left"""
+a £10 to £15 ticket | the £10 or £15 ticket | the £20 million bridge builders received | the £10 a day habit | the £10 visitors book | £20-note | the £20-note | £2.5-million repairs | the museum's £20 million wing | two £5 notes | the £10 Hall ticket | the £45 room or the £60 | the £45 room, not the £60 on the left | the £45 or the £60 room | the £45 or £60 room | the £10 and the £15 ticket | the £45, not the £60 room | the £45 rather than the £60 room
+the £2 million instead of the £5 million bridge | their £45 or a £60 room | the £4.50 versus the £6 ticket | a separate £10 or the £15 ticket"""
 
 
 def split(table):
@@ -433,6 +434,7 @@ The £2 million school lost was found.
 For the £10 breakfast is included.
 For the £20 upgrade to a sea view.
 For the £20 tickets are included.
+Did the £500 pass to her sister?
 The £500 tickets raised went on tea.
 For the £15 drink as much as you like.
 Did the £500 fund you for a week?
@@ -459,6 +461,11 @@ def test_every_listed_noun_needs_proof_after_it(noun):
     for word in NEXT_WORDS:
         if word != "you" or noun in _VERB_TOO:
             assert say_problems(f"They know the £10 {noun} {word} thing."), (noun, word)
+
+
+def test_two_amounts_without_an_owner_still_pass():
+    for text in ("It is an extra £10 to £15 per night.", "It is £10 or £20.", "Prices run from £5 to £20.", "It cost £10 million to £20 million.", "Of the £10 million, £2 million was lost.", "I paid £10 and the £15 ticket was free.", "The £45 room or the £60 suite?"):
+        assert say_problems(text) == [], text
 
 
 def test_common_ways_to_go_on_after_the_thing_pass():
