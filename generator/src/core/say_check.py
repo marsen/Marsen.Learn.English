@@ -23,7 +23,7 @@ NAMES = _LISTED - WORDS                  # 句中大寫的短字要在這裡：t
 SHORT = 4
 AFTER_NUMBER = set("a add age ago aid aim air all an and any are arm art as ask at ate bad bag bat bay bed bee bid big bit bow box boy bus but buy by cab can cap car cat cow cry cup cut dam day did dig do "
                    "dog dry due dug eat egg end era eye fan far fat fed fee few fit fix fly for fox fun gap gas get god got gun guy gym had has he hen her his hit hop hot how i ice if ill in ink is it "
-                   "jam jar jet job jog joy key kid kit lab law lay led leg let lie lot low mad man map may men met mix mud my new nor not now nut oak of off oh oil old on one or our out owe own pan "
+                   "jam jar jet job jog joy key kid kit lab law lay led leg let lie lot low mad man map may men met mix mud mug my new nor not now nut oak of off oh oil old on one or our out owe own pan "
                    "pay pen per pet pie pig pop pot put ran raw red rid rob rot row rub rug run sad sat saw say sea see set she shy sit six ski sky so sum tax tea ten the tie tip to toe too top toy "
                    "try tub two up us use van via war was way we web wet who why win won yes yet you zoo".split())
 # 詞表不查的長字、和該套自己的字裡，仍然要擋的縮寫
@@ -63,17 +63,22 @@ _EXTENSION = re.compile(r"\bextension(?: number)?(?:'s| is)? $", re.IGNORECASE)
 _SERVICE = {"call", "calls", "caller", "callers", "line", "number", "operator", "operators", "service", "services", "team"}
 
 # 金額念 pound 還是 pounds（_unit）：自己列，不用 spoken 的判斷，兩邊才會真的互相核對。
-# _PRICED 只收單數可數名詞（和幾個不會當動詞的複數）：the £10 後面接它，不可能讀成「某某花了那 £10」。不可數的（cost、money、research）、複數的人不收
+# _PRICED 只收單數可數名詞（和幾個不會當動詞的複數）：the £10 後面接它，不可能讀成「某某花了那 £10」。不可數的（cost、money、research）、複數的人不收；
+# 動作（building、painting）也不收：an extra £50 painting the fence 是「花 £50 去漆」
 _PRICED = set("ticket tickets deposit fee fare charge fine bill coin coins note notes voucher vouchers prize grant loan budget bonus discount refund penalty pass "
               "room seat meal book shirt bottle bag dress jacket phone laptop bicycle bike car house flat gift hamper "
               "membership wing breakfast lunch package option rate price payment donation upgrade hotel library theatre gallery stadium harbour reservoir "
-              "project scheme programme contract bridge building museum factory railway tunnel dam road station ship plant centre campaign fund tour course workshop "
+              "project scheme programme contract bridge museum factory railway tunnel dam road station ship plant centre campaign fund tour course workshop "
               "menu supplement surcharge subscription scholarship subsidy award bargain guidebook map lamp sofa coat jumper watch necklace vase kettle camera computer tablet television headset helmet tent guitar "
               "suite studio cottage cabin cinema restaurant café aquarium laboratory lab school hospital airport port pier marina park garden lighthouse barrier breakwater barrage lagoon wall farm "
-              "platform prototype turbine generator battery cable pipeline pump reactor satellite rocket telescope probe mission expedition survey trial system network plan deal refit extension statue painting sculpture boat ferry yacht".split())
+              "platform prototype turbine generator battery cable pipeline pump reactor satellite rocket telescope probe mission expedition survey trial system network plan deal refit extension statue sculpture boat ferry yacht "
+              "cake desk clock candle suitcase umbrella dish razor mattress massage steak pizza sandwich salad burger dessert drink cup mug plate bowl chair table mirror rug carpet blanket pillow towel scarf belt wallet "
+              "handbag backpack rucksack skirt sweater pen notebook toy game puzzle kit basket box jar printer speaker toaster blender microwave fridge machine device gadget keyboard charger "
+              "version model item product alternative lesson session permit licence fountain".split())
 _PRICED_KIND = set("bus train taxi coach ferry parking cloakroom entry entrance admission registration booking cleaning delivery membership key day daily weekly monthly annual yearly quarterly "
                    "student adult child family gift cash government research railway restoration refundable "
-                   "wind tidal wave sea flood storm visitor visitors heritage arts sports science energy lottery council new large small double twin standard basic premium late set starter concert football swimming leather steel concrete".split())
+                   "wind tidal wave sea flood storm visitor heritage arts sports science energy lottery council new large small double twin standard basic premium late set starter concert football swimming leather steel concrete".split())
+_ACTIVITY_PRICE = set("fee charge fine deposit ticket pass bill penalty surcharge supplement permit membership course lesson session package subscription".split())      # the £10 parking fee；an extra £10 booking tickets 不算
 _OWNER = r"(?:the|(?<!\bis )(?<!\bwas )(?:this|that)|its|their|our|your|my|his|her|each|every|another)"
 _BETWEEN = (r"(?:additional|annual|average|basic|current|entire|estimated|extra|final|first|flat|full|further|huge|initial|massive|maximum|minimum|modest|new|normal|one-off|optional|"
             r"original|planned|proposed|refundable|non-refundable|second|separate|single|small|special|standard|total|usual|whole)")
@@ -93,8 +98,8 @@ _MAYBE_KIND = set("extra total off cash change return single cheaper later hourl
 _DOERS = re.compile(r"(?!covers$|offers$|delivers$)\w+(?:ers|ors|ists|ians)$|(?:people|students|children|companies)$")
 _SAME_THING = re.compile(rf"£[\d,.]+(?: {spoken.MAGNITUDE})?(?: [a-z]+)? (?:{'|'.join(sorted(_PRICED))})\b.* (?:or|than|and|not|to|for) the $", re.IGNORECASE)      # the £45 room or the £60
 _ENDS_HERE = re.compile(r"[.,;:!?)\"'”’…—]|$| [–—(]")
-UNSURE_AMOUNT = ('write "a" or "the" + the amount + one plain noun (the £45 room, the £2.5 million project); otherwise move the thing to the front ("the one at £60", "an extra fee of £10", "at £4.99, it looks cheap") '
-                 'or put "that was" after the amount ("the £90 million that was set aside")')
+UNSURE_AMOUNT = ('move the thing to the front ("the cake at £28", "the one at £60", "an extra fee of £10", "at £4.99, it looks cheap"); "the" + the amount + a noun is only sure for common nouns (the £45 room, the £2.5 million project); '
+                 'if the money is spent on doing something, put a comma or "on" after the amount ("an extra £50 on painting the fence"), and otherwise put "that was" after the amount ("the £90 million that was set aside")')
 _CLOCK_LIKE = re.compile(r"(?:[1-9]|1\d|2[0-4])\.[0-5]\d")
 _CLOCK_UNIT = re.compile(r"[ -](?:hours?|minutes?|seconds?|days?|weeks?|months?|years?|times|out of|points?|pounds?|per (?!cent\b))")
 _WEAK_CUE = re.compile(r"\b(from|by|between|around) $", re.IGNORECASE)          # 後面也可能是數量：rose from 1250 to 1870
@@ -270,7 +275,8 @@ def _unit(before, after, joined=False):
         return None
     if owned or joined:
         noun, then = (word, second) if word in _PRICED else (second, third) if word in _PRICED_KIND else ("", "")
-        if noun in _PRICED and not _DOERS.match(then):
+        listed = _ACTIVITY_PRICE if word in _PRICED_KIND and word.endswith("ing") else _PRICED
+        if noun in listed and not _DOERS.match(then):
             return "pound"
         if joined:
             return None

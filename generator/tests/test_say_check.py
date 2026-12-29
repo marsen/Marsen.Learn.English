@@ -5,7 +5,7 @@ import re
 import pytest
 
 from src.content import load_content
-from src.core.say_check import _PRICED, CAPS, HINTS, SAY_NOTE, SAY_RULES, WORDS, say_problems, script_say_problems, spoken
+from src.core.say_check import _PRICED, _PRICED_KIND, CAPS, HINTS, SAY_NOTE, SAY_RULES, WORDS, say_problems, script_say_problems, spoken
 from src.orchestrator import run_stages
 from src.runner import run_step
 from src.steps import step_by_name
@@ -236,7 +236,7 @@ def test_what_is_not_sure_is_blocked(bad):
 SUGGESTED = """\
 £500 | 500 dollars | 4.5 per cent | 5,000 | £2.50 | £3 | £3,000 | fifty pence | 20 degrees Celsius | the 1960s | the sixties | under-sixteens | 5 to 10 minutes | from 1914 to 1918 | minus 5 degrees
 half | two thirds | 24 hours a day | 2019 to 2020 | 7:30 | 7 a.m. | three to one | two point five point one | 07700 900 123 | zero four eight | 30 miles an hour | 50 pence | carbon dioxide | bus number 4
-six point five | from 1995 to 1998 | 1,450 homes | in 1995, homes were cheap | the £3 ticket | at £3, it is cheap | notes worth £5 | the £20 million that was spent | nine nine nine
+six point five | from 1995 to 1998 | 1,450 homes | in 1995, homes were cheap | the £3 ticket | at £3, it is cheap | the cake at £28 | an extra £50 on painting the fence | an extra £50, painting the fence | notes worth £5 | the £20 million that was spent | nine nine nine
 in 1987 | twenty-one hundred | Henry the Eighth | the First World War | for example | a 5-kilometre walk | a score of eight point one | an hour and a quarter | an upper second | flat four B | S W one | £3.50 | a study in 2012 | the American space agency | £10 million | £10 million to £20 million"""
 
 
@@ -337,7 +337,7 @@ UNSURE = """\
 the £90 million set aside for it | the £60 one | the £18 one had it | the £2 million going to it | the £2 million coming from it | the £2 million available for it | the £5 shown on it
 the £10 one-day ticket | the £10 all-day ticket | the £10 last-minute ticket | the £10 extra fee | the £10 total cost | the £10 cost us | the £10 return | the £20 million lost treasure
 £25 tickets | £3 bus fare | £10 extra fee | £10 all day ticket | £5 each way fare | £20 last minute ticket | £5 down payment | £10 weekly ticket | £10 per person fee | the £10 per person charge | a £10 per person charge
-a £10 to £15 ticket | the £10 or £15 ticket | the £20 million bridge builders received | the £10 a day habit | £20-note | the £20-note | £2.5-million repairs | the museum's £20 million wing | two £5 notes | the £10 Hall ticket | the £45 room or the £60 | the £45 room, not the £60 on the left"""
+a £10 to £15 ticket | the £10 or £15 ticket | the £20 million bridge builders received | the £10 a day habit | the £10 visitors book | £20-note | the £20-note | £2.5-million repairs | the museum's £20 million wing | two £5 notes | the £10 Hall ticket | the £45 room or the £60 | the £45 room, not the £60 on the left"""
 
 
 def split(table):
@@ -392,6 +392,26 @@ def test_the_check_does_not_follow_the_reader_when_it_is_wrong(monkeypatch, answ
     wrong = SURE_POUNDS if answer else SURE_POUND.replace("the £2.5-million bridge | ", "")
     for phrase in split(wrong):
         assert any("£45 room" in fix for _, fix in say_problems(f"They paid {phrase}.")), phrase
+
+
+ACTIVITIES = sorted({w for w in _PRICED | _PRICED_KIND if w.endswith("ing") and w != "wing"} | set("building painting training heating saving funding covering cleaning parking booking swimming washing repairing restoring".split()))
+
+
+@pytest.mark.parametrize("word", ACTIVITIES)
+def test_an_activity_after_an_amount_is_never_taken_for_the_thing_it_buys(word):
+    assert word not in _PRICED
+    for owner in ("an extra", "a further", "another", "an additional", "their first", "the", "that"):
+        for amount in ("£50", "£200,000", "£4.50", "£20 million"):
+            for after in ("the fence", "a new wall", "new walls", "flood defences", "tickets", "house", "it", "for others"):
+                text = f"They spent {owner} {amount} {word} {after}."
+                assert say_problems(text) or "pounds" in spoken.say_numbers(spoken.prep(text)), text
+    assert say_problems(f"It is a £2 million {word} project.") == [] and "million pound " in spoken.say_numbers(spoken.prep(f"It is a £2 million {word} project."))
+
+
+def test_a_fee_for_an_activity_and_a_plain_spending_still_pass():
+    for text, unit in (("Pay the £10 parking fee.", "ten pound parking"), ("There's an extra £5 booking charge.", "five pound booking"), ("It is a £2 million building.", "two million pound building"),
+                       ("They spent £2 million building a wall.", "two million pounds building")):
+        assert say_problems(text) == [] and unit in spoken.say_numbers(spoken.prep(text)), text
 
 
 def test_thousands_decades_and_ranges_that_are_quantities():
