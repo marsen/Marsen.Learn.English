@@ -5,7 +5,7 @@ import re
 import pytest
 
 from src.content import load_content
-from src.core.say_check import CAPS, HINTS, SAY_NOTE, SAY_RULES, say_problems, script_say_problems, spoken
+from src.core.say_check import _PRICED, CAPS, HINTS, SAY_NOTE, SAY_RULES, WORDS, say_problems, script_say_problems, spoken
 from src.orchestrator import run_stages
 from src.runner import run_step
 from src.steps import step_by_name
@@ -256,7 +256,7 @@ def test_the_message_says_how_to_rewrite():
 
 
 def test_the_note_for_the_writer_only_shows_forms_that_pass():
-    for good in ("1,450 homes", "2.5 million", "3.7 metres", "£10 million to £20 million", "at £4.99, it looks cheap", "the £3 ticket", "in 1987", "May 2010", "a study in 2012", "the flood of August 1987", "from 1914 to 1918", "between 1939 and 1945", "by the year 1850",
+    for good in ("1,450 homes", "2.5 million", "3.7 metres", "£10 million to £20 million", "at £4.99, it looks cheap", "a £10 deposit", "the £45 room", "the £2.5 million project", "£10 per person", "£10 a week", "the one at £60", "the £90 million that was set aside", "an extra fee of £10", "in 1987", "May 2010", "a study in 2012", "the flood of August 1987", "from 1914 to 1918", "between 1939 and 1945", "by the year 1850",
                  "from the year 1200 to the year 1500", "48,500", "4.5 per cent", "a score of eight point one", "an hour and a quarter", "£3", "£2.50", "£3,000", "£2.5 million", "£1450", "fifty pence", "the 1960s", "the sixties",
                  "extension two one four", "one one one", "under-sixteens", "kilometres", "carbon dioxide", "the American space agency", "Henry the Eighth",
                  "7:30", "7 a.m.", "the 23rd of May", "07700 900 123", "5 to 10 minutes", "5-year-old"):
@@ -323,3 +323,101 @@ def test_problems_name_the_turn():
     script = json.loads('{"turns": [{"id": "t1", "text": "Fine."}, {"id": "t2", "text": "It is 5 km."}]}')
     (message, fix), = script_say_problems(script)
     assert message.startswith("t2 ") and fix.startswith("t2: ")
+
+
+# ---- 金額念 pound 還是 pounds（第三輪） ----
+
+SURE_POUND = """\
+the £10 deposit | the £2.5 million project | a £10 deposit | a £60 one | a £10 all-day ticket | a £20 return ticket | the £3 bus fare | the £25 tickets | the £35 annual membership | the £20 million government grant
+your £45 room | each £10 ticket | a separate £3 ticket | an extra £10 fee | the £4.50 ticket | the £2.5-million bridge | a £2.5-million repair"""
+SURE_POUNDS = """\
+£10 today | £10 per person | £10 a week | £5 each | £10 more | £10 extra | £10 off | £10 cheaper | £10 altogether | £10 last week | the £20 million spent on it | the £90 million that was set aside
+the £12 applies to it | the £10 is paid | the £5 for lunch | for every £10 spent | an extra £10 per night | a further £2 million a year | the £90 million a year that it costs | £4 million restoring the canal | £10 million annually"""
+UNSURE = """\
+the £90 million set aside for it | the £60 one | the £18 one had it | the £2 million going to it | the £2 million coming from it | the £2 million available for it | the £5 shown on it
+the £10 one-day ticket | the £10 all-day ticket | the £10 last-minute ticket | the £10 extra fee | the £10 total cost | the £10 cost us | the £10 return | the £20 million lost treasure
+£25 tickets | £3 bus fare | £10 extra fee | £10 all day ticket | £5 each way fare | £20 last minute ticket | £5 down payment | £10 weekly ticket | £10 per person fee | the £10 per person charge | a £10 per person charge
+a £10 to £15 ticket | the £10 or £15 ticket | the £20 million bridge builders received | the £10 a day habit | £20-note | the £20-note | £2.5-million repairs | the museum's £20 million wing | two £5 notes | the £10 Hall ticket"""
+
+
+def split(table):
+    return [x.strip() for line in table.splitlines() for x in line.split(" | ")]
+
+
+@pytest.mark.parametrize("unit, phrase", [("pound", x) for x in split(SURE_POUND)] + [("pounds", x) for x in split(SURE_POUNDS)])
+def test_a_sure_amount_passes_with_the_right_unit(unit, phrase):
+    for text in (f"They paid {phrase}.", f"In 1990, it was {phrase}, she said.", f"“{phrase[0].upper()}{phrase[1:]}”"):
+        assert say_problems(text) == [], text
+        assert re.findall(r"pounds?", spoken.say_numbers(spoken.prep(text))) == [unit], text
+
+
+@pytest.mark.parametrize("phrase", split(UNSURE))
+def test_an_unsure_amount_is_blocked_with_a_way_out(phrase):
+    for text in (f"They paid {phrase}.", f"In 1990, it was {phrase}, she said."):
+        assert any("£45 room" in fix or "£20 note" in fix or "price as" in fix for _, fix in say_problems(text)), text
+
+
+@pytest.mark.parametrize("text, said", [
+    ("Of the £90 million set aside for the railway, almost a third was spent on land.", None),
+    ("Would you prefer the £45 room at the back or the £60 one overlooking the garden?", None),
+    ("But the £18 one had much better reviews, didn't it?", None),
+    ("Would you prefer the £30 membership or the £45 one?", None),
+    ("Retailers know that the £50 shirt is there mainly to sell the £28 one.", None),
+    ("The £45 bottle is mainly there to make the £22 one look reasonable.", None),
+    ("Is that £45 a night?", "Is that forty-five pounds a night?"),
+    ("It costs £10 today.", "It costs ten pounds today."),
+    ("A fee of £90 million was paid.", "A fee of ninety million pounds was paid."),
+    ("Prices run from £5 to £20.", "Prices run from five pounds to twenty pounds."),
+    ("The £45 room at the back is quieter.", "The forty-five pound room at the back is quieter."),
+    ("You find a £1 coin.", "You find a one pound coin."),
+])
+def test_the_sentences_from_the_acceptance_report(text, said):
+    if said is None:
+        assert say_problems(text)
+    else:
+        assert say_problems(text) == [] and words(spoken.say_numbers(spoken.prep(text))) == words(said)
+
+
+@pytest.mark.parametrize("word", sorted(_PRICED))
+def test_every_listed_noun_is_read_as_pound(word):
+    for amount, said in (("£10", "ten pound"), ("£4.50", "four pound fifty"), ("£2.5 million", "two point five million pound")):
+        for owner in ("the", "a separate", "your"):
+            text = f"Look at {owner} {amount} {word}."
+            assert say_problems(text) == [] and f"{said} {word}" in spoken.say_numbers(spoken.prep(text)), text
+
+
+@pytest.mark.parametrize("answer", [True, False])
+def test_the_check_does_not_follow_the_reader_when_it_is_wrong(monkeypatch, answer):
+    monkeypatch.setattr(spoken, "money_as_adjective", lambda *_, **__: answer)
+    wrong = SURE_POUNDS if answer else SURE_POUND.replace("the £2.5-million bridge | ", "")
+    for phrase in split(wrong):
+        assert any("£45 room" in fix for _, fix in say_problems(f"They paid {phrase}.")), phrase
+
+
+def test_thousands_decades_and_ranges_that_are_quantities():
+    for text in ("1000s of people came.", "In the 1000s, it was small.", "1990s of them left.", "Visitors number between 1450 and 1500 each day.", "It attracts between 1450 and 1500 each day.", "It moved from 1450 to 1500 a week."):
+        assert say_problems(text), text
+    for text in ("The early 1990s of course were hard.", "Thousands of people came.", "It attracts between 1,450 and 1,500 each day."):
+        assert say_problems(text) == [], text
+
+
+def test_roman_numerals_in_the_middle_of_a_sentence():
+    for text in ("World War I ended.", "King George I offered it.", "The Mark V was fast.", "In Part I we saw it.", "Read Chapter X again."):
+        assert any("羅馬" in m for m, _ in say_problems(text)), text
+    for text in ("Can I go?", "When I left, I ran.", "I told Mark that I agreed.", "Mark, I think so.", "I told George I'd go.", "Mark one was fast."):
+        assert say_problems(text) == [], text
+
+
+def test_hedges_before_a_bigger_amount():
+    for text in ("It cost £10 all the way up to £20 million.", "It cost £10 right up to £20 million."):
+        assert say_problems(text), text
+
+
+def test_every_unit_the_reader_knows_is_in_the_word_list():
+    prefixes = {"": "metre gram kilo tonne ton pound ounce litre pint gallon second minute hour day week month year decade hectare acre degree calorie knot decibel hertz watt joule volt pascal mile yard micron".split(),
+                "kilo": "metre gram calorie hertz watt joule volt pascal".split(), "centi": ["metre"], "milli": "metre gram litre second".split(), "micro": "metre gram".split(),
+                "nano": ["metre"], "mega": "hertz watt joule volt pascal".split(), "giga": "watt joule volt".split()}
+    units = {f"{p}{u}" for p, names in prefixes.items() for u in names}
+    units |= {u if u.endswith("hertz") else f"{u}s" for u in units} | {"foot", "feet", "inch", "inches", "century", "centuries", "square", "cubic", "wolves", "knives", "hooves"}
+    assert units - WORDS == set()
+    assert say_problems("It is an 8.4-tonne satellite.") == [] and say_problems("It was 5 millimetres thick.") == []

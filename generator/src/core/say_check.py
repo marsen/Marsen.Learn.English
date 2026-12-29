@@ -21,7 +21,7 @@ _LISTED = set(Path(__file__).with_name("say_words.txt").read_text(encoding="utf-
 WORDS = {w for w in _LISTED if w.islower()}
 NAMES = _LISTED - WORDS                  # 句中大寫的短字要在這裡：the Hall、York；on Sat 不在
 SHORT = 4
-AFTER_NUMBER = set("a add age ago aid aim air all an and any are arm art as ask at ate bad bag bat bay bed bee bid big bit bow box boy bus but buy by cab can cap car cat cow cry cup cut day did dig do "
+AFTER_NUMBER = set("a add age ago aid aim air all an and any are arm art as ask at ate bad bag bat bay bed bee bid big bit bow box boy bus but buy by cab can cap car cat cow cry cup cut dam day did dig do "
                    "dog dry due dug eat egg end era eye fan far fat fed fee few fit fix fly for fox fun gap gas get god got gun guy gym had has he hen her his hit hop hot how i ice if ill in ink is it "
                    "jam jar jet job jog joy key kid kit lab law lay led leg let lie lot low mad man map may men met mix mud my new nor not now nut oak of off oh oil old on one or our out owe own pan "
                    "pay pen per pet pie pig pop pot put ran raw red rid rob rot row rub rug run sad sat saw say sea see set she shy sit six ski sky so sum tax tea ten the tie tip to toe too top toy "
@@ -61,7 +61,34 @@ _ID_POINTER = re.compile(r"(?:\b(?:it's|it is|that's|that is|it says|was that|is
 _ENDS_IN = re.compile(r"\b(?:ends?|ending|ended) in $", re.IGNORECASE)
 _EXTENSION = re.compile(r"\bextension(?: number)?(?:'s| is)? $", re.IGNORECASE)
 _SERVICE = {"call", "calls", "caller", "callers", "line", "number", "operator", "operators", "service", "services", "team"}
-_NOUN_OR_NOT = {"change", "return", "off", "cash", "right", "people", "children", "women", "men"}      # the £10 return／the £10 people pay：可能是名詞也可能不是
+
+# 金額念 pound 還是 pounds（_unit）：自己列，不用 spoken 的判斷，兩邊才會真的互相核對
+_PRICED = set("ticket tickets deposit fee fare charge fine bill coin coins note notes voucher vouchers prize grant loan budget bonus discount refund penalty pass "
+              "room seat meal book shirt bottle bag dress jacket phone laptop bicycle bike car house flat gift hamper "
+              "membership wing breakfast lunch package option rate price payment donation upgrade hotel library theatre gallery stadium harbour reservoir "
+              "project scheme programme contract bridge building museum factory railway tunnel dam road station ship plant centre campaign fund tour course workshop".split())
+_PRICED_KIND = set("bus train taxi coach ferry parking cloakroom entry entrance admission registration booking cleaning delivery membership key day daily weekly monthly annual yearly quarterly "
+                   "student adult child family gift cash government research railway restoration refundable".split())
+_OWNER = r"(?:the|(?<!\bis )(?<!\bwas )(?:this|that)|its|their|our|your|my|his|her|each|every|another)"
+_BETWEEN = (r"(?:additional|annual|average|basic|current|entire|estimated|extra|final|first|flat|full|further|huge|initial|massive|maximum|minimum|modest|new|normal|one-off|optional|"
+            r"original|planned|proposed|refundable|non-refundable|second|separate|single|small|special|standard|total|usual|whole)")
+_OWNED = re.compile(rf"\b{_OWNER} (?:{_BETWEEN} )?$|\b[Aa]n? {_BETWEEN} $", re.IGNORECASE)
+_ARTICLE = re.compile(r"\b[Aa]n? $")
+_NOT_A_NOUN = set("is isn't was wasn't were weren't are aren't will won't would wouldn't has hasn't had hadn't have haven't can can't could couldn't may might must should does doesn't did didn't do don't "
+                  "for of to from in on at by with within without into towards toward between until below above after before under over during through against because "
+                  "and or but that which who when while where whereas if as than so it i you we they he she "
+                  "applies goes went came fell grew took gave bought buys includes lasts means".split())
+_PER = {"a", "an", "per", "each", "every"}
+_LOOSE = _NOT_A_NOUN | _PER | set("last least worth left all both once twice early straight sounds seems looks covers gets makes takes gives pays comes counts helps more less altogether apart today tonight "
+                                  "tomorrow yesterday now then up down out back upfront instead about not plus even just only again either there here the this these those my your our his her their its how what why "
+                                  "depending including compared overall".split())
+_BEFORE_A_THING = set("the a an its their his her our your my these those this".split())
+_SPENT = set("spent raised paid borrowed owed earned saved awarded invested".split())
+_MAYBE_KIND = set("extra total off cash change return single cheaper later hourly daily weekly monthly quarterly yearly early family".split())
+_DOERS = re.compile(r"(?!covers$|offers$|delivers$)\w+(?:ers|ors|ists|ians)$|(?:people|students|children|companies)$")
+_ENDS_HERE = re.compile(r"[.,;:!?)\"'”’…—]|$| [–—(]")
+UNSURE_AMOUNT = ('write "a" or "the" + the amount + one plain noun (the £45 room, the £2.5 million project); otherwise move the thing to the front ("the one at £60", "an extra fee of £10", "at £4.99, it looks cheap") '
+                 'or put "that was" after the amount ("the £90 million that was set aside")')
 _CLOCK_LIKE = re.compile(r"(?:[1-9]|1\d|2[0-4])\.[0-5]\d")
 _CLOCK_UNIT = re.compile(r"[ -](?:hours?|minutes?|seconds?|days?|weeks?|months?|years?|times|out of|points?|pounds?|per (?!cent\b))")
 _WEAK_CUE = re.compile(r"\b(from|by|between|around) $", re.IGNORECASE)          # 後面也可能是數量：rose from 1250 to 1870
@@ -71,14 +98,14 @@ _ABOUT_QUANTITY = re.compile(r"\b(?:r[io]s(?:e|es|en|ing)|rose|f[ae]ll(?:s|en|in
                              r"enrolments?|attendances?|membership|capacity|turnout|audiences?|visitors|(?:is|are|was|were|be|been) (?:up|down)|"
                              r"there (?:is|are|was|were|had been|have been|has been|will be))\b", re.IGNORECASE)
 _SURE_YEAR = re.compile(r"\b(?:year|early|mid|late|circa) $|\bmid-$", re.IGNORECASE)
-_HEDGED = r"(?: (?:up|or so|right|all the way|perhaps|maybe))?"
+_HEDGED = r"(?: (?:up|or so|right|all the way|perhaps|maybe)){0,3}"
 _SMALL_FIRST = re.compile(rf"£(?P<a>\d{{1,3}})(?:\.\d+)?(?:{_HEDGED},? to(?: [a-z]+){{0,3}}|(?<=\d) (?:and|or)(?: (?:up to|around|about|nearly|almost|over|roughly|perhaps|maybe|some|even|as much as|"
                           rf"approximately|possibly|just under|just over))?) £\d[\d,.]*[ -]{_SIZE}\b"
                           rf"|£\d{{1,3}}(?:\.\d+)?{_HEDGED} to(?: [a-z]+){{0,3}} \d[\d,.]*[ -]{_SIZE}\b"
                           rf"|\bbetween(?: [a-z]+){{0,3}} £\d{{1,3}}(?:\.\d+)? and(?: [a-z]+){{0,3}} £?\d[\d,.]*[ -]{_SIZE}\b", re.IGNORECASE)
 _BIG_CASE = re.compile(rf"£\d[\d,.]*[ -]?(?!{_SIZE}\b)(?i:{_SIZE})\b")
 _SIZE_AFTER = re.compile(rf" (?P<size>{_SIZE})(?![\w-])")
-_REGNAL = re.compile(r"\b(?:Elizabeth|Charles|James|William|George|Henry|Edward|Richard|Mary|Louis|War|Part|Phase|Type) (?:I(?=[.,;:!?)]|$)|V\b|X\b)")
+_REGNAL = re.compile(r"\b(?:Elizabeth|Charles|James|William|George|Henry|Edward|Richard|Mary|Louis|War|Mark|Part|Phase|Type|Chapter|Volume|Act|Stage|Class) (?:I(?!['’\w])|V\b|X\b)")
 
 ADD_UNIT = "put a unit in full straight after a decimal (3.7 metres, 4.5 per cent), or write it in words (six point five); write a time as 7:30"
 READ_AS_FIX = 'say what it is just before it, at the end of a sentence ("The number is 38165.")'
@@ -192,7 +219,11 @@ def _years(s):
         piece, after = s.text[a:b], s.text[b:]
         joined_to = re.match(r"(?: (?:to|and|or|until|till) |-|–)(\d[\d,.]*)", after)
         word = _next_word(s.text, b)
-        if _ENDS_IN.search(s.text[:a]) and not piece.endswith("s"):
+        if piece.endswith("s") and (piece == "1000s" or after.startswith(" of ") and not re.search(r"\b(?:the|early|mid|late)[ -]$", s.text[:a])):
+            s.bad(piece, "看不出是年代還是數量", 'write a quantity in words ("thousands of people"), and a decade as the 1960s')
+        elif joined_to and re.search(r"\b(?:from|between) $", s.text[:a], re.IGNORECASE) and re.match(r" (?:to|and) \d{4} (?:each|every|per|a) (?:day|week|month|year|night)\b", after):
+            s.bad(piece + joined_to[0], "看不出是年份還是數量", f"write a quantity with a comma ({int(piece[:4]):,} {joined_to[0].split()[0]} {int(joined_to[1][:4]):,} each day)")
+        elif _ENDS_IN.search(s.text[:a]) and not piece.endswith("s"):
             s.bad(piece, "看不出是年份還是編號", f'if it is a code, add "read_as": {{"{piece}": "{"-".join(piece)}"}} to this turn; if it is a year, use another verb (it finished in {piece})')
         elif re.match(r" of (?:them|these|those|the|us|you)\b", after):
             s.bad(f"{piece} of", "看不出是年份還是數量", f"write a quantity with a comma ({int(piece[:4]):,} of them)")
@@ -219,6 +250,42 @@ def _years(s):
     s.replace(spans)
 
 
+def _unit(before, after, joined=False):
+    """金額念 pound、pounds，還是看不出來（None）。只認表列的寫法；joined 是 £2.5-million bridge。"""
+    words = []
+    while len(words) < 3 and (m := re.match(r" ([A-Za-z][\w'’-]*)", after)):
+        words.append(m[1] if m[1][0].isupper() and m[1] != "I" else m[1].replace("’", "'").lower())
+        after = after[m.end():]
+    word, second, third = [*words, "", "", ""][:3]
+    article, owned = _ARTICLE.search(before), _OWNED.search(before)
+    if article:
+        return "pound" if word and word.lower() not in _LOOSE else None
+    if owned or joined:
+        noun, then = (word, second) if word in _PRICED else (second, third) if word in _PRICED_KIND else ("", "")
+        if noun in _PRICED and not _DOERS.match(then):
+            return "pound"
+        if joined:
+            return None
+    if not word:
+        return "pounds" if _ENDS_HERE.match(after) else None
+    if word in _NOT_A_NOUN:
+        return "pounds"
+    if word in _SPENT:
+        return "pounds" if not second or second in _LOOSE else None
+    if word in _PER and owned:
+        return "pounds" if not third or second in _NOT_A_NOUN or third in _LOOSE else None
+    if owned:
+        return None
+    if word in _MAYBE_KIND or word.endswith("ly"):
+        return "pounds" if not second or second in _LOOSE | _SPENT else None
+    if word.endswith("ing") and second in _BEFORE_A_THING:
+        return "pounds"
+    things = _PRICED | _PRICED_KIND
+    if word in _LOOSE and (word in _PER or second not in things) and (second in _LOOSE or third not in things):
+        return "pounds"
+    return None
+
+
 def _money(s, a, b, m):
     """£ 後面的念法；認不得回傳 None。b 是片段的結尾，量級寫在後面時會往後延。回傳 (結尾, 念法)。"""
     size, tail = m["size"], m["tail"] or ""
@@ -231,19 +298,16 @@ def _money(s, a, b, m):
     big = bool(size)
     if re.match(r" and (?:a|one|three) (?:half|quarter)", s.text[b:]):
         s.bad(s.text[a:b] + " and a half", "金額接分數", "write the amount as a decimal (£2.5 million, £2.50)")
-    adjective = bool(tail) or spoken.money_as_adjective(s.text, a, b, joined=big and m["size"] is not None)
     word = _next_word(s.text, b)
-    word = "" if re.fullmatch(_SIZE, word, re.IGNORECASE) else word            # £10 Million 由 _BIG_CASE 報
-    piece = s.text[a:b] + (f" {word}" if word else "")
-    single = adjective or (m["n"] == "1" and not big)
-    article = re.search(r"\b[Aa]n? $", s.text[:a])
-    if word and not single and spoken.takes_noun(word):
-        s.bad(piece, "看不出金額是不是在形容後面的字",
-              'put "a", "the" or "each" straight before the amount if it describes the next word (the £3 ticket), or keep the two apart ("the ticket costs £3", "at £3, it")')
-    elif word and not article and not tail and (adjective or spoken.after_determiner(s.text[:a])) and (
-            word.lower() in _NOUN_OR_NOT or word[0].isupper() and word != "I" or adjective and re.search(r"(?:[^s'’]s|ed)$", word.lower())):
-        s.bad(piece, "看不出金額是不是在形容後面的字", 'keep the amount and the next word apart ("notes worth £5", "the £20 million that was spent")')
-    unit = "pound" if single else "pounds"
+    if re.fullmatch(_SIZE, word, re.IGNORECASE):            # £10 Million 由 _BIG_CASE 報
+        unit = "pounds"
+    elif m["n"] == "1" and not big and not tail:
+        unit = "pound"
+    else:
+        unit = None if tail else _unit(s.text[:a], s.text[b:], joined=m["size"] is not None)
+    if unit is None:
+        s.bad(s.text[a:b] + (f" {word}" if word else ""), "看不出金額是不是在形容後面的字", UNSURE_AMOUNT)
+        unit = "pounds"
     if big:
         said = f"{_decimal_words(m['n'], (m['frac'] or '.')[1:])} {size} {unit}"
     else:
@@ -439,7 +503,7 @@ def _check_words(s):
                 break
     m = _REGNAL.search(text)
     if m:
-        s.bad(m[0], "羅馬數字", "write the number as a word (Henry the Fifth, the First World War)")
+        s.bad(m[0], "羅馬數字", "write the number as a word (Henry the Fifth, the First World War, part one); if it is the word I, put \"that\" or a comma before it (I told Mark that I agreed)")
 
 
 _PLAIN = re.compile(r"[A-Za-zÀ-ÖØ-öø-ÿ.,!?;:'\"“”‘’() -]")
@@ -465,7 +529,9 @@ def _slice_problems(text, read_as, before="", known=frozenset()):
     if left:
         s.bad(" ".join(left), "符號", "use only words and ordinary punctuation, with a space on both sides of a dash")
     if not s.out and _words(s.expected()) != _words(said):
-        s.bad(text, "錄音文字和該念的不一樣", f'it would be read out as "{said}"; write the numbers a simpler way or in words')
+        same_but_unit = [re.sub(r"\bpounds\b", "pound", " ".join(_words(x))) for x in (s.expected(), said)]
+        s.bad(text, "錄音文字和該念的不一樣", UNSURE_AMOUNT if same_but_unit[0] == same_but_unit[1] else
+              f'it would be read out as "{said}"; write the numbers a simpler way or in words')
     return s.out
 
 
@@ -508,8 +574,9 @@ SAY_NOTE = "\n".join([
     "- Quantities of 1,000 or more: with commas (1,450 homes; 48,500). Up to 999: plain digits. Very large ones: 2.5 million.",
     "- Decimals: with a unit in full straight after (3.7 metres, 4.5 per cent); any other decimal in words (a score of eight point one). A length of time with a fraction in words (an hour and a quarter).",
     "- Money: £3, £2.50, £3,000, £2.5 million (small letters, one space). Both ends of a range get their size: £10 million to £20 million. Less than a pound: fifty pence. "
-    "If the amount describes the next noun, put \"a\" or \"the\" straight before it (the £3 ticket). Never put a verb or another noun straight after an amount in any other case: "
-    "\"at £4.99, it looks cheap\", not \"£4.99 looks cheap\".",
+    "A price straight before a thing: \"a\" or \"the\" + the amount + one plain noun (a £10 deposit, the £45 room, the £2.5 million project). "
+    "Otherwise follow the amount with a comma, a full stop, \"is\", \"was\", \"for\", \"per\" or \"a\" (£10 per person, £10 a week). Not \"the £60 one\" but \"the one at £60\"; "
+    "not \"the £90 million set aside\" but \"the £90 million that was set aside\"; not \"the £10 extra fee\" but \"an extra fee of £10\"; not \"£4.99 looks cheap\" but \"at £4.99, it looks cheap\".",
     "- Years: with \"in\", \"since\" or a month before them (in 1987, May 2010), and a comma after them if a noun or a verb comes next. A range of up to 100 years: from 1914 to 1918, between 1939 and 1945. "
     "With \"by\" or \"around\", or in a longer range: \"the year\" (by the year 1850, from the year 1200 to the year 1500), or at the start of the sentence with a comma after it (By 1850, ...). Say \"a study in 2012\" or \"the flood of August 1987\", never \"a 2012 study\" or \"the 1987 flood\". Decades: the 1960s, or \"the sixties\". From 2100 on: in words.",
     "- Times: 7:30, or 7 a.m. (never 7.30, 7am, 7:00 a.m. or 14:00). Dates: 23 May, the 23rd of May.",

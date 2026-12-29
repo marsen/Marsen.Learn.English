@@ -18293,7 +18293,11 @@ gig
 gigabyte
 gigabytes
 gigahertz
+gigajoule
+gigajoules
 gigantic
+gigavolt
+gigavolts
 gigawatt
 gigawatts
 giger
@@ -20674,6 +20678,7 @@ hooter
 hooters
 hoots
 hooven
+hooves
 hop
 hope
 hoped
@@ -23725,9 +23730,12 @@ kilometer
 kilometers
 kilometre
 kilometres
+kilopascal
 kilopascals
 kilos
 kilotonnes
+kilovolt
+kilovolts
 kilowatt
 kilowatts
 kilt
@@ -23864,6 +23872,7 @@ knitters
 knitting
 knittle
 knitwear
+knives
 knob
 knobby
 knobs
@@ -26317,9 +26326,13 @@ meets
 megabyte
 megabytes
 megahertz
+megajoule
+megajoules
 megalomania
 megalomaniac
 megalopolis
+megapascal
+megapascals
 megaphone
 megaphones
 megapixel
@@ -26327,6 +26340,8 @@ megapixels
 megaton
 megatonnes
 megatons
+megavolt
+megavolts
 megawatt
 megawatts
 meiosis
@@ -26644,6 +26659,7 @@ microliter
 microliters
 micrometer
 micrometers
+micrometre
 micrometres
 micron
 microns
@@ -26779,6 +26795,7 @@ millilitre
 millilitres
 millimeter
 millimeters
+millimetre
 millimetres
 milliner
 milling
@@ -30621,6 +30638,7 @@ parts
 partway
 party
 partying
+pascal
 pascals
 paschal
 pascual
@@ -43456,6 +43474,7 @@ tepid
 tequila
 terabyte
 terabytes
+terawatt
 terawatts
 tercel
 term
@@ -44209,6 +44228,7 @@ tonite
 tonkin
 tonnage
 tonnages
+tonne
 tonner
 tonnes
 tons
@@ -48082,6 +48102,7 @@ wolfram
 wolter
 wolters
 wolverine
+wolves
 woman
 womanhood
 womanize
