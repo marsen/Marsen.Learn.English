@@ -3,7 +3,7 @@ import json
 import re
 import shutil
 from collections import Counter
-from itertools import combinations
+from itertools import combinations, product
 
 import pytest
 
@@ -13,7 +13,7 @@ from src.core.locale import cast_for_topic
 from src.core.meta import check_chain, load_meta, read_set
 from src.core.notes import same_word
 from src.core.spelling import spelling_problems
-from src.core.values import MONTH_NAMES, WEEKDAYS, WRONG_VALUE_TRAPS, _key, candidates, fill_values, for_variant, used_values
+from src.core.values import MONTH_NAMES, WEEKDAYS, WRONG_VALUE_TRAPS, _key, candidates, fill_values, for_set, for_variant, used_values
 from src.core.prng import create_rng
 from src.errors import AssembleError
 from src.steps.draw import _run, draw_from_topic
@@ -95,13 +95,16 @@ def test_every_program_drawn_field_has_a_range(topic):
 @by_topic
 def test_every_allowed_trap_has_enough_candidates(topic):
     word_limit = instruction_limit(topic["form"])
-    variants = {v["id"] for v in topic["variants"]}
+    variants, field_ids = {v["id"] for v in topic["variants"]}, {f["field_id"] for f in topic["fields_pool"]}
     for f in topic["fields_pool"]:
         assert set((f.get("values") or {}).get("variants", {})) <= variants, f["field_id"]
         for variant, trap in [(v, t) for v in sorted(variants) for t in f["allowed_traps"]] if f.get("values") else []:
-            pool = set(candidates(for_variant(f, variant), trap, topic, PROFILE, create_rng(1)))
-            assert len(pool) >= 3, (f["field_id"], variant, trap)
-            for x in pool:
+            here = for_variant(f, variant)
+            others = here["values"].get("with", {})
+            assert set(others) <= field_ids - {f["field_id"]}, f["field_id"]
+            pools = [set(candidates(for_set(here, drawn), trap, topic, PROFILE, create_rng(1))) for drawn in ((), *((k,) for k in others))]
+            assert min(map(len, pools)) >= 3, (f["field_id"], variant, trap)
+            for x in set().union(*pools):
                 words = [w for w in x.split() if not w.isdigit()]
                 assert len(words) <= word_limit and len(words) + any(w.isdigit() for w in x.split()) <= f["max_words"]
                 assert trap != "similar_numbers" or confusable_twins(x)
@@ -166,7 +169,7 @@ def test_drawn_values_are_well_formed_and_distinct(topic):
                     elif x["type"] == "word":
                         assert v in (words_of(topic, variant["id"]).get(x["field_id"]) or WEEKDAYS)
                     else:
-                        spec = for_variant(fields[x["field_id"]], variant["id"])["values"]
+                        spec = for_set(for_variant(fields[x["field_id"]], variant["id"]), {y["field_id"] for y in s["slots"]})["values"]
                         assert "range" not in spec or spec["range"][0] <= int(v) <= spec["range"][1]      # 13 個小孩這種值域外的不出（#407）
                         assert re.fullmatch(r"[1-9]\d*", v) and int(number_word_to_digits(v)) <= x.get("max_value", 10 ** 9)
 
@@ -191,6 +194,92 @@ def test_a_variant_replaces_the_whole_range():
     assert for_variant(f, "group") is f
 
 
+# 同一套的數字合起來、數字和情境都要說得通：（說明, 主題, 情境, 欄位, 算式, 下限, 上限），沒有下限或上限寫 None
+NUMBERS_THAT_MUST_FIT = [
+    ("通勤租車一台總價", "bike-hire", ["local"], ["daily_rate", "hire_days"], lambda rate, days: rate * days, 80, 500),
+    ("通勤租車天數", "bike-hire", ["local"], ["hire_days"], lambda days: days, 28, None),
+    ("租自行車每台押金", "bike-hire", ["tourist", "local"], ["deposit", "bikes"], lambda deposit, bikes: deposit / bikes, 20, 150),
+    ("課程每週學費", "course-enrolment", ["beginner", "returning"], ["fee", "weeks"], lambda fee, weeks: fee / weeks, 9, 45),
+    ("搬家每房箱數", "delivery-service", ["family"], ["boxes", "rooms"], lambda boxes, rooms: boxes / rooms, 5, 20),
+    ("搬家每房箱數", "delivery-service", ["student"], ["boxes", "rooms"], lambda boxes, rooms: boxes / rooms, 3, 20),
+    ("搬家每房報價", "delivery-service", ["family"], ["quote", "rooms"], lambda quote, rooms: quote / rooms, 90, 250),
+    ("搬家每房報價", "delivery-service", ["student"], ["quote", "rooms"], lambda quote, rooms: quote / rooms, 50, 250),
+    ("搬家每箱報價", "delivery-service", ["family"], ["quote", "boxes"], lambda quote, boxes: quote / boxes, 8, 25),
+    ("搬家每箱報價", "delivery-service", ["student"], ["quote", "boxes"], lambda quote, boxes: quote / boxes, 6, 35),
+    ("搬家小孩比房間多幾個", "delivery-service", ["family"], ["children", "rooms"], lambda kids, rooms: kids - rooms, None, 1),
+    ("搬進宿舍的房間數", "delivery-service", ["student"], ["rooms"], lambda rooms: rooms, None, 4),
+    ("租屋每房預算", "flat-rental", ["student", "family"], ["budget", "bedrooms"], lambda budget, rooms: budget / rooms, 250, 750),
+    ("租屋每人預算", "flat-rental", ["student"], ["budget", "flatmates"], lambda budget, mates: budget / (mates + 1), 300, 700),
+    ("租屋臥室比合租的人多幾間", "flat-rental", ["student"], ["bedrooms", "flatmates"], lambda rooms, mates: rooms - mates, 1, None),
+    ("課程結束後多留幾天", "airport-customs", ["student"], ["stay_length", "course_months"], lambda nights, months: nights - 31 * months, 1, 120),
+    ("商務停留晚數", "airport-customs", ["business"], ["stay_length"], lambda nights: nights, None, 14),
+    ("租屋小孩比臥室多幾個", "flat-rental", ["family"], ["children", "bedrooms"], lambda kids, rooms: kids - rooms, None, 1),
+    ("租屋押金週數", "flat-rental", ["student", "family"], ["deposit_weeks"], lambda weeks: weeks, None, 5),
+    ("旅館每人房價", "hotel-booking", ["holiday", "business"], ["room_rate", "guests"], lambda rate, guests: rate / guests, 19, 93),
+    ("打工學生的年資", "job-agency", ["student"], ["years_experience"], lambda years: years, None, 4),
+    ("剛搬來的人住了幾年", "library-card", ["resident"], ["years_resident"], lambda years: years, None, 4),
+    ("餐廳訂金佔餐費%", "restaurant-booking", ["birthday", "work"], ["deposit", "guests", "price_per_head"], lambda deposit, guests, price: 100 * deposit / (guests * price), 5, 50),
+    ("跟團每天團費", "tour-booking", ["couple", "group"], ["price", "days"], lambda price, days: price / days, 50, 200),
+    ("社團人數", "tour-booking", ["group"], ["people"], lambda people: people, 8, None),
+    ("社團每人訂金", "tour-booking", ["group"], ["group_deposit", "people"], lambda deposit, people: deposit / people, 40, 125),
+    ("社團訂金佔團費%", "tour-booking", ["group"], ["group_deposit", "people", "price"], lambda deposit, people, price: 100 * deposit / (people * price), 5, 30),
+]
+
+
+def numbers_of(topic_id, variant, field_id, drawn=()):
+    """這個情境的數字欄位抽得到的全部值；drawn 是同一套還抽到哪些欄位（值域的 with）。"""
+    topic = next(t for t in TOPICS if t["id"] == topic_id)
+    field = next(f for f in topic["fields_pool"] if f["field_id"] == field_id)
+    return [int(x) for x in candidates(for_set(for_variant(field, variant), drawn), "none", topic, PROFILE, None)]
+
+
+def drawn_together(topic_id, variant, field_ids):
+    """這幾個欄位都抽到時，值域 with 寫的其他欄位有沒有一起抽到，每一種情形。"""
+    topic = next(t for t in TOPICS if t["id"] == topic_id)
+    keys = {k for f in topic["fields_pool"] if f["field_id"] in field_ids for k in for_variant(f, variant)["values"].get("with", {})} - {*field_ids}
+    return [{*field_ids, *more} for n in range(len(keys) + 1) for more in combinations(sorted(keys), n)]
+
+
+@pytest.mark.parametrize("topic_id, variant, field_ids, formula, lo, hi",
+                         [pytest.param(topic, v, *rest, id=f"{topic}-{v}-{name}") for name, topic, variants, *rest in NUMBERS_THAT_MUST_FIT for v in variants])
+def test_numbers_in_one_set_fit_together(topic_id, variant, field_ids, formula, lo, hi):
+    """窮舉每一種搭配；同一套的值互不相同，有相等的不會一起出現，不用查。"""
+    combos = [c for drawn in drawn_together(topic_id, variant, field_ids)
+              for c in product(*(numbers_of(topic_id, variant, f, drawn) for f in field_ids)) if len(set(c)) == len(c)]
+    bad = [c for c in combos if lo is not None and formula(*c) < lo or hi is not None and formula(*c) > hi]
+    assert combos and not bad, f"{len(bad)}／{len(combos)} 種搭配超出 {lo}–{hi}，例如 {bad[0]}"
+
+
+def test_student_flat_alone_and_shared():
+    """學生沒提到合租：預算、臥室不會是一大間的；提到合租才是整間的。"""
+    def numbers(field_id, *drawn):
+        return numbers_of("flat-rental", "student", field_id, drawn)
+    assert max(numbers("budget")) <= 1100
+    assert max(numbers("bedrooms")) <= 4
+    assert 1000 <= min(numbers("budget", "bedrooms")) and max(numbers("budget", "bedrooms")) <= 1500
+    assert min(numbers("budget", "flatmates")) >= 1800 and min(numbers("budget", "bedrooms", "flatmates")) >= 1800
+
+
+def test_student_flat_always_leaves_a_deposit_to_draw():
+    """租屋學生的合租、臥室都改口時，一共用掉四個不同的數字，押金還要有值可選。"""
+    flatmates, bedrooms, deposit = (numbers_of("flat-rental", "student", f, ("flatmates",)) for f in ("flatmates", "bedrooms", "deposit_weeks"))
+    used = [{*a, *b} for a in combinations(flatmates, 2) for b in combinations(bedrooms, 2) if not {*a} & {*b}]
+    assert used and [u for u in used if not {*deposit} - u] == []
+
+
+def test_a_field_drawn_together_replaces_the_whole_range():
+    """with：都沒抽到用平常的，抽到一個用那一份，抽到兩個用寫在前面的。"""
+    f = {"field_id": "n", "values": {"range": [1, 9], "step": 2, "with": {"b": {"range": [20, 29]}, "a": {"range": [30, 39]}}}}
+    assert for_set(f, {"n", "c"}) is f
+    assert for_set(f, {"n", "a"})["values"] == {"range": [30, 39]}
+    assert for_set(f, {"n", "a", "b"})["values"] == {"range": [20, 29]}
+    topic = {"id": "t", "form": {"title": "Form", "instruction": "x", "rows": [{"label": x, "field_id": x} for x in ("n", "a")]}, "fields_pool": [f, {"field_id": "a"}]}
+    for others, lo, hi in (([], 1, 9), (["a"], 30, 39)):
+        slots = [{"question_id": x, "field_id": x, "type": "number", "trap": "none"} for x in ["n", *others]]
+        value = fill_values({"topic": "t", "variant": "v", "seed": 1, "slots": slots}, topic, PROFILE)[0]["value"]
+        assert lo <= int(value) <= hi
+
+
 def test_airport_student_stays_longer_than_the_course():
     """停留晚數一定比課程月數長。"""
     topic = next(t for t in TOPICS if t["id"] == "airport-customs")
@@ -198,7 +287,7 @@ def test_airport_student_stays_longer_than_the_course():
     for seed in range(300):
         s = {x["field_id"]: x for x in drawn(topic, seed, "student")["slots"]}
         if "stay_length" in s:
-            assert 190 <= int(s["stay_length"]["value"]) <= 290
+            assert 190 <= int(s["stay_length"]["value"]) <= 230
             if "course_months" in s:
                 both += 1
                 assert int(s["course_months"]["value"]) * 31 < int(s["stay_length"]["value"])

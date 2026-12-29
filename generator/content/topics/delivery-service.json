@@ -289,13 +289,25 @@
       "max_words": 1,
       "values": {
         "range": [
-          2,
-          6
+          4,
+          7
         ],
         "similar_range": [
           13,
           15
-        ]
+        ],
+        "variants": {
+          "student": {
+            "range": [
+              2,
+              4
+            ],
+            "similar_range": [
+              13,
+              15
+            ]
+          }
+        }
       }
     },
     {
@@ -480,9 +492,17 @@
       "max_words": 1,
       "values": {
         "range": [
-          20,
+          40,
           80
-        ]
+        ],
+        "variants": {
+          "student": {
+            "range": [
+              15,
+              35
+            ]
+          }
+        }
       }
     },
     {
@@ -519,9 +539,17 @@
       "max_words": 1,
       "values": {
         "range": [
-          380,
+          650,
           990
-        ]
+        ],
+        "variants": {
+          "student": {
+            "range": [
+              220,
+              480
+            ]
+          }
+        }
       }
     },
     {
