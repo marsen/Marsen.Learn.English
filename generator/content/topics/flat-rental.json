@@ -243,13 +243,25 @@
         "variants": {
           "student": {
             "range": [
-              5,
-              7
+              2,
+              4
             ],
             "similar_range": [
               13,
               15
-            ]
+            ],
+            "with": {
+              "flatmates": {
+                "range": [
+                  5,
+                  7
+                ],
+                "similar_range": [
+                  13,
+                  15
+                ]
+              }
+            }
           }
         }
       }
@@ -273,10 +285,26 @@
         "variants": {
           "student": {
             "range": [
-              1800,
-              2800
+              650,
+              1100
             ],
-            "step": 10
+            "step": 10,
+            "with": {
+              "flatmates": {
+                "range": [
+                  1800,
+                  2400
+                ],
+                "step": 10
+              },
+              "bedrooms": {
+                "range": [
+                  1000,
+                  1500
+                ],
+                "step": 10
+              }
+            }
           }
         }
       }

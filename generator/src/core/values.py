@@ -8,6 +8,7 @@
   {"words": ["train", …]}                                     文字答案的候選
   {"phone": true}                                             虛構號段的電話，前綴在考試設定
 值域可以另帶 "variants": {"<情境>": {…}}，那個情境整組換用裡面那份，不和預設合併。
+也可以帶 "with": {"<field_id>": {…}}（寫在情境裡面也行）：同一套也抽到那個欄位時，整組換用裡面那份；符合好幾個就用寫在最前面的。
 抽到的值寫進骨架 slots[].value／wrong_value，從此凍結；用自己的亂數，不影響抽題和選角。
 避開重複只有一條規則：挑候選值裡用過次數最少的，同次數才用亂數。"""
 import re
@@ -70,6 +71,12 @@ def for_variant(field, variant):
     """這個情境用的欄位：值域有寫這個情境就整組換掉，沒寫就用預設。"""
     override = field["values"].get("variants", {}).get(variant)
     return {**field, "values": override} if override else field
+
+
+def for_set(field, drawn):
+    """同一套也抽到 with 寫的欄位時，值域整組換用那一份；符合好幾個就用寫在最前面的。"""
+    spec = next((v for k, v in field["values"].get("with", {}).items() if k in drawn), None)
+    return {**field, "values": spec} if spec else field
 
 
 def _key(value):
@@ -139,7 +146,8 @@ def fill_values(skeleton, topic, profile, out=None):
     """回傳骨架的 slots，有值域的欄位加上 value（self_correction、distractor 另有 wrong_value）。
     out 是題組資料夾：給了就避開同一層其他題組用過的值；沒給就只看種子。同一套裡的值全部不同。"""
     rng = create_rng(skeleton["seed"] ^ VALUES_SEED)
-    fields = {f["field_id"]: for_variant(f, skeleton["variant"]) for f in topic["fields_pool"] if f.get("values")} if "fields_pool" in topic else {}
+    drawn = {s["field_id"] for s in skeleton["slots"]}
+    fields = {f["field_id"]: for_set(for_variant(f, skeleton["variant"]), drawn) for f in topic["fields_pool"] if f.get("values")} if "fields_pool" in topic else {}
     slots = [s for s in skeleton["slots"] if s["field_id"] in fields]
     pools = {s["field_id"]: candidates(fields[s["field_id"]], s["trap"], topic, profile, rng) for s in slots}
     used = used_values(Path(out).resolve().parent, skip=out) if out and slots else {}
