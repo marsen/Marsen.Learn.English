@@ -11,7 +11,7 @@ drop＝標準答案在上限內，重新打包（或 exam 重組）時自動剔�
 import json
 from pathlib import Path
 
-from .core.answer import drop_over_limit, full_key, instruction_limit, read_fixes
+from .core.answer import drop_over_limit, full_key, instruction_limit, read_added
 from .core.jsonio import read_json
 from .errors import StepError
 from .paths import results_dir
@@ -46,7 +46,7 @@ def workdir_over_limit(d):
     d = Path(d)
     paper, plan = read_json(d / "paper.json"), read_json(d / "plan.json")
     limit = instruction_limit(paper)
-    return _hits(full_key(plan, paper, read_fixes(d)), limit)
+    return _hits(full_key(plan, paper, read_added(d)), limit)
 
 
 def _bundles(root):
