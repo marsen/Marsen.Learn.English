@@ -164,11 +164,13 @@ def amounts_note(amounts):
     lines = [f"- {x['text']}: \"{x['sentence']}\"" for x in amounts["used"]] or ["(none)"]
     return "\n".join([
         "## Large numbers and decimals in the lecture (a program checks this)",
-        "Let the lecturer mention 2 or 3 large numbers or decimals (at least 1, never more than 4), the way a real lecturer does to give a sense of scale. "
+        "Let the lecturer mention 2 or 3 large numbers or decimals (at least 1, never more than 4), the way a real lecturer does when a figure makes a point clearer. "
         "They are only something to listen to: they are never the answer to a question.",
         f"- For this lecture prefer {BIG_STYLES[big]} and {DECIMAL_STYLES[decimal]}. Use another kind only if these do not fit the content.",
         "- Put each number in a sentence that explains or gives background, at least one whole sentence away from every answer's quote. "
         "Never put one in the sentence that contains an answer or a wrong_value.",
+        "- Spread them over different parts of the lecture and bring each one in differently, as part of the point being made. "
+        "Do not announce them with a stock phrase such as \"to give you a sense of scale\".",
         "- The noun after the number must not make sense in any blank of the notes.",
         "- The number must be true or realistic for this subject, must not contradict the notes, and must matter to the point being made. "
         "Say \"around\", \"nearly\" or \"just over\" when the real figure is approximate. If you cannot find a natural place for one, choose another fact instead of forcing it in.",
@@ -178,7 +180,8 @@ def amounts_note(amounts):
         "Numbers already used in other lectures on this topic:",
         *lines,
         "Do not use any of these values again, in any unit or wording (2.5 million is the same as 2,500,000). Do not reuse the same fact or the same sentence pattern either: "
-        "give a number about something else. Never change a real figure to a false one just to make it look different.",
+        "if a number above counts how many of something there are, do not count the same thing again in another size or group; "
+        "give a number about something else (a cost, a speed, a size, a distance, a share, a length of time). Never change a real figure to a false one just to make it look different.",
     ])
 
 
