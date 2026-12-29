@@ -127,6 +127,32 @@ def test_a_quantity_without_a_comma_is_never_read_as_a_code(text):
     assert "comma" in " ".join(fix for _, fix in say_problems(text))
 
 
+@pytest.mark.parametrize("text", [
+    "The number rose from 1250 to 1870.", "It increased by 1450.", "The number was between 1450 and 1870.", "There were between 1450 and 1870 of them.", "There are around 1450.", "Sales fell to between 1450 and 1500.",
+    "They sold between 1450 and 1500.", "In 1990, it grew from 1850 to 1870.", "The total went from 1450 to 1500.", "They planted around 1450.", "A drop from 1870 to 1920 would help.", "It ran from 1250 to 1870.",
+])
+def test_a_quantity_without_a_comma_is_never_read_as_a_year(text):
+    fix = " ".join(f for _, f in say_problems(text))
+    assert "comma" in fix
+    assert say_problems(re.sub(r"\b(1)(\d{3})\b(?!,)", r"\1,\2", text.replace("In 1990", "In May"))) == []
+    if "of them" not in text:
+        assert "the year 1" in fix and say_problems(re.sub(r"(?<!In )\b(1\d{3})\b", r"the year \1", text)) == []
+
+
+@pytest.mark.parametrize("text", ["It ran from 1914 to 1918.", "By 1990 the number had fallen to 4,550.", "The war lasted from 1914 to 1918.", "Between 1914 and 1918, prices rose.", "It dates from 1890.", "The problem there was that my list dated from 2019.", "It looked like this in around 1890.",
+                                  "The mill closed, and by 1990 it was a museum.", "The number fell until 1990.", "It fell in 1990."])
+def test_a_clear_year_still_passes(text):
+    assert say_problems(text) == []
+
+
+def test_messages_do_not_mislead():
+    (message, fix), = say_problems("In 1960 Britain changed.")
+    assert "comma" in fix and "1960, Britain" in fix and say_problems("In 1960, Britain changed.") == []
+    for text in ("Call 020 7946 0018.", "It's 07700 900123.", "Ring 07700900123."):
+        fixes = " ".join(f for _, f in say_problems(text))
+        assert "07700 900 123" in fixes and "with a comma" not in fixes, fixes
+
+
 def test_a_code_that_looks_like_a_year_needs_read_as():
     for text in ("It ends in 1845.", "It's the one ending in 1998.", "It ended in 1845."):
         assert '"read_as"' in say_problems(text, before="Your card number, please.")[0][1]

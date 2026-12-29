@@ -64,6 +64,10 @@ _SERVICE = {"call", "calls", "caller", "callers", "line", "number", "operator", 
 _NOUN_OR_NOT = {"change", "return", "off", "cash", "right", "people", "children", "women", "men"}      # the £10 return／the £10 people pay：可能是名詞也可能不是
 _CLOCK_LIKE = re.compile(r"(?:[1-9]|1\d|2[0-4])\.[0-5]\d")
 _CLOCK_UNIT = re.compile(r"[ -](?:hours?|minutes?|seconds?|days?|weeks?|months?|years?|times|out of|points?|pounds?|per (?!cent\b))")
+_WEAK_CUE = re.compile(r"\b(from|by|between|around) $", re.IGNORECASE)          # 後面也可能是數量：rose from 1250 to 1870
+_ABOUT_QUANTITY = re.compile(r"\b(?:r[io]s(?:e|es|en|ing)|rose|f[ae]ll(?:s|en|ing)?|(?:in|de)creas(?:e|es|ed|ing)|drop(?:s|ped|ping)?|gr[eo]w(?:s|n|ing|th)?|climb(?:s|ed|ing)?|shr[aiu]nk(?:s|ing|age)?|cut(?:s|ting)?|"
+                             r"(?:double|reduce|decline|range|cost|price|sale|figure|number|count|vary|varie|change)(?:s|d)?|(?:doubl|reduc|declin|rang|cost|vary|chang|count)ing|reductions?|jump(?:s|ed|ing)?|went|"
+                             r"there (?:is|are|was|were|had been|have been|has been|will be))\b", re.IGNORECASE)
 _SURE_YEAR = re.compile(r"\b(?:year|early|mid|late|circa) $|\bmid-$", re.IGNORECASE)
 _HEDGED = r"(?: (?:up|or so|right|all the way|perhaps|maybe))?"
 _SMALL_FIRST = re.compile(rf"£(?P<a>\d{{1,3}})(?:\.\d+)?(?:{_HEDGED},? to(?: [a-z]+){{0,3}}|(?<=\d) (?:and|or)(?: (?:up to|around|about|nearly|almost|over|roughly|perhaps|maybe|some|even|as much as|"
@@ -117,7 +121,7 @@ class _Slice:
     """一片錄音的檢查。replace() 把認得的片段換成記號、記下念法；bad() 記問題。"""
 
     def __init__(self, text, before="", known=frozenset()):
-        self.text, self.before, self.known, self.said, self.out = text, before, known, [], []
+        self.text, self.before, self.known, self.said, self.out, self.after_year = text, before, known, [], [], set()
 
     def bad(self, piece, what, fix):
         self.out.append((f"「{piece}」（{what}）錄音不確定念得對", f'"{piece}": {fix}.'))
@@ -159,6 +163,25 @@ def _next_word(text, end):
     return m[1] if m else ""
 
 
+def _surely_a_year(before, piece, after):
+    """from／by／between／around 後面的數，有別的證據才算年份。"""
+    cue = _WEAK_CUE.search(before)
+    if not cue:
+        return True
+    head, cue = before[:cue.start()], cue[1].lower()
+    if re.search(r"\b(?:years?|dat(?:e|es|ed|ing)) $", head):
+        return True
+    if _ABOUT_QUANTITY.search(head) or _HOW_MANY.search(head):
+        return False
+    starts = not head.strip("\"'“‘( ")
+    if cue in ("by", "from") and (starts or re.search(r"[,;] (?:and |but )?$", head)) or re.search(r"\bin $", head):
+        return True
+    to = re.match(r" to (\d{4})\b", after)
+    if cue == "from" and to:
+        return 0 < int(to[1]) - int(piece[:4]) <= 100
+    return starts and bool(re.match(r"(?: and \d{4})?,", after))
+
+
 def _years(s):
     spans = spoken.year_spans(s.text)
     converted = {a for a, _, _ in spans}
@@ -174,12 +197,20 @@ def _years(s):
             s.bad(piece, "年份範圍", 'write a range of years with "to" (from 1995 to 1998)')
         elif joined_to and b + joined_to.start(1) not in converted and len(joined_to[1]) >= 4:
             s.bad(piece + joined_to[0], "看不出是年份還是數量", "write quantities with a comma (1,450 to 2,000 metres)")
+        elif not piece.endswith("s") and not _surely_a_year(s.text[:a], piece, after):
+            last = joined_to and joined_to[1][:4]
+            comma = f"{int(piece[:4]):,} {joined_to[0].split()[0]} {int(last):,}" if last else f"{int(piece[:4]):,}"
+            years = f"the year {piece[:4]} {joined_to[0].split()[0]} the year {last}" if last else f"the year {piece[:4]}"
+            s.bad(piece + (joined_to[0] if joined_to else ""), "看不出是年份還是數量", f"if it is a quantity, write it with a comma ({comma}); if it is a year, say so ({years})")
         elif s.text[:a][-1:].isalnum() or re.match(r"\w|-[^a-z]|[’']", after):
             s.bad(piece, "年份黏著別的字", "leave a space on both sides of a year")
         elif not piece.endswith("s") and (spoken.QTY_UNIT.match(after) or spoken.DECIMAL_UNIT.match(after)):
             s.bad(f"{piece} {word}", "看不出是年份還是數量", "write a quantity with a comma (1,450 homes, 1,450 per cent)")
         elif piece.endswith("s") or _SURE_YEAR.search(s.text[:a]) or spoken.YEAR_DATE.search(s.text[:a]):
             pass
+        elif word[:1].isupper() and not _after_number_ok(word):
+            s.after_year.add(word)
+            s.bad(f"{piece} {word}", "年份後面少逗號", f"put a comma straight after the year ({piece}, {word})")
         elif after.startswith("-") or (word.islower() and spoken.takes_noun(word)):
             s.bad(f"{piece} {word}", "看不出是年份還是數量", "write a quantity with a comma (1,450 homes), or put a comma straight after a year (in 1995, homes were ...)")
     s.replace(spans)
@@ -242,6 +273,9 @@ def _long(s, a, b, core, m, quantities):
     n, after = m["n"], s.text[b:]
     if _EXTENSION.search(s.text[:a]):
         s.bad(core, "電話號碼", f"write an extension in words, digit by digit ({_reading_digits(n)})")
+        return _reading_digits(n)
+    if n[0] == "0" and _ID_BEFORE.search(s.text[:a]) is None and _ID_POINTER.search(s.text[:a]) is None or re.search(r"\d $", s.text[:a]) or re.match(r" \d", after):
+        s.bad(core, "電話號碼", f'write a phone number as 07700 900 123, or write the digits in words ({_reading_digits(n)})')
         return _reading_digits(n)
     year_like = len(n) == 4 and 1000 <= int(n) <= 2099
     if a in quantities:
@@ -384,6 +418,8 @@ def _check_words(s):
             continue
         after_number = not lead and word[0] != _MARK and re.search(_MARK + r"(?:[a-z-]*) $", before) and not before.endswith("- ") and word != "o'clock"
         inches = word == "in" and re.match(r"[.,;)]|$", text[m.end() - (len(m[0]) - len(token)):])
+        if after_number and word in s.after_year:
+            continue
         if after_number and (inches or not _after_number_ok(word.split("-")[0], re.match(r" [A-Z]", after))):
             s.bad(word, "單位縮寫", f'"{word}" straight after a number may be an abbreviation: write it in full (metres, kilometres, minutes, 8 a.m.) or use another word')
             continue

@@ -441,11 +441,11 @@ tests/              測試（fixtures 測試資料、golden 回歸基準；golde
 - **V26**：一輪有 4 位以上的號碼，前後各兩輪講到的兩位數（teen／ty 的字，或兩位數字）剛好是號碼的一段，這一輪就要寫 `read_as`，分組裡也要有那一段；分組接起來要等於號碼。**Section 1 擋下；Section 2～4 只警示**（不擋、不觸發重寫）：講稿常有大數字（`12000 visitors` 旁邊講 `twenty years`），很容易剛好對上。年份（#313）、看得出是數量的（#315，`12000 visitors`）不算。沒有 `ielts_section` 的舊題組當 Section 1。
 - **V27 筆記表（#405，擋）**：只查筆記表由 AI 寫的 Section 4。每句剛好一個空格、不在句首、6–16 字；3–4 段、每段至少 2 句；答案是一個小寫英文字、10 個不同、不出現在題目卷其他地方；拼法照國家。plan 收回覆時就查過（另外查和問過的重不重複），驗證再查是抓手改的 `plan.json`；它是 plan 的問題，不會自動重寫稿子。規則在 `src/core/notes.py`。
 - **V28 講稿的大數、小數（#414，擋）**：只查骨架有 `amounts` 的 Section 4。至少一個大數（1,000 以上的數量）或小數，價格（`£4.99`）不算達成；值不能和同情境的舊講稿一樣（`2.5 million` 和 `2,500,000` 算一樣）；不能在答案的證據句或講出 `wrong_value` 的句子；沒過會自動重寫稿子。規則在 `src/core/amounts.py`。
-- **V29 念法（#414，擋）**：確定念得對的寫法才放行，沒列到的一律擋、帶著改法自動重寫。只查骨架有 `say_rules` 的題組（這版以後抽的，四個 section 都查）；舊題組結果不變。規則在 `src/core/say_check.py`：
+- **V29 念法（#414，擋）**：確定念得對的寫法才放行，認不出來的就擋、帶著改法自動重寫。只查骨架有 `say_rules` 的題組（這版以後抽的，四個 section 都查）；舊題組結果不變。規則在 `src/core/say_check.py`：
   1. 每個含數字的片段要是認得的寫法：電話、email、拼字、`read_as`、看得出來的年份和年代、`1,450`、`3.7 metres`、`7:30`、序數、`£2.50`／`£1450`／`£2.5 million`、句尾、緊接在編號名詞後面的編號（`The number is 38165.`；`It's 38165.` 要前 4 輪提過編號）
   2. 4 個字母以下的字、緊接數字的字要在詞表 `src/core/say_words.txt`（一行一字；大寫開頭的是人名地名）；縮寫只准清單內的（OK、UK、ID、a.m.、Mr…）。`5 km`、`200 ha`、`Sept`、`NASA`、`&`、`the 60s` 都要寫成字。常見字被擋就在詞表加一行；這一套的答案、筆記、題目裡的字不用加
   3. 照第 1 點該念的字，要和送進語音引擎的文字完全一樣
-  - 會擋的例子：`¥500`、`£10 Million`、`£10 up to £20 million`、`3200 bridges`、`the 1987 flood`、`7.30`、`£4.99 strikes us`（分不出後面是名詞還是動詞）、`The number had fallen to 4550`、`Call 111`、`extension 214`、`It ends in 1845`（要寫 `read_as`）
+  - 會擋的例子：`¥500`、`£10 Million`、`£10 up to £20 million`、`3200 bridges`、`the 1987 flood`、`7.30`、`£4.99 strikes us`（分不出後面是名詞還是動詞）、`The number had fallen to 4550`、`rose from 1250 to 1870`、`Call 111`、`extension 214`、`It ends in 1845`（要寫 `read_as`）
   - 只保證非 Kokoro 的聲音念得對
   - 寫稿說明（`SAY_NOTE`）由程式接在 prompt 最後面，`prompt*.md` 沒改。要加嚴時把 `SAY_RULES` 加 1、舊的照 1 跑，已抽的題組結果才不會變
 - 寫稿 prompt：答案裡有 4 位以上號碼的題組，程式在答案表後面接一段說明（`src/core/read_as.py` 的 `READ_AS_NOTE`），`prompt.md` 沒改，舊題組不會過期。AI 審稿的逐字稿在有 `read_as` 的輪次後面加 `[spoken as: …]`。
