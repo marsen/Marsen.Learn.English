@@ -278,8 +278,8 @@
       "max_words": 1,
       "values": {
         "range": [
-          2,
-          8
+          8,
+          30
         ],
         "similar_range": [
           13,

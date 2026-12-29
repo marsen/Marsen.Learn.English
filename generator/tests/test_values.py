@@ -191,6 +191,47 @@ def test_a_variant_replaces_the_whole_range():
     assert for_variant(f, "group") is f
 
 
+# 同一套裡兩個數字要說得通：（主題, 情境, 欄位, 欄位, 條件）
+PAIRS_THAT_MUST_FIT = [
+    pytest.param("flat-rental", "student", "bedrooms", "flatmates", lambda rooms, mates: rooms >= mates + 1, id="租屋學生：每人一間臥室"),
+    pytest.param("flat-rental", "family", "bedrooms", "children", lambda rooms, kids: rooms >= 3 and kids <= rooms + 1, id="租屋家庭：臥室夠小孩住"),
+    pytest.param("delivery-service", "family", "rooms", "children", lambda rooms, kids: rooms >= 4 and kids <= rooms + 1, id="搬家家庭：房間夠小孩住"),
+]
+# 單看情境就要合理的數字：（主題, 情境, 欄位, 最小, 最大）
+RANGES_THAT_FIT_THE_VARIANT = [
+    pytest.param("bike-hire", "local", "hire_days", 28, None, id="長期租車通勤：至少 28 天"),
+    pytest.param("tour-booking", "group", "people", 8, None, id="社團訂團：至少 8 人"),
+    pytest.param("delivery-service", "student", "rooms", None, 4, id="搬進宿舍的學生：最多 4 個房間"),
+]
+
+
+def numbers_of(topic_id, variant, field_id):
+    """這個情境的數字欄位抽得到的全部值。"""
+    topic = next(t for t in TOPICS if t["id"] == topic_id)
+    field = next(f for f in topic["fields_pool"] if f["field_id"] == field_id)
+    return [int(x) for x in candidates(for_variant(field, variant), "none", topic, PROFILE, None)]
+
+
+@pytest.mark.parametrize("topic_id, variant, a, b, fits", PAIRS_THAT_MUST_FIT)
+def test_numbers_in_one_set_do_not_contradict_each_other(topic_id, variant, a, b, fits):
+    """窮舉每一組配對；同一套的值互不相同，相等的不會一起出現，不用查。"""
+    pairs = [(x, y) for x in numbers_of(topic_id, variant, a) for y in numbers_of(topic_id, variant, b) if x != y]
+    assert pairs and [p for p in pairs if not fits(*p)] == []
+
+
+@pytest.mark.parametrize("topic_id, variant, field_id, lo, hi", RANGES_THAT_FIT_THE_VARIANT)
+def test_numbers_fit_the_variant(topic_id, variant, field_id, lo, hi):
+    got = numbers_of(topic_id, variant, field_id)
+    assert got and [n for n in got if lo is not None and n < lo or hi is not None and n > hi] == []
+
+
+def test_student_flat_always_leaves_a_deposit_to_draw():
+    """租屋學生的合租、臥室都改口時，一共用掉四個不同的數字，押金還要有值可選。"""
+    flatmates, bedrooms, deposit = (numbers_of("flat-rental", "student", f) for f in ("flatmates", "bedrooms", "deposit_weeks"))
+    used = [{*a, *b} for a in combinations(flatmates, 2) for b in combinations(bedrooms, 2) if not {*a} & {*b}]
+    assert used and [u for u in used if not {*deposit} - u] == []
+
+
 def test_airport_student_stays_longer_than_the_course():
     """停留晚數一定比課程月數長。"""
     topic = next(t for t in TOPICS if t["id"] == "airport-customs")

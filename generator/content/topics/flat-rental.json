@@ -233,13 +233,25 @@
       "max_words": 1,
       "values": {
         "range": [
-          2,
+          3,
           5
         ],
         "similar_range": [
           13,
           15
-        ]
+        ],
+        "variants": {
+          "student": {
+            "range": [
+              4,
+              6
+            ],
+            "similar_range": [
+              13,
+              15
+            ]
+          }
+        }
       }
     },
     {
@@ -360,7 +372,7 @@
       "values": {
         "range": [
           2,
-          6
+          4
         ],
         "similar_range": [
           13,
@@ -535,8 +547,8 @@
       "max_words": 1,
       "values": {
         "range": [
-          3,
-          5
+          2,
+          6
         ],
         "similar_range": [
           13,

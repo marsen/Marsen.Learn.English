@@ -241,7 +241,19 @@
         "similar_range": [
           13,
           16
-        ]
+        ],
+        "variants": {
+          "local": {
+            "range": [
+              28,
+              90
+            ],
+            "similar_range": [
+              13,
+              16
+            ]
+          }
+        }
       }
     },
     {
