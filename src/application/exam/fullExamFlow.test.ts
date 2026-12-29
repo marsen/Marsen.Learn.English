@@ -248,6 +248,15 @@ describe("完整考卷：考試與成績", () => {
       expect(q11?.evidence).toMatchObject({ speaker: "A" });
       expect(q11?.evidence?.text).toContain(q11?.evidence?.quote);
       expect(v?.results.every((x) => x.evidence !== null)).toBe(true);
+      // 每題都有那句在錄音的起訖（#410）
+      const total = fixture.timing.total_seconds;
+      for (const x of v?.results ?? []) {
+        const clip = x.evidence?.clip;
+        expect(clip, x.questionId).toBeTruthy();
+        expect(clip!.start).toBeGreaterThanOrEqual(0);
+        expect(clip!.end).toBeGreaterThan(clip!.start);
+        expect(clip!.end).toBeLessThanOrEqual(total);
+      }
     }
   });
 
@@ -269,6 +278,8 @@ describe("完整考卷：考試與成績", () => {
       true,
     );
     expect(findPrivate).not.toHaveBeenCalled();
+    // 整包資料裡沒有句子的位置（#410）
+    expect(JSON.stringify(v)).not.toContain("clip");
     // 別人（另一個學生）拿到網址也看不到
     const other = account("student2", ["student"]);
     expect(
