@@ -28,6 +28,8 @@
 
 - 答案後面可接的字是一張小清單，沒列到的留給 AI 審稿
 - 題目卷空格前是形容詞（`a new ____`）時看不出前面有冠詞，會照補
+- `her` 當受詞也會收：I'll give her lunch 會收 her lunch
+- 答案是形容詞、後面接逗號或 in 時看不出話沒說完：my leather, brown jacket 會收 my leather
 - 只處理前導字；AI 審稿仍可能因為別的寫法擋下
 
 ## 不做

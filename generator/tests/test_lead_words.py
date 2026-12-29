@@ -95,8 +95,9 @@ def test_two_lead_words_for_the_same_answer_are_left_to_the_review():
     assert forms(word("cousins"), "For my cousins. Yes, my cousins.") == ["my cousins"]
 
 
-@pytest.mark.parametrize("before", ["Left a", "Wants the", "Has an", "The trip is for their", "Works with our", "Sees some", "The mother's", "Visitors' "])
-def test_article_or_possessive_already_printed(before):
+@pytest.mark.parametrize("before", ["Left a", "Wants the", "Has an", "The trip is for their", "Works with our", "Sees some", "The mother's", "Visitors' ",
+                                    "Without any", "Has no", "Likes this", "Likes that", "Bought these", "Bought those"])
+def test_determiner_already_printed(before):
     assert forms(word("cheese"), "my cheese.", paper_of(before)) == []
 
 
@@ -108,6 +109,22 @@ def test_the_row_label_counts_only_when_it_is_printed():
 @pytest.mark.parametrize("text", ["our harbour shop. They're open.", "some harbour-side cafe", "my harbour's lights"])
 def test_unfinished_noun_after_the_answer(text):
     assert forms(word("harbour"), text) == []
+
+
+@pytest.mark.parametrize("verb", ["is", "are", "was", "were"])
+def test_a_verb_after_the_answer_means_the_noun_is_complete(verb):
+    assert forms(word("luggage"), f"My luggage {verb} over there.") == ["my luggage"]
+
+
+@pytest.mark.parametrize("text", ["It's not my car, it's a hire car.", "No, not my car.", "That isn't my car.", "That isn’t my car.", "NOT my car.",
+                                  "My car. Well, it's not my car.", "It's not my car. I'd call it my car."])
+def test_a_denied_form_is_never_added(text):
+    assert forms(word("car"), text) == []
+
+
+def test_only_a_denial_right_before_the_lead_word_counts():
+    assert forms(word("car"), "I'm not sure, but my car is here.") == ["my car"]
+    assert forms(word("car"), "I tied the knot, my car. Not a van.") == ["my car"]
 
 
 def test_word_limit():

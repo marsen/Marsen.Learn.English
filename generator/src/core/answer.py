@@ -38,7 +38,7 @@ LEAD_WORDS = ("some", "my", "your", "our", "his", "her")
 # 認得、但不補收：判斷「前面已經有這種字」時一起看
 DETERMINERS = (*ARTICLES, *LEAD_WORDS, "their")
 # 答案後面接這些字，答案本身就是完整的名詞（some medicine in there）；接別的字可能還沒說完（our harbour shop），不補
-AFTER_ANSWER = ("in", "at", "on", "for", "to", "from", "with", "of", "over", "back", "here", "there", "who", "told", "said", "recommended", "went")
+AFTER_ANSWER = ("in", "at", "on", "for", "to", "from", "with", "of", "over", "back", "here", "there", "who", "told", "said", "recommended", "went", "is", "are", "was", "were")
 ARTICLE_RULE = "a leading a/an/the is also right if the whole answer stays within the word limit"
 
 
@@ -122,7 +122,8 @@ def takes_article(a):
 
 
 _AFTER_OK = re.compile(rf"""\s*(?:$|[.,;:!?…)"”–—])|\s+-\s|\s+(?:{'|'.join(AFTER_ANSWER)})(?![\w-])""", re.IGNORECASE)
-_PRINTED_DETERMINER = re.compile(rf"(?:(?<![\w'-])(?:{'|'.join(DETERMINERS)})|\w's|s')\s*$", re.IGNORECASE)
+_DENIED = re.compile(r"(?:(?<![\w'-])not|n't)\s+\Z", re.IGNORECASE)
+_PRINTED_DETERMINER = re.compile(rf"(?:(?<![\w'-])(?:{'|'.join((*DETERMINERS, 'any', 'no', 'this', 'that', 'these', 'those'))})|\w's|s')\s*$", re.IGNORECASE)
 
 
 def _same_word_key(s):
@@ -131,15 +132,16 @@ def _same_word_key(s):
 
 
 def _spoken_lead(text, forms):
-    """對話這一輪緊接在答案前面的前導字。沒說、說了兩種、或答案後面還沒說完，都是 None。"""
+    """對話這一輪緊接在答案前面的前導字。沒說、說了兩種、說的是「不是」（not my car）、或答案後面還沒說完，都是 None。"""
     text = re.sub("[‘’ʼ]", "'", text)
-    leads, complete = set(), False
+    leads, complete, denied = set(), False, False
     for form in forms:
         words = r"[\s-]+".join(f"(?:{'|'.join(map(re.escape, spellings(w)))})" for w in _dash_to_space(form).split())
         for m in re.finditer(rf"(?<![\w'-])({'|'.join((*LEAD_WORDS, 'their'))})\s+{words}(?![\w'-])", text, re.IGNORECASE):
             leads.add(m.group(1).lower())
             complete = complete or bool(_AFTER_OK.match(text, m.end()))
-    lead = leads.pop() if len(leads) == 1 and complete else None
+            denied = denied or bool(_DENIED.search(text, 0, m.start()))
+    lead = leads.pop() if len(leads) == 1 and complete and not denied else None
     return lead if lead in LEAD_WORDS else None
 
 
