@@ -56,8 +56,17 @@ export type ResultPrompt =
   | { kind: "choice"; stem: string; options: ChoiceOption[] }
   | { kind: "matching"; text: string; options: ChoiceOption[] };
 
+/** 一段錄音的起訖（秒） */
+export type AudioClip = { start: number; end: number };
+
 /** 一題答案的依據：出自逐字稿哪一句，和那句裡的引文（含答案線索，只給有「看正解」權限的人） */
-export type ResultEvidence = { speaker: string; text: string; quote: string };
+export type ResultEvidence = {
+  speaker: string;
+  text: string;
+  quote: string;
+  /** 這一句在錄音的哪裡（#410 聽答案那句）；時間軸沒有、或時間不合理是 null，就不給播放按鈕 */
+  clip: AudioClip | null;
+};
 
 /** 結果頁的一題。沒有「看正解」權限時 expected 為 null、accepted 為空（正解根本不會送出伺服器） */
 export type QuestionResultView = Omit<GradeResult["results"][number], "expected"> & {

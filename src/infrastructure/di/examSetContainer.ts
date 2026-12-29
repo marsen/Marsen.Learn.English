@@ -18,6 +18,7 @@ import { PerfectGrantNotice } from "@/application/collection/perfectGrantNotice"
 import { ClaimGuestAttempts } from "@/application/exam/claimGuestAttempts";
 import { GetAttemptAudio } from "@/application/exam/getAttemptAudio";
 import { GetAttemptResult } from "@/application/exam/getAttemptResult";
+import { GetResultAudio } from "@/application/exam/getResultAudio";
 import { SettleAttemptOnView } from "@/application/exam/settleAttemptOnView";
 import { SettleOverdueAttempts } from "@/application/exam/settleOverdueAttempts";
 import { GetTrialExam } from "@/application/exam/getTrialExam";
@@ -162,6 +163,12 @@ export function submitExam(): SubmitExam {
 export function getAttemptResult(): GetAttemptResult {
   const c = container();
   return new GetAttemptResult(c.sets, c.attempts);
+}
+
+/** 成績頁聽答案那句的錄音（#410） */
+export function getResultAudio(): GetResultAudio {
+  const c = container();
+  return new GetResultAudio(c.sets, c.attempts, c.storage, c.limiter);
 }
 
 export function settleAttemptOnView(): SettleAttemptOnView {

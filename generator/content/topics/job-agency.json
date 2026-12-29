@@ -460,7 +460,19 @@
         "similar_range": [
           13,
           18
-        ]
+        ],
+        "variants": {
+          "student": {
+            "range": [
+              2,
+              4
+            ],
+            "similar_range": [
+              13,
+              18
+            ]
+          }
+        }
       }
     },
     {

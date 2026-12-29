@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { beforeEach, describe, it, expect, vi } from "vitest";
 import { renderToString } from "react-dom/server";
 import type {
   AttemptResultView,
@@ -10,6 +10,35 @@ const mode = vi.hoisted(() => ({ wrongOnly: false }));
 vi.mock("react", async (importOriginal) => {
   const react = await importOriginal<typeof import("react")>();
   return { ...react, useState: () => [mode.wrongOnly, () => {}] };
+});
+/** 聽答案那句的播放器：測試直接決定狀態（播放規則在 lib/clipPlayer.test.ts） */
+const line = vi.hoisted(() => ({
+  state: null as { key: string; status: "loading" | "playing" | "failed" } | null,
+  toggle: vi.fn(),
+  stop: vi.fn(),
+  src: "",
+}));
+vi.mock("./useClipPlayer", () => ({
+  useClipPlayer: (src: string) => {
+    line.src = src;
+    return line;
+  },
+}));
+/** 畫出來的按鈕：拿得到 onClick，才能在 node 環境按 */
+const buttons = vi.hoisted(() => [] as { label: string; click: () => void }[]);
+vi.mock("@/presentation/components/ui/Button", async (importOriginal) => {
+  const mod =
+    await importOriginal<typeof import("@/presentation/components/ui/Button")>();
+  return {
+    ...mod,
+    Button: (props: Parameters<typeof mod.Button>[0]) => {
+      buttons.push({
+        label: props["aria-label"] ?? String(props.children),
+        click: props.onClick as unknown as () => void,
+      });
+      return mod.Button(props);
+    },
+  };
 });
 vi.mock("next-intl", () => ({
   useTranslations: () => (key: string, values?: Record<string, unknown>) =>
@@ -53,6 +82,7 @@ function render(
   opts: { wrongOnly?: boolean; guest?: boolean } = {},
 ) {
   mode.wrongOnly = opts.wrongOnly ?? false;
+  buttons.length = 0;
   return renderToString(<ExamResult result={result} guest={opts.guest} />);
 }
 
@@ -109,5 +139,100 @@ describe("ExamResult 只看錯題", () => {
     expect(render(full, { wrongOnly: false, guest: true })).not.toContain(
       'href="#signup"',
     );
+  });
+});
+
+describe("ExamResult 聽答案那句（#410）", () => {
+  const clip = { start: 3, end: 7 };
+  const withEvidence = (
+    r: QuestionResultView,
+    c: typeof clip | null = clip,
+  ): QuestionResultView => ({
+    ...r,
+    expected: "37",
+    evidence: { speaker: "A", text: "It is 37.", quote: "37", clip: c },
+  });
+  /** 會員看的：第 1、3 題對，第 2 題錯，都有答案那句 */
+  const member: AttemptResultView = {
+    ...full,
+    answerKeyVisible: true,
+    results: full.results.map((r) => withEvidence(r)),
+  };
+  const label = (n: number, action: string) =>
+    `result.lineAria${JSON.stringify({ n, action })}`;
+  const lineButtons = () => buttons.filter((b) => b.label.startsWith("result.lineAria"));
+
+  beforeEach(() => {
+    line.state = null;
+    vi.clearAllMocks();
+  });
+
+  it("答對、答錯的題目都有按鈕，手機至少 44px 高；錄音憑這次作答拿", () => {
+    const html = render(member);
+    expect(lineButtons().map((b) => b.label)).toEqual(
+      [1, 2, 3].map((n) => label(n, "result.playLine")),
+    );
+    expect(
+      html.match(/<button[^>]*max-md:min-h-11[^>]*aria-label="result\.lineAria/g),
+    ).toHaveLength(3);
+    expect(line.src).toBe("/exam/result/a1/audio");
+  });
+
+  it("按下去播自己那一句", () => {
+    render(member);
+    lineButtons()[1].click();
+    expect(line.toggle).toHaveBeenCalledExactlyOnceWith("q2", clip);
+  });
+
+  it("沒有時間資料的題目不顯示按鈕，逐字稿照樣有", () => {
+    const html = render({
+      ...member,
+      results: member.results.map((r) => (r.number === 2 ? withEvidence(r, null) : r)),
+    });
+    expect(lineButtons()).toHaveLength(2);
+    expect(html.match(/result\.transcript/g)).toHaveLength(3);
+  });
+
+  it("路人（沒有依據）沒有按鈕", () => {
+    expect(render(full, { guest: true })).not.toContain("result.playLine");
+    expect(lineButtons()).toHaveLength(0);
+  });
+
+  it.each([
+    ["loading", "common.loading"],
+    ["playing", "result.stopLine"],
+  ] as const)("只有正在播的那一題變樣子（%s）", (status, action) => {
+    line.state = { key: "q2", status };
+    render(member);
+    expect(lineButtons().map((b) => b.label)).toEqual([
+      label(1, "result.playLine"),
+      label(2, action),
+      label(3, "result.playLine"),
+    ]);
+  });
+
+  it("讀不到：只有那一題寫原因，按鈕變回可以再按", () => {
+    line.state = { key: "q2", status: "failed" };
+    const html = render(member);
+    expect(html.match(/result\.lineFailed/g)).toHaveLength(1);
+    expect(html).toMatch(/role="alert"[^>]*>result\.lineFailed/);
+    expect(lineButtons()[1].label).toBe(label(2, "result.playLine"));
+  });
+
+  it("切「只看錯題」：正在播的那張會消失就停，還看得到就繼續", () => {
+    const showWrong = () => {
+      render(member);
+      buttons.find((b) => b.label.startsWith("result.showWrong"))!.click();
+    };
+    line.state = { key: "q1", status: "playing" };
+    showWrong();
+    expect(line.stop).toHaveBeenCalledOnce();
+
+    line.stop.mockClear();
+    line.state = { key: "q2", status: "playing" };
+    showWrong();
+    line.state = null;
+    showWrong();
+    expect(line.stop).not.toHaveBeenCalled();
   });
 });
