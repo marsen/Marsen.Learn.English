@@ -94,6 +94,8 @@ def test_what_is_allowed_is_read_out_right(written, said):
 @pytest.mark.parametrize("text, said", [
     ("My number is 38165.", "My number is three eight one six five."),
     ("The number under my name is 2918460.", "The number under my name is two nine one eight four six zero."),
+    ("The number you'll need is 58263.", "The number you'll need is five eight two six three."),
+    ("The number for your report is 58294.", "The number for your report is five eight two nine four."),
     ("The number you need to quote is 48213.", "The number you need to quote is four eight two one three."),
     ("Your reference is 0482.", "Your reference is zero four eight two."),
     ("It's 07700 900 418.", "It's oh double seven double oh, nine double oh, four one eight."),
@@ -117,6 +119,7 @@ def test_a_bare_code_needs_an_earlier_mention(text):
 @pytest.mark.parametrize("text", [
     "By 1990 the number had fallen to 4550.", "The policy cut the total to 4550.", "The population is 48213.", "The number rose to 12550, then fell.", "In 1990 the number was 4550.",
     "The total number is 4550.", "The average number was 12550.", "The number of homes is 4550.", "The account has 4550.", "The number went from 48213.", "Around 1450 of them left.",
+    "The highest number is 12550.", "The number living there is 48213.", "The number who came is 4550.", "The current number is 48213.", "The code count is 12550.",
 ])
 def test_a_quantity_without_a_comma_is_never_read_as_a_code(text):
     assert say_problems(text) and say_problems(text, before="Your card number is 38165.")
@@ -166,7 +169,7 @@ def test_short_service_numbers_and_times_say_exactly_what_to_write():
                       ("It's at 14:00.", "write 2 p.m."), ("It's at 7:00 a.m.", "write 7 a.m."), ("It's at 00:30.", "write 12:30 a.m."), ("It's at 19:30 p.m.", "write 7:30 p.m.")):
         (_, said), = say_problems(text)
         assert fix in said, text
-    for text in ("Dial one one one.", "Extension two one four.", "It's at 2 p.m.", "It's at 7 a.m.", "It's at 12:30 a.m.", "The 999 homes.", "They built 101 homes."):
+    for text in ("Dial one one one.", "Extension two one four.", "It's at 2 p.m.", "It's at 7 a.m.", "It's at 12:30 a.m.", "The 999 homes.", "It has an extension 20 metres long.", "They built 101 homes."):
         assert say_problems(text) == [], text
 
 

@@ -48,10 +48,13 @@ _WHOLE = re.compile(rf"(?P<head>[A-Za-z]?[a-z]{{2,}}-)?(?P<n>{_NUM})(?P<to>-to-(
 _HANGING = re.compile(r"(?P<n>[1-9]\d{0,2})-")
 _LONG = re.compile(rf"(?P<n>\d{{4,}}){_TAIL}")
 
-_ID_NOUN = r"(?<!total )(?<!average )(?:\b(?:number|code)s?(?! of\b)|\b(?:reference|ID|card|licen[cs]e|passport|account|policy|invoice)\b)"
-_NOT_ID = r"had|has|have|by|from|to|year|month|week|day|time|then|peak|size|balance"
-_ID_BEFORE = re.compile(rf"{_ID_NOUN}[,:]? $"
-                        rf"|{_ID_NOUN}(?: (?!(?:{_NOT_ID})\b)[\w']+| (?:need|needs|have) to){{0,6}},? is(?:,? (?:um|er|uh))?,? $", re.IGNORECASE)
+_WHOSE = "the my your our his her their its whose what which a this that these those any and or correct right wrong new old same full is".split()
+_ID_KIND = ("booking order customer ticket student serial flight membership member card reference licence license passport account policy invoice ID phone telephone mobile product model tracking catalogue registration "
+            "part confirmation staff employee patient library contact case claim parcel delivery room locker security insurance loyalty student's insurer's").split()
+_ID_NOUN = (rf"(?:(?:^|[.,:;?!] |\b(?:{'|'.join(_WHOSE + _ID_KIND)}) )numbers?\b(?! of\b)|\bcodes?\b(?! of\b)|\b(?:reference|ID|card|licen[cs]e|passport|account|policy|invoice)\b)")
+_WHERE_IT_IS = ("on in under above below at of the my your our his her this that it you I we they he she need needs want wanted have to for quote give gave given printed written shown see got front back top bottom left right side name names "
+                "letter form screen booking order report claim case parcel item card reference licence passport account policy invoice email label ticket receipt box here there just again actually also then so number code membership").split()
+_ID_BEFORE = re.compile(rf"{_ID_NOUN}[,:]? $|{_ID_NOUN}(?: (?:{'|'.join(_WHERE_IT_IS)})(?:'ll|'re|'ve|'d)?\b){{0,6}},? is(?:,? (?:um|er|uh))?,? $", re.IGNORECASE)
 _HOW_MANY = re.compile(r"\b(?:numbers? of|total|average|population|how many)\b", re.IGNORECASE)
 _ID_MENTION = re.compile(rf"{_ID_NOUN}|\bmembership\b", re.IGNORECASE)
 _ID_POINTER = re.compile(r"(?:\b(?:it's|it is|that's|that is|it says|was that|is that|(?:ends?|ending|ended) in|no,|sorry,)(?:,? (?:um|er|uh|only|just))?,? |^[\"'“‘(]*)$", re.IGNORECASE)
@@ -228,7 +231,7 @@ def _whole(s, a, b, core, m):
     before, n = s.text[:a], _value(m["n"])
     if re.search(r"\b[Nn]o\. $", before):
         s.bad(f"No. {core}", "編號縮寫", 'write "number" (number 5)')
-    elif _EXTENSION.search(before) or core in ("101", "111", "112", "999") and not _counts_something(s.text, b):
+    elif (_EXTENSION.search(before) or core in ("101", "111", "112", "999")) and not _counts_something(s.text, b):
         s.bad(core, "電話號碼", f"write a short phone number in words, digit by digit ({_reading_digits(core)})")
     to = f" to {spoken.number_words(_value(m['n2']))}" if m["to"] else ""
     return (m["head"] or "") + spoken.number_words(n) + to + m["tail"]
