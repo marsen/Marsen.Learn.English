@@ -95,6 +95,7 @@ def test_what_is_allowed_is_read_out_right(written, said):
     ("My number is 38165.", "My number is three eight one six five."),
     ("The number under my name is 2918460.", "The number under my name is two nine one eight four six zero."),
     ("The number you'll need is 58263.", "The number you'll need is five eight two six three."),
+    ("It opened in 1987, and the number on the card is 38165.", "It opened in nineteen eighty-seven, and the number on the card is three eight one six five."),
     ("The number for your report is 58294.", "The number for your report is five eight two nine four."),
     ("The number you need to quote is 48213.", "The number you need to quote is four eight two one three."),
     ("Your reference is 0482.", "Your reference is zero four eight two."),

@@ -250,7 +250,7 @@ def _long(s, a, b, core, m, quantities):
         return quantities[a] + m["tail"]
     ends = not after or re.match(r"[.,!?;:)\"'”’]", after)
     before = s.text[:a]
-    is_code = _ID_BEFORE.search(before) and _MARK not in before and not _HOW_MANY.search(before) or _ID_POINTER.search(before) and _ID_MENTION.search(s.before + before)
+    is_code = _ID_BEFORE.search(before) and not _HOW_MANY.search(before) or _ID_POINTER.search(before) and _ID_MENTION.search(s.before + before)
     if m["tail"] or not ends or not is_code or year_like or n.endswith("00"):
         groups = "-".join(n)
         year = f'; write a year with "in" or a month (in {n}, August {n})' if year_like else ""
