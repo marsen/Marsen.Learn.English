@@ -130,6 +130,8 @@ def test_a_quantity_without_a_comma_is_never_read_as_a_code(text):
 @pytest.mark.parametrize("text", [
     "The number rose from 1250 to 1870.", "It increased by 1450.", "The number was between 1450 and 1870.", "There were between 1450 and 1870 of them.", "There are around 1450.", "Sales fell to between 1450 and 1500.",
     "They sold between 1450 and 1500.", "In 1990, it grew from 1850 to 1870.", "The total went from 1450 to 1500.", "They planted around 1450.", "A drop from 1870 to 1920 would help.", "It ran from 1250 to 1870.",
+    "Profits soared from 1850 to 1920.", "Enrolment was up from 1850 to 1920.", "The hall holds from 1850 to 1920.", "It surged from 1850 to 1900.", "They expanded it from 1850 to 1900.", "It recovered from 1850 to 1900.",
+    "They moved from 1850 to 1900.", "It was raised from 1850 to 1900.", "The population was between 1850 and 1900.", "Attendance is down from 1920 to 1850.", "It ran between 1250 and 1870.",
 ])
 def test_a_quantity_without_a_comma_is_never_read_as_a_year(text):
     fix = " ".join(f for _, f in say_problems(text))
@@ -139,7 +141,7 @@ def test_a_quantity_without_a_comma_is_never_read_as_a_year(text):
         assert "the year 1" in fix and say_problems(re.sub(r"(?<!In )\b(1\d{3})\b", r"the year \1", text)) == []
 
 
-@pytest.mark.parametrize("text", ["It ran from 1914 to 1918.", "By 1990 the number had fallen to 4,550.", "The war lasted from 1914 to 1918.", "Between 1914 and 1918, prices rose.", "It dates from 1890.", "The problem there was that my list dated from 2019.", "It looked like this in around 1890.",
+@pytest.mark.parametrize("text", ["It ran from 1914 to 1918.", "By 1990 the number had fallen to 4,550.", "The war lasted from 1914 to 1918.", "Between 1914 and 1918, prices rose.", "It was built between 1939 and 1945.", "The bridge that stood here between 1939 and 1945 was wooden.", "It dates from 1890.", "The problem there was that my list dated from 2019.", "It looked like this in around 1890.",
                                   "The mill closed, and by 1990 it was a museum.", "The number fell until 1990.", "It fell in 1990."])
 def test_a_clear_year_still_passes(text):
     assert say_problems(text) == []
@@ -254,9 +256,12 @@ def test_the_message_says_how_to_rewrite():
 
 
 def test_the_note_for_the_writer_only_shows_forms_that_pass():
-    for good in ("1,450 homes", "2.5 million", "3.7 metres", "£10 million to £20 million", "at £4.99, it looks cheap", "the £3 ticket", "in 1987", "May 2010", "a study in 2012", "the flood of August 1987", "from 1914 to 1918",
+    for good in ("1,450 homes", "2.5 million", "3.7 metres", "£10 million to £20 million", "at £4.99, it looks cheap", "the £3 ticket", "in 1987", "May 2010", "a study in 2012", "the flood of August 1987", "from 1914 to 1918", "between 1939 and 1945", "by the year 1850",
+                 "from the year 1200 to the year 1500", "48,500", "4.5 per cent", "a score of eight point one", "an hour and a quarter", "£3", "£2.50", "£3,000", "£2.5 million", "£1450", "fifty pence", "the 1960s", "the sixties",
+                 "extension two one four", "one one one", "under-sixteens", "kilometres", "carbon dioxide", "the American space agency", "Henry the Eighth",
                  "7:30", "7 a.m.", "the 23rd of May", "07700 900 123", "5 to 10 minutes", "5-year-old"):
         assert good in SAY_NOTE and say_problems(f"It was {good}.") == []
+    assert "By 1850, ..." in SAY_NOTE and say_problems("By 1850, homes were rare.") == [] and say_problems("Around 1850, trade grew.") == []
     assert "The number is 38165." in SAY_NOTE and say_problems("The number is 38165.") == []
     assert all(c in SAY_NOTE and say_problems(f"It is the {c}.") == [] for c in CAPS)
 

@@ -78,8 +78,8 @@ Marsen 的要求：出稿時就一次寫對，不靠重錄。所以是允許清�
 
 from、by、between、around 後面也可能是數量（`rose from 1250 to 1870`），所以另外要證據才當年份；in、since、until、月份後面的照舊。
 
-- 前面有數量的字（rise、fall、increase、sales、number、there were…）→ 擋
-- 放行：句首或逗號後的 `By 1990 …`；`from 1914 to 1918`（差 100 以內）；`dates from 1890`、`in around 1890`；句首的 `Between 1914 and 1918,`
+- 前面有數量的字（rise、soar、was up、enrolment、sold、number、there were…）→ 擋
+- 放行：句首或逗號後的 `By 1990 …`；`from 1914 to 1918`、`between 1939 and 1945`（差 100 以內）；`dates from 1890`、`in around 1890`；句首的 `Between 1914 and 1918,`
 - 其他擋，改法兩條路：加逗號，或寫 `the year 1990`（後者任何位置都過得了）
 - 舊稿只多擋 1 句（`as it looked around 1890`），所以選「沒證據就擋」，不只列數量的字
 
@@ -110,7 +110,7 @@ from、by、between、around 後面也可能是數量（`rose from 1250 to 1870`
 - 念得對但認不出來的會多一次重寫：`£4.99 strikes us`、`the £4.99 meals`、`the 2015 report`（要寫 a report in 2015）、`the war ended in 1945`、`Room 111`、`the code was 4550`、清單外的縮寫（NASA、GCSE、PIN、VAT）、詞表沒有的短名字（Max、Jan）
 - 沒逗號的 4 位數靠前後的字判斷，句中沒有線索的仍可能念錯：
   - 數量念成編號：單獨一句 `The number is 4550.`／`The policy is 4550.`；前 4 輪講過編號，又用 `It's 4550.` 講數量
-  - 數量念成年份：`They sold from 1850 to 1870.`（from…to、差 100 以內、前面沒有 rise、fall、there were 這類字）；in、since、until、before、after 後面的照年份念
+  - 數量念成年份：差 100 以內的 from…to、between…and，前面又沒有清單裡的數量字（rise、soar、sold、there were…），例如 `They planted between 1450 and 1500.`、`It reached from 1850 to 1870.`；in、since、until、before、after 後面的照年份念
 - 5 個字母以上、不在數字後、又不在小清單的縮寫抓不到
 - 認字只看拼法：一字兩讀（read、lead）、人名地名的念法查不到
 - 答案本身是擋下的寫法時（例如答案是 GCSE），重寫稿子修不好，會停下來等人。舊題組的答案沒有這種

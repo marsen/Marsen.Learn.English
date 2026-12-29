@@ -67,6 +67,8 @@ _CLOCK_UNIT = re.compile(r"[ -](?:hours?|minutes?|seconds?|days?|weeks?|months?|
 _WEAK_CUE = re.compile(r"\b(from|by|between|around) $", re.IGNORECASE)          # 後面也可能是數量：rose from 1250 to 1870
 _ABOUT_QUANTITY = re.compile(r"\b(?:r[io]s(?:e|es|en|ing)|rose|f[ae]ll(?:s|en|ing)?|(?:in|de)creas(?:e|es|ed|ing)|drop(?:s|ped|ping)?|gr[eo]w(?:s|n|ing|th)?|climb(?:s|ed|ing)?|shr[aiu]nk(?:s|ing|age)?|cut(?:s|ting)?|"
                              r"(?:double|reduce|decline|range|cost|price|sale|figure|number|count|vary|varie|change)(?:s|d)?|(?:doubl|reduc|declin|rang|cost|vary|chang|count)ing|reductions?|jump(?:s|ed|ing)?|went|"
+                             r"(?:soar|expand|recover|plung|slip|halv|surg|mov|rais|dipp?|swell|swoll|tripl)(?:e|es|ed|en|s|ing)?|expansion|recovery|hold(?:s|ing)?|sells?|sold|selling|"
+                             r"enrolments?|attendances?|membership|capacity|turnout|audiences?|visitors|(?:is|are|was|were|be|been) (?:up|down)|"
                              r"there (?:is|are|was|were|had been|have been|has been|will be))\b", re.IGNORECASE)
 _SURE_YEAR = re.compile(r"\b(?:year|early|mid|late|circa) $|\bmid-$", re.IGNORECASE)
 _HEDGED = r"(?: (?:up|or so|right|all the way|perhaps|maybe))?"
@@ -177,8 +179,9 @@ def _surely_a_year(before, piece, after):
     if cue in ("by", "from") and (starts or re.search(r"[,;] (?:and |but )?$", head)) or re.search(r"\bin $", head):
         return True
     to = re.match(r" to (\d{4})\b", after)
-    if cue == "from" and to:
-        return 0 < int(to[1]) - int(piece[:4]) <= 100
+    to = to or cue == "between" and re.match(r" and (\d{4})\b", after)
+    if cue in ("from", "between") and to and 0 < int(to[1]) - int(piece[:4]) <= 100:
+        return True
     return starts and bool(re.match(r"(?: and \d{4})?,", after))
 
 
@@ -507,7 +510,8 @@ SAY_NOTE = "\n".join([
     "- Money: £3, £2.50, £3,000, £2.5 million (small letters, one space). Both ends of a range get their size: £10 million to £20 million. Less than a pound: fifty pence. "
     "If the amount describes the next noun, put \"a\" or \"the\" straight before it (the £3 ticket). Never put a verb or another noun straight after an amount in any other case: "
     "\"at £4.99, it looks cheap\", not \"£4.99 looks cheap\".",
-    "- Years: with \"in\", \"since\", \"from ... to\" or a month before them (in 1987, May 2010, from 1914 to 1918), and a comma after them if a noun or a verb comes next. Say \"a study in 2012\" or \"the flood of August 1987\", never \"a 2012 study\" or \"the 1987 flood\". Decades: the 1960s, or \"the sixties\". From 2100 on: in words.",
+    "- Years: with \"in\", \"since\" or a month before them (in 1987, May 2010), and a comma after them if a noun or a verb comes next. A range of up to 100 years: from 1914 to 1918, between 1939 and 1945. "
+    "With \"by\" or \"around\", or in a longer range: \"the year\" (by the year 1850, from the year 1200 to the year 1500), or at the start of the sentence with a comma after it (By 1850, ...). Say \"a study in 2012\" or \"the flood of August 1987\", never \"a 2012 study\" or \"the 1987 flood\". Decades: the 1960s, or \"the sixties\". From 2100 on: in words.",
     "- Times: 7:30, or 7 a.m. (never 7.30, 7am, 7:00 a.m. or 14:00). Dates: 23 May, the 23rd of May.",
     "- Phone numbers: 07700 900 123. Any other number of 4 or more digits that is a code: no comma or spaces, at the end of a sentence that says what it is (\"The number is 38165.\"). "
     "Short service numbers and extensions: in words, digit by digit (one one one, extension two one four). "
