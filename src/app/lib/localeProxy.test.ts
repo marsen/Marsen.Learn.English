@@ -49,6 +49,7 @@ describe("routeForLocale", () => {
 
   it("錄音、工作室錄音片段這些 route handler 應該不碰", () => {
     expect(route("/exam/s1-a/audio")).toEqual({ kind: "skip" });
+    expect(route("/exam/result/a1/audio")).toEqual({ kind: "skip" });
     expect(route("/admin/sets/s1-a/audio")).toEqual({ kind: "skip" });
     expect(route("/admin/sets/s1-a/edit/audio")).toEqual({ kind: "skip" });
     expect(route("/admin/sets/s1-a/edit/takes/q1/2")).toEqual({ kind: "skip" });
@@ -66,6 +67,8 @@ describe("routeForLocale", () => {
 
   it("名字像 route handler 的頁面應該照樣導向", () => {
     expect(route("/exam/audio").kind).toBe("redirect");
+    expect(route("/exam/result/a1").kind).toBe("redirect");
+    expect(route("/exam/result/a1/audio/x").kind).toBe("redirect");
     expect(route("/admin/sets/s1-a/edit").kind).toBe("redirect");
   });
 });

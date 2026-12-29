@@ -7,6 +7,7 @@ import { localeOfPath } from "@/domain/i18n/localePath";
  */
 export const UNLOCALIZED_PATHS: readonly RegExp[] = [
   /^\/exam\/[^/]+\/audio$/,
+  /^\/exam\/result\/[^/]+\/audio$/,
   /^\/admin\/sets\/[^/]+\/audio$/,
   /^\/admin\/sets\/[^/]+\/edit\/audio$/,
   /^\/admin\/sets\/[^/]+\/edit\/takes\/[^/]+\/[^/]+$/,

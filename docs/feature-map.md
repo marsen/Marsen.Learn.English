@@ -26,7 +26,7 @@
 | `/exam` | 公開 | — | admin、teacher、student、路人 | 考卷清單：選一張考卷開始考（學生只列擁有的、寫怎麼來的，看清單時送註冊、每週的考卷；老師列所有上架的，含待審），標出考過的與最高分；學生另有自己的邀請連結（複製、分享） |
 | `/exam/[setId]` | 公開 | — | admin、teacher、student、路人 | 考試：聽錄音作答、交卷 |
 | `/exam/history` | 要登入＋功能 | `keepRecords` | teacher、student | 考試紀錄：自己考過的每一場 |
-| `/exam/result/[attemptId]` | 公開 | — | admin、teacher、student、路人 | 成績：分數、每題對錯（會員另看正解） |
+| `/exam/result/[attemptId]` | 公開 | — | admin、teacher、student、路人 | 成績：分數、每題對錯（會員另看正解、逐字稿依據，可以聽錄音裡答案那一句） |
 | `/login` | 公開 | — | admin、teacher、student、路人 | 登入／註冊：用 Google 繼續（有設金鑰才有），或寄登入碼、輸入登入碼；從邀請連結（`/invite/<碼>`）來的顯示邀請說明，可以先試考 |
 | `/privacy` | 公開 | — | admin、teacher、student、路人 | 隱私權政策：收集哪些資料、用途、處理資料的服務、cookie、保存與刪除、聯絡方式 |
 

@@ -1,10 +1,15 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import type { QuestionResultView, ResultPrompt } from "@/application/exam/examResult";
+import type {
+  AudioClip,
+  QuestionResultView,
+  ResultPrompt,
+} from "@/application/exam/examResult";
 import type { ChoiceOption } from "@/application/exam/paperView";
 import { choiceOptionTone } from "@/presentation/lib/resultCard";
 import { splitQuote } from "@/presentation/lib/quote";
+import { Button } from "@/presentation/components/ui/Button";
 
 /** 單選、配對的答案是字母：補上選項內容（對不到就只寫字母） */
 function withOption(answer: string, options: ChoiceOption[] | null): string {
@@ -48,17 +53,79 @@ function Prompt({ prompt, questionId }: { prompt: ResultPrompt; questionId: stri
   );
 }
 
-/** 逐字稿與依據（#336）：依據那一句（說話者＋整句），引文標亮；引文對不到句子就另外列出 */
+/** 這一題的錄音狀態：沒在播、載入中（還沒出聲）、播放中、讀不到 */
+export type LineAudioStatus = "idle" | "loading" | "playing" | "failed";
+
+/**
+ * 聽答案那句（#410）：沒在播是「▶ 聽這一句」，按了還沒出聲是「載入中…」，播放中是「■ 停止」。
+ * ▶ 後面的 U+FE0E：iPhone 才不會畫成彩色表情符號。
+ */
+function LineButton({
+  number,
+  status,
+  onToggle,
+}: {
+  number: number;
+  status: LineAudioStatus;
+  onToggle: () => void;
+}) {
+  const t = useTranslations();
+  const [icon, action] =
+    status === "loading"
+      ? [null, t("common.loading")]
+      : status === "playing"
+        ? ["■", t("result.stopLine")]
+        : ["▶\uFE0E", t("result.playLine")];
+  return (
+    <Button
+      variant="secondary"
+      size="sm"
+      touch
+      className="min-w-34 shrink-0"
+      aria-label={t("result.lineAria", { n: number, action })}
+      onClick={onToggle}
+    >
+      {icon && <span aria-hidden="true">{icon}</span>}
+      {action}
+    </Button>
+  );
+}
+
+/**
+ * 逐字稿與依據（#336）：依據那一句（說話者＋整句），引文標亮；引文對不到句子就另外列出。
+ * 標題那一列放播放按鈕（#410）；沒有那句的起訖就不畫。
+ */
 function Evidence({
   evidence,
+  number,
+  audioStatus,
+  onToggleLine,
 }: {
   evidence: NonNullable<QuestionResultView["evidence"]>;
+  number: number;
+  audioStatus: LineAudioStatus;
+  onToggleLine: (clip: AudioClip) => void;
 }) {
   const t = useTranslations();
   const parts = splitQuote(evidence.text, evidence.quote);
+  const { clip } = evidence;
   return (
     <div className="grid gap-1 border-t border-border pt-3 text-sm">
-      <p className="text-muted-foreground">{t("result.transcript")}</p>
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-muted-foreground">{t("result.transcript")}</p>
+        {clip && (
+          <LineButton
+            number={number}
+            status={audioStatus}
+            onToggle={() => onToggleLine(clip)}
+          />
+        )}
+      </div>
+      {audioStatus === "failed" && (
+        <p role="alert" className="text-right text-destructive">
+          {t("result.lineFailed")}
+        </p>
+      )}
       <p>
         <b className="mr-1">{evidence.speaker}:</b>
         {parts ? (
@@ -86,8 +153,17 @@ function Evidence({
 /**
  * 結果卡：一題一張（手機優先，一欄由上而下）。
  * 題號與對錯 → 題目 → 單選的選項 → 你的答案 → 正解 → 逐字稿與依據（後兩項伺服器有給才畫）。
+ * 錄音由 ExamResult 的播放器放，卡片只收這一題的狀態和切換函式（#410）。
  */
-export function ResultCard({ r }: { r: QuestionResultView }) {
+export function ResultCard({
+  r,
+  audioStatus,
+  onToggleLine,
+}: {
+  r: QuestionResultView;
+  audioStatus: LineAudioStatus;
+  onToggleLine: (clip: AudioClip) => void;
+}) {
   const t = useTranslations();
   const options = r.prompt && r.prompt.kind !== "form" ? r.prompt.options : null;
   return (
@@ -161,7 +237,14 @@ export function ResultCard({ r }: { r: QuestionResultView }) {
           </>
         )}
       </dl>
-      {r.evidence && <Evidence evidence={r.evidence} />}
+      {r.evidence && (
+        <Evidence
+          evidence={r.evidence}
+          number={r.number}
+          audioStatus={audioStatus}
+          onToggleLine={onToggleLine}
+        />
+      )}
     </li>
   );
 }
