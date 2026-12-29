@@ -57,7 +57,7 @@ function Prompt({ prompt, questionId }: { prompt: ResultPrompt; questionId: stri
 export type LineAudioStatus = "idle" | "loading" | "playing" | "failed";
 
 /**
- * 聽答案那句（#410）：沒在播是「▶ 聽這一句」，按了還沒出聲是「載入中…」，播放中是「■ 停止」。
+ * 聽答案那句（#410）：沒在播是「▶ 播放」，按了還沒出聲是「載入中…」，播放中是「■ 停止」。
  * ▶ 後面的 U+FE0E：iPhone 才不會畫成彩色表情符號。
  */
 function LineButton({
@@ -81,7 +81,7 @@ function LineButton({
       variant="secondary"
       size="sm"
       touch
-      className="min-w-34 shrink-0"
+      className="min-w-26 shrink-0"
       aria-label={t("result.lineAria", { n: number, action })}
       onClick={onToggle}
     >

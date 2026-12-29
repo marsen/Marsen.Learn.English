@@ -746,7 +746,7 @@
     "correctAnswer": "正解",
     "transcript": "逐字稿（答案依據標亮）",
     "evidence": "依據：",
-    "playLine": "聽這一句",
+    "playLine": "播放",
     "stopLine": "停止",
     "lineAria": "第 {n} 題：{action}",
     "lineFailed": "錄音讀不到，請稍後再試。",
