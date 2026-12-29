@@ -1,10 +1,11 @@
-"""步驟：validate（程式）— 驗證 V1–V27
+"""步驟：validate（程式）— 驗證 V1–V28
 讀：skeleton、plan、script、paper、主題庫、配方、考試設定　寫：驗證結果登記進 meta.json
 「擋」級問題不通過，要帶原因讓 AI 重寫；「警示」級只提醒。每條規則（V1–V15）在下面各函式的註解與訊息裡說明。
 """
 import re
 from pathlib import Path
 
+from ..core.amounts import amounts_problems, sentences
 from ..core.choice import CHOICE_KEYS, MATCHING_EXTRA, option_text, questions_of
 from ..core.answer import appears_in, bare_last_word_turns, confusable_twins, drop_over_limit, find_in_text, find_spelled, instruction_limit, note_of
 from ..core.jsonio import jn, read_json
@@ -175,6 +176,23 @@ def _check_read_as(script, section, block, warn):
         else:
             warn("V26", message, message_en=f"{tid}: a long number sits next to a two-digit number that is part of it; "
                                              "check whether the talk depends on how the number is grouped when spoken (read_as)")
+
+
+def _answer_sentences(plan, script, evidence_span):
+    """數字不能放的地方（V28）：答案的證據句（整句），和前後兩輪內講出 wrong_value 的句子。[(輪次 id, 開始, 結束, 說明)]"""
+    out = []
+    for a in plan["answers"]:
+        span = evidence_span.get(a["question_id"])
+        if not span:
+            continue
+        for ti in range(max(0, span["ti"] - 2), min(len(script["turns"]), span["ti"] + 3)):
+            t = script["turns"][ti]
+            for x, y in sentences(t["text"]):
+                if ti == span["ti"] and x < span["end"] and y > span["start"]:
+                    out.append((t["id"], x, y, f" {a['question_id']} 答案的證據句裡"))
+                elif a.get("wrong_value") and find_in_text(a["answer_policy"], {"answer": a["wrong_value"], "accepted": []}, t["text"][x:y]):
+                    out.append((t["id"], x, y, f"講出 {a['question_id']} 干擾值「{a['wrong_value']}」的句子裡"))
+    return out
 
 
 def validate(skeleton, plan, script, paper, topic, recipes, profile):
@@ -477,6 +495,11 @@ def validate(skeleton, plan, script, paper, topic, recipes, profile):
         ids = [s["question_id"] for s in skeleton["slots"]]
         for problem in notes_problems(notes, ids, [paper["title"], paper["instruction"]], country):
             block("V27", f"筆記表不合規則：{problem}")
+
+    # ---- V28 講稿裡的大數、小數（#414）：至少一個、和同情境的舊講稿不重複、不在答案旁邊、錄音念得對。骨架有 amounts 才查 ----
+    if skeleton.get("amounts"):
+        for message, fix in amounts_problems(skeleton["amounts"], skeleton["variant"], script, _answer_sentences(plan, script, evidence_span)):
+            block("V28", f"{message}。{fix}")
 
     if choice:
         _check_choice(skeleton, plan, script, paper, recipes, evidence_span, block, warn)

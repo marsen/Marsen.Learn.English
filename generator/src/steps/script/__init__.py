@@ -1,8 +1,9 @@
 """步驟：script（AI）— 寫對話逐字稿
-讀：plan.json　寫：script.json
+讀：plan.json（骨架有 amounts 的再讀 skeleton.json，#414）　寫：script.json
 以答案清單為唯一依據寫對話，並為每個答案標出證據（evidence）。給 AI 的 prompt 樣板在同資料夾的 prompt.md。
 """
 
+from ...core.amounts import amounts_note
 from ...core.choice import is_choice, option_text, paper_text, questions_of
 from ...core.jsonio import jn
 from ...core.locale import locale_of
@@ -78,7 +79,8 @@ def build_choice_script_prompt(topic, plan, profile):
     })
 
 
-def build_script_prompt(topic, plan, profile):
+def build_script_prompt(topic, plan, profile, amounts=None):
+    """amounts：骨架的 amounts（#414），有的話把大數、小數的說明接在最後面。"""
     if is_choice(plan["answers"]):
         return build_choice_script_prompt(topic, plan, profile)
     topic = with_notes(topic, plan)
@@ -114,7 +116,7 @@ def build_script_prompt(topic, plan, profile):
         must = f"   <- the conversation MUST say: {', '.join(r['says'])}" if r.get("says") else ""
         lines.append(f"  - {section}{show_template(r, lambda f: f'(question {qid_of(f)})')}{must}")
     scenario = plan.get("scenario") or {}
-    return fill(read_step_prompt("script", topic.get("section", 1)), {
+    prompt = fill(read_step_prompt("script", topic.get("section", 1)), {
         "TOPIC_TITLE": f"{topic['title']} ({topic['id']})",
         "VARIANT_SETTING": variant["setting"],
         "SETTING": scenario["setting"] if scenario.get("setting") is not None else "",
@@ -127,6 +129,8 @@ def build_script_prompt(topic, plan, profile):
         "WARMUP": jn(profile["min_warmup_turns"]["value"]),
         "MIN_GAP": gap_target(profile),
     })
+    note = amounts_note(amounts)
+    return f"{prompt.rstrip()}\n\n{note}\n" if note else prompt
 
 
 def assemble_script(script, set_id, cast=None):
@@ -142,6 +146,6 @@ def assemble_script(script, set_id, cast=None):
 
 STEP = Step(
     name="script", kind="ai", needs=["plan.json"], produces="script.json", stage="script", chain="script", response="script", retries=True,
-    prompt=lambda load, topic, profile: build_script_prompt(topic, load("plan.json"), profile),
+    prompt=lambda load, topic, profile: build_script_prompt(topic, load("plan.json"), profile, load("skeleton.json").get("amounts")),
     assemble=lambda load, input, set_id: assemble_script(input, set_id, load("skeleton.json").get("cast")),
 )

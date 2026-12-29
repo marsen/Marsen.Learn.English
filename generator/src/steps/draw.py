@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from ..content import OTHER_SECTIONS, SNAPSHOT, for_section, section_of, snapshot_of
+from ..core.amounts import draw_amounts
 from ..core.artifact import make_artifact_info
 from ..core.cast import NAME_TYPES
 from ..core.jsonio import dumps
@@ -227,9 +228,11 @@ def _run(ctx):
         skeleton["slots"] = fill_values(skeleton, topic, profile, flags.get("out"))
     except ValueError as e:
         raise StepError(str(e), 2)
-    if flags.get("out") and ai_notes(skeleton):             # 同一個資料夾裡同情境的題組問過什麼，抽題當下凍結進骨架
-        out = Path(flags["out"]).resolve()
-        skeleton["notes"]["asked"] = asked_notes(topic, skeleton["variant"], out.parent, skip=out)
+    if ai_notes(skeleton):                                  # 同一個資料夾裡的題組問過什麼（同情境）、用過什麼數字（同主題，#414），抽題當下凍結進骨架
+        out = Path(flags["out"]).resolve() if flags.get("out") else None
+        if out:
+            skeleton["notes"]["asked"] = asked_notes(topic, skeleton["variant"], out.parent, skip=out)
+        skeleton["amounts"] = draw_amounts(seed, topic["id"], skeleton["variant"], out and out.parent, skip=out)
     result = {"stdout": dumps(skeleton)}
     if flags.get("out"):
         paper = build_paper(topic=topic, skeleton=skeleton)
