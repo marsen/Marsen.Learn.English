@@ -257,8 +257,8 @@
       "max_words": 1,
       "values": {
         "range": [
-          3,
-          14
+          4,
+          13
         ],
         "similar_range": [
           13,
@@ -279,7 +279,7 @@
       "values": {
         "range": [
           8,
-          30
+          18
         ],
         "similar_range": [
           13,
@@ -389,8 +389,8 @@
       ],
       "values": {
         "range": [
-          100,
-          450
+          720,
+          990
         ],
         "step": 10
       }
@@ -470,8 +470,8 @@
       "max_words": 1,
       "values": {
         "range": [
-          240,
-          980
+          650,
+          790
         ]
       }
     },

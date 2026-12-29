@@ -3,7 +3,7 @@ import json
 import re
 import shutil
 from collections import Counter
-from itertools import combinations
+from itertools import combinations, product
 
 import pytest
 
@@ -191,17 +191,33 @@ def test_a_variant_replaces_the_whole_range():
     assert for_variant(f, "group") is f
 
 
-# 同一套裡兩個數字要說得通：（主題, 情境, 欄位, 欄位, 條件）
-PAIRS_THAT_MUST_FIT = [
-    pytest.param("flat-rental", "student", "bedrooms", "flatmates", lambda rooms, mates: rooms >= mates + 1, id="租屋學生：每人一間臥室"),
-    pytest.param("flat-rental", "family", "bedrooms", "children", lambda rooms, kids: rooms >= 3 and kids <= rooms + 1, id="租屋家庭：臥室夠小孩住"),
-    pytest.param("delivery-service", "family", "rooms", "children", lambda rooms, kids: rooms >= 4 and kids <= rooms + 1, id="搬家家庭：房間夠小孩住"),
-]
-# 單看情境就要合理的數字：（主題, 情境, 欄位, 最小, 最大）
-RANGES_THAT_FIT_THE_VARIANT = [
-    pytest.param("bike-hire", "local", "hire_days", 28, None, id="長期租車通勤：至少 28 天"),
-    pytest.param("tour-booking", "group", "people", 8, None, id="社團訂團：至少 8 人"),
-    pytest.param("delivery-service", "student", "rooms", None, 4, id="搬進宿舍的學生：最多 4 個房間"),
+# 同一套的數字合起來、數字和情境都要說得通：（說明, 主題, 情境, 欄位, 算式, 下限, 上限），沒有下限或上限寫 None
+NUMBERS_THAT_MUST_FIT = [
+    ("通勤租車一台總價", "bike-hire", ["local"], ["daily_rate", "hire_days"], lambda rate, days: rate * days, 80, 500),
+    ("通勤租車天數", "bike-hire", ["local"], ["hire_days"], lambda days: days, 28, None),
+    ("租自行車每台押金", "bike-hire", ["tourist", "local"], ["deposit", "bikes"], lambda deposit, bikes: deposit / bikes, 20, 150),
+    ("課程每週學費", "course-enrolment", ["beginner", "returning"], ["fee", "weeks"], lambda fee, weeks: fee / weeks, 9, 45),
+    ("搬家每房箱數", "delivery-service", ["family"], ["boxes", "rooms"], lambda boxes, rooms: boxes / rooms, 5, 20),
+    ("搬家每房箱數", "delivery-service", ["student"], ["boxes", "rooms"], lambda boxes, rooms: boxes / rooms, 3, 20),
+    ("搬家每房報價", "delivery-service", ["family"], ["quote", "rooms"], lambda quote, rooms: quote / rooms, 90, 250),
+    ("搬家每房報價", "delivery-service", ["student"], ["quote", "rooms"], lambda quote, rooms: quote / rooms, 50, 250),
+    ("搬家每箱報價", "delivery-service", ["family"], ["quote", "boxes"], lambda quote, boxes: quote / boxes, 8, 25),
+    ("搬家每箱報價", "delivery-service", ["student"], ["quote", "boxes"], lambda quote, boxes: quote / boxes, 6, 35),
+    ("搬家小孩比房間多幾個", "delivery-service", ["family"], ["children", "rooms"], lambda kids, rooms: kids - rooms, None, 1),
+    ("搬進宿舍的房間數", "delivery-service", ["student"], ["rooms"], lambda rooms: rooms, None, 4),
+    ("租屋每房預算", "flat-rental", ["student", "family"], ["budget", "bedrooms"], lambda budget, rooms: budget / rooms, 250, 750),
+    ("租屋每人預算", "flat-rental", ["student"], ["budget", "flatmates"], lambda budget, mates: budget / (mates + 1), 300, 700),
+    ("租屋臥室比合租的人多幾間", "flat-rental", ["student"], ["bedrooms", "flatmates"], lambda rooms, mates: rooms - mates, 1, None),
+    ("租屋小孩比臥室多幾個", "flat-rental", ["family"], ["children", "bedrooms"], lambda kids, rooms: kids - rooms, None, 1),
+    ("租屋押金週數", "flat-rental", ["student", "family"], ["deposit_weeks"], lambda weeks: weeks, None, 5),
+    ("旅館每人房價", "hotel-booking", ["holiday", "business"], ["room_rate", "guests"], lambda rate, guests: rate / guests, 19, 93),
+    ("打工學生的年資", "job-agency", ["student"], ["years_experience"], lambda years: years, None, 4),
+    ("剛搬來的人住了幾年", "library-card", ["resident"], ["years_resident"], lambda years: years, None, 4),
+    ("餐廳訂金佔餐費%", "restaurant-booking", ["birthday", "work"], ["deposit", "guests", "price_per_head"], lambda deposit, guests, price: 100 * deposit / (guests * price), 5, 50),
+    ("跟團每天團費", "tour-booking", ["couple", "group"], ["price", "days"], lambda price, days: price / days, 50, 200),
+    ("社團人數", "tour-booking", ["group"], ["people"], lambda people: people, 8, None),
+    ("社團每人訂金", "tour-booking", ["group"], ["group_deposit", "people"], lambda deposit, people: deposit / people, 40, 125),
+    ("社團訂金佔團費%", "tour-booking", ["group"], ["group_deposit", "people", "price"], lambda deposit, people, price: 100 * deposit / (people * price), 5, 30),
 ]
 
 
@@ -212,17 +228,13 @@ def numbers_of(topic_id, variant, field_id):
     return [int(x) for x in candidates(for_variant(field, variant), "none", topic, PROFILE, None)]
 
 
-@pytest.mark.parametrize("topic_id, variant, a, b, fits", PAIRS_THAT_MUST_FIT)
-def test_numbers_in_one_set_do_not_contradict_each_other(topic_id, variant, a, b, fits):
-    """窮舉每一組配對；同一套的值互不相同，相等的不會一起出現，不用查。"""
-    pairs = [(x, y) for x in numbers_of(topic_id, variant, a) for y in numbers_of(topic_id, variant, b) if x != y]
-    assert pairs and [p for p in pairs if not fits(*p)] == []
-
-
-@pytest.mark.parametrize("topic_id, variant, field_id, lo, hi", RANGES_THAT_FIT_THE_VARIANT)
-def test_numbers_fit_the_variant(topic_id, variant, field_id, lo, hi):
-    got = numbers_of(topic_id, variant, field_id)
-    assert got and [n for n in got if lo is not None and n < lo or hi is not None and n > hi] == []
+@pytest.mark.parametrize("topic_id, variant, field_ids, formula, lo, hi",
+                         [pytest.param(topic, v, *rest, id=f"{topic}-{v}-{name}") for name, topic, variants, *rest in NUMBERS_THAT_MUST_FIT for v in variants])
+def test_numbers_in_one_set_fit_together(topic_id, variant, field_ids, formula, lo, hi):
+    """窮舉每一種搭配；同一套的值互不相同，有相等的不會一起出現，不用查。"""
+    combos = [c for c in product(*(numbers_of(topic_id, variant, f) for f in field_ids)) if len(set(c)) == len(c)]
+    bad = [c for c in combos if lo is not None and formula(*c) < lo or hi is not None and formula(*c) > hi]
+    assert combos and not bad, f"{len(bad)}／{len(combos)} 種搭配超出 {lo}–{hi}，例如 {bad[0]}"
 
 
 def test_student_flat_always_leaves_a_deposit_to_draw():

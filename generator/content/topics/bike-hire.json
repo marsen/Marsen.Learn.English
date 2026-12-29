@@ -220,7 +220,19 @@
         "similar_range": [
           13,
           16
-        ]
+        ],
+        "variants": {
+          "local": {
+            "range": [
+              2,
+              4
+            ],
+            "similar_range": [
+              13,
+              16
+            ]
+          }
+        }
       }
     },
     {
@@ -246,7 +258,7 @@
           "local": {
             "range": [
               28,
-              90
+              60
             ],
             "similar_range": [
               13,
@@ -484,7 +496,19 @@
         "range": [
           12,
           38
-        ]
+        ],
+        "variants": {
+          "local": {
+            "range": [
+              3,
+              8
+            ],
+            "similar_range": [
+              13,
+              19
+            ]
+          }
+        }
       }
     },
     {
@@ -498,8 +522,8 @@
       "max_words": 1,
       "values": {
         "range": [
-          50,
-          250
+          120,
+          300
         ],
         "step": 10
       }

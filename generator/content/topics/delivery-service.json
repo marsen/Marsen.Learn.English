@@ -492,9 +492,17 @@
       "max_words": 1,
       "values": {
         "range": [
-          20,
+          40,
           80
-        ]
+        ],
+        "variants": {
+          "student": {
+            "range": [
+              15,
+              35
+            ]
+          }
+        }
       }
     },
     {
@@ -531,9 +539,17 @@
       "max_words": 1,
       "values": {
         "range": [
-          380,
+          650,
           990
-        ]
+        ],
+        "variants": {
+          "student": {
+            "range": [
+              220,
+              480
+            ]
+          }
+        }
       }
     },
     {

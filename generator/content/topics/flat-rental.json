@@ -243,8 +243,8 @@
         "variants": {
           "student": {
             "range": [
-              4,
-              6
+              5,
+              7
             ],
             "similar_range": [
               13,
@@ -266,10 +266,19 @@
       "max_words": 1,
       "values": {
         "range": [
-          650,
-          1450
+          1250,
+          2250
         ],
-        "step": 10
+        "step": 10,
+        "variants": {
+          "student": {
+            "range": [
+              1800,
+              2800
+            ],
+            "step": 10
+          }
+        }
       }
     },
     {
@@ -371,8 +380,8 @@
       ],
       "values": {
         "range": [
-          2,
-          4
+          3,
+          5
         ],
         "similar_range": [
           13,
@@ -548,7 +557,7 @@
       "values": {
         "range": [
           2,
-          6
+          5
         ],
         "similar_range": [
           13,
