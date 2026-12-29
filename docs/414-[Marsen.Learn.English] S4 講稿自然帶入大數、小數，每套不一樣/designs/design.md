@@ -32,7 +32,7 @@
 - **價格**：1,000 以下的金額（`£4.99`）。要比重複，但不算達成下限
 - 不算：年份、時間、沒有數字的 `thousands of`、小整數
 
-比的是值，不看單位和寫法（`2.5 million`＝`2,500,000`）。是不是年份、數量、有單位的小數，和錄音念法用同一份規則（`speech/common/spoken.py`），所以過得了 V28 的寫法，錄音就念得對。
+比的是值，不看單位和寫法（`2.5 million`＝`2,500,000`）。是不是年份、數量、有單位的小數，和錄音念法用同一份規則（`speech/common/spoken.py`）。小數念不念得對，V28 直接看錄音文字；金額範圍靠規則擋。
 
 ## V28（擋，骨架有 `amounts` 才查）
 
@@ -41,6 +41,7 @@
 3. 不在答案的證據句，也不在講出 `wrong_value` 的句子
 4. 每個小數後面有單位（時間寫 `7:30`）
 5. 擋錄音念不對的寫法：`$`、`€`、`2.5m`／`3bn`／`5k`、`%`、破折號範圍、5 位以上沒有逗號的數字、只有後一個有量級的金額範圍（`£10 to £20 million`，要寫 `£10 million to £20 million`）
+6. 每一輪算出實際的錄音文字，有「one.five」這種沒念 point 的小數就擋（`1.5 to 2,000 metres`、`£2.5 Million`）
 
 ## 念法
 
@@ -59,6 +60,9 @@
 - 接在 prompt 後面的說明以後改了，題組不會標過期（指紋只算 `prompt.s4.md`）
 - 沒有單位的小數（pH 8.1、magnitude 6.5）會被 V28 擋，因為錄音認不出它是小數
 - `the £2.5 million project` 念成 the 2.5 million **pounds** project：只有 `a` 後面的金額當形容詞，和原本 `the £10 deposit` 一樣。寫稿說明請 AI 不要把金額放在名詞前，程式不擋
+- 金額範圍中間夾字（`£10 up to £20 million`、`£10 to around £20 million`）或量級大寫（`£10 to £20 Million`、`£10 Million`）沒有擋
+- 4 位數沒有逗號、後面又不是認得的單位（`2500 megawatt-hours`）會一位一位念，沒有擋（年份、編號也是 4 位數）；說明請 AI 寫逗號
+- 單位表沒列的單位（newtons、Celsius、parts per million）前面的小數會被擋，多一次重寫
 - 像時間的小數接整數（`1.25 to 2 metres`）認不出來，會被 V28 擋
 - 文字寫的小數（`three point seven metres`）不算達成下限，也不比重複
 - 整串用文字寫的 `two million five hundred thousand` 算錯值，重複比對會漏（說明要求寫阿拉伯數字）
