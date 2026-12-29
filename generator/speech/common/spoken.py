@@ -9,10 +9,46 @@ REPEAT = {2: "double", 3: "triple"}
 PHONE_RE = re.compile(r"\b\d{5} \d{3} \d{3}\b")
 LONG_NUMBER = r"(?<![\d£$.,])\d{4,}(?![\d,.]\d)"      # 4 位以上的獨立號碼（不含電話段、金額、小數）；validate 的 V26 也用這個
 GROUPS_RE = re.compile(r"^\d{1,3}(?:-\d{1,3})+$")    # read_as 的分組寫法：84-17-263
+SPELL_RE = re.compile(r"\b(?:[A-Z]-){2,}[A-Z]\b")
 EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")          # carol.whitby@example.com；錄音檢查（check.py）比對時也認這種寫法
 MAGNITUDE = r"(?:thousand|million|billion|trillion)"
-BIG_MONEY_RE = re.compile(r"(?P<article>\b[Aa]n? )?£(?P<amount>\d+(?:,\d{3})*(?:\.\d+)?)[ -]?(?P<size>" + MAGNITUDE + r")\b")     # £2.5 million（#414）
-MONEY_RE = re.compile(r"(?P<article>\b[Aa]n? )?£(?P<amount>\d+(?:,\d{3})*)(?:\.(?P<pence>\d{2}))?")
+BIG_MONEY_RE = re.compile(r"£(?P<amount>\d+(?:,\d{3})*(?:\.\d+)?)(?P<gap>[ -]?)(?P<size>" + MAGNITUDE + r")\b")
+MONEY_RE = re.compile(r"£(?P<amount>\d+(?:,\d{3})*)(?:\.(?P<pence>\d{2}))?")
+
+# 金額後面接這些字時，金額不是在形容後面的名詞（the £12 applies、£5 per person），單位念 pounds
+AFTER_POUNDS = frozenset("""
+a about above across after again ago all aside already also although altogether always an and annually any apart are as at away back because been before below
+between but by can cash change cheaper could did do does down during each either else even ever every except extra for from had has have he her here hers him his
+how however i if in including inside instead into is it its itself just last later least left less like maybe me might more most much must my never next no nor not now
+of off on once one only onto or our out over overall per perhaps plus quite rather really return right she should since so some still such than that the their them
+then there these they this those though through throughout to today together tomorrow tonight too total towards under unless until up upwards upfront very via
+was we were what when where whereas wherever whether which while who whole whose why will with within without worth would yesterday yet you your
+applies buys comes costs counts covers gets gives goes helps includes lasts makes means pays sounds takes
+awarded borrowed bought brought built came cost earned fell found gave given got grew grows invested kept lent lost made needed owed paid raised saved
+sold spent taken took went won
+""".split())
+_DETERMINER = r"(?:the|(?<!\bis )(?<!\bwas )(?:this|that)|its|their|our|your|my|his|her|each|every|another)"
+_MIDDLE = (r"(?:additional|annual|average|basic|current|entire|estimated|extra|final|first|flat|full|further|huge|initial|massive|maximum|minimum|modest|new|normal|"
+           r"one-off|optional|original|planned|proposed|refundable|non-refundable|second|separate|single|small|special|standard|total|usual|whole)")
+_ARTICLE = re.compile(r"\b[Aa]n? $")
+_BEFORE_ADJECTIVE = re.compile(rf"\b{_DETERMINER} (?:{_MIDDLE} )?$|\b[Aa]n? {_MIDDLE} $", re.IGNORECASE)
+_NEXT_WORD = re.compile(r" ([A-Za-z][\w'’]*)")
+_PERIOD = {"hourly", "daily", "weekly", "monthly", "quarterly", "yearly", "early", "family"}
+
+
+def takes_noun(word):
+    """金額後面這個字是不是（看起來像）被金額形容的名詞。"""
+    w = word.lower()
+    return w not in AFTER_POUNDS and (w in _PERIOD or not w.endswith("ly"))
+
+
+def money_as_adjective(text, start, end, joined=False):
+    """text[start:end] 的金額是不是形容詞：a £10 deposit、the £2.5 million project、£2.5-million bridge（joined），單位念 pound。"""
+    before, follow = text[:start], _NEXT_WORD.match(text, end)
+    if _ARTICLE.search(before):
+        return True
+    noun = bool(follow and takes_noun(follow[1]))
+    return noun and (joined or bool(_BEFORE_ADJECTIVE.search(before)))
 
 
 def letter_text(letter):
@@ -33,15 +69,16 @@ def _phone_part(part):
 
 
 def _money(m):
-    article, amount, pence = m["article"] or "", m["amount"], m["pence"]
-    unit = "pound" if article or amount == "1" else "pounds"     # a £10 deposit 的金額當形容詞用，單位不加 s
+    amount, pence = m["amount"], m["pence"]
+    joined = re.match(r"-(?!an?\b|per\b)([a-z]+)", m.string[m.end():])
+    adjective = bool(joined) or money_as_adjective(m.string, m.start(), m.end())
     tail = f" {int(pence)}" if pence and int(pence) else ""
-    return f"{article}{amount} {unit}{tail}"
+    return f"{amount} {'pound' if adjective or amount == '1' else 'pounds'}{tail}"
 
 
 def _big_money(m):
-    """£2.5 million → 2.5 million pounds；a £2.5 million project 的金額當形容詞用，單位不加 s（#414）。"""
-    return f"{m['article'] or ''}{m['amount']} {m['size']} {'pound' if m['article'] else 'pounds'}"
+    adjective = money_as_adjective(m.string, m.start(), m.end(), joined=m["gap"] == "-")
+    return f"{m['amount']} {m['size']} {'pound' if adjective else 'pounds'}"
 
 
 def group_words(groups):
@@ -73,7 +110,7 @@ def prep(text, read_as=None, quantities=True):
     # email（#348）：照口語念 dot、at，不交給語音引擎猜
     text = EMAIL_RE.sub(email_words, text)
     # 拼字：R-H-I-A -> "R. H. I. A."（錄音時由 make_audio 一個字母一個字母念）
-    text = re.sub(r"\b(?:[A-Z]-){2,}[A-Z]\b", lambda m: " ".join(letter_text(c) for c in m.group(0).split("-")), text)
+    text = SPELL_RE.sub(lambda m: " ".join(letter_text(c) for c in m.group(0).split("-")), text)
     # 電話：要在逐位念之前，不然 07700 會先變成 zero seven…
     text = PHONE_RE.sub(lambda m: ", ".join(_phone_part(p) for p in m.group(0).split()), text)
     # 年份（#313）：要在逐位念之前，不然 1970s 會念成 one nine seven zeros
@@ -83,7 +120,7 @@ def prep(text, read_as=None, quantities=True):
         text = say_quantities(text)
     # 4 位以上純數字（房號、郵遞區號、編號）逐位念
     text = re.sub(LONG_NUMBER, lambda m: " ".join(DIGIT[int(c)] for c in m.group(0)), text)
-    # 金額：單位念在數字後面，數字交給語音引擎；帶 million 這類字的要先換（#414），不然會變成 2 pounds.5 million
+    # 帶 million 的金額要先換（#414），不然會變成 2 pounds.5 million
     text = BIG_MONEY_RE.sub(_big_money, text)
     return MONEY_RE.sub(_money, text)
 
@@ -144,8 +181,8 @@ def year_words(n, decade=False):
     return words
 
 
-def say_years(text, loose=False):
-    """把看得出是年份的 4 位數（1000～2099）換成年份念法；看不出來的不動，留給後面一位一位念。
+def year_spans(text, loose=False):
+    """看得出是年份的 4 位數（1000～2099）：[(開始, 結束, 念法)]；看不出來的不列，留給後面一位一位念。
     算年份的條件（要有證據，寧可漏判，不要把證件號碼念成年份）：
     ① 年代：個位是 0、後面接 s 或 's（1970s）
     ② 前面緊接時間的字（in、since、until、from、early、the year…）
@@ -155,7 +192,7 @@ def say_years(text, loose=False):
     loose=True 只給錄音檢查聽到的字用：沒有提示字、用 to／and 連的 1914 to 1918（差不到 100）也算年份。
     check.miss_rate 的稿子那邊不放寬（跟念法一致）；聽到的字放寬、不放寬各算一次取漏字率低的，
     Whisper 把念成年份的 (1914–1918) 寫成 1914 to 1918 才對得上。念的時候（prep）不放寬，Rooms 1205 to 1210 照舊一位一位念。"""
-    out, last, prev_end = [], 0, None
+    out, prev_end = [], None
     for m in YEAR_RE.finditer(text):
         y, before = int(m["y"]), text[:m.start()]
         end = y // 100 * 100 + int(m["y2"]) if m["y2"] and len(m["y2"]) == 2 else int(m["y2"]) if m["y2"] else None
@@ -175,9 +212,22 @@ def say_years(text, loose=False):
             said = year_words(y) + (m["sep"] + m["y2"] if m["sep"] else "")
         if said is None:
             continue
-        out += [text[last:m.start()], said]
-        last = prev_end = m.end()
+        out.append((m.start(), m.end(), said))
+        prev_end = m.end()
+    return out
+
+
+def _replace(text, spans):
+    out, last = [], 0
+    for a, b, said in spans:
+        out += [text[last:a], said]
+        last = b
     return "".join(out) + text[last:]
+
+
+def say_years(text, loose=False):
+    """把看得出是年份的 4 位數換成年份念法，規則見 year_spans。"""
+    return _replace(text, year_spans(text, loose))
 
 
 COMMA_NUMBER = r"[1-9]\d{0,2}(?:,\d{3})+"            # 千分位：1,450、12,000
@@ -196,8 +246,8 @@ QTY_LINK = re.compile(r"\s*(?:to|and|or|[-–])\s*$")
 QTY_DASH = re.compile(r"\s*[-–]\s*$")
 
 
-def say_quantities(text, loose=False):
-    """把看得出是數量的大數字換成英文字（#315）：1,450 → one thousand four hundred and fifty、12000 visitors → twelve thousand visitors。
+def quantity_spans(text, loose=False):
+    """看得出是數量的大數字（#315）：[(開始, 結束, 念法)]。1,450 → one thousand four hundred and fifty、12000 visitors → twelve thousand visitors。
     算數量的條件（要有證據，看不出來的不動，留給後面一位一位念；寧可漏判，不要把房號、證件號碼念成數量）：
     ① 有千分位逗號（1,450、12,000）；前面是 £、$ 的是金額，不動
     ② 4～7 位、開頭不是 0，後面緊接單位或可數名詞（12000 visitors、1450 degrees、a 2000-word essay）
@@ -213,17 +263,22 @@ def say_quantities(text, loose=False):
         a, b = ms[i], ms[i + 1]
         if not ok[i] and ok[i + 1] and QTY_LINK.match(text[a.end():b.start()]) and _int(a) < _int(b):
             ok[i] = True
-    out, last, prev = [], 0, None
+    out, prev = [], None
     for m, good in zip(ms, ok):
-        if good:
-            gap = text[last:m.start()]
-            if prev is not None and prev.end() == last and QTY_DASH.match(gap):
-                gap = " to "                     # 引擎不會把字中間的連字號念成 to
-            out += [gap, number_words(_int(m))]
-            last, prev = m.end(), m
-        else:
+        if not good:
             prev = None
-    return "".join(out) + text[last:]
+            continue
+        a, said = m.start(), number_words(_int(m))
+        if prev is not None and QTY_DASH.match(text[prev.end():a]):
+            a, said = prev.end(), " to " + said                     # 引擎不會把字中間的連字號念成 to
+        out.append((a, m.end(), said))
+        prev = m
+    return out
+
+
+def say_quantities(text, loose=False):
+    """把看得出是數量的大數字換成英文字，規則見 quantity_spans。"""
+    return _replace(text, quantity_spans(text, loose))
 
 
 def _int(m):
@@ -244,7 +299,7 @@ INT_AFTER_LINK = re.compile(r"\s*(?:to|and|or|[-–])\s*\d{1,3}(?![.,:]?\d)")   
 
 
 def decimals(text):
-    """文字裡的小數（#414）：[(match, 後面有沒有單位, 念的時候要不要念 point)]。金額、時間 7:30、版本號 2.5.1 不算。
+    """文字裡的小數（#414）：[(match, 念的時候要不要念 point)]。金額、時間 7:30、版本號 2.5.1 不算。
     要有證據才念 point，沒證據的不動（7.30 可能是時間，a 4.3 drawn from 2,000 這種舊稿照舊）：
     ① 後面有單位、量級、per cent、times（3.7 metres、2.5 million、a 2.5-metre wave）
     ② 0 開頭、有千分位、小數 3 位以上（0.5、12,000.5、1.125）
@@ -263,14 +318,14 @@ def decimals(text):
     for i in range(len(ms) - 2, -1, -1):
         if QTY_LINK.match(text[ms[i].end():ms[i + 1].start()]):
             unit[i], say[i] = unit[i] or unit[i + 1], say[i] or say[i + 1]
-    return list(zip(ms, unit, say))
+    return list(zip(ms, say))
 
 
 def say_decimals(text, loose=False):
     """3.7 metres → three point seven metres、2.05 per cent → two point zero five per cent、4.5% → four point five per cent。
     loose=True 只給錄音檢查聽到的字用：每個小數都念 point。"""
     out, last = [], 0
-    for m, _, say in decimals(text):
+    for m, say in decimals(text):
         if say or loose:
             out += [text[last:m.start()], number_words(int(m["int"].replace(",", ""))), " point ", " ".join(DIGIT[int(c)] for c in m["frac"])]
             last = m.end()
@@ -291,3 +346,49 @@ def say_numbers(text, loose=False):
     text = re.sub(r"\b(\d+)(?:st|nd|rd|th)\b", lambda m: ordinal_words(int(m[1])), text)
     text = re.sub(r"\b" + COMMA_NUMBER + r"\b(?!\.\d)", lambda m: number_words(int(m[0].replace(",", ""))), text)     # 金額留下的 1,250 pounds（#315）
     return re.sub(r"\b\d+\b", lambda m: number_words(int(m[0])), text)
+
+
+# ---------------------------------------------------------------- 錄音切片：一輪切成一片一片，每一片各自套 prep
+
+def split_turn(text):
+    """把一句話切成 [("say", 文字) | ("spell", ["B", "A", ...])]，拼字前後分開念。"""
+    out, last = [], 0
+    for m in SPELL_RE.finditer(text):
+        pre = text[last:m.start()].strip()
+        if pre:
+            out.append(("say", pre))
+        out.append(("spell", m.group(0).split("-")))
+        last = m.end()
+    rest = text[last:].lstrip(" .,")
+    if rest or not out:
+        out.append(("say", rest or text))
+    return out
+
+
+NOT_END = {"Mr", "Mrs", "Ms", "Dr", "St", "Prof", "Mt", "Jr", "Sr", "vs", "e.g", "i.e", "approx", "Dept", "Fig", "Ave", "Rd"}   # 大小寫照寫法比對
+
+
+def _abbrev(word, after, before=""):
+    """句點前的字是不是縮寫（後面不切）。word 是句點前的那個字（不含句點），after 是後面接的文字。
+    撇號結尾（don't、let's、sister's）、數字（25s）都不是縮寫；單一字母只在「大寫、前面或後面緊接另一個大寫字母加句點」時
+    當名字縮寫（J. K. Rowling），代名詞 I、bus A 這種不算；No. 只在後面接數字時是編號（No. 5），Ha, no. 照樣切。"""
+    if word in NOT_END:
+        return True
+    if word == "No":
+        return bool(re.match(r"\d", after))
+    return bool(re.fullmatch(r"[A-Z]", word)) and bool(re.match(r"[A-Z]\.", after) or re.search(r"(?:^|\s)[A-Z]\.\s+[A-Z]$", before))
+
+
+def sentences(text):
+    """一句一片（#291）：照句號、問號、驚嘆號切句。後面要接大寫、數字或引號才算句尾；
+    縮寫（Mr.、Dr.、St.、No. 5、J. K.）後面不切，不然會切出只有「Mr.」的一片（見 _abbrev）。"""
+    out, last = [], 0
+    text = text.strip()
+    for m in re.finditer(r"(?<=[.!?])\s+(?=[\"'‘“A-Z0-9£$])", text):
+        word = re.search(r"(\S+)\.$", text[last:m.start()])
+        if word and _abbrev(word.group(1).split("(")[-1], text[m.end():], text[last:m.start() - 1]):
+            continue
+        out.append(text[last:m.start()])
+        last = m.end()
+    out.append(text[last:])
+    return [s for s in out if s]

@@ -1,61 +1,17 @@
 """和語音模型無關的部分：分段、停頓、播報詞、時間軸、輸出。Kokoro 和混用模型的錄音程式共用。只用 numpy 和標準函式庫。"""
 import json
-import re
 import subprocess
 import sys
 
 import numpy as np
 
+from spoken import sentences, split_turn  # noqa: F401  錄音程式從這裡拿
+
 SR = 24000
-SPELL_RE = re.compile(r"\b(?:[A-Z]-){2,}[A-Z]\b")
 
 
 def silence(sec):
     return np.zeros(int(SR * sec), dtype=np.float32)
-
-
-def split_turn(text):
-    """把一句話切成 [("say", 文字) | ("spell", ["B", "A", ...])]，拼字前後分開念。"""
-    out, last = [], 0
-    for m in SPELL_RE.finditer(text):
-        pre = text[last:m.start()].strip()
-        if pre:
-            out.append(("say", pre))
-        out.append(("spell", m.group(0).split("-")))
-        last = m.end()
-    rest = text[last:].lstrip(" .,")
-    if rest or not out:
-        out.append(("say", rest or text))
-    return out
-
-
-NOT_END = {"Mr", "Mrs", "Ms", "Dr", "St", "Prof", "Mt", "Jr", "Sr", "vs", "e.g", "i.e", "approx", "Dept", "Fig", "Ave", "Rd"}   # 大小寫照寫法比對
-
-
-def _abbrev(word, after, before=""):
-    """句點前的字是不是縮寫（後面不切）。word 是句點前的那個字（不含句點），after 是後面接的文字。
-    撇號結尾（don't、let's、sister's）、數字（25s）都不是縮寫；單一字母只在「大寫、前面或後面緊接另一個大寫字母加句點」時
-    當名字縮寫（J. K. Rowling），代名詞 I、bus A 這種不算；No. 只在後面接數字時是編號（No. 5），Ha, no. 照樣切。"""
-    if word in NOT_END:
-        return True
-    if word == "No":
-        return bool(re.match(r"\d", after))
-    return bool(re.fullmatch(r"[A-Z]", word)) and bool(re.match(r"[A-Z]\.", after) or re.search(r"(?:^|\s)[A-Z]\.\s+[A-Z]$", before))
-
-
-def sentences(text):
-    """一句一片（#291）：照句號、問號、驚嘆號切句。後面要接大寫、數字或引號才算句尾；
-    縮寫（Mr.、Dr.、St.、No. 5、J. K.）後面不切，不然會切出只有「Mr.」的一片（見 _abbrev）。"""
-    out, last = [], 0
-    text = text.strip()
-    for m in re.finditer(r"(?<=[.!?])\s+(?=[\"'‘“A-Z0-9£$])", text):
-        word = re.search(r"(\S+)\.$", text[last:m.start()])
-        if word and _abbrev(word.group(1).split("(")[-1], text[m.end():], text[last:m.start() - 1]):
-            continue
-        out.append(text[last:m.start()])
-        last = m.end()
-    out.append(text[last:])
-    return [s for s in out if s]
 
 
 def qrange(g):

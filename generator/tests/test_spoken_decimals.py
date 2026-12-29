@@ -94,5 +94,62 @@ def test_a_wrong_number_fails_even_in_a_long_sentence(want, heard, why):
     assert score >= 1.0 and why in reason and not check.recheckable(reason)
 
 
+@pytest.mark.parametrize("text, said", [
+    ("the £2.5 million project", "the 2.5 million pound project"),
+    ("a £2.5-million bridge", "a 2.5 million pound bridge"),
+    ("two £2.5-million bridges", "two 2.5 million pound bridges"),
+    ("the £10 deposit", "the 10 pound deposit"),
+    ("the £4.50 ticket", "the 4 pound 50 ticket"),
+    ("a separate £3 ticket", "a separate 3 pound ticket"),
+    ("each £10 weekly ticket", "each 10 pound weekly ticket"),
+    ("the full £12 applies", "the full 12 pounds applies"),
+    ("about £40,000 below the figure", "about 40,000 pounds below the figure"),
+    ("a jar at £4.99 strikes most of us", "a jar at 4 pounds 99 strikes most of us"),
+    ("the £12 automatically applies", "the 12 pounds automatically applies"),
+    ("the £20 million, which", "the 20 million pounds, which"),
+    ("Is that £10 return?", "Is that 10 pounds return?"),
+    ("£3,000-a-year", "3,000 pounds-a-year"),
+])
+def test_an_amount_that_describes_a_noun_is_pound(text, said):
+    assert prep(text) == said
+
+
+@pytest.mark.parametrize("want, heard", [
+    ("Waves of 3.7 metres are common.", "Waves of 3.7m are common."),
+    ("Waves of 3.7 metres are common.", "Waves of 3.7 m are common."),
+    ("It is a 2.5-metre wave.", "It is a 2.5m wave."),
+    ("Some 2.5 million came.", "Some 2.5m came."),
+    ("It cost £2.5 million.", "It cost £2.5M."),
+    ("It cost £2.5 billion.", "It cost £2.5bn."),
+    ("It is 3.5 kilometres away.", "It is 3.5km away."),
+    ("It weighs 4.5 kilograms.", "It weighs 4.5 kg."),
+    ("It moves at 28,000 kilometres an hour.", "It moves at 28,000 km/h."),
+    ("It melts at 1.5 degrees Celsius.", "It melts at 1.5°C."),
+    ("It grew by 2.2 square kilometres.", "It grew by 2.2 km²."),
+    ("In all 2.5 million people live 3.7 metres above the sea.", "In all 2.5m people live 3.7m above the sea."),
+    ("You lose the £10 deposit.", "You lose the 10 pounds deposit."),
+    ("It rose by 4.5 per cent.", "It rose by 4.5%."),
+])
+def test_short_units_from_whisper_are_right(want, heard):
+    assert check.score("say", want, heard, 0) == (0.0, "")
+
+
+@pytest.mark.parametrize("want, heard", [
+    ("In the winter months the waves along this coast can reach 3.7 metres on some days.", "In the winter months the waves along this coast can reach 37m on some days."),
+    ("In the winter months the waves along this coast can reach 3.7 metres on some days.", "In the winter months the waves along this coast can reach 3 7m on some days."),
+    ("In the winter the whole walk along the coast is 3.5 kilometres from end to end.", "In the winter the whole walk along the coast is 35 km from end to end."),
+    ("In the end around 2.5 million people came to see it over the whole summer.", "In the end around 25m people came to see it over the whole summer."),
+    ("In the end around 2.5 million people came to see it over the whole summer.", "In the end around 2.5 people came to see it over the whole summer."),
+    ("In the end it rose by 4.5 per cent over the whole of the summer here.", "In the end it rose by 45% over the whole of the summer here."),
+])
+def test_a_lost_point_or_size_still_fails(want, heard):
+    assert check.score("say", want, heard, 0)[0] >= 1.0
+
+
+def test_a_unit_the_script_does_not_have_is_not_filled_in():
+    assert check.expand_units("It is 3.7m long.", "It is 3.7 kilometres long.") == ["It is 3.7m long."]
+    assert check.miss_rate("You pay £10 now.", "You pay 10 pound now.") > 0
+
+
 def test_point_as_an_ordinary_word_is_not_a_decimal():
     assert check.decimals_ok("At this point five of them left.", "At this stage five of them left.")

@@ -3,6 +3,7 @@
 import re
 from collections import Counter
 from functools import lru_cache
+from itertools import islice, product
 
 import cmudict
 
@@ -176,16 +177,61 @@ def miss_rate(want, heard):
     w = words(want)
     if not w:
         return 0.0
-    hs = heard_words(heard)
+    hs = heard_words(heard, want)
     rate = min(_miss(w, h) for h in hs)
     if DIGIT_RUN.search(heard):
         rate = min(rate, *(_miss(digit_runs(w), digit_runs(h)) for h in hs))
     return rate
 
 
-def heard_words(heard):
+def heard_words(heard, want=""):
     """聽到的字的幾種讀法，比對時取對得最好的：strict、loose（#313）、loose 且數量先換（#315）；
-    有年份提示字後面的千分位（around 1,500）時，再加一種去掉那個逗號的 strict（#315 review-20261201-01）。"""
+    有年份提示字後面的千分位（around 1,500）時，再加一種去掉那個逗號的 strict（#315 review-20261201-01）。
+    want 是稿子：Whisper 把念對的 3.7 metres 寫成 3.7m，照稿子有的單位展開（#414）。"""
+    out = [ws for full in expand_units(heard, want) for ws in _readings(full)]
+    short = words(want).count("pound") if want and "£" in want else 0
+    return [_pound(ws, short) for ws in out] if short else out
+
+
+UNIT_SHORT = re.compile(r"(?<=\d)(?P<gap>\s?|-)(?P<unit>km/h|kmh|kph|mph|km²|m²|km|kg|cm|mm|ml|mn|bn|tn|ft|°C|°|[mM]|g|[kK])(?![\w²/])")
+UNIT_FULL = {
+    "km/h": r"kilomet(?:re|er)s? (?:an|per) hour", "mph": r"miles? (?:an|per) hour", "km²": r"square kilomet(?:re|er)s?", "m²": r"square met(?:re|er)s?",
+    "km": r"kilomet(?:re|er)s?", "kg": r"kilograms?|kilos?", "cm": r"centimet(?:re|er)s?", "mm": r"millimet(?:re|er)s?", "ml": r"millilit(?:re|er)s?",
+    "m": r"met(?:re|er)s?|million", "mn": "million", "bn": "billion", "tn": "trillion", "k": "thousand", "g": r"grams?", "ft": r"feet|foot",
+    "°C": r"degrees? Celsius|degrees?", "°": r"degrees?",
+}
+UNIT_FULL.update(M=UNIT_FULL["m"], K=UNIT_FULL["k"])
+UNIT_FULL["kmh"] = UNIT_FULL["kph"] = UNIT_FULL["km/h"]
+
+
+def expand_units(heard, want):
+    """聽到的字裡「數字＋單位縮寫」換成稿子用的寫法；稿子沒有那個單位就不換。只補單位、不碰數字，漏念的 point 照樣抓得到。
+    同一個縮寫在稿子有兩種意思（3.7 metres、2.5 million）時，每種各給一份。"""
+    found = [(m, list(dict.fromkeys(x.lower() for x in re.findall(rf"\b(?:{UNIT_FULL[m['unit']]})\b", want, re.IGNORECASE)))) for m in UNIT_SHORT.finditer(heard)]
+    found = [(m, full) for m, full in found if full]
+    if not found:
+        return [heard]
+    out = []
+    for pick in islice(product(*(full for _, full in found)), 16):
+        text, last = "", 0
+        for (m, _), full in zip(found, pick):
+            text, last = f"{text}{heard[last:m.start()]} {full}", m.end()
+        out.append(text + heard[last:])
+    return out
+
+
+def _pound(ws, short):
+    """金額當形容詞念 pound（the £10 deposit），Whisper 會寫成 10 pounds：補到稿子有的個數。"""
+    short -= ws.count("pound")
+    out = []
+    for w in ws:
+        if w == "pounds" and short > 0:
+            w, short = "pound", short - 1
+        out.append(w)
+    return out
+
+
+def _readings(heard):
     out = [words(heard), words(heard, loose=True), words(heard, loose=True, quantities_first=True)]
     plain = _drop_year_commas(heard)
     if plain != heard:
@@ -282,7 +328,7 @@ def big_numbers_ok(want, heard):
     need = Counter(x for x in words(want) if x in BIG)
     if not need:
         return True
-    return any(all(Counter(h)[x] >= n for x, n in need.items()) for h in heard_words(heard))
+    return any(all(Counter(h)[x] >= n for x, n in need.items()) for h in heard_words(heard, want))
 
 
 def _points(ws):
@@ -294,7 +340,7 @@ def _points(ws):
 def decimals_ok(want, heard):
     """小數（#414）：稿子念到的 point 一個都不能少。漏了 point（two five million）只差一個字，漏字率過不了門檻。"""
     need = _points(words(want))
-    return not need or any(_points(h) >= need for h in heard_words(heard))
+    return not need or any(_points(h) >= need for h in heard_words(heard, want))
 
 
 def spell_ok(letters, heard):

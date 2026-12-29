@@ -6,8 +6,8 @@ import numpy as np
 from kokoro_onnx import Kokoro
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "common"))
-from spoken import apply_read_as, letter_text, prep  # noqa: E402
-from timeline import SPELL_RE, SR, build, plan_groups, silence, write  # noqa: E402
+from spoken import SPELL_RE, apply_read_as, letter_text, prep  # noqa: E402
+from timeline import SR, build, plan_groups, silence, write  # noqa: E402
 
 VOICES = {"announcer": ("bm_george", "en-gb"), "A": ("am_michael", "en-us"), "B": ("bf_emma", "en-gb")}   # 舊題組沒有選角時用這組
 SPEEDS = {}
