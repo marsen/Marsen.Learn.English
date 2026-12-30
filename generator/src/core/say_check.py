@@ -4,7 +4,8 @@
 1. 每個含數字的片段要是認得的寫法，而且知道該怎麼念
 2. 短的字、緊接數字的字要在詞表（say_words.txt）裡；縮寫、全大寫只有清單內的可以
 3. 照 1 算出該念的字，要和送進語音引擎的文字（spoken.prep → say_numbers）完全一樣
-骨架有 say_rules 的題組才查。以後規則加嚴就把 SAY_RULES 加 1、舊的照原本那一版跑，已抽好的題組結果才不會變。
+另外兩條通則（#417）：日期只准 the 18th of June（_dates）；數字前的 a／an 要照念法用對（_article）。
+骨架有 say_rules 的題組才查。以後規則加嚴、已有題組用到時，就把 SAY_RULES 加 1、舊的照原本那一版跑，已抽好的題組結果才不會變。
 """
 import re
 from pathlib import Path
@@ -47,6 +48,7 @@ _DECIMAL = re.compile(rf"(?P<n>{_NUM}|[1-9]\d{{3,6}})\.(?P<frac>\d+){_TAIL}")
 _WHOLE = re.compile(rf"(?P<head>[A-Za-z]?[a-z]{{2,}}-)?(?P<n>{_NUM})(?P<to>-to-(?P<n2>[1-9]\d{{0,2}}))?{_TAIL}")
 _HANGING = re.compile(r"(?P<n>[1-9]\d{0,2})-")
 _LONG = re.compile(rf"(?P<n>\d{{4,}}){_TAIL}")
+_YEAR_LIKE = re.compile(r"1\d{3}|20\d{2}")
 
 _WHOSE = "the my your our his her their its whose what which a this that these those any and or correct right wrong new old same full is".split()
 _ID_KIND = ("booking order customer ticket student serial flight membership member card reference licence license passport account policy invoice ID phone telephone mobile product model tracking catalogue registration "
@@ -139,6 +141,16 @@ _SMALL_FIRST = re.compile(rf"£(?P<a>\d{{1,3}})(?:\.\d+)?(?:{_HEDGED},? to(?: [a
 _BIG_CASE = re.compile(rf"£\d[\d,.]*[ -]?(?!{_SIZE}\b)(?i:{_SIZE})\b")
 _SIZE_AFTER = re.compile(rf" (?P<size>{_SIZE})(?![\w-])")
 _REGNAL = re.compile(r"\b(?:Elizabeth|Charles|James|William|George|Henry|Edward|Richard|Mary|Louis|War|Mark|Part|Phase|Type|Chapter|Volume|Act|Stage|Class) (?:I(?!['’\w])|V\b|X\b)")
+
+_MONTH = r"(?:January|February|March|April|May|June|July|August|September|October|November|December)\b"
+_DAY = r"(?:3[01]|[12]\d|0?[1-9])"
+_NTH = rf"{_DAY}(?:st|nd|rd|th)"
+_DAY_LINK = r"(?:(?<=[a-z]),(?: and| or)?| to| and| or| until| till) "          # 逗號只接在 18th 後面：room 5, the 20th of June 的 5 不是日期
+_DAY_THEN_MONTH = re.compile(rf"(?<![\w£$€])(?<!\d[.,:/])(?:[Tt]he )?(?:{_NTH}|{_DAY})(?:{_DAY_LINK}(?:the )?(?:{_NTH}|{_DAY}))*(?: of)? {_MONTH}")
+_MONTH_THEN_DAY = re.compile(rf"\b{_MONTH}(?: the)? (?:{_NTH}|{_DAY})(?!\w|[.,:/]\d|-[a-z])")
+_SAID_DATE = re.compile(rf"[Tt]he {_NTH}(?:{_DAY_LINK}(?:the )?{_NTH})* of {_MONTH}")
+DATE_FIX = ('say a date as "the 18th of June" (a range: "from the 18th to the 20th of June"; not "the 18 June flight" but "the flight on the 18th of June"), even when the answer is written as 18 June, and leave the answer itself as it is; '
+            'if it is not a date, put a comma between the month and the number ("in June, 18 people came") or reword it')
 
 ADD_UNIT = "put a unit in full straight after a decimal (3.7 metres, 4.5 per cent), or write it in words (six point five); write a time as 7:30"
 READ_AS_FIX = 'say what it is just before it, at the end of a sentence ("The number is 38165.")'
@@ -245,11 +257,33 @@ def _surely_a_year(before, piece, after):
     return starts and bool(re.match(r"(?: and \d{4})?,", after))
 
 
+def _dates(s):
+    found = [m for m in _DAY_THEN_MONTH.finditer(s.text) if not _SAID_DATE.fullmatch(m[0])] + list(_MONTH_THEN_DAY.finditer(s.text))
+    for m in sorted(found, key=lambda m: m.start()):
+        s.bad(m[0], "日期", DATE_FIX)
+
+
+def _article_before(before):
+    m = re.search(r"(?<![\w'’-])([Aa])n? $", before)
+    return m if m and (m[1] == "a" or _STARTS.search(before[:m.start()])) else None
+
+
+def _article(s, a, piece, said):
+    """數字前的 a／an 要配念法：an £8、an 11-day、an 1800s；£1,100 念 one thousand，是 a。"""
+    m = _article_before(s.text[:a])
+    if not m or piece[0] not in "£0123456789" or not said.strip() or _YEAR_LIKE.fullmatch(piece):      # 1870 由 _long 報
+        return
+    right = m[1] + ("n" if said.startswith(("eight", "eleven")) else "")
+    if m[0].strip() != right:
+        s.bad(f"{m[0]}{piece}", "a／an 用錯", f'write "{right} {piece}"')
+
+
 def _years(s):
     spans = spoken.year_spans(s.text)
     converted = {a for a, _, _ in spans}
     for a, b, said in spans:
         piece, after = s.text[a:b], s.text[b:]
+        _article(s, a, piece, said)
         joined_to = re.match(r"(?: (?:to|and|or|until|till) |-|–)(\d[\d,.]*)", after)
         word = _next_word(s.text, b)
         if piece.endswith("s") and (piece == "1000s" or after.startswith(" of ") and not re.search(r"\b(?:the|early|mid|late)[ -]$", s.text[:a])):
@@ -392,6 +426,10 @@ def _whole(s, a, b, core, m):
 def _long(s, a, b, core, m, quantities):
     """沒有逗號的 4 位以上數字，不是年份的：看得出是數量，或是句子最後的編號，才知道怎麼念。"""
     n, after = m["n"], s.text[b:]
+    article = _article_before(s.text[:a])
+    if article and _YEAR_LIKE.fullmatch(core):
+        s.bad(article[0] + core, "看不出是年份還是數量", f'if it is a quantity, write it with a comma ({article[1]} {int(n):,}); if it is a year, put it after the noun ("a building from the year {n}", "built in {n}")')
+        return _reading_digits(n)
     if _EXTENSION.search(s.text[:a]):
         s.bad(core, "電話號碼", f"write an extension in words, digit by digit ({_reading_digits(n)})")
         return _reading_digits(n)
@@ -462,6 +500,7 @@ def _numbers(s):
         if said is None:
             s.bad(core, *_hint(core))
             said = " "
+        _article(s, a, text[a:b], said)
         spans.append((a, b, said))
         next_number = re.match(r" (£?\d\S*)", text[b:])
         if next_number and not _TIME.fullmatch(core):
@@ -573,6 +612,7 @@ def _slice_problems(text, read_as, before="", known=frozenset()):
         s.bad(m[0], "用橫線連起來的數字", 'write a range with "to" (5 to 10 minutes)')
     if re.search(r"[^\S ]|  ", text):
         s.bad("空白", "不是一個普通的空格", "use exactly one ordinary space between words, no line breaks")
+    _dates(s)
     _fixed_forms(s, read_as)
     _years(s)
     _numbers(s)
@@ -633,7 +673,10 @@ SAY_NOTE = "\n".join([
     "not \"the £90 million set aside\" but \"the £90 million that was set aside\"; not \"the £10 extra fee\" but \"an extra fee of £10\"; not \"£4.99 looks cheap\" but \"at £4.99, it looks cheap\".",
     "- Years: with \"in\", \"since\" or a month before them (in 1987, May 2010), and a comma after them if a noun or a verb comes next. A range of up to 100 years: from 1914 to 1918, between 1939 and 1945. "
     "With \"by\" or \"around\", or in a longer range: \"the year\" (by the year 1850, from the year 1200 to the year 1500), or at the start of the sentence with a comma after it (By 1850, ...). Say \"a study in 2012\" or \"the flood of August 1987\", never \"a 2012 study\" or \"the 1987 flood\". Decades: the 1960s, or \"the sixties\". From 2100 on: in words.",
-    "- Times: 7:30, or 7 a.m. (never 7.30, 7am, 7:00 a.m. or 14:00). Dates: 23 May, the 23rd of May.",
+    "- Times: 7:30, or 7 a.m. (never 7.30, 7am, 7:00 a.m. or 14:00).",
+    "- Dates: always \"the 23rd of May\" (a range: from the 23rd to the 25th of May; with a year: the 23rd of May 2025), never 23 May, May 23 or 23rd May. "
+    "When an answer or a wrong value is written as 23 May, the speaker still says \"the 23rd of May\" (this counts as saying it exactly); leave the answer itself as it is.",
+    "- \"a\" or \"an\" before a number goes by how the number is said: an £8 fee, an £11 bottle, an 18-year-old, a £1 coin, a £100 fee.",
     "- Phone numbers: 07700 900 123. Any other number of 4 or more digits that is a code: no comma or spaces, at the end of a sentence that says what it is (\"The number is 38165.\"). "
     "Short service numbers and extensions: in words, digit by digit (one one one, extension two one four). "
     "If the code is between 1000 and 2099 or ends in 00, also add \"read_as\" to that turn, for example \"read_as\": {\"1384\": \"1-3-8-4\"}.",

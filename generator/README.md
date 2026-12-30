@@ -447,8 +447,10 @@ tests/              測試（fixtures 測試資料、golden 回歸基準；golde
   3. 照第 1 點該念的字，要和送進語音引擎的文字完全一樣
   - 會擋的例子：`¥500`、`£10 Million`、`£10 up to £20 million`、`3200 bridges`、`the 1987 flood`、`7.30`、`£4.99 strikes us`、`the £60 one`、`the £90 million set aside`（分不出該念 pound 還是 pounds）、`1000s of`、`The number had fallen to 4550`、`rose from 1250 to 1870`、`Call 111`、`extension 214`、`It ends in 1845`（要寫 `read_as`）
   - 金額後面接東西：`a`／`the`＋金額＋名詞表（`say_check.py` 的 `_PRICED`，只收單數可數名詞）的字才放行，念 pound；`the` 的那種，名詞後面還要是標點、介詞、助動詞這類清單內的字。`an extra £10 fee` 一律擋，寫 `an extra fee of £10`。常見的東西被擋就加進名詞表
+  - 日期（#417）：講稿只准 `the 18th of June`（可接年份；範圍 `the 18th to the 20th of June`）。`18 June`、`June 18`、`18th June`、`June the 18th`、`the 18 June flight` 都擋；`In June 18 people came` 聽起來像日期也擋，加逗號就過。答案、筆記表、題目照舊寫 `18 June`，批改不變。全用英文字寫的 `eighteen June` 查不到
+  - 冠詞（#417）：緊接數字的 `a`／`an` 照念法查，eight、eleven 開頭的用 `an`（`an £8 fee`、`an £11 bottle`、`an 18-year-old`），其他用 `a`（`a £100 fee`、`a 1,100-year history`）。冠詞和數字中間隔著字的不查。`a`／`an` 後面緊接沒逗號的 1000–2099（`an 1870 building`）分不出年份還是數量，一律擋：數量寫 `a 1,870`，年份寫 `built in 1870`、`a building from the year 1870`；`a 2000-word essay` 照舊放行
   - 只保證非 Kokoro 的聲音念得對
-  - 寫稿說明（`SAY_NOTE`）由程式接在 prompt 最後面，`prompt*.md` 沒改。要加嚴時把 `SAY_RULES` 加 1、舊的照 1 跑，已抽的題組結果才不會變
+  - 寫稿說明（`SAY_NOTE`）由程式接在 prompt 最後面，`prompt*.md` 沒改。已有題組用到時，要加嚴就把 `SAY_RULES` 加 1、舊的照 1 跑，已抽的題組結果才不會變
 - 寫稿 prompt：答案裡有 4 位以上號碼的題組，程式在答案表後面接一段說明（`src/core/read_as.py` 的 `READ_AS_NOTE`），`prompt.md` 沒改，舊題組不會過期。AI 審稿的逐字稿在有 `read_as` 的輪次後面加 `[spoken as: …]`。
 - 舊題組補念法：手改 `script.json` 加 `read_as`（文字不動）→ `accept <set> script --note "…"` → `run <set> --from validate --force --text claude`，錄音只重念補了的那幾句；在完整考卷裡的再用 `exam` 重組。
 
