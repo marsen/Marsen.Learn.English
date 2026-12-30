@@ -86,7 +86,7 @@ Marsen 的要求：出稿時就一次寫對，不靠重錄。所以是允許清�
 
 - **名詞表只收單數可數名詞**：`the £10` 後面接它，不可能讀成「某某花了那 £10」。cost、money、research、people 不收。building、painting 也不收：`an extra £50 painting the fence` 是「花 £50 去漆」；修飾字裡的 parking、booking、cleaning、swimming 只有後面接 fee、charge 這類收費才算（`the £10 parking fee`）。不用詞性工具，也不從詞表推（詞表不分名詞動詞）
 - **名詞後面還要有證據**：`the £500 fund the trip`、`the £10 station staff paid` 的名詞其實是動詞或主詞。所以 `the £N 名詞` 後面只准標點、介詞、連接詞、關係詞、助動詞和清單內的動詞、副詞，其他擋。問句（`Did the £500 fund…`）、不用冠詞的名詞（breakfast、membership）再緊一點。`a £N 名詞` 的 a 一定跟著單數名詞，不用查
-- **兩個金額並排**：`the £45 or the £60 room` 的第一個分不清，擋，改寫成 `the room at £45 or the one at £60`
+- **兩個金額並排**：`the £45 or the £60 room` 的第一個分不清，擋，改寫成 `the room at £45 or the one at £60`。不列連接詞，用一條規則：`the £N` 後面不是名詞，同一子句 6 個字內又有 `the／a £M`＋名詞就擋（`the £45 over the £60 room`、`the £45 is as good as the £60 room`）。`the £N that…` 和追加的金額（`another £50 on top of the £100 deposit`）不算。2,428 句 AI 寫的句子一句都沒多擋
 - **追加的金額一律不當形容詞**：`an extra／another／a further／their first £N`＋名詞都擋（`For an extra £3 dessert is included`），改寫成 `an extra fee of £10`
 - **錄音念法（`spoken.py`）一個字都沒改**，已錄音的不受影響。它判斷錯的由 V29 擋；沒有 `say_rules` 的舊題組照舊，358 套舊稿沒有一句碰到
 - 有測試把 `money_as_adjective` 換成永遠答錯，確認 V29 會擋
@@ -131,7 +131,9 @@ from、by、between、around 後面也可能是數量（`rose from 1250 to 1870`
   - 數量念成年份：差 100 以內的 from…to、between…and，前面又沒有清單裡的數量字（rise、soar、sold、there were…），例如 `They planted between 1450 and 1500.`、`It reached from 1850 to 1870.`；in、since、until、before、after 後面的照年份念
 - 5 個字母以上、不在數字後、又不在小清單的縮寫抓不到
 - 認字只看拼法：一字兩讀（read、lead）、人名地名的念法查不到
-- 名詞其實是動詞、後面剛好又接介詞時仍可能看不出來（`They need the £10 ship to France.` 念 pound）；少了逗號的 `For the £12 salad is included.` 也是。AI 寫的 2,428 句沒出現過
+- 名詞其實是動詞、後面剛好又接介詞時仍可能看不出來（`They need the £10 ship to France.`、`Did the £500 pass to her sister?` 念 pound）；少了逗號的 `For the £12 salad is included.` 也是。AI 寫的 2,428 句沒出現過
+- 兩個金額並排，中間被破折號、逗號插入語或 that 隔開時仍可能放行，第一個念 pounds：`The £45 – or maybe the £60 room – has a view.`、`the £45 is nice, but the £60 room…`、`the £45 that beats the £60 room`。AI 寫的句子沒出現過
+- 反過來，`the £10` 後面隔幾個字又有另一個帶名詞的金額，念得對也會擋、重寫一次：`The £10 covers a £5 ticket.`、`They got their £10 and a £5 voucher.`、`We spent the £10 and £5 was left.`
 - 沒有 `say_rules` 的舊題組，金額仍照 `spoken.py` 的判斷念
 - 聽寫檢查：稿子同時有 million 和 metres 時，漏念 million 又聽成 `3.7m` 會放過；長句只錯一個數字低於 15% 門檻，抓不到（main 就有）
 - 答案本身是擋下的寫法時（例如答案是 GCSE），重寫稿子修不好，會停下來等人。舊題組的答案沒有這種

@@ -112,12 +112,13 @@ _MONEY_VERBS = set("costs brings makes takes gives needs saves earns raises pays
 _AFTER_THINGS = {"are", "aren't", "were", "weren't", "have", "haven't"}
 _BASE_VERBS = set("be keep matter do have fund make give take pay bring attract need get include cover go come last apply buy mean work start begin end open help allow offer seem look sound feel change".split())
 _VERB_TOO = set("fund book house park ship bridge charge tour bill fine plant upgrade refund".split())
-_NEEDS_NO_ARTICLE = set("book park pass ship upgrade refund drink breakfast lunch dessert membership school hospital tickets coins notes vouchers".split())      # for the £10 breakfast is…、did the £20 upgrade to…
+_NEEDS_NO_ARTICLE = set("book park ship upgrade refund drink breakfast lunch dessert membership school hospital tickets coins notes vouchers".split())      # for the £10 breakfast is…、did the £20 upgrade to…
 _VERB_NEXT = re.compile(r"\b(?:for|with|from|did|do|does|would|will|could|can|should|might|may|must|let|help|helped|make|made|see|saw) \w+ (?:\w+ )?$", re.IGNORECASE)
 _ASKED = re.compile(r"\b(?:did|do|does|would|will|could|can|should|might|may|must) \w+ (?:\w+ )?$", re.IGNORECASE)
 _SAME_THING = re.compile(rf"£[\d,.]+(?: {spoken.MAGNITUDE})?(?: [a-z]+)? (?:{'|'.join(sorted(_PRICED))})\b.* (?:or|than|and|not|to|for) the $", re.IGNORECASE)      # the £45 room or the £60
 _WORD_NEXT = re.compile(r" ([A-Za-z][\w'’-]*)")
 _THEN_ANOTHER = re.compile(rf"(?:,? (?:or|not|rather than|instead of|versus)| (?:and|to|than|nor|plus))(?P<owner> (?:an?|{_OWNER})(?: {_BETWEEN})?)? £", re.IGNORECASE)      # the £45 or the £60 room：第一個也可能是 room
+_FURTHER_ON = re.compile(rf"(?:,(?= (?:or|but|not|nor|rather|instead|maybe|perhaps)\b))?(?! (?:that|which)\b)(?: [a-z][\w'’-]*){{1,6}}? (?:an?|{_OWNER})(?: {_BETWEEN})? £\d[\d,.]*(?:[ -]{_SIZE})? (?P<thing>[a-z][\w'’-]*)", re.IGNORECASE)      # the £45 over the £60 room
 _ENDS_HERE = re.compile(r"[.,;:!?)\"'”’…—]|$| [–—(]")
 UNSURE_AMOUNT = ('move the thing to the front ("the cake at £28", "the room at £45 or the one at £60", "an extra fee of £10", "at £4.99, it looks cheap"); "the" + the amount + a noun is only sure for common nouns (the £45 room, the £2.5 million project); '
                  'if the money is spent on doing something, put a comma or "on" after the amount ("an extra £50 on painting the fence"), and otherwise put "that was" after the amount ("the £90 million that was set aside")')
@@ -308,6 +309,8 @@ def _unit(before, after, joined=False):
     word, second, third = [*words, "", "", ""][:3]
     if article:
         return "pound" if word and word.lower() not in _LOOSE else None
+    if owned and word not in _PRICED | _PRICED_KIND and not _ADDED.search(before) and (later := _FURTHER_ON.match(after)) and later["thing"].lower() not in _LOOSE:
+        return None
     if _SAME_THING.search(before) and word not in _PRICED | _PRICED_KIND:
         return None
     if owned or joined:

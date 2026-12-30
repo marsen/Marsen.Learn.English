@@ -434,7 +434,6 @@ The £2 million school lost was found.
 For the £10 breakfast is included.
 For the £20 upgrade to a sea view.
 For the £20 tickets are included.
-Did the £500 pass to her sister?
 The £500 tickets raised went on tea.
 For the £15 drink as much as you like.
 Did the £500 fund you for a week?
@@ -466,6 +465,31 @@ def test_every_listed_noun_needs_proof_after_it(noun):
 def test_two_amounts_without_an_owner_still_pass():
     for text in ("It is an extra £10 to £15 per night.", "It is £10 or £20.", "Prices run from £5 to £20.", "It cost £10 million to £20 million.", "Of the £10 million, £2 million was lost.", "I paid £10 and the £15 ticket was free.", "The £45 room or the £60 suite?"):
         assert say_problems(text) == [], text
+
+
+@pytest.mark.parametrize("text", """I'd pick the £45 over the £60 room.
+Most people choose the £10 over the £15 ticket.
+Is it the £45 or maybe the £60 room?
+Is it the £45, or perhaps the £60 room?
+The £45 but not the £60 room has a view.
+I want the £45, but not the £60 room.
+Is the £45 as good as the £60 room?
+The £45 is not quite as good as the £60 room.
+We chose the £2 million over the £5 million bridge.
+I'd pick their £45 over a £60 shampoo.""".splitlines())
+def test_an_amount_compared_with_a_later_thing_is_blocked(text):
+    assert say_problems(text), text
+
+
+def test_a_later_amount_does_not_block_a_clear_one():
+    for text in ("The £45 room is as good as the £60 suite.", "The £20 million that was spent on the £5 million bridge was a grant.", "We paid another £50 on top of the £100 deposit.", "It was an extra £10 on top of the £45 fee.",
+                 "Of the £90 million, £20 million went on the £5 million bridge.", "I'd pick the room at £45 over the one at £60.", "They spent the £10. Then the £15 ticket was free."):
+        assert say_problems(text) == [], text
+
+
+def test_a_pass_is_a_thing():
+    for text in ("With the £20 pass, you get tea.", "Does the £20 pass include tea?", "You could have the £20 pass, which lasts a day.", "Those of you with the £21 pass should wait here."):
+        assert say_problems(text) == [] and " pound pass" in spoken.say_numbers(spoken.prep(text)), text
 
 
 def test_common_ways_to_go_on_after_the_thing_pass():
