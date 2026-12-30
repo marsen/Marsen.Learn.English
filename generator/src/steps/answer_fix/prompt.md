@@ -26,8 +26,8 @@ Some problems come from the reviewer, some from a test taker who had not seen th
   3. The meaning is exactly the same: not wider, not narrower, the same number, the same unit.
   4. It stays within the word limit in the instruction.
   List those forms in "add".
-- "transcript": you are sure the form is a different answer that also fits the gap, or the conversation itself really has a problem (it contradicts itself, or it leaves the answer open).
-- "unsure": anything else. If you hesitate about any of the four points, or between the other two choices, choose "unsure" and a person will decide. Always list those forms in "add". A form with the same meaning that uses a word nobody says in the transcript is also "unsure": list it. If the complaint is that a form already in the answer key is too loose or does not fit, choose "unsure" and list that form: changing the conversation cannot fix the key. Any other problem that is not about a written form belongs under "transcript".
+- "transcript": you are sure the form is a different answer (other words with a different, wider or narrower meaning, or a wrong answer), or the conversation itself really has a problem (it contradicts itself, or it leaves the answer open).
+- "unsure": anything else. If you hesitate about any of the four points, or between the other two choices, choose "unsure" and a person will decide. Always list those forms in "add". A form with the same meaning in words that nobody says in the transcript is always "unsure", never "transcript": list it. If the complaint is that a form already in the answer key is too loose or does not fit, choose "unsure" and list that form: changing the conversation cannot fix the key. Any other problem that is not about a written form belongs under "transcript".
 - For "answers", only list forms made of words spoken in the transcript (British or American spelling, and a spoken number written in digits, both count as spoken). Never list a wrong value, or a form that gives the trap answer.
 
 ## What you must produce

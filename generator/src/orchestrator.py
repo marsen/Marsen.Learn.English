@@ -367,16 +367,17 @@ def _review_gate(d, content, flags, out):
     """AI 審稿完：報出答案或對話問題就不往下走。自動模式先處理再審。
     填空題：答案清單的問題補答案，對話的問題重寫對話。對話只重寫 1 次；重寫後再審報出的答案清單問題還能補 1 次，補完一定要再審過。
     選擇題：見 _choice_gate（#302）。
-    審稿 info 級和盲答寫出、清單沒收的寫法（unlisted，#421）也在同一次問 AI：能收就補、重審；拿不準就記下來等人；不是同一個答案就維持原樣。一次 run 只問一輪。
+    審稿 info 級和盲答寫出、清單沒收的寫法（unlisted，#421）也在同一次問 AI：能收就補、重審；不是同一個答案就維持原樣；其他記下來等人。每次審稿後都問，但只自動補一次。
     已錄音的題組（_recorded）不自動處理，停下來只印意見和 accept 指令（#375）。
     更早被擋、還沒確認的舊意見（pending，#309；內容和這次擋的一字不差的算這次的）不送去自動處理；這次沒有新的問題時，還有舊意見就停下來等人確認。回傳結束碼。"""
     report = build_report(d, content)
     pending = report.get("pending") or []
     gate = [f for f in report["gate"] if f not in pending]     # 這次審稿擋的，只有這些會自動處理
     rewritten = flags.get("review-rewritten") is True or any(flags.get(v) for v in REDO_FLAG.values())
-    asked = rewritten or flags.get("review-extra") is True
-    can_ask = not asked and is_auto(flags) and not _is_choice_set(d) and not _recorded(d, content)
+    can_ask = is_auto(flags) and not _is_choice_set(d) and not _recorded(d, content)
     extra = unlisted(d, (report.get("ai") or {}).get("findings") or []) if can_ask else []
+    waiting = [x for x in pending if not x.get("unjudged")]
+    extra = [f for f in extra if not any(x.get("question_id") == f["question_id"] and str(x.get("message")).startswith(f"{f['message']}　") for x in waiting)]   # 已經在等人的不再問
     if can_ask and not extra:
         drop_unjudged(d)
         pending = build_report(d, content).get("pending") or []
@@ -412,7 +413,8 @@ def _review_gate(d, content, flags, out):
         return _choice_gate(d, content, flags, out, gate, stop)
     final = flags.get("review-final") is True              # 填空題補完答案的最後一次審稿：只認照規則不收的，不再補、不再重寫
     try:
-        talk, ruled, unsure, added = fix_answers(d, gate, flags, out, add=not final, can_rewrite=flags.get("review-rewritten") is not True, extra=extra)
+        talk, ruled, unsure, added = fix_answers(d, gate, flags, out, add=not final, can_rewrite=flags.get("review-rewritten") is not True,
+                                                  extra=extra, add_extra=not final and flags.get("review-extra") is not True)
     except ProviderError as e:
         out(f"    判斷問題在哪一邊時失敗：{e}")
         if extra:                                          # 不記下來，直接再跑會略過審稿，沒收的寫法就沒人看
@@ -435,9 +437,10 @@ def _review_gate(d, content, flags, out):
     if final and talk:
         _log_redo(d, "stop", [{"finding": f, "fix_in": None, "reason": ""} for f in gate], limit="all")
         return stop()
+    flags = {**flags, "force": True, **({"review-extra": True} if "extra" in added else {})}
     if added and not talk:                                 # 只補了 extra：不佔被擋時的那一輪
-        once = {"review-rewritten": True, "review-final": flags.get("review-rewritten") is True} if gate else {"review-extra": True}
-        return run_stages(d, content, "ai_review", "ai_review", {**flags, "force": True, **once}, out=out)
+        once = {"review-rewritten": True, "review-final": flags.get("review-rewritten") is True} if gate else {}
+        return run_stages(d, content, "ai_review", "ai_review", {**flags, **once}, out=out)
     if not talk:
         if gate:                                           # 被擋的意見只剩拿不準的（和照規則不收的）
             if ruled:
@@ -448,7 +451,7 @@ def _review_gate(d, content, flags, out):
     if flags.get("review-rewritten") is True:
         _log_redo(d, "stop", located, limit="script")      # 對話已經重寫過 1 次（#302 review 建議 2：填空題停下也記）
         return stop()
-    return _rewrite_for_review(d, content, flags, out, talk, {**flags, "force": True, "review-rewritten": True}, located)
+    return _rewrite_for_review(d, content, flags, out, talk, {**flags, "review-rewritten": True}, located)
 
 
 def _auto_replan(d, content, flags, out):

@@ -201,10 +201,10 @@ def test_only_old_blockers_left_stops_without_any_ai(tmp_path, monkeypatch, no_a
 
 
 def fake_fix(monkeypatch, ruled=(), seen=None):
-    def fix(d, gate, flags, out, add=True, can_rewrite=True, extra=()):
+    def fix(d, gate, flags, out, add=True, can_rewrite=True, extra=(), add_extra=True):
         if seen is not None:
             seen.extend(gate)
-        return Fixed([f for f in gate if f not in ruled], [{"finding": f, "forms": ["the Wittersham Road"], "limit": 2} for f in gate if f in ruled], [], False)
+        return Fixed([f for f in gate if f not in ruled], [{"finding": f, "forms": ["the Wittersham Road"], "limit": 2} for f in gate if f in ruled], [], set())
     monkeypatch.setattr(orchestrator, "fix_answers", fix)
 
 

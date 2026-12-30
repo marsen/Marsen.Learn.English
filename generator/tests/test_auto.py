@@ -354,11 +354,11 @@ def gate(tmp_path, monkeypatch):
     monkeypatch.setattr(orchestrator, "build_report", lambda d, content: {"gate": seen.get("gate", GATE)})
     monkeypatch.setattr(orchestrator, "run_step", fake_generate)
     monkeypatch.setattr(orchestrator, "run_stages", fake_stages)
-    def fake_fix(d, gate, flags, out, add=True, can_rewrite=True, extra=()):
+    def fake_fix(d, gate, flags, out, add=True, can_rewrite=True, extra=(), add_extra=True):
         seen.setdefault("fix_add", []).append(add)
         ruled = [{"finding": f, "forms": ["the far end hotel"], "limit": 2} for f in seen.get("ruled", [])]
         talk = seen.get("talk", [f for f in gate if f not in seen.get("ruled", [])])
-        return Fixed(talk, ruled, [], add and not talk and not ruled)
+        return Fixed(talk, ruled, [], {"gate"} if add and not talk and not ruled else set())
     monkeypatch.setattr(orchestrator, "fix_answers", fake_fix)
     monkeypatch.setattr(orchestrator, "record_over_limit", lambda d, entries: seen.__setitem__("over_limit", entries))
     monkeypatch.setattr(orchestrator, "_announce_report", lambda d, content, out: None)

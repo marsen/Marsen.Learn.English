@@ -10,7 +10,7 @@ from src.core.answer import NUMBER_WORDS, TIMES_RULE, article_variants, full_key
 from src.core.meta import load_meta
 from src.core.report import build_report
 from src.steps.ai_review import build_ai_review_prompt
-from src.steps.answer_fix import _allowed, _numbers, _same_answer, _spoken, build_prompt, fix_answers, read_fixes, unlisted
+from src.steps.answer_fix import _doubts, _heard, _never, _numbers, _same_answer, _spoken, build_prompt, fix_answers, read_fixes, unlisted
 
 from .test_ai_review import ok_response
 from .test_auto import cli
@@ -128,7 +128,19 @@ def test_numbers_are_compared_by_value():
     ("four times, no, three times", "4 times", word("three times", wrong_value="four times"), False),
 ])
 def test_spelling_and_digits_count_as_spoken(said, form, a, ok):
-    assert _allowed(form, a, _spoken({"turns": [{"text": said}]}), 2) is ok
+    assert (_never(form, a, 2) is None and _heard(form, _spoken({"turns": [{"text": said}]}))) is ok
+
+
+@pytest.mark.parametrize("said, form, a, why", [
+    ("by credit card, not my debit card", "card", word("credit card", wrong_value="debit card"), "陷阱答案也可以這樣寫"),
+    ("Monday morning, not Monday afternoon", "Monday", word("Monday morning", wrong_value="Monday afternoon"), "陷阱答案也可以這樣寫"),
+    ("not vegetarian any more, vegetarian", "not vegetarian", word("vegetarian"), "多了否定的字"),
+    ("I don't smoke", "don't smoke", word("smoke"), "多了否定的字"),
+    ("twice, the last two times", "two times", word("twice"), "和已收的寫法用字或數字對不上"),
+])
+def test_forms_that_could_be_wrong_are_never_added_by_the_program(said, form, a, why):
+    spoken = _spoken({"turns": [{"text": said}]})
+    assert why in _doubts(form, a, spoken) and _doubts(a["answer"], a, spoken) == []
 
 
 # ---- 收集審稿和盲答寫出、清單沒收的寫法 ----
@@ -152,14 +164,13 @@ def ready(tmp_path, blind=None, audio=False):
     return d
 
 
-def test_only_unlisted_forms_that_pass_the_checks_are_collected(tmp_path):
+def test_every_unlisted_form_that_could_be_right_is_collected(tmp_path):
     d = ready(tmp_path, {"q08": {"answer": "books", "alternatives": ["course books", "the coursebooks", "novels", "library books", "mostly course books", 3]},
                          "q06": {"alternatives": ["Tuesday"]}, "q02": {"alternatives": ["62"]}})
-    (x,) = unlisted(d, [])
-    assert x["question_id"] == "q08" and x["severity"] == "info" and "'books'" in x["message"]
-    assert not any(w in x["message"] for w in ("novels", "library", "mostly", "coursebooks"))
+    found = unlisted(d, [])
+    assert {x["question_id"] for x in found} == {"q08"} and [x["message"].split("'")[1] for x in found] == ["books", "novels", "library books"]   # 一個寫法一條
     others = [{**INFO, "question_id": "q02"}, {**INFO, "category": "naturalness"}, WARN]
-    assert unlisted(d, [INFO, *others]) == [INFO, x]                 # 數字題、別的類別、warn 以上（本來就會處理）不收
+    assert unlisted(d, [INFO, *others]) == [INFO, *found]                 # 數字題、別的類別、warn 以上（本來就會處理）不收
 
 
 def test_forms_already_in_the_key_are_not_sent_again(tmp_path):
@@ -192,10 +203,10 @@ def run(d, *more):
 
 def test_an_info_finding_is_added_then_reviewed_once_more_without_a_loop(tmp_path, fake):
     d = ready(tmp_path)
-    queue(fake, tmp_path, review(d, INFO), {"fixes": [judged("answers", "books")]}, review(d, INFO))
+    queue(fake, tmp_path, review(d, INFO), {"fixes": [judged("answers", "books")]}, review(d, INFO), {"fixes": [judged("answers", "books")]})
     before = [(d / f).read_bytes() for f in ("plan.json", "script.json", "paper.json")]
     code, _, err = run(d)
-    assert code == 0 and "補上：books" in err and len(fake.calls()) == 3
+    assert code == 0 and "補上：books" in err and len(fake.calls()) == 4
     assert read_fixes(d) == {"q08": ["books"]} and "review_blocked" not in load_meta(d)     # 沒被擋過，不用人確認
     assert [(d / f).read_bytes() for f in ("plan.json", "script.json", "paper.json")] == before
     assert build_report(d, load_content())["chain"]["ai_review"] == "ok"
@@ -241,15 +252,74 @@ def test_a_form_the_program_doubts_counts_as_unsure(tmp_path, fake):
     assert code == 1 and "「novels」" in err and "用字或數字對不上" in err and len(fake.calls()) == 2
 
 
-@pytest.mark.parametrize("reply", [judged("transcript"), judged("answers", "course books"), judged("unsure", "course books"), judged("answers"), judged("unsure"),
-                                   judged("answers", "mostly course books"), judged("unsure", "all my library books"), judged("maybe"), {}])
+@pytest.mark.parametrize("reply", [judged("transcript"), judged("transcript", "books"), judged("answers", "course books"), judged("unsure", "course books"),
+                                   judged("answers", "mostly course books"), judged("unsure", "all my library books")])
 def test_an_info_finding_that_is_another_answer_changes_nothing(tmp_path, fake, reply):
-    """判成別的答案、已經收了、超過字數、沒列寫法、沒回：照以前放行，不重寫、不重審。"""
+    """判成別的答案、已經收了、超過字數：維持原樣，不重寫、不重審。"""
     d = ready(tmp_path)
     queue(fake, tmp_path, review(d, INFO), {"fixes": [reply]})
     code, _, err = run(d)
     assert code == 0 and "重寫" not in err and len(fake.calls()) == 2
     assert not (d / "answer_fix.json").exists() and "review_blocked" not in load_meta(d)
+
+
+@pytest.mark.parametrize("body", [{"fixes": []}, {}, {"fixes": [judged("answers", "books", problem=7)]}, {"fixes": [judged("answers")]}, {"fixes": [judged("unsure")]}, {"fixes": [judged("maybe", "books")]}])
+def test_without_a_usable_ruling_an_unlisted_form_waits_for_a_person(tmp_path, fake, body):
+    d = ready(tmp_path, {"q08": {"alternatives": ["books"]}})
+    queue(fake, tmp_path, review(d), body)
+    code, _, err = run(d)
+    assert code == 1 and "'books'" in err and read_fixes(d) == {} and len(fake.calls()) == 2
+    assert cli("accept", d, "ai_review", "--note", "不收")[0] == 0 and run(d)[0] == 0
+
+
+def test_a_problem_number_written_as_text_is_understood(tmp_path, fake):
+    d = ready(tmp_path)
+    queue(fake, tmp_path, review(d, INFO), {"fixes": [judged("answers", "books", problem="1")]}, review(d))
+    assert run(d)[0] == 0 and read_fixes(d) == {"q08": ["books"]}
+
+
+BIOLOGY = {**INFO, "question_id": "q09", "message": "'biology' would be marked wrong."}
+
+
+def test_a_form_first_reported_after_the_automatic_round_waits_for_a_person(tmp_path, fake):
+    d = ready(tmp_path)
+    queue(fake, tmp_path, review(d, INFO), {"fixes": [judged("answers", "books")]}, review(d, BIOLOGY), {"fixes": [judged("answers", "biology")]})
+    code, _, err = run(d)
+    assert code == 1 and "「biology」（已自動補過一次）" in err and read_fixes(d) == {"q08": ["books"]} and len(fake.calls()) == 4
+    assert cli("accept", d, "ai_review", "--note", "不收")[0] == 0 and run(d)[0] == 0
+
+
+def test_a_form_first_reported_after_a_rewrite_is_still_added(tmp_path, monkeypatch, fake):
+    d = ready(tmp_path, {"q08": {"alternatives": ["books"]}})
+    (tmp_path / "review.json").write_text(json.dumps(review(d)))
+    assert cli("assemble", "ai_review", d, tmp_path / "review.json")[0] == 0
+    queue(fake, tmp_path, {"fixes": [judged("answers", "books")]})
+    seen = []
+    monkeypatch.setattr(orchestrator, "run_stages", lambda d, content, frm, until, flags, out: seen.append(flags) or 0)
+    assert orchestrator._review_gate(d, load_content(), {"text": "claude", "review-rewritten": True}, lambda m: None) == 0
+    assert read_fixes(d) == {"q08": ["books"]} and seen[0]["review-extra"] is True and "review-final" not in seen[0]
+
+
+def test_a_form_that_could_be_added_waits_when_the_talk_stops_the_run(tmp_path, fake):
+    d = ready(tmp_path)
+    (tmp_path / "review.json").write_text(json.dumps(review(d, INFO, CLASH)))
+    assert cli("assemble", "ai_review", d, tmp_path / "review.json")[0] == 0
+    queue(fake, tmp_path, {"fixes": [judged("answers", "books")]})
+    assert orchestrator._review_gate(d, load_content(), {"text": "claude", "review-rewritten": True}, lambda m: None) == 1
+    assert not (d / "answer_fix.json").exists() and [x["question_id"] for x in load_meta(d)["review_blocked"]] == ["q02", "q08"]
+
+
+def test_the_rounds_always_end(tmp_path, fake):
+    """每次審稿都報新的寫法、AI 都說能補：最多審 4 次、判斷 4 次（這裡沒有對話問題，不會重寫）。"""
+    d = ready(tmp_path)
+    reports = [("q08", "books"), ("q09", "biology"), ("q07", "Northgate closest"), ("q03", "Road")]
+    bodies = []
+    for n, (q, form) in enumerate(reports):
+        warn = [] if n == 0 else [{**WARN, "question_id": q, "message": f"{form} {n}"}]
+        info = [{**INFO, "question_id": q, "message": f"{form} info {n}"}]
+        bodies += [review(d, *warn, *info), {"fixes": [judged("answers", form, problem=i) for i in (1, 2)]}]
+    queue(fake, tmp_path, *bodies)
+    assert run(d)[0] == 1 and len(fake.calls()) == 8 and read_fixes(d) == {"q07": ["Northgate closest"], "q08": ["books"], "q09": ["biology"]}
 
 
 def test_a_complaint_about_a_listed_form_waits_for_a_person(tmp_path, fake):
@@ -298,7 +368,7 @@ def test_a_blocked_finding_and_an_info_finding_share_one_call(tmp_path, fake):
 def test_a_problem_found_after_adding_an_info_form_still_gets_its_own_round(tmp_path, fake):
     d = ready(tmp_path)
     warn = {**WARN, "question_id": "q09", "message": "'biology' would be marked wrong."}
-    queue(fake, tmp_path, review(d, INFO), {"fixes": [judged("answers", "books")]}, review(d, INFO, warn), {"fixes": [judged("answers", "biology")]}, review(d, INFO))
+    queue(fake, tmp_path, review(d, INFO), {"fixes": [judged("answers", "books")]}, review(d, INFO, warn), {"fixes": [judged("answers", "biology"), judged("answers", "books", problem=2)]}, review(d))
     code, _, err = run(d)
     assert code == 1 and "曾被擋的 1 條等你確認" in err and len(fake.calls()) == 5
     assert read_fixes(d) == {"q08": ["books"], "q09": ["biology"]}
@@ -373,30 +443,29 @@ def test_twice_written_as_two_times_is_asked_but_never_added(tmp_path, fake, ans
     assert repr(form) in x["message"]
     queue(fake, tmp_path, {"fixes": [judged(side, form)]})
     fixed = fix_answers(d, [], {"text": "claude"}, lambda m: None, extra=[x])
-    assert not fixed.added and fixed.unsure[0]["forms"] == [form] and f"錄音說的是 {answer}" in fixed.unsure[0]["reason"] and read_fixes(d) == {}
+    assert not fixed.added and fixed.unsure[0]["forms"] == [form] and "對不上" in fixed.unsure[0]["reason"] and read_fixes(d) == {}
 
 
-@pytest.mark.parametrize("answer, said, forms", [("twice", "Probably twice a month.", ["three times", "two", "2", "one time", "second time"]),
-                                                 ("telephone", "By telephone.", ["phone"]), ("crops", "They grew crops.", ["crop", "plants"])])
-def test_other_unspoken_blind_forms_are_not_asked(tmp_path, answer, said, forms):
-    assert unlisted(twice_set(tmp_path, answer, said, *forms), []) == []
+@pytest.mark.parametrize("answer, said, form", [("twice", "Probably twice a month.", "2"), ("text", "By text, please.", "text message"), ("continental", "The continental, please.", "continental breakfast")])
+def test_blind_forms_nobody_says_are_asked_too(tmp_path, answer, said, form):
+    (x,) = unlisted(twice_set(tmp_path, answer, said, form), [])
+    assert repr(form) in x["message"]
 
 
 def test_another_unit_is_never_added(tmp_path, fake):
     d = twice_set(tmp_path, "three times", "Three times a month. I have been here three weeks.", "three weeks")
-    assert unlisted(d, []) == []
     queue(fake, tmp_path, {"fixes": [judged("answers", "three weeks")]})
     fixed = fix_answers(d, [], {"text": "claude"}, lambda m: None, extra=[{**INFO, "question_id": "q01"}])
     assert not fixed.added and "對不上" in fixed.unsure[0]["reason"] and read_fixes(d) == {}
 
 
-@pytest.mark.parametrize("case", ["recorded", "manual", "choice", "asked", "rewritten"])
+@pytest.mark.parametrize("case", ["recorded", "manual", "choice"])
 def test_the_new_step_is_only_for_unrecorded_gap_fill_in_auto_mode(tmp_path, monkeypatch, case):
     d = ready(tmp_path, audio=case == "recorded")
     monkeypatch.setattr(orchestrator, "build_report", lambda d, content: {"gate": [], "ai": {"findings": [INFO]}})
     monkeypatch.setattr(orchestrator, "fix_answers", lambda *a, **k: pytest.fail("不該問 AI"))
     monkeypatch.setattr(orchestrator, "_is_choice_set", lambda d: case == "choice")
-    flags = {"text": "manual" if case == "manual" else "claude", **({"review-extra": True} if case == "asked" else {"review-rewritten": True} if case == "rewritten" else {})}
+    flags = {"text": "manual" if case == "manual" else "claude"}
     assert orchestrator._review_gate(d, load_content(), flags, lambda m: None) == 0
 
 
