@@ -5,6 +5,7 @@ import re
 import pytest
 
 from src.content import load_content
+from src.core.answer import find_in_text
 from src.core.say_check import _PRICED, _PRICED_KIND, _VERB_TOO, CAPS, HINTS, SAY_NOTE, SAY_RULES, WORDS, say_problems, script_say_problems, spoken
 from src.orchestrator import run_stages
 from src.runner import run_step
@@ -21,6 +22,10 @@ C = load_content()
 
 def words(text):
     return re.findall(r"[a-zé']+", text.lower().replace("’", "'"))
+
+
+def split(table):
+    return [x.strip() for line in table.splitlines() for x in line.split(" | ")]
 
 
 RIGHT = [line.split(" | ") for line in """\
@@ -67,9 +72,9 @@ each £10 weekly ticket | each ten pound weekly ticket
 18:45 | eighteen forty-five
 9:00 | nine o'clock
 8 a.m. | eight a.m.
-23 May | twenty-three May
+the 23rd of May | the twenty-third of May
 the 14th of March | the fourteenth of March
-3 May 2010 | three May twenty ten
+the 3rd of May 2010 | the third of May twenty ten
 August 1957 | August nineteen fifty-seven
 the years from 1914 to 1918 | the years from nineteen fourteen to nineteen eighteen
 flat 12 | flat twelve
@@ -102,7 +107,7 @@ def test_what_is_allowed_is_read_out_right(written, said):
     ("It's 07700 900 418.", "It's oh double seven double oh, nine double oh, four one eight."),
     ("It's carol.whitby@example.com, all lower case.", "It's carol dot whitby at example dot com, all lower case."),
     ("Write to p.lawson@example.com.", "Write to p dot lawson at example dot com."),
-    ("Born on 23 August 1957.", "Born on twenty-three August nineteen fifty-seven."),
+    ("Born on the 23rd of August 1957.", "Born on the twenty-third of August nineteen fifty-seven."),
     ("Hmm, the budget is £1450.", "Hmm, the budget is one thousand four hundred and fifty pounds."),
     ("It's 14 Bramley Road, flat 3.", "It's fourteen Bramley Road, flat three."),
 ])
@@ -177,7 +182,7 @@ def test_the_message_names_the_word():
 
 
 def test_ordinary_short_words_pass():
-    for text in ("The Sun is 5 light years away.", "York and Bath sat by the sea in May.", "He sat 5 men on a bus.", "Don't, she'd say, it's 5 o'clock.", "I'm sure they've 8 new keys.", "The co-worker re-read it.", "It's 5 May.",
+    for text in ("The Sun is 5 light years away.", "York and Bath sat by the sea in May.", "He sat 5 men on a bus.", "Don't, she'd say, it's 5 o'clock.", "I'm sure they've 8 new keys.", "The co-worker re-read it.", "It's the 5th of May.",
                  "We need 14 Oak Road.", "“Go on,” said Tom. ‘Yes.’", "Ha, no way."):
         assert say_problems(text) == [], text
 
@@ -237,7 +242,8 @@ SUGGESTED = """\
 £500 | 500 dollars | 4.5 per cent | 5,000 | £2.50 | £3 | £3,000 | fifty pence | 20 degrees Celsius | the 1960s | the sixties | under-sixteens | 5 to 10 minutes | from 1914 to 1918 | minus 5 degrees
 half | two thirds | 24 hours a day | 2019 to 2020 | 7:30 | 7 a.m. | three to one | two point five point one | 07700 900 123 | zero four eight | 30 miles an hour | 50 pence | carbon dioxide | bus number 4
 six point five | from 1995 to 1998 | 1,450 homes | in 1995, homes were cheap | the £3 ticket | at £3, it is cheap | the cake at £28 | the room at £45 or the one at £60 | an extra £50 on painting the fence | an extra £50, painting the fence | notes worth £5 | the £20 million that was spent | nine nine nine
-in 1987 | twenty-one hundred | Henry the Eighth | the First World War | for example | a 5-kilometre walk | a score of eight point one | an hour and a quarter | an upper second | flat four B | S W one | £3.50 | a study in 2012 | the American space agency | £10 million | £10 million to £20 million"""
+in 1987 | twenty-one hundred | Henry the Eighth | the First World War | for example | a 5-kilometre walk | a score of eight point one | an hour and a quarter | an upper second | flat four B | S W one | £3.50 | a study in 2012 | the American space agency | £10 million | £10 million to £20 million
+the 18th of June | from the 18th to the 20th of June | the flight on the 18th of June | in June, 18 people came"""
 
 
 @pytest.mark.parametrize("good", [x.strip() for line in SUGGESTED.splitlines() for x in line.split(" | ")])
@@ -259,7 +265,7 @@ def test_the_note_for_the_writer_only_shows_forms_that_pass():
     for good in ("1,450 homes", "2.5 million", "3.7 metres", "£10 million to £20 million", "at £4.99, it looks cheap", "a £10 deposit", "the £45 room", "the £2.5 million project", "£10 per person", "£10 a week", "the one at £60", "the £90 million that was set aside", "an extra fee of £10", "in 1987", "May 2010", "a study in 2012", "the flood of August 1987", "from 1914 to 1918", "between 1939 and 1945", "by the year 1850",
                  "from the year 1200 to the year 1500", "48,500", "4.5 per cent", "a score of eight point one", "an hour and a quarter", "£3", "£2.50", "£3,000", "£2.5 million", "£1450", "fifty pence", "the 1960s", "the sixties",
                  "extension two one four", "one one one", "under-sixteens", "kilometres", "carbon dioxide", "the American space agency", "Henry the Eighth",
-                 "7:30", "7 a.m.", "the 23rd of May", "07700 900 123", "5 to 10 minutes", "5-year-old"):
+                 "7:30", "7 a.m.", "the 23rd of May", "from the 23rd to the 25th of May", "the 23rd of May 2025", "an £8 fee", "an £11 bottle", "an 18-year-old", "a £1 coin", "a £100 fee", "07700 900 123", "5 to 10 minutes", "5-year-old"):
         assert good in SAY_NOTE and say_problems(f"It was {good}.") == []
     assert "By 1850, ..." in SAY_NOTE and say_problems("By 1850, homes were rare.") == [] and say_problems("Around 1850, trade grew.") == []
     assert "The number is 38165." in SAY_NOTE and say_problems("The number is 38165.") == []
@@ -269,6 +275,69 @@ def test_the_note_for_the_writer_only_shows_forms_that_pass():
 def test_it_checks_the_slices_that_are_really_recorded():
     """2,000 metres 在下一片，1995 那一片自己念得對。"""
     assert say_problems("It opened in 1995. 2,000 metres away, Mr. Hall watched. The number is 5218. People came.") == []
+
+
+# ---- 日期、冠詞（#417） ----
+
+@pytest.mark.parametrize("text, said", [
+    ("It's the 18th of June.", "It's the eighteenth of June."),
+    ("The 18th of June is free.", "The eighteenth of June is free."),
+    ("He took the 18th of June flight.", "He took the eighteenth of June flight."),
+    ("It runs from the 18th to the 20th of June.", "It runs from the eighteenth to the twentieth of June."),
+    ("Choose the 18th and 19th of June.", "Choose the eighteenth and nineteenth of June."),
+    ("Is it the 18th, 19th or 20th of June?", "Is it the eighteenth, nineteenth or twentieth of June?"),
+    ("Come between the 18th and the 20th of June.", "Come between the eighteenth and the twentieth of June."),
+    ("It opens on the 18th of June 2025.", "It opens on the eighteenth of June twenty twenty-five."),
+    ("It runs from the 30th of June to the 2nd of July.", "It runs from the thirtieth of June to the second of July."),
+    ("Not the 17th, the 18th.", "Not the seventeenth, the eighteenth."),
+    ("The 70th?", "The seventieth?"),
+    ("We're in room 5, the 20th of June.", "We're in room five, the twentieth of June."),
+    ("In June, 18 people came.", "In June, eighteen people came."),
+    ("In June 40 people came.", "In June forty people came."),
+    ("There were 18 in June.", "There were eighteen in June."),
+    ("You may 18 times out of 20.", "You may eighteen times out of twenty."),
+    ("It opened in May 2010.", "It opened in May twenty ten."),
+    ("In June 7:30 is still light.", "In June seven thirty is still light."),
+    ("In June 18.5 metres fell.", "In June eighteen point five metres fell."),
+    ("In June 1,450 people came.", "In June one thousand four hundred and fifty people came."),
+    ("In June 18-year-olds travel free.", "In June eighteen-year-olds travel free."),
+])
+def test_a_date_said_in_full_passes(text, said):
+    assert say_problems(text) == []
+    assert words(spoken.say_numbers(spoken.prep(text))) == words(said)
+
+
+@pytest.mark.parametrize("date", split("""\
+18 June | June 18 | 18th June | the 18th June | June 18th | June the 18th | the 18 June flight | 18 to 20 June | 18th to 20th June | the 18th to 20th June | 18-20 June | June 18-20
+18 and the 20th of June | 18th and the 20th of June | 18 of June | the 18 of June | 18th of June | 18 June 2025 | June 18, 2025 | 18 Jun | June 18 people | the 18th of June to 20 July | 8 June | 31 May"""))
+def test_any_other_date_is_blocked(date):
+    for text in (f"It was {date}.", f"In 1990, it was {date}, she said.", f"“{date[0].upper()}{date[1:]}”"):
+        assert say_problems(text), text
+    if date != "18 Jun":
+        assert "the 18th of June" in " ".join(fix for _, fix in say_problems(f"It was {date}."))
+
+
+@pytest.mark.parametrize("spoken_date, blocked", [("the 18th of June", False), ("18 June", True)])
+def test_the_answer_keeps_its_own_form(spoken_date, blocked):
+    answer = {"answer": "18 June", "accepted": []}
+    assert find_in_text("date_equivalence", answer, f"So that's {spoken_date}, then.") and not find_in_text("date_equivalence", answer, "It's the 17th of June.")
+    assert bool(say_problems(f"So that's {spoken_date}, then.")) == blocked
+
+
+@pytest.mark.parametrize("right, rest", [("an", x) for x in split("£8 fee | £11 bottle | £18 ticket | £80 deposit | £8.50 ticket | £8 million project | 8-metre wall | 11-day trip | 18-year-old | 80 per cent rise | 8.5 metre wall | 11:30 start | 1800s house | 18th floor flat | 85-day trial")]
+                         + [("a", x) for x in split("£1 coin | £100 fee | £1,100 deposit | £10 deposit | £7 ticket | 1 in 5 chance | 100-year lease | 1,100-year history | 0.5 per cent rise | 12-day trip | 1980s house | 9:00 start")])
+def test_the_article_follows_how_the_number_is_said(right, rest):
+    wrong = "a" if right == "an" else "an"
+    for text in ("It was {} {}.", "“{} {},” she said."):
+        cased = str.capitalize if text[0] == "“" else str
+        assert say_problems(text.format(cased(right), rest)) == [], rest
+        (message, fix), = say_problems(text.format(cased(wrong), rest))
+        assert "a／an" in message and f'write "{cased(right)} {rest.split()[0]}' in fix
+
+
+def test_a_letter_or_a_code_is_not_an_article():
+    for text in ("She got Grade A 8 times.", "It's an extra £8.", "Is it bus A? 8 people asked.", "It's a mid-18th-century house.", "He is a B-A-L-E, not a 07700 900 418."):
+        assert not [m for m, _ in say_problems(text) if "a／an" in m], text
 
 
 # ---- 接到骨架、寫稿說明、驗證 ----
@@ -294,7 +363,7 @@ def _set(text=None, rules=True):
 
 
 def test_v29_only_runs_when_the_skeleton_asks_for_it():
-    assert _set()[-1] == [] and _set("It cost £10 Million.", rules=False)[-1] == []
+    assert _set()[-1] == [] and _set("It cost £10 Million.", rules=False)[-1] == [] and _set("Come on 18 June with a £11 bottle.", rules=False)[-1] == []
     issue, = _set("It cost £10 Million.")[-1]
     assert issue["rule"] == "V29" and "t1" in issue["message"] and "small letters" in issue["message"]
 
@@ -339,10 +408,6 @@ the £10 one-day ticket | the £10 all-day ticket | the £10 last-minute ticket 
 £25 tickets | £3 bus fare | £10 extra fee | £10 all day ticket | £5 each way fare | £20 last minute ticket | £5 down payment | £10 weekly ticket | £10 per person fee | the £10 per person charge | a £10 per person charge
 a £10 to £15 ticket | the £10 or £15 ticket | the £20 million bridge builders received | the £10 a day habit | the £10 visitors book | £20-note | the £20-note | £2.5-million repairs | the museum's £20 million wing | two £5 notes | the £10 Hall ticket | the £45 room or the £60 | the £45 room, not the £60 on the left | the £45 or the £60 room | the £45 or £60 room | the £10 and the £15 ticket | the £45, not the £60 room | the £45 rather than the £60 room
 the £2 million instead of the £5 million bridge | their £45 or a £60 room | the £4.50 versus the £6 ticket | a separate £10 or the £15 ticket"""
-
-
-def split(table):
-    return [x.strip() for line in table.splitlines() for x in line.split(" | ")]
 
 
 @pytest.mark.parametrize("unit, phrase", [("pound", x) for x in split(SURE_POUND)] + [("pounds", x) for x in split(SURE_POUNDS)])

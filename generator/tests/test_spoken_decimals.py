@@ -153,3 +153,10 @@ def test_a_unit_the_script_does_not_have_is_not_filled_in():
 
 def test_point_as_an_ordinary_word_is_not_a_decimal():
     assert check.decimals_ok("At this point five of them left.", "At this stage five of them left.")
+
+
+def test_hearing_the_date_in_another_form_is_not_a_misreading():
+    """整句才放得過；很短的句子裡聽成 18 June、June 18th 會超過門檻、多錄一次（#417 之前就這樣）。"""
+    want = "So could I book the twin room for two nights from the 18th of June, please, if it is still free?"
+    for heard in ("the 18th of June", "18th of June", "18 June", "June 18th"):
+        assert check.score("say", want, want.replace("the 18th of June", heard), 0)[0] <= check.RETRY_AT, heard
