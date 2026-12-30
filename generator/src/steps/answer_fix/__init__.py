@@ -50,6 +50,7 @@ def _doubts(form, answer, spoken):
     return [why for why, hit in (
         ("字不在錄音裡", not _heard(form, spoken)),
         ("和已收的寫法用字或數字對不上", not _same_answer(form, answer)),
+        ("只剩數字，少了單位", _units(form) == _numbers(form) and _units(answer["answer"]) != _numbers(answer["answer"])),
         ("陷阱答案也可以這樣寫", answer.get("wrong_value") and _contains(_units(answer["wrong_value"]), _units(form))),
         ("多了否定的字", NEGATION.search(normalize(form)) and not NEGATION.search(normalize(answer["answer"]))),
     ) if hit]

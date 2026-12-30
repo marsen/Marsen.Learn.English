@@ -39,7 +39,7 @@ def record(meta, findings, review, basis, at):
 
 
 def drop_unjudged(meta):
-    """上次沒判斷到的寫法（AI 呼叫失敗，#421）這次判斷過了：移除那幾筆。放行過的留著。"""
+    """上次沒判斷到的寫法（AI 呼叫失敗或中斷，#421）這次判斷過了：移除那幾筆。放行過的留著。"""
     kept = [x for x in meta.get(KEY) or [] if x.get("released") or not x.get("unjudged")]
     if kept:
         meta[KEY] = kept

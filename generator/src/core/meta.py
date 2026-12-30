@@ -156,7 +156,7 @@ def record_unsure(d, findings):
 
 
 def drop_unjudged(d):
-    """這次審稿的寫法都判斷過了，上次因為 AI 呼叫失敗記下的不用再等人（#421）。不重算進度。"""
+    """這次審稿的寫法都判斷過了，上次呼叫失敗或中斷留下的不用再等人（#421）。不重算進度。"""
     if not has_meta(d) or not any(x.get("unjudged") for x in blocked.open_items(load_meta(d))):
         return
     meta = load_meta(d)

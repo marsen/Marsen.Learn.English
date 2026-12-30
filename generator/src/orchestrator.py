@@ -412,21 +412,22 @@ def _review_gate(d, content, flags, out):
             return stop()
         return _choice_gate(d, content, flags, out, gate, stop)
     final = flags.get("review-final") is True              # 填空題補完答案的最後一次審稿：只認照規則不收的，不再補、不再重寫
+    if extra:                                              # 先記再問：問到一半中斷的話，再跑同一行會略過審稿，沒收的寫法就沒人看
+        drop_unjudged(d)
+        record_unsure(d, [{**f, "unjudged": True, "message": f"{f.get('message', '')}　還沒判斷能不能收，重審（run --from ai_review --force）會再判斷"} for f in extra])
     try:
         talk, ruled, unsure, added = fix_answers(d, gate, flags, out, add=not final, can_rewrite=flags.get("review-rewritten") is not True,
                                                   extra=extra, add_extra=not final and flags.get("review-extra") is not True)
     except ProviderError as e:
         out(f"    判斷問題在哪一邊時失敗：{e}")
-        if extra:                                          # 不記下來，直接再跑會略過審稿，沒收的寫法就沒人看
-            drop_unjudged(d)
-            record_unsure(d, [{**f, "unjudged": True, "message": f"{f.get('message', '')}　還沒判斷能不能收：AI 呼叫失敗，重審（run --from ai_review --force）會再判斷"} for f in extra])
+        if extra:
             out(f"    要再判斷一次：python -m src run {d} --from ai_review --force --text claude")
         return 1
-    if extra:
-        drop_unjudged(d)
     if unsure:
         _log_redo(d, "unsure", [{"finding": x["finding"], "fix_in": "unsure", "reason": unsure_text(x)} for x in unsure])
         record_unsure(d, [{**x["finding"], "message": f"{x['finding'].get('message', '')}　拿不準：{unsure_text(x)}"} for x in unsure if x["extra"]])
+    if extra:
+        drop_unjudged(d)
     if gate and len(ruled) == len(gate) and not added:
         _rule_out_over_limit(d, ruled, out)
         if build_report(d, content).get("pending"):

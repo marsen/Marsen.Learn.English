@@ -136,6 +136,7 @@ def test_spelling_and_digits_count_as_spoken(said, form, a, ok):
     ("Monday morning, not Monday afternoon", "Monday", word("Monday morning", wrong_value="Monday afternoon"), "陷阱答案也可以這樣寫"),
     ("not vegetarian any more, vegetarian", "not vegetarian", word("vegetarian"), "多了否定的字"),
     ("I don't smoke", "don't smoke", word("smoke"), "多了否定的字"),
+    ("about ten kilos", "ten", word("ten kilos"), "只剩數字，少了單位"), ("half past three", "three", word("half past three"), "只剩數字，少了單位"), ("three times", "3", word("three times"), "只剩數字，少了單位"),
     ("twice, the last two times", "two times", word("twice"), "和已收的寫法用字或數字對不上"),
 ])
 def test_forms_that_could_be_wrong_are_never_added_by_the_program(said, form, a, why):
@@ -391,6 +392,21 @@ def test_after_a_failed_call_the_same_command_still_stops_until_judged(tmp_path,
     queue(fake, tmp_path, review(d, INFO), {"fixes": [judged("answers", "books")]}, review(d))
     assert run(d, "--from", "ai_review", "--force")[0] == 0
     assert read_fixes(d) == {"q08": ["books"]} and "review_blocked" not in load_meta(d)
+
+
+@pytest.mark.parametrize("stop", [KeyboardInterrupt, RuntimeError])
+def test_a_ruling_cut_off_halfway_still_stops_the_next_run(tmp_path, fake, monkeypatch, stop):
+    d = ready(tmp_path)
+    (tmp_path / "review.json").write_text(json.dumps(review(d, INFO)))
+    assert cli("assemble", "ai_review", d, tmp_path / "review.json")[0] == 0
+
+    def cut(*a, **k):
+        raise stop
+    monkeypatch.setattr(orchestrator, "fix_answers", cut)
+    with pytest.raises(stop):
+        orchestrator._review_gate(d, load_content(), {"text": "claude"}, lambda m: None)
+    code, _, err = run(d)
+    assert code == 1 and "還沒判斷" in err and fake.calls() == []
 
 
 def test_a_failed_call_can_be_followed_by_a_clean_review_or_accepted(tmp_path, fake):
