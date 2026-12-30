@@ -145,6 +145,16 @@ def drop_blocked(d, findings):
     meta_path(d).write_text(dumps(meta) + "\n", encoding="utf-8")
 
 
+def record_unsure(d, findings):
+    """審稿 info 級、盲答寫出的寫法拿不準能不能收：跟被擋的意見一樣記著等人確認（#421）。不重算進度。"""
+    if not findings or not has_meta(d):
+        return
+    meta = load_meta(d)
+    review = ((meta.get("stages") or {}).get("ai_review") or {}).get("hash")
+    blocked.record(meta, findings, review, blocked.basis_of(read_set(d)), iso())
+    meta_path(d).write_text(dumps(meta) + "\n", encoding="utf-8")
+
+
 def reset_retries(d, stage):
     """用 --force 重做某一步時，這一步的重寫次數（含審稿擋下的那幾次）歸零，並記下「這一步在重做」：
     之後登記新產物時（自動模式馬上、手動模式等人貼完再 run）不把「換掉驗證沒過的舊稿」算成一次重寫。

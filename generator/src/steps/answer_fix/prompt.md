@@ -1,6 +1,6 @@
 # Task: decide where each reviewer problem should be fixed (IELTS-style listening test, form completion)
 
-A reviewer blocked this test. For each problem, decide whether it is fixed by accepting more written forms of the SAME answer, or only by changing the conversation.
+This test was reviewed. For each problem below, decide whether it is fixed by accepting more written forms of the SAME answer, only by changing the conversation, or whether a person has to decide.
 
 ## Form the candidate sees
 {{FORM}}
@@ -18,16 +18,24 @@ An exact_word answer must equal the answer or a listed variant. Capital letters,
 {{PROBLEMS}}
 
 ## How to decide
-- "answers": the candidate's form means the same thing as the intended answer, only written differently, for example more or fewer of the words the speaker said. List those forms in "add".
-- "transcript": anything else. A different thing that also fits the gap is a second answer, so the conversation must change. If you are unsure, choose "transcript".
-- Only add forms made of words spoken in the transcript. Never add a wrong value, or a form that gives the trap answer.
+Some problems come from the reviewer, some from a test taker who had not seen the key. Judge every one yourself, whatever the reviewer says about how serious it is.
+
+- "answers": the form is the SAME answer, only written differently. All four must be true:
+  1. The speaker really says it, or it only leaves out words that the printed sentence already makes clear ("three" for "three times" in "Visits ____ a month").
+  2. It reads correctly in the gap, together with the printed words around it.
+  3. The meaning is exactly the same: not wider, not narrower, the same number, the same unit.
+  4. It stays within the word limit in the instruction.
+  List those forms in "add".
+- "transcript": you are sure the form is a different answer that also fits the gap, or the conversation itself really has a problem (it contradicts itself, or it leaves the answer open).
+- "unsure": anything else. If you hesitate about any of the four points, or between the other two choices, choose "unsure" and a person will decide. List the forms you hesitate about in "add".
+- Only list forms made of words spoken in the transcript. Never list a wrong value, or a form that gives the trap answer.
 
 ## What you must produce
 Reply with ONE JSON object and nothing else (no code fences, no commentary):
 
 {
   "fixes": [
-    { "problem": <problem number>, "fix_in": "<answers | transcript>", "add": ["<written form>"] }
+    { "problem": <problem number>, "fix_in": "<answers | transcript | unsure>", "add": ["<written form>"], "reason": "<one short sentence>" }
   ]
 }
 

@@ -26,8 +26,8 @@ from .meta import check_chain, has_meta, load_meta, read_set
 SEVERITIES = ("info", "warn", "block")
 RULINGS = ("ok", "problem")
 GATE_CATEGORIES = ("ambiguity", "consistency")
-FIX_LABEL = {"answers": "答案清單", "transcript": "對話", "questions": "選項／題目卷", "over_limit": "超過字數上限，照規則不收"}
-REDO_LABEL = {"plan": "退回 plan 重抽", "script": "重寫對話", "stop": "到上限，停下來等人", "over_limit": "建議的寫法超過字數上限，照規則不收，放行"}
+FIX_LABEL = {"answers": "答案清單", "transcript": "對話", "questions": "選項／題目卷", "over_limit": "超過字數上限，照規則不收", "unsure": "拿不準能不能收"}
+REDO_LABEL = {"plan": "退回 plan 重抽", "script": "重寫對話", "stop": "到上限，停下來等人", "over_limit": "建議的寫法超過字數上限，照規則不收，放行", "unsure": "拿不準能不能收，等人確認"}
 
 
 def collect_warnings(d, content):

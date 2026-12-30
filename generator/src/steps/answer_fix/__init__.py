@@ -1,22 +1,34 @@
 """AI 審稿擋下題組時的處理：判斷問題在答案清單還是對話，答案清單的問題補可接受答案。
 讀：題目卷、逐字稿、標準答案、被擋的意見　寫：answer_fix.json
 補上的答案不寫進 plan.json：plan 一改，對話和錄音都會過期。
-AI 只提建議，能不能補由 _allowed 決定。有疑慮一律當對話問題。
+AI 只提建議，能不能補由 _allowed 和 _same_answer 決定。_allowed 不過的當對話問題；
+AI 拿不準、或只有 _same_answer 不過的是 unsure（#421）：不補、不重寫，等人。
+除了被擋的意見，審稿 info 級和盲答寫出、清單沒收的寫法也一起問（unlisted）；這些判成對話問題時維持原樣，不重寫。
 例外（#309）：AI 建議的寫法全部只因為超過字數上限不能補（其他條件都符合），照規則本來就不算對，
 不是對話的問題：記成 over_limit（照規則不收），不送去重寫對話。
 """
 import re
 from pathlib import Path
+from typing import NamedTuple
 
 from ...core.events import logged_generate
-from ...core.answer import ARTICLE_RULE, count_words, full_key, instruction_limit, read_added, read_fixes, takes_article
+from ...core.answer import ARTICLE_RULE, count_words, full_key, instruction_limit, matches_answer, number_word_to_digits, read_added, read_fixes, takes_article
 from ...core.jsonio import dumps, read_json
 from ...core.normalize import normalize
 from ...core.prompt_kit import fill, read_step_prompt, section_of
+from ...core.spelling import spellings
 from ...providers.text import get_text_provider
 from ..ai_review import _form
 
 FIXABLE = "ambiguity"
+ORDINALS = ("first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth")
+
+
+class Fixed(NamedTuple):
+    talk: list      # 還要重寫對話的意見
+    ruled: list     # 照規則不收的意見：[{finding, forms, limit}]
+    unsure: list    # 拿不準的：[{finding, forms, reason, extra}]，extra 是 unlisted 來的
+    added: bool     # 這次有沒有補答案（有就要重審）
 
 
 def _tokens(s):
@@ -30,6 +42,60 @@ def _allowed(form, answer, spoken, limit):
     if answer.get("wrong_value") and _tokens(form) == _tokens(answer["wrong_value"]):
         return False
     return count_words(form) <= limit and set(_tokens(form)) <= spoken
+
+
+def _numbers(s):
+    """寫法裡的數字，英文和阿拉伯數字算同一個；序數另外算，third 不是 three。"""
+    words, out, i = _tokens(s), [], 0
+    while i < len(words):
+        end = next((j for j in range(len(words), i, -1) if number_word_to_digits(" ".join(words[i:j])) is not None), None)
+        if end:
+            out.append(number_word_to_digits(" ".join(words[i:end])))
+        elif words[i] in ORDINALS or re.search(r"[0-9]", words[i]):
+            out.append(words[i])
+        i = end or i + 1
+    return out
+
+
+def _contains(long, short):
+    """long 的字包不包含 short 的字；合寫、分寫算同一個（lunchtime、lunch time）。"""
+    joined = "".join(short)
+    return set(short) <= set(long) or any("".join(long[i:j]) == joined for i in range(len(long)) for j in range(i + 1, len(long) + 1))
+
+
+def _same_answer(form, answer):
+    """像不像同一個答案多寫或少寫幾個字：和某個已收的寫法一方包含另一方，數字也和標準答案一樣（#421）。"""
+    if _numbers(form) != _numbers(answer["answer"]):
+        return False
+    mine, *known = ([spellings(w)[0] for w in _tokens(x)] for x in (form, answer["answer"], *answer["accepted"]))
+    return any(_contains(mine, k) or _contains(k, mine) for k in known)
+
+
+def _spoken(script):
+    return set(_tokens(" ".join(t["text"] for t in script["turns"])))
+
+
+def unlisted(d, findings):
+    """審稿 info 級的意見，和盲答寫出、答案清單沒收而且過得了程式把關的寫法，整理成跟審稿意見一樣的格式（#421）。
+    只看 exact_word 的題。盲答不看審稿怎麼裁決 B1、B2。"""
+    d = Path(d)
+    info = [f for f in findings if f.get("category") == FIXABLE and f.get("severity") == "info"]
+    blind = (read_json(d / "check.json").get("answers") or []) if (d / "check.json").exists() else []
+    if not info and not blind:
+        return []
+    paper = read_json(d / "paper.json")
+    key = full_key(read_json(d / "plan.json"), paper, read_added(d))
+    by_id = {a["question_id"]: a for a in key["answers"] if a["answer_policy"] == "exact_word"}
+    spoken, limit = _spoken(read_json(d / "script.json")), instruction_limit(paper)
+    out = [f for f in info if f.get("question_id") in by_id]
+    for b in blind:
+        a = by_id.get(b.get("question_id"))
+        wrote = [x.strip() for x in [b.get("answer"), *(b.get("alternatives") or [])] if isinstance(x, str)] if a else []
+        forms = [x for x in dict.fromkeys(wrote) if not matches_answer("exact_word", x, a) and _allowed(x, a, spoken, limit) and _same_answer(x, a)]
+        if forms:
+            out.append({"question_id": a["question_id"], "category": FIXABLE, "severity": "info",
+                        "message": f"A test taker who had not seen the key wrote {', '.join(map(repr, forms))}, which the key does not accept."})
+    return out
 
 
 def _over_limit_only(forms, answer, spoken, limit):
@@ -54,19 +120,21 @@ def _fixes_of(data):
     return {x["problem"]: x for x in fixes if isinstance(x, dict) and type(x.get("problem")) is int}
 
 
-def fix_answers(d, gate, flags, out, add=True, can_rewrite=True):
-    """處理被擋的意見，回傳 (還要重寫對話的意見, 照規則不收的意見)。矛盾和不針對某一題的意見不用問 AI，一定是對話問題。
-    照規則不收（#309）：AI 建議的寫法全部只因為超字數不能補，回傳 [{finding, forms, limit}]，由呼叫的人記錄、放行。
-    add=False（最後一次審稿）：只判斷照規則不收，不補答案、不寫 answer_fix.json，能補的也當對話問題。
-    這一輪的意見全部照規則不收時也不寫 answer_fix.json：答案沒變，審稿不必過期。
+def fix_answers(d, gate, flags, out, add=True, can_rewrite=True, extra=()):
+    """處理被擋的意見（gate）和沒收的寫法（extra，見 unlisted），回傳 Fixed。矛盾和不針對某一題的意見不用問 AI，一定是對話問題。
+    照規則不收（#309）：AI 建議的寫法全部只因為超字數不能補，由呼叫的人記錄、放行。
+    add=False（最後一次審稿）：只判斷照規則不收和拿不準，不補答案、不寫 answer_fix.json，能補的也當對話問題。
+    沒有補答案、也沒有對話問題時不寫 answer_fix.json：答案沒變，審稿不必過期，人 accept 之後走得下去。
     can_rewrite=False（對話已經重寫過）：這一輪還有對話問題就是馬上要停下，一樣不寫，能補的也不補；
     不然剛做完的審稿會過期，人 accept 之後走不下去（#309）。"""
     d = Path(d)
     paper, script = read_json(d / "paper.json"), read_json(d / "script.json")
     fixes = read_fixes(d)                                   # 存檔只存 AI 補的；給 AI 看的清單另含對話說了前導字的（#415）
-    plan = full_key(read_json(d / "plan.json"), paper, read_added(d), articles=False)
+    source, added_before = read_json(d / "plan.json"), read_added(d)
+    plan = full_key(source, paper, added_before, articles=False)
     by_id = {a["question_id"]: a for a in plan["answers"]}
-    problems = [f for f in gate if f.get("category") == FIXABLE and f.get("question_id") in by_id]
+    listed = {a["question_id"]: a for a in full_key(source, paper, added_before)["answers"]}
+    problems = [*[f for f in gate if f.get("category") == FIXABLE and f.get("question_id") in by_id], *extra]
     replies = {}
     if problems:
         sk = d / "skeleton.json"
@@ -77,29 +145,40 @@ def fix_answers(d, gate, flags, out, add=True, can_rewrite=True):
         provider = get_text_provider(flags["text"], model=flags.get("model"))
         replies = _fixes_of(logged_generate(provider, "answer_fix", prompt, d, flags).get("data"))
 
-    spoken = set(_tokens(" ".join(t["text"] for t in script["turns"])))
-    limit = instruction_limit(paper)
-    talk, ruled, findings, fillable = [], [], [], []
-    for f in gate:
-        n = problems.index(f) + 1 if f in problems else None
-        reply = replies.get(n) or {}
-        q = f.get("question_id")
-        add_ = reply.get("add") if reply.get("fix_in") == "answers" and isinstance(reply.get("add"), list) else []
-        forms = [x.strip() if isinstance(x, str) else x for x in add_]
-        good = [x for x in forms if q in by_id and _allowed(x, by_id[q], spoken, limit)] if add else []
-        if good:
+    spoken, limit = _spoken(script), instruction_limit(paper)
+    talk, ruled, unsure, findings, fillable = [], [], [], [], []
+    for f, is_extra in [*((f, False) for f in gate), *((f, True) for f in extra)]:
+        reply = replies.get(problems.index(f) + 1 if f in problems else None) or {}
+        q, side = f.get("question_id"), reply.get("fix_in")
+        forms = [x.strip() if isinstance(x, str) else x for x in reply["add"]] if side in ("answers", "unsure") and isinstance(reply.get("add"), list) else []
+        able = [x for x in forms if q in by_id and _allowed(x, by_id[q], spoken, limit)]
+        if is_extra:
+            able = [x for x in able if not matches_answer(by_id[q]["answer_policy"], x, listed[q])]
+            if not able and (forms or side != "unsure"):    # 已經收了、程式把關不過、或判成別的答案：維持原樣
+                continue
+        good = [x for x in able if _same_answer(x, by_id[q])] if side == "answers" else []
+        doubtful = [x for x in able if x not in good]
+        if good and add:
             fixes[q] = [*fixes.get(q, []), *[x for x in good if x not in fixes.get(q, [])]]
             fillable.append((q, "、".join(good)))
             findings.append({"question_id": q, "fix_in": "answers"})
-        elif q in by_id and _over_limit_only(forms, by_id[q], spoken, limit):
+        if q in by_id and _over_limit_only(forms, by_id[q], spoken, limit):
             ruled.append({"finding": f, "forms": forms, "limit": limit})
             out(f"    {q} 建議的寫法超過字數上限（{limit} 字），照規則不收：{'、'.join(forms)}")
             findings.append({"question_id": q, "fix_in": "over_limit", "forms": forms})
-        else:
+        elif side == "unsure" or doubtful:
+            said = reply.get("reason") if side == "unsure" else None
+            reason = said.strip() if isinstance(said, str) and said.strip() else "AI 沒寫原因" if side == "unsure" else "和已收的寫法用字或數字對不上，程式不自動補"
+            unsure.append({"finding": f, "forms": doubtful or [x for x in forms if isinstance(x, str)], "reason": reason, "extra": is_extra})
+        elif not (good and add):
             talk.append(f)
             out(f"    {q or '整段對話'} 問題在對話")
             findings.append({"question_id": q, "fix_in": "transcript"})
-    write = add and len(ruled) < len(gate) and (can_rewrite or not talk)
+    unsure = [x for x in unsure if not (x["extra"] and x["forms"] and set(x["forms"]) <= set(fixes.get(x["finding"]["question_id"], [])))]
+    for x in unsure:
+        out(f"    {x['finding']['question_id']} 拿不準能不能收，等你確認：{unsure_text(x)}")
+        findings.append({"question_id": x["finding"]["question_id"], "fix_in": "unsure", "forms": x["forms"]})
+    write = add and bool(fillable or talk) and (can_rewrite or not talk)
     for q, forms in fillable:                              # 確定會不會寫才印，不寫的不能說「補上」
         out(f"    {q} 問題在答案清單，補上：{forms}" if write else f"    {q} 可以補：{forms}（還有對話問題要停下，這次沒補；要補就重審）")
     if fillable and not write:
@@ -107,4 +186,9 @@ def fix_answers(d, gate, flags, out, add=True, can_rewrite=True):
     if write:
         record = {"set_id": d.name, "added": [{"question_id": q, "accepted": v} for q, v in sorted(fixes.items())], "findings": findings}
         (d / "answer_fix.json").write_text(dumps(record) + "\n", encoding="utf-8")
-    return talk, ruled
+    return Fixed(talk, ruled, unsure, bool(fillable) and write)
+
+
+def unsure_text(x):
+    """給人看的：哪個寫法、為什麼拿不準。"""
+    return (f"「{'、'.join(x['forms'])}」" if x["forms"] else "") + f"（{x['reason']}）"

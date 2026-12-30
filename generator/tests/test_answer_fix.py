@@ -76,7 +76,8 @@ def fix(tmp_path, monkeypatch):
             return {"status": "done", "data": reply}
         monkeypatch.setattr("src.steps.answer_fix.get_text_provider", lambda name, model=None: {"generate": generate})
         lines = []
-        talk, out_ruled = fix_answers(d, gate, {"text": "claude"}, lines.append, add=add, can_rewrite=can_rewrite)
+        talk, out_ruled, unsure, _ = fix_answers(d, gate, {"text": "claude"}, lines.append, add=add, can_rewrite=can_rewrite)
+        assert unsure == []
         if ruled is not None:
             ruled.extend(out_ruled)
         else:
@@ -175,8 +176,8 @@ def test_mixed_problems_split_and_the_report_shows_them(fix):
 def test_second_round_keeps_earlier_forms(fix):
     d, run, _ = fix
     run({"fixes": [{"problem": 1, "fix_in": "answers", "add": ["at lunchtime"]}]})
-    run({"fixes": [{"problem": 1, "fix_in": "answers", "add": ["the bus"]}]})
-    assert read_fixes(d) == {"q01": ["at lunchtime", "the bus"]}
+    run({"fixes": [{"problem": 1, "fix_in": "answers", "add": ["lunchtime near"]}]})
+    assert read_fixes(d) == {"q01": ["at lunchtime", "lunchtime near"]}
 
 
 def set_of(fix_body=None):

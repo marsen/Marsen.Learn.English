@@ -1,0 +1,301 @@
+"""#421：意思一樣的寫法要收。次數由程式補；審稿 info 級、盲答寫出沒收的寫法問 AI，拿不準就停下等人。"""
+import json
+import shutil
+
+import pytest
+
+from src import orchestrator
+from src.content import load_content
+from src.core.answer import NUMBER_WORDS, article_variants, full_key, matches_answer
+from src.core.meta import load_meta
+from src.core.report import build_report
+from src.steps.answer_fix import _numbers, _same_answer, fix_answers, read_fixes, unlisted
+
+from .test_ai_review import ok_response
+from .test_auto import cli
+from .test_run import FIX, stamp_ready
+
+TWO = "Write NO MORE THAN TWO WORDS AND/OR A NUMBER for each answer."
+
+
+def word(text, *accepted, **more):
+    return {"question_id": "q01", "answer": text, "accepted": list(accepted), "type": "word", "answer_policy": "exact_word", **more}
+
+
+def paper_of(after="a month.", instruction=TWO):
+    return {"title": "Form", "instruction": instruction, "rows": [{"label": "Visits", "inline": True, "parts": [{"text": "Visits about"}, {"blank": "q01"}, *([{"text": after}] if after else [])]}]}
+
+
+def accepted(a, paper=None, **more):
+    return full_key({"answers": [a]}, paper or paper_of(), {}, **more)["answers"][0]["accepted"]
+
+
+# ---- 次數：程式自動收 ----
+
+@pytest.mark.parametrize("a", [word("three times"), word("3 times"), word("Three times", "3 times")])
+def test_a_count_is_right_in_words_or_digits_with_or_without_times(a):
+    key = {**a, "accepted": accepted(a)}
+    for given in ("three times", "3 times", "three", "3", "Three", "3 Times."):
+        assert matches_answer("exact_word", given, key), given
+    for given in ("third", "thirteen", "four", "3rd", "13", "times", "the three", "a three", "three months"):
+        assert not matches_answer("exact_word", given, key), given
+
+
+def test_the_ai_sees_the_same_forms():
+    assert accepted(word("three times"), articles=False) == ["3 times", "3", "three"]
+
+
+@pytest.mark.parametrize("n, spelled", [*[(v, w) for w, v in NUMBER_WORDS.items() if v], (21, "twenty-one"), (30, "thirty"), (45, "forty-five"), (99, "ninety-nine")])
+def test_every_count_gets_exactly_four_forms(n, spelled):
+    four = {f"{spelled} times", f"{n} times", spelled, str(n)}
+    for given in (f"{spelled} times", f"{n} times"):
+        assert {given, *accepted(word(given))} == four
+
+
+@pytest.mark.parametrize("after", ["a week.", "per day", "each year", "every month", "A Month"])
+def test_period_words_after_the_gap(after):
+    assert "three" in accepted(word("three times"), paper_of(after))
+
+
+@pytest.mark.parametrize("after", ["", ".", "in total.", "a visit", "a weekend", "a week-long course", "a month's course", "a month’s course", "and a month later", "monthly"])
+def test_without_a_period_right_after_the_gap_nothing_is_added(after):
+    assert accepted(word("three times"), paper_of(after)) == []
+
+
+@pytest.mark.parametrize("a", [word("twice", "two times", "2 times"), word("once"), word("three visits", "three times"), word("the third time"),
+                               {**word("three times"), "answer_policy": "number_word"}])
+def test_only_a_count_in_the_answer_itself_is_extended(a):
+    assert not {"two", "2", "one", "1", "three", "3"} & set(accepted(a))
+
+
+@pytest.mark.parametrize("wrong", ["four times", "4 times", "four", "twice"])
+def test_the_wrong_count_is_never_added(wrong):
+    a = word("three times", wrong_value=wrong)
+    key = {**a, "accepted": accepted(a)}
+    assert matches_answer("exact_word", "three", key) and not any(matches_answer("exact_word", x, key) for x in ("four", "4", "four times", "two", "2", "twice"))
+
+
+@pytest.mark.parametrize("wrong", ["three", "3", "3 times"])
+def test_nothing_is_added_when_the_wrong_value_differs_only_by_times(wrong):
+    assert accepted(word("three times", wrong_value=wrong)) == []
+
+
+def test_counts_stay_within_the_word_limit():
+    one = paper_of(instruction="Write NO MORE THAN ONE WORD AND/OR A NUMBER for each answer.")
+    assert accepted(word("3 times"), one) == ["3", "three"]
+    assert accepted(word("106 times")) == ["106"]
+    assert accepted(word("one hundred and six times")) == ["106 times", "106"]
+
+
+def test_numbers_never_get_an_article():
+    assert article_variants("three", 2) == article_variants("three times", 3) == []
+
+
+# ---- 程式把關 ----
+
+@pytest.mark.parametrize("form, a, same", [
+    ("at lunchtime", word("lunchtime"), True), ("lunch time", word("lunchtime"), True), ("at lunch time", word("lunchtime"), True),
+    ("card", word("credit card"), True), ("neighborhood shop", word("neighbourhood"), True),
+    ("online tutor", word("teacher", "tutor"), True),
+    ("cash", word("credit card"), False), ("bank card", word("credit card"), False),
+    ("three", word("three times"), True), ("3", word("three times", "3 times"), True),
+    ("third", word("three times"), False), ("thirteen", word("three times"), False), ("four times", word("three times"), False), ("times", word("three times"), False),
+    ("two", word("twice", "two times"), False), ("platform 4", word("platform"), False), ("floor", word("third floor"), False), ("third floor", word("floor"), False),
+])
+def test_a_form_must_share_its_words_and_numbers_with_the_key(form, a, same):
+    assert _same_answer(form, a) is same
+
+
+def test_numbers_are_compared_by_value():
+    assert _numbers("twenty-one times") == _numbers("21 times") == ["21"]
+    assert _numbers("one hundred and six") == ["106"] and _numbers("3rd floor") == ["3rd"] and _numbers("twice") == []
+
+
+# ---- 收集審稿和盲答寫出、清單沒收的寫法 ----
+
+INFO = {"question_id": "q08", "category": "ambiguity", "severity": "info", "message": "A student who writes 'books' would be marked wrong.", "suggestion": ""}
+WARN = {**INFO, "severity": "warn"}
+CLASH = {"question_id": "q02", "category": "consistency", "severity": "block", "message": "The house number changes later.", "suggestion": ""}
+
+
+def ready(tmp_path, blind=None, audio=False):
+    """審稿前都最新的題組。blind：{題號: 盲答的欄位}。"""
+    d = tmp_path / "s1-flex-0001"
+    shutil.copytree(FIX / "set-sample", d)
+    check = json.loads((d / "check.json").read_text())
+    for a in check["answers"]:
+        a.update((blind or {}).get(a["question_id"], {}))
+    (d / "check.json").write_text(json.dumps(check))
+    stamp_ready(d, load_content())
+    if not audio:
+        shutil.rmtree(d / "audio")
+    return d
+
+
+def test_only_unlisted_forms_that_pass_the_checks_are_collected(tmp_path):
+    d = ready(tmp_path, {"q08": {"answer": "books", "alternatives": ["course books", "the coursebooks", "novels", "library books", "mostly course books", 3]},
+                         "q06": {"alternatives": ["Tuesday"]}, "q02": {"alternatives": ["62"]}})
+    (x,) = unlisted(d, [])
+    assert x["question_id"] == "q08" and x["severity"] == "info" and "'books'" in x["message"]
+    assert not any(w in x["message"] for w in ("novels", "library", "mostly", "coursebooks"))
+    others = [{**INFO, "question_id": "q02"}, {**INFO, "category": "naturalness"}, WARN]
+    assert unlisted(d, [INFO, *others]) == [INFO, x]                 # 數字題、別的類別、warn 以上（本來就會處理）不收
+
+
+def test_forms_already_in_the_key_are_not_sent_again(tmp_path):
+    d = ready(tmp_path, {"q08": {"alternatives": ["books"]}, "q10": {"alternatives": ["the email", "e-mail"]}})
+    (d / "answer_fix.json").write_text(json.dumps({"added": [{"question_id": "q08", "accepted": ["books"]}], "findings": []}))
+    assert unlisted(d, []) == []
+
+
+# ---- 整段：審稿 → 判斷 → 重審／停下 ----
+
+def queue(fake, tmp_path, *bodies):
+    files = []
+    for n, body in enumerate(bodies):
+        files.append(tmp_path / f"reply{n}.json")
+        files[-1].write_text(json.dumps(body))
+    fake.queue(*files, "FAIL")
+
+
+def review(d, *findings):
+    return {**ok_response(d), "findings": list(findings)}
+
+
+def judged(side, *add, problem=1, reason="why it is hard"):
+    return {"problem": problem, "fix_in": side, "add": list(add), "reason": reason}
+
+
+def run(d, *more):
+    return cli("run", d, "--text", "claude", "--until", "ai_review", *more)
+
+
+def test_an_info_finding_is_added_then_reviewed_once_more_without_a_loop(tmp_path, fake):
+    d = ready(tmp_path)
+    queue(fake, tmp_path, review(d, INFO), {"fixes": [judged("answers", "books")]}, review(d, INFO))
+    before = [(d / f).read_bytes() for f in ("plan.json", "script.json", "paper.json")]
+    code, _, err = run(d)
+    assert code == 0 and "補上：books" in err and len(fake.calls()) == 3
+    assert read_fixes(d) == {"q08": ["books"]} and "review_blocked" not in load_meta(d)     # 沒被擋過，不用人確認
+    assert [(d / f).read_bytes() for f in ("plan.json", "script.json", "paper.json")] == before
+    assert build_report(d, load_content())["chain"]["ai_review"] == "ok"
+
+
+def test_a_blind_form_is_added_whatever_the_reviewer_ruled(tmp_path, fake):
+    d = ready(tmp_path, {"q08": {"answer": "books"}})
+    queue(fake, tmp_path, review(d), {"fixes": [judged("answers", "books")]}, review(d))
+    assert run(d)[0] == 0 and read_fixes(d) == {"q08": ["books"]} and len(fake.calls()) == 3
+
+
+@pytest.mark.parametrize("blind, findings", [({}, [INFO]), ({"q08": {"alternatives": ["books"]}}, [])])
+def test_unsure_stops_with_the_form_and_the_reason_until_accepted(tmp_path, fake, blind, findings):
+    d = ready(tmp_path, blind)
+    queue(fake, tmp_path, review(d, *findings), {"fixes": [judged("unsure", "books", reason="books is wider than course books")]})
+    code, _, err = run(d)
+    assert code == 1 and "拿不準" in err and "「books」" in err and "books is wider than course books" in err and "accept" in err
+    assert not (d / "answer_fix.json").exists() and len(fake.calls()) == 2
+    report = (d / "review-report.md").read_text(encoding="utf-8")
+    assert "books is wider than course books" in report.split("## 曾被擋的意見")[1] and "→ 拿不準能不能收" in report
+    code, _, err = run(d)
+    assert code == 1 and "ai_review 卡住" in err and len(fake.calls()) == 2                   # 沒確認再跑：不花額度
+    assert cli("accept", d, "ai_review", "--note", "不收")[0] == 0
+    code, _, err = run(d)
+    assert code == 0 and "ai_review 略過" in err and len(fake.calls()) == 2
+
+
+def test_an_unsure_blocked_finding_stops_without_a_rewrite(tmp_path, fake):
+    d = ready(tmp_path)
+    queue(fake, tmp_path, review(d, WARN), {"fixes": [judged("unsure", "books")]})
+    code, _, err = run(d)
+    assert code == 1 and "「books」" in err and "why it is hard" in err and "重寫對話" not in err and len(fake.calls()) == 2
+    assert len(load_meta(d)["review_blocked"]) == 1 and not (d / "answer_fix.json").exists()
+    assert "why it is hard" in (d / "review-report.md").read_text(encoding="utf-8")
+    assert cli("accept", d, "ai_review", "--note", "不收")[0] == 0
+    assert run(d)[0] == 0 and len(fake.calls()) == 2
+
+
+def test_a_form_the_program_doubts_counts_as_unsure(tmp_path, fake):
+    d = ready(tmp_path)
+    queue(fake, tmp_path, review(d, WARN), {"fixes": [judged("answers", "novels")]})          # 對話有說，但跟答案沒有共同的字
+    code, _, err = run(d)
+    assert code == 1 and "「novels」" in err and "程式不自動補" in err and len(fake.calls()) == 2
+
+
+@pytest.mark.parametrize("reply", [judged("transcript"), judged("answers", "library book"), judged("answers", "course books"), judged("unsure", "library book"), judged("maybe"), {}])
+def test_an_info_finding_that_is_another_answer_changes_nothing(tmp_path, fake, reply):
+    """判成別的答案、字不在錄音裡、已經收了、沒回：照以前放行，不重寫、不重審。"""
+    d = ready(tmp_path)
+    queue(fake, tmp_path, review(d, INFO), {"fixes": [reply]})
+    code, _, err = run(d)
+    assert code == 0 and "重寫" not in err and len(fake.calls()) == 2
+    assert not (d / "answer_fix.json").exists() and "review_blocked" not in load_meta(d)
+
+
+def test_one_form_added_and_another_unsure_reviews_again_then_waits(tmp_path, fake):
+    d = ready(tmp_path, {"q09": {"alternatives": ["biology"]}})
+    queue(fake, tmp_path, review(d, INFO), {"fixes": [judged("answers", "books"), judged("unsure", "biology", problem=2)]}, review(d))
+    code, _, err = run(d)
+    assert code == 1 and "「biology」" in err and read_fixes(d) == {"q08": ["books"]} and len(fake.calls()) == 3
+    assert cli("accept", d, "ai_review", "--note", "不收")[0] == 0
+    assert run(d)[0] == 0 and len(fake.calls()) == 3
+
+
+def test_a_blocked_finding_and_an_info_finding_share_one_call(tmp_path, fake):
+    d = ready(tmp_path, {"q09": {"alternatives": ["biology"]}})
+    queue(fake, tmp_path, review(d, WARN), {"fixes": [judged("answers", "books"), judged("answers", "biology", problem=2)]}, review(d))
+    code, _, err = run(d)
+    assert code == 1 and "曾被擋的 1 條等你確認" in err and len(fake.calls()) == 3               # 被擋過的補完仍要人確認（#309）
+    assert read_fixes(d) == {"q08": ["books"], "q09": ["biology"]}
+
+
+def test_a_problem_found_after_adding_an_info_form_still_gets_its_own_round(tmp_path, fake):
+    d = ready(tmp_path)
+    warn = {**WARN, "question_id": "q09", "message": "'biology' would be marked wrong."}
+    queue(fake, tmp_path, review(d, INFO), {"fixes": [judged("answers", "books")]}, review(d, INFO, warn), {"fixes": [judged("answers", "biology")]}, review(d, INFO))
+    code, _, err = run(d)
+    assert code == 1 and "曾被擋的 1 條等你確認" in err and len(fake.calls()) == 5
+    assert read_fixes(d) == {"q08": ["books"], "q09": ["biology"]}
+
+
+def test_nothing_unlisted_means_no_extra_call(tmp_path, fake):
+    d = ready(tmp_path)
+    queue(fake, tmp_path, review(d))
+    assert run(d)[0] == 0 and len(fake.calls()) == 1
+
+
+def test_a_failed_call_says_how_to_ask_again(tmp_path, fake):
+    d = ready(tmp_path)
+    queue(fake, tmp_path, review(d, INFO))
+    code, _, err = run(d)
+    assert code == 1 and "--from ai_review --force" in err
+
+
+@pytest.mark.parametrize("case", ["recorded", "manual", "choice", "asked", "rewritten"])
+def test_the_new_step_is_only_for_unrecorded_gap_fill_in_auto_mode(tmp_path, monkeypatch, case):
+    d = ready(tmp_path, audio=case == "recorded")
+    monkeypatch.setattr(orchestrator, "build_report", lambda d, content: {"gate": [], "ai": {"findings": [INFO]}})
+    monkeypatch.setattr(orchestrator, "fix_answers", lambda *a, **k: pytest.fail("不該問 AI"))
+    monkeypatch.setattr(orchestrator, "_is_choice_set", lambda d: case == "choice")
+    flags = {"text": "manual" if case == "manual" else "claude", **({"review-extra": True} if case == "asked" else {"review-rewritten": True} if case == "rewritten" else {})}
+    assert orchestrator._review_gate(d, load_content(), flags, lambda m: None) == 0
+
+
+def test_an_unsure_info_finding_next_to_a_talk_problem_is_kept_for_a_person(tmp_path, fake, monkeypatch):
+    d = ready(tmp_path)
+    rewritten = []
+    monkeypatch.setattr(orchestrator, "_rewrite_for_review", lambda d, content, flags, out, talk, next_flags, located: rewritten.append(talk) or 0)
+    (tmp_path / "review.json").write_text(json.dumps(review(d, INFO, CLASH)))
+    assert cli("assemble", "ai_review", d, tmp_path / "review.json")[0] == 0
+    queue(fake, tmp_path, {"fixes": [judged("unsure", "books")]})
+    assert orchestrator._review_gate(d, load_content(), {"text": "claude"}, lambda m: None) == 0
+    assert rewritten == [[CLASH]]                                     # 只重寫真的有問題的那條
+    assert [x["question_id"] for x in load_meta(d)["review_blocked"]] == ["q02", "q08"]
+
+
+def test_over_limit_forms_are_ruled_out_even_when_the_ai_is_unsure(tmp_path, fake):
+    d = ready(tmp_path)
+    queue(fake, tmp_path, {"fixes": [judged("unsure", "mostly course books")]})
+    (d / "prompts").mkdir(exist_ok=True)
+    (d / "responses").mkdir(exist_ok=True)
+    fixed = fix_answers(d, [WARN], {"text": "claude"}, lambda m: None)
+    assert fixed.unsure == fixed.talk == [] and fixed.ruled[0]["forms"] == ["mostly course books"] and not fixed.added

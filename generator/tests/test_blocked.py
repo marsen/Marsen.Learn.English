@@ -10,6 +10,7 @@ from src import orchestrator
 from src.content import load_content
 from src.core.meta import drop_blocked, load_meta, record_over_limit
 from src.core.report import build_report, to_markdown
+from src.steps.answer_fix import Fixed
 
 from .test_ai_review import assemble, ok_response
 from .test_auto import cli
@@ -200,10 +201,10 @@ def test_only_old_blockers_left_stops_without_any_ai(tmp_path, monkeypatch, no_a
 
 
 def fake_fix(monkeypatch, ruled=(), seen=None):
-    def fix(d, gate, flags, out, add=True, can_rewrite=True):
+    def fix(d, gate, flags, out, add=True, can_rewrite=True, extra=()):
         if seen is not None:
             seen.extend(gate)
-        return [f for f in gate if f not in ruled], [{"finding": f, "forms": ["the Wittersham Road"], "limit": 2} for f in gate if f in ruled]
+        return Fixed([f for f in gate if f not in ruled], [{"finding": f, "forms": ["the Wittersham Road"], "limit": 2} for f in gate if f in ruled], [], False)
     monkeypatch.setattr(orchestrator, "fix_answers", fix)
 
 
