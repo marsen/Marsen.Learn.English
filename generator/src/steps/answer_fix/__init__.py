@@ -3,7 +3,7 @@
 補上的答案不寫進 plan.json：plan 一改，對話和錄音都會過期。
 AI 只提建議，能不能補由 _allowed 和 _same_answer 決定。AI 明確判對話問題（或沒回）才重寫對話；
 AI 拿不準、或寫法過不了程式把關的是 unsure（#421）：不補、不重寫，等人。
-除了被擋的意見，審稿 info 級和盲答寫出、清單沒收的寫法也一起問（unlisted）；這些判成對話問題、或沒有過得了把關的寫法時維持原樣，不停也不重寫。
+除了被擋的意見，審稿 info 級和盲答寫出、清單沒收的寫法也一起問（unlisted）；這些判成對話問題、沒列寫法、或寫法照規則一定不收（超字數、陷阱答案）時維持原樣，不停也不重寫。
 例外（#309）：AI 建議的寫法全部只因為超過字數上限不能補（其他條件都符合），照規則本來就不算對，
 不是對話的問題：記成 over_limit（照規則不收），不送去重寫對話。
 """
@@ -107,10 +107,9 @@ def _said_as(form, answer):
     return word if word and [word] in [_canon(x) for x in (answer["answer"], *answer["accepted"])] else None
 
 
-def _ask_person(form, answer, spoken, limit, same):
-    """只差錄音沒這樣說、要問人的寫法：two times 對 twice；same=True 時也包括像同一個答案、但有字沒說的（continental breakfast）。"""
-    rule = _refused(form, answer, spoken, limit)
-    return rule in (None, UNSPOKEN) and _said_as(form, answer) is not None or same and rule == UNSPOKEN and _same_answer(form, answer)
+def _never(form, answer, limit):
+    """照規則一定不收的寫法：超字數、陷阱答案、不是文字。"""
+    return _refused(form, answer, set(_units(form)) if isinstance(form, str) else set(), limit) is not None
 
 
 def _spoken(script):
@@ -137,7 +136,7 @@ def unlisted(d, findings):
         a = by_id.get(b.get("question_id"))
         wrote = [x.strip() for x in [b.get("answer"), *(b.get("alternatives") or [])] if isinstance(x, str)] if a else []
         forms = [x for x in dict.fromkeys(wrote) if not matches_answer("exact_word", x, a)
-                 and (_allowed(x, a, spoken, limit) and _same_answer(x, a) or _ask_person(x, a, spoken, limit, same=False))]
+                 and (_allowed(x, a, spoken, limit) and _same_answer(x, a) or _said_as(x, a) and not _never(x, a, limit))]
         if forms:
             out.append({"question_id": a["question_id"], "category": FIXABLE, "severity": "info",
                         "message": f"A test taker who had not seen the key wrote {', '.join(map(repr, forms))}, which the key does not accept."})
@@ -200,8 +199,8 @@ def fix_answers(d, gate, flags, out, add=True, can_rewrite=True, extra=()):
         able = [x for x in forms if q in by_id and _allowed(x, by_id[q], spoken, limit)]
         if is_extra:
             forms = [x for x in forms if isinstance(x, str) and not matches_answer(by_id[q]["answer_policy"], x, listed[q])]
-            able = [x for x in forms if x in able and _same_answer(x, by_id[q]) or _ask_person(x, by_id[q], spoken, limit, same=side == "answers")]
-            if not able:                                    # 沒列寫法、已經收了、程式把關不過、或判成別的答案：維持原樣
+            able = [x for x in forms if not _never(x, by_id[q], limit)]
+            if not able:                                    # 沒列寫法、已經收了、照規則一定不收、或判成別的答案：維持原樣
                 continue
         good = [x for x in able if _allowed(x, by_id[q], spoken, limit) and _same_answer(x, by_id[q])] if side == "answers" else []
         doubtful = [x for x in able if x not in good]
@@ -240,8 +239,10 @@ def _why(side, reply, forms, answer, spoken, limit):
     said = reply.get("reason") if side == "unsure" else None
     why = [said.strip() if isinstance(said, str) and said.strip() else "AI 沒寫原因"] if side == "unsure" else []
     for x in forms:
-        rule = (f"錄音說的是 {_said_as(x, answer)}" if _said_as(x, answer) else _refused(x, answer, spoken, limit)) or (None if _same_answer(x, answer) else "和已收的寫法用字或數字對不上")
-        why += [f"程式不補 {x}：{rule}"] if rule else []
+        refused = f"錄音說的是 {_said_as(x, answer)}" if _said_as(x, answer) else _refused(x, answer, spoken, limit)
+        unlike = refused in (None, UNSPOKEN) and not _same_answer(x, answer)
+        rules = [r for r in (refused, "和已收的寫法用字或數字對不上" if unlike else None) if r]
+        why += [f"程式不補 {x}：{'、'.join(rules)}"] if rules else []
     return "；".join(why) or "AI 說能收，但沒列出能用的寫法"
 
 

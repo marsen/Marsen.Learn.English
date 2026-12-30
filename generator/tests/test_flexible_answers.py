@@ -241,10 +241,10 @@ def test_a_form_the_program_doubts_counts_as_unsure(tmp_path, fake):
     assert code == 1 and "「novels」" in err and "用字或數字對不上" in err and len(fake.calls()) == 2
 
 
-@pytest.mark.parametrize("reply", [judged("transcript"), judged("answers", "library book"), judged("answers", "course books"), judged("unsure", "library book"), judged("unsure"),
-                                   judged("answers", "novels"), judged("unsure", "novels"), judged("unsure", "course books"), judged("maybe"), {}])
+@pytest.mark.parametrize("reply", [judged("transcript"), judged("answers", "course books"), judged("unsure", "course books"), judged("answers"), judged("unsure"),
+                                   judged("answers", "mostly course books"), judged("unsure", "all my library books"), judged("maybe"), {}])
 def test_an_info_finding_that_is_another_answer_changes_nothing(tmp_path, fake, reply):
-    """判成別的答案、過不了把關、已經收了、沒列寫法、沒回：照以前放行，不重寫、不重審。"""
+    """判成別的答案、已經收了、超過字數、沒列寫法、沒回：照以前放行，不重寫、不重審。"""
     d = ready(tmp_path)
     queue(fake, tmp_path, review(d, INFO), {"fixes": [reply]})
     code, _, err = run(d)
@@ -337,13 +337,22 @@ def test_a_failed_call_can_be_followed_by_a_clean_review_or_accepted(tmp_path, f
     assert cli("accept", d, "ai_review", "--note", "不收")[0] == 0 and run(d)[0] == 0
 
 
-def test_an_info_form_with_an_unspoken_word_the_ai_accepts_waits_for_a_person(tmp_path, fake):
+@pytest.mark.parametrize("side", ["answers", "unsure"])
+@pytest.mark.parametrize("q, form, why", [("q07", "Northgate branch", "字不在錄音裡"), ("q08", "library book", "字不在錄音裡、和已收的寫法用字或數字對不上"), ("q08", "novels", "和已收的寫法用字或數字對不上")])
+def test_an_info_form_the_program_refuses_waits_for_a_person(tmp_path, fake, side, q, form, why):
     d = ready(tmp_path)
-    info = {**INFO, "question_id": "q07", "message": "'Northgate branch' would be marked wrong."}      # 對話沒說 branch
-    queue(fake, tmp_path, review(d, info), {"fixes": [judged("answers", "Northgate branch")]})
+    info = {**INFO, "question_id": q, "message": f"'{form}' would be marked wrong."}
+    queue(fake, tmp_path, review(d, info), {"fixes": [judged(side, form)]})
     code, _, err = run(d)
-    assert code == 1 and "程式不補 Northgate branch：字不在錄音裡" in err and "重寫對話" not in err and len(fake.calls()) == 2
+    assert code == 1 and f"程式不補 {form}：{why}" in err and "重寫對話" not in err and len(fake.calls()) == 2
     assert not (d / "answer_fix.json").exists() and cli("accept", d, "ai_review", "--note", "不收")[0] == 0 and run(d)[0] == 0
+
+
+@pytest.mark.parametrize("side", ["answers", "unsure"])
+def test_an_info_form_that_is_the_wrong_value_changes_nothing(tmp_path, fake, side):
+    d = ready(tmp_path)
+    queue(fake, tmp_path, review(d, {**INFO, "question_id": "q06"}), {"fixes": [judged(side, "Tuesday")]})
+    assert run(d)[0] == 0 and len(fake.calls()) == 2 and "review_blocked" not in load_meta(d)
 
 
 def twice_set(tmp_path, answer, said, *blind):
@@ -378,7 +387,7 @@ def test_another_unit_is_never_added(tmp_path, fake):
     assert unlisted(d, []) == []
     queue(fake, tmp_path, {"fixes": [judged("answers", "three weeks")]})
     fixed = fix_answers(d, [], {"text": "claude"}, lambda m: None, extra=[{**INFO, "question_id": "q01"}])
-    assert not fixed.added and fixed.unsure == [] and read_fixes(d) == {}
+    assert not fixed.added and "對不上" in fixed.unsure[0]["reason"] and read_fixes(d) == {}
 
 
 @pytest.mark.parametrize("case", ["recorded", "manual", "choice", "asked", "rewritten"])
