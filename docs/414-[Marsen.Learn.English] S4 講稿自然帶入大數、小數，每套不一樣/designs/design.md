@@ -133,7 +133,7 @@ from、by、between、around 後面也可能是數量（`rose from 1250 to 1870`
 - 認字只看拼法：一字兩讀（read、lead）、人名地名的念法查不到
 - 名詞其實是動詞、後面剛好又接介詞時仍可能看不出來（`They need the £10 ship to France.`、`Did the £500 pass to her sister?` 念 pound）；少了逗號的 `For the £12 salad is included.` 也是。AI 寫的 2,428 句沒出現過
 - 兩個金額並排，中間被破折號、逗號插入語或 that 隔開時仍可能放行，第一個念 pounds：`The £45 – or maybe the £60 room – has a view.`、`the £45 is nice, but the £60 room…`、`the £45 that beats the £60 room`。AI 寫的句子沒出現過
-- 反過來，`the £10` 後面隔幾個字又有另一個帶名詞的金額，念得對也會擋、重寫一次：`The £10 covers a £5 ticket.`、`They got their £10 and a £5 voucher.`、`We spent the £10 and £5 was left.`
+- 反過來，`the £10` 後面隔幾個字又有另一個帶名詞的金額，念得對也會擋、重寫一次：`The £10 covers a £5 ticket.`、`The £90 million was spent on a £30 million bridge.`、`They got their £10 and a £5 voucher.`、`We spent the £10 and £5 was left.`
 - 沒有 `say_rules` 的舊題組，金額仍照 `spoken.py` 的判斷念
 - 聽寫檢查：稿子同時有 million 和 metres 時，漏念 million 又聽成 `3.7m` 會放過；長句只錯一個數字低於 15% 門檻，抓不到（main 就有）
 - 答案本身是擋下的寫法時（例如答案是 GCSE），重寫稿子修不好，會停下來等人。舊題組的答案沒有這種
