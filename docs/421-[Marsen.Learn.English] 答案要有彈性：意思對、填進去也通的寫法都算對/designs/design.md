@@ -23,6 +23,8 @@
 - **次數不存檔**：從標準答案和題目卷現算。舊題組重新打包就會有，不用改 `plan.json`，所以題目、錄音、審稿都不過期
 - **金額、數量不用補**：`digits_only` 已收 £37、37 pounds、thirty-seven；數量題的單位題目句都已印出
 - **拿不準沿用 #309 的紀錄**：info 和盲答的也記在 `meta.json` 的 `review_blocked`，用同一個 `accept` 放行。補得進去的不記
+- **不輕易重寫對話**：AI 明確判對話有問題（或沒回）才重寫。AI 說能收、但程式擋下的（字不在錄音裡、陷阱答案等），被擋的意見停下等人，寫出是哪一條
+- **info 和盲答不輕易停**：拿不準的要是具體、過得了把關、還沒收的寫法才停，不然維持原樣
 - **只補了 info 或盲答的寫法，不佔重寫對話的那一輪**：重審若真的報出對話問題，照樣能重寫一次
 
 ## 舊題組不受影響
@@ -33,8 +35,7 @@
 
 - 只認緊接在空格後面的 a／per／each／every＋day／week／month／year；daily、a fortnight、週期印在標題的都不補
 - `Takes ____ a day` 這種句子，省略 times 後可能被看成數量（3 顆），程式分不出來，照補
-- 錄音沒說的字不補：題目印 Breakfast option、錄音只說 continental，continental breakfast 仍不收
-- 英美拼法只在比對已收的寫法時當同一個；錄音是 neighbours，neighbors 仍算字不在錄音裡
+- 錄音沒說的字不補：題目印 Breakfast option、錄音只說 continental，continental breakfast 不自動收：審稿報 warn 就停下等人，報 info 就維持原樣
 - 審稿的 info 意見是一段話，程式不拆裡面的寫法：講的是已經收的寫法時，仍會多問一次 AI，但不會再補、不重審
 - 會多花 AI 額度：現有 242 套填空題組，55 套有這類意見
 

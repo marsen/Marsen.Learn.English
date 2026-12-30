@@ -70,14 +70,17 @@ def fix(tmp_path, monkeypatch):
         (d / f"{name}.json").write_text(json.dumps(body))
     calls = []
 
-    def run(reply, gate=GATE, add=True, ruled=None, can_rewrite=True):
+    def run(reply, gate=GATE, add=True, ruled=None, can_rewrite=True, held=None):
         def generate(kind, prompt, dir):
             calls.append(prompt)
             return {"status": "done", "data": reply}
         monkeypatch.setattr("src.steps.answer_fix.get_text_provider", lambda name, model=None: {"generate": generate})
         lines = []
         talk, out_ruled, unsure, _ = fix_answers(d, gate, {"text": "claude"}, lines.append, add=add, can_rewrite=can_rewrite)
-        assert unsure == []
+        if held is not None:
+            held.extend(unsure)
+        else:
+            assert unsure == []
         if ruled is not None:
             ruled.extend(out_ruled)
         else:
@@ -96,18 +99,31 @@ def test_answer_problem_only_adds_the_form(fix):
 
 
 @pytest.mark.parametrize("reply", [
-    {"fixes": [{"problem": 1, "fix_in": "answers", "add": ["around lunchtime"]}]},       # 字不在對話裡
-    {"fixes": [{"problem": 1, "fix_in": "answers", "add": ["near the bus shelter", "around lunchtime"]}]},   # 超字數之外還有別的原因
-    {"fixes": [{"problem": 1, "fix_in": "answers", "add": ["noon"]}]},                   # 陷阱答案
     {"fixes": [{"problem": 1, "fix_in": "transcript", "add": []}]},
     {"fixes": []}, {"oops": 1}, [],
     {"fixes": [{"problem": [1], "fix_in": "answers", "add": ["at lunchtime"]}]},          # 題號不是整數（#302 review 建議 1）
     {"fixes": [{"problem": {"n": 1}, "fix_in": "answers", "add": ["at lunchtime"]}]},
 ])
-def test_anything_doubtful_counts_as_a_talk_problem(fix, reply):
+def test_a_talk_ruling_or_no_usable_reply_counts_as_a_talk_problem(fix, reply):
     d, run, _ = fix
     talk, _ = run(reply)
     assert talk == GATE and read_fixes(d) == {}
+
+
+@pytest.mark.parametrize("side", ["answers", "unsure"])
+@pytest.mark.parametrize("forms, why", [
+    (["around lunchtime"], "程式不補 around lunchtime：字不在錄音裡"),
+    (["near the bus shelter", "around lunchtime"], "程式不補 near the bus shelter：超過字數上限；程式不補 around lunchtime：字不在錄音裡"),
+    (["noon"], "程式不補 noon：是陷阱答案"),
+    (["bus shelter"], "程式不補 bus shelter：和已收的寫法用字或數字對不上"),
+    ([], ""),
+])
+def test_forms_the_program_refuses_wait_for_a_person_instead_of_a_rewrite(fix, side, forms, why):
+    d, run, _ = fix
+    held = []
+    talk, text = run({"fixes": [{"problem": 1, "fix_in": side, "add": forms}]}, held=held)
+    assert talk == [] and [x["forms"] for x in held] == [forms] and why in held[0]["reason"] and why in text
+    assert read_fixes(d) == {} and not (d / "answer_fix.json").exists()
 
 
 @pytest.mark.parametrize("forms", [["near the bus shelter"], ["at lunchtime, near", "the bus shelter"]])
@@ -159,8 +175,9 @@ def test_contradictions_never_ask_the_ai(fix):
 def test_non_word_marking_is_not_fixed_by_adding_forms(fix):
     d, run, _ = fix
     problem = {**GATE[0], "question_id": "q02"}
-    talk, _ = run({"fixes": [{"problem": 1, "fix_in": "answers", "add": ["lunchtime"]}]}, [problem])
-    assert talk == [problem] and read_fixes(d) == {}
+    held = []
+    talk, _ = run({"fixes": [{"problem": 1, "fix_in": "answers", "add": ["lunchtime"]}]}, [problem], held=held)
+    assert talk == [] and "這題不是逐字比對" in held[0]["reason"] and read_fixes(d) == {}
 
 
 def test_mixed_problems_split_and_the_report_shows_them(fix):

@@ -9,7 +9,7 @@ from src.content import load_content
 from src.core.answer import NUMBER_WORDS, article_variants, full_key, matches_answer
 from src.core.meta import load_meta
 from src.core.report import build_report
-from src.steps.answer_fix import _numbers, _same_answer, fix_answers, read_fixes, unlisted
+from src.steps.answer_fix import _allowed, _numbers, _same_answer, _spoken, fix_answers, read_fixes, unlisted
 
 from .test_ai_review import ok_response
 from .test_auto import cli
@@ -109,6 +109,18 @@ def test_a_form_must_share_its_words_and_numbers_with_the_key(form, a, same):
 def test_numbers_are_compared_by_value():
     assert _numbers("twenty-one times") == _numbers("21 times") == ["21"]
     assert _numbers("one hundred and six") == ["106"] and _numbers("3rd floor") == ["3rd"] and _numbers("twice") == []
+
+
+@pytest.mark.parametrize("said, form, a, ok", [
+    ("my neighbours told me", "my neighbors", word("neighbours"), True),          # s1-library-0012
+    ("my neighbors told me", "my neighbours", word("neighbors"), True),
+    ("about three times a month", "3", word("three times"), True), ("21 people", "twenty-one", word("21 people"), True),
+    ("the third time", "3", word("three times"), False), ("three times", "3rd", word("three times"), False), ("thirteen", "3", word("three times"), False),
+    ("the continental, please", "continental breakfast", word("continental"), False),
+    ("four times, no, three times", "4 times", word("three times", wrong_value="four times"), False),
+])
+def test_spelling_and_digits_count_as_spoken(said, form, a, ok):
+    assert _allowed(form, a, _spoken({"turns": [{"text": said}]}), 2) is ok
 
 
 # ---- 收集審稿和盲答寫出、清單沒收的寫法 ----
@@ -218,17 +230,27 @@ def test_a_form_the_program_doubts_counts_as_unsure(tmp_path, fake):
     d = ready(tmp_path)
     queue(fake, tmp_path, review(d, WARN), {"fixes": [judged("answers", "novels")]})          # 對話有說，但跟答案沒有共同的字
     code, _, err = run(d)
-    assert code == 1 and "「novels」" in err and "程式不自動補" in err and len(fake.calls()) == 2
+    assert code == 1 and "「novels」" in err and "用字或數字對不上" in err and len(fake.calls()) == 2
 
 
-@pytest.mark.parametrize("reply", [judged("transcript"), judged("answers", "library book"), judged("answers", "course books"), judged("unsure", "library book"), judged("maybe"), {}])
+@pytest.mark.parametrize("reply", [judged("transcript"), judged("answers", "library book"), judged("answers", "course books"), judged("unsure", "library book"), judged("unsure"),
+                                   judged("answers", "novels"), judged("unsure", "novels"), judged("unsure", "course books"), judged("maybe"), {}])
 def test_an_info_finding_that_is_another_answer_changes_nothing(tmp_path, fake, reply):
-    """判成別的答案、字不在錄音裡、已經收了、沒回：照以前放行，不重寫、不重審。"""
+    """判成別的答案、過不了把關、已經收了、沒列寫法、沒回：照以前放行，不重寫、不重審。"""
     d = ready(tmp_path)
     queue(fake, tmp_path, review(d, INFO), {"fixes": [reply]})
     code, _, err = run(d)
     assert code == 0 and "重寫" not in err and len(fake.calls()) == 2
     assert not (d / "answer_fix.json").exists() and "review_blocked" not in load_meta(d)
+
+
+def test_a_blocked_finding_with_an_unspoken_word_stops_without_a_rewrite(tmp_path, fake):
+    d = ready(tmp_path)
+    queue(fake, tmp_path, review(d, WARN), {"fixes": [judged("answers", "library book")]})
+    code, _, err = run(d)
+    assert code == 1 and "程式不補 library book：字不在錄音裡" in err and "重寫對話" not in err and len(fake.calls()) == 2
+    assert cli("accept", d, "ai_review", "--note", "不收")[0] == 0
+    assert run(d)[0] == 0 and len(fake.calls()) == 2
 
 
 def test_one_form_added_and_another_unsure_reviews_again_then_waits(tmp_path, fake):

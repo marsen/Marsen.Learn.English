@@ -1,9 +1,9 @@
 """AI 審稿擋下題組時的處理：判斷問題在答案清單還是對話，答案清單的問題補可接受答案。
 讀：題目卷、逐字稿、標準答案、被擋的意見　寫：answer_fix.json
 補上的答案不寫進 plan.json：plan 一改，對話和錄音都會過期。
-AI 只提建議，能不能補由 _allowed 和 _same_answer 決定。_allowed 不過的當對話問題；
-AI 拿不準、或只有 _same_answer 不過的是 unsure（#421）：不補、不重寫，等人。
-除了被擋的意見，審稿 info 級和盲答寫出、清單沒收的寫法也一起問（unlisted）；這些判成對話問題時維持原樣，不重寫。
+AI 只提建議，能不能補由 _allowed 和 _same_answer 決定。AI 明確判對話問題（或沒回）才重寫對話；
+AI 拿不準、或寫法過不了程式把關的是 unsure（#421）：不補、不重寫，等人。
+除了被擋的意見，審稿 info 級和盲答寫出、清單沒收的寫法也一起問（unlisted）；這些判成對話問題、或沒有過得了把關的寫法時維持原樣，不停也不重寫。
 例外（#309）：AI 建議的寫法全部只因為超過字數上限不能補（其他條件都符合），照規則本來就不算對，
 不是對話的問題：記成 over_limit（照規則不收），不送去重寫對話。
 """
@@ -35,26 +35,41 @@ def _tokens(s):
     return re.findall(r"[^\W_]+", normalize(s).replace("'", ""))
 
 
+def _refused(form, answer, spoken, limit):
+    """AI 建議的寫法為什麼不能補；能補就是 None。要是文字題，字都在對話裡，沒超過字數，也不是陷阱答案。"""
+    if not isinstance(form, str) or not _tokens(form):
+        return "不是文字"
+    if answer["answer_policy"] != "exact_word":
+        return "這題不是逐字比對，補寫法沒有用"
+    if answer.get("wrong_value") and _units(form) == _units(answer["wrong_value"]):
+        return "是陷阱答案"
+    if not (set(_units(form)) <= spoken or set(_canon(form)) <= spoken):
+        return "字不在錄音裡"
+    return "超過字數上限" if count_words(form) > limit else None
+
+
 def _allowed(form, answer, spoken, limit):
-    """AI 建議的寫法能不能補：要是文字題，字都在對話裡，沒超過字數，也不是陷阱答案。"""
-    if not isinstance(form, str) or not _tokens(form) or answer["answer_policy"] != "exact_word":
-        return False
-    if answer.get("wrong_value") and _tokens(form) == _tokens(answer["wrong_value"]):
-        return False
-    return count_words(form) <= limit and set(_tokens(form)) <= spoken
+    return _refused(form, answer, spoken, limit) is None
+
+
+def _canon(s):
+    """拆成字，英美拼法算同一個。"""
+    return [spellings(w)[0] for w in _tokens(s)]
+
+
+def _units(s):
+    """拆成字，英美拼法、數字的英文和阿拉伯數字都算同一個；序數不算，third 不是 3。"""
+    words, out, i = _canon(s), [], 0
+    while i < len(words):
+        end = next((j for j in range(len(words), i, -1) if number_word_to_digits(" ".join(words[i:j])) is not None), None)
+        out.append(number_word_to_digits(" ".join(words[i:end])) if end else words[i])
+        i = end or i + 1
+    return out
 
 
 def _numbers(s):
-    """寫法裡的數字，英文和阿拉伯數字算同一個；序數另外算，third 不是 three。"""
-    words, out, i = _tokens(s), [], 0
-    while i < len(words):
-        end = next((j for j in range(len(words), i, -1) if number_word_to_digits(" ".join(words[i:j])) is not None), None)
-        if end:
-            out.append(number_word_to_digits(" ".join(words[i:end])))
-        elif words[i] in ORDINALS or re.search(r"[0-9]", words[i]):
-            out.append(words[i])
-        i = end or i + 1
-    return out
+    """寫法裡的數字；序數另外算，third 不是 three。"""
+    return [w for w in _units(s) if w in ORDINALS or re.search(r"[0-9]", w)]
 
 
 def _contains(long, short):
@@ -67,12 +82,13 @@ def _same_answer(form, answer):
     """像不像同一個答案多寫或少寫幾個字：和某個已收的寫法一方包含另一方，數字也和標準答案一樣（#421）。"""
     if _numbers(form) != _numbers(answer["answer"]):
         return False
-    mine, *known = ([spellings(w)[0] for w in _tokens(x)] for x in (form, answer["answer"], *answer["accepted"]))
+    mine, *known = (_canon(x) for x in (form, answer["answer"], *answer["accepted"]))
     return any(_contains(mine, k) or _contains(k, mine) for k in known)
 
 
 def _spoken(script):
-    return set(_tokens(" ".join(t["text"] for t in script["turns"])))
+    text = " ".join(t["text"] for t in script["turns"])
+    return {*_canon(text), *_units(text)}
 
 
 def unlisted(d, findings):
@@ -153,8 +169,8 @@ def fix_answers(d, gate, flags, out, add=True, can_rewrite=True, extra=()):
         forms = [x.strip() if isinstance(x, str) else x for x in reply["add"]] if side in ("answers", "unsure") and isinstance(reply.get("add"), list) else []
         able = [x for x in forms if q in by_id and _allowed(x, by_id[q], spoken, limit)]
         if is_extra:
-            able = [x for x in able if not matches_answer(by_id[q]["answer_policy"], x, listed[q])]
-            if not able and (forms or side != "unsure"):    # 已經收了、程式把關不過、或判成別的答案：維持原樣
+            able = [x for x in able if _same_answer(x, by_id[q]) and not matches_answer(by_id[q]["answer_policy"], x, listed[q])]
+            if not able:                                    # 沒列寫法、已經收了、程式把關不過、或判成別的答案：維持原樣
                 continue
         good = [x for x in able if _same_answer(x, by_id[q])] if side == "answers" else []
         doubtful = [x for x in able if x not in good]
@@ -166,10 +182,9 @@ def fix_answers(d, gate, flags, out, add=True, can_rewrite=True, extra=()):
             ruled.append({"finding": f, "forms": forms, "limit": limit})
             out(f"    {q} 建議的寫法超過字數上限（{limit} 字），照規則不收：{'、'.join(forms)}")
             findings.append({"question_id": q, "fix_in": "over_limit", "forms": forms})
-        elif side == "unsure" or doubtful:
-            said = reply.get("reason") if side == "unsure" else None
-            reason = said.strip() if isinstance(said, str) and said.strip() else "AI 沒寫原因" if side == "unsure" else "和已收的寫法用字或數字對不上，程式不自動補"
-            unsure.append({"finding": f, "forms": doubtful or [x for x in forms if isinstance(x, str)], "reason": reason, "extra": is_extra})
+        elif side == "unsure" or doubtful or (side == "answers" and not good):
+            shown = doubtful or [x for x in forms if isinstance(x, str)]
+            unsure.append({"finding": f, "forms": shown, "reason": _why(side, reply, shown, by_id[q], spoken, limit), "extra": is_extra})
         elif not (good and add):
             talk.append(f)
             out(f"    {q or '整段對話'} 問題在對話")
@@ -187,6 +202,16 @@ def fix_answers(d, gate, flags, out, add=True, can_rewrite=True, extra=()):
         record = {"set_id": d.name, "added": [{"question_id": q, "accepted": v} for q, v in sorted(fixes.items())], "findings": findings}
         (d / "answer_fix.json").write_text(dumps(record) + "\n", encoding="utf-8")
     return Fixed(talk, ruled, unsure, bool(fillable) and write)
+
+
+def _why(side, reply, forms, answer, spoken, limit):
+    """拿不準的原因：AI 說的，加上每個寫法被程式哪一條擋下。"""
+    said = reply.get("reason") if side == "unsure" else None
+    why = [said.strip() if isinstance(said, str) and said.strip() else "AI 沒寫原因"] if side == "unsure" else []
+    for x in forms:
+        rule = _refused(x, answer, spoken, limit) or (None if _same_answer(x, answer) else "和已收的寫法用字或數字對不上")
+        why += [f"程式不補 {x}：{rule}"] if rule else []
+    return "；".join(why) or "AI 說能收，但沒列出能用的寫法"
 
 
 def unsure_text(x):

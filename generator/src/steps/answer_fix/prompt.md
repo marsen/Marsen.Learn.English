@@ -27,8 +27,8 @@ Some problems come from the reviewer, some from a test taker who had not seen th
   4. It stays within the word limit in the instruction.
   List those forms in "add".
 - "transcript": you are sure the form is a different answer that also fits the gap, or the conversation itself really has a problem (it contradicts itself, or it leaves the answer open).
-- "unsure": anything else. If you hesitate about any of the four points, or between the other two choices, choose "unsure" and a person will decide. List the forms you hesitate about in "add".
-- Only list forms made of words spoken in the transcript. Never list a wrong value, or a form that gives the trap answer.
+- "unsure": anything else. If you hesitate about any of the four points, or between the other two choices, choose "unsure" and a person will decide. Always list those forms in "add". A problem that is not about a missing written form belongs under "transcript", not "unsure".
+- For "answers", only list forms made of words spoken in the transcript (British or American spelling, and a spoken number written in digits, both count as spoken). Never list a wrong value, or a form that gives the trap answer.
 
 ## What you must produce
 Reply with ONE JSON object and nothing else (no code fences, no commentary):
