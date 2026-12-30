@@ -368,7 +368,7 @@ plan 回覆有超字數的可接受答案時：標準答案本身在上限內（
 - **審稿和盲答寫出沒收的寫法**：自動模式、填空題、還沒錄音時，每次 AI 審稿後把審稿 info 級的 `ambiguity` 意見，和盲答寫了、清單沒收的寫法（先濾掉超字數、陷阱答案），跟被擋的意見一起問一次 AI（`answer_fix`）。都沒有就不多叫 AI
   - 意思一樣（`answers`）、過得了程式把關：補進 `answer_fix.json` 再重審。沒被擋過的不用人確認。info 和盲答的一次 `run` 只自動補一次，之後還有就停下等人
   - 別的答案或對話有問題（`transcript`）：被擋的意見照舊重寫對話；info 和盲答的維持原樣
-  - 其他（`unsure`、過不了把關、info 和盲答的 AI 沒回）：不補、不重寫，停下列出是哪個寫法、為什麼。不收就 `accept <set> ai_review --note "理由"`，再跑同一行 `run` 會往下走。寫法全部超字數的照規則不收，不停；info 和盲答的是陷阱答案、已經收了的也不停
+  - 其他（`unsure`、過不了把關、info 和盲答的 AI 沒回）：不補、不重寫，停下列出是哪個寫法、為什麼。不收就 `accept <set> ai_review --note "理由"`，再跑同一行 `run` 會往下走；要收就先把寫法加進 `answer_fix.json` 的 `added`（格式 `{"question_id": "q08", "accepted": ["cooking"]}`，沒有這個檔就自己建），跑 `run <set> --from ai_review --force --text claude` 重審，再 `accept`。寫法全部超字數的照規則不收，不停；info 和盲答的是陷阱答案、已經收了的也不停
   - AI 呼叫失敗或中途中斷：info 和盲答的記成待確認，直接再跑仍會停，重審判斷完就自動拿掉
   - 只有 `run` 自己做的審稿才會問：手動跑 `generate ai_review` 之後再 `run`，審稿已是最新會略過，不會問 info 和盲答；要問就 `run <set> --from ai_review --force --text claude`
   - 一次 `run` 最多審 4 次、判斷 4 次、因審稿重寫對話 1 次
