@@ -48,6 +48,7 @@ _DECIMAL = re.compile(rf"(?P<n>{_NUM}|[1-9]\d{{3,6}})\.(?P<frac>\d+){_TAIL}")
 _WHOLE = re.compile(rf"(?P<head>[A-Za-z]?[a-z]{{2,}}-)?(?P<n>{_NUM})(?P<to>-to-(?P<n2>[1-9]\d{{0,2}}))?{_TAIL}")
 _HANGING = re.compile(r"(?P<n>[1-9]\d{0,2})-")
 _LONG = re.compile(rf"(?P<n>\d{{4,}}){_TAIL}")
+_YEAR_LIKE = re.compile(r"1\d{3}|20\d{2}")
 
 _WHOSE = "the my your our his her their its whose what which a this that these those any and or correct right wrong new old same full is".split()
 _ID_KIND = ("booking order customer ticket student serial flight membership member card reference licence license passport account policy invoice ID phone telephone mobile product model tracking catalogue registration "
@@ -262,10 +263,15 @@ def _dates(s):
         s.bad(m[0], "日期", DATE_FIX)
 
 
+def _article_before(before):
+    m = re.search(r"(?<![\w'’-])([Aa])n? $", before)
+    return m if m and (m[1] == "a" or _STARTS.search(before[:m.start()])) else None
+
+
 def _article(s, a, piece, said):
     """數字前的 a／an 要配念法：an £8、an 11-day、an 1800s；£1,100 念 one thousand，是 a。"""
-    m = re.search(r"(?<![\w'’-])([Aa])n? $", s.text[:a])
-    if not m or piece[0] not in "£0123456789" or not said.strip() or m[1] == "A" and not _STARTS.search(s.text[:m.start()]):
+    m = _article_before(s.text[:a])
+    if not m or piece[0] not in "£0123456789" or not said.strip() or _YEAR_LIKE.fullmatch(piece):      # 1870 由 _long 報
         return
     right = m[1] + ("n" if said.startswith(("eight", "eleven")) else "")
     if m[0].strip() != right:
@@ -420,6 +426,10 @@ def _whole(s, a, b, core, m):
 def _long(s, a, b, core, m, quantities):
     """沒有逗號的 4 位以上數字，不是年份的：看得出是數量，或是句子最後的編號，才知道怎麼念。"""
     n, after = m["n"], s.text[b:]
+    article = _article_before(s.text[:a])
+    if article and _YEAR_LIKE.fullmatch(core):
+        s.bad(article[0] + core, "看不出是年份還是數量", f'if it is a quantity, write it with a comma ({article[1]} {int(n):,}); if it is a year, put it after the noun ("a building from the year {n}", "built in {n}")')
+        return _reading_digits(n)
     if _EXTENSION.search(s.text[:a]):
         s.bad(core, "電話號碼", f"write an extension in words, digit by digit ({_reading_digits(n)})")
         return _reading_digits(n)

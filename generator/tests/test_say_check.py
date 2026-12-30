@@ -335,6 +335,26 @@ def test_the_article_follows_how_the_number_is_said(right, rest):
         assert "a／an" in message and f'write "{cased(right)} {rest.split()[0]}' in fix
 
 
+@pytest.mark.parametrize("noun", "building letter car house book ship boat record article visitor metre".split())
+@pytest.mark.parametrize("number", ["1870", "1845", "1923", "2000", "1100"])
+def test_a_bare_year_or_quantity_after_an_article_is_blocked(number, noun):
+    for article in ("a", "an", "A", "An"):
+        text = f"{article} {number} {noun} was here." if article[0] == "A" else f"It was {article} {number} {noun}."
+        (message, fix), = say_problems(text)
+        assert "看不出是年份還是數量" in message and f"({article[0]} {int(number):,})" in fix and f"built in {number}" in fix and 'write "a' not in fix.lower(), text
+
+
+@pytest.mark.parametrize("text, said", [
+    ("It has a 1,870-seat hall.", "It has a one thousand eight hundred and seventy-seat hall."),
+    ("Write a 2000-word essay.", "Write a two thousand-word essay."),
+    ("It's a 1,870 metre track.", "It's a one thousand eight hundred and seventy metre track."),
+    ("It's a building from the year 1870.", "It's a building from the year eighteen seventy."),
+    ("The hall was built in 1870.", "The hall was built in eighteen seventy."),
+])
+def test_the_way_out_of_a_bare_year_or_quantity_passes(text, said):
+    assert say_problems(text) == [] and words(spoken.say_numbers(spoken.prep(text))) == words(said)
+
+
 def test_a_letter_or_a_code_is_not_an_article():
     for text in ("She got Grade A 8 times.", "It's an extra £8.", "Is it bus A? 8 people asked.", "It's a mid-18th-century house.", "He is a B-A-L-E, not a 07700 900 418."):
         assert not [m for m, _ in say_problems(text) if "a／an" in m], text
