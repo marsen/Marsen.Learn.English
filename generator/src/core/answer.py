@@ -42,6 +42,7 @@ AFTER_ANSWER = ("in", "at", "on", "for", "to", "from", "with", "of", "over", "ba
 # 題目句空格後面印了這種週期，次數就看得出來，times 可以省略（#421）
 _PERIOD_AFTER = re.compile(r"\s*(?:a|per|each|every)\s+(?:day|week|month|year)(?![\w'’-])", re.IGNORECASE)
 ARTICLE_RULE = "a leading a/an/the is also right if the whole answer stays within the word limit"
+TIMES_RULE = "the form already prints the period, so the count alone, in words or digits, is also right by rule even if it reads less smoothly: do not report it"
 
 
 def instruction_limit(paper):

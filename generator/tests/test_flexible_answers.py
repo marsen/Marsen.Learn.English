@@ -6,10 +6,11 @@ import pytest
 
 from src import orchestrator
 from src.content import load_content
-from src.core.answer import NUMBER_WORDS, article_variants, full_key, matches_answer
+from src.core.answer import NUMBER_WORDS, TIMES_RULE, article_variants, full_key, matches_answer
 from src.core.meta import load_meta
 from src.core.report import build_report
-from src.steps.answer_fix import _allowed, _numbers, _same_answer, _spoken, fix_answers, read_fixes, unlisted
+from src.steps.ai_review import build_ai_review_prompt
+from src.steps.answer_fix import _allowed, _numbers, _same_answer, _spoken, build_prompt, fix_answers, read_fixes, unlisted
 
 from .test_ai_review import ok_response
 from .test_auto import cli
@@ -116,6 +117,11 @@ def test_numbers_are_compared_by_value():
     ("my neighbors told me", "my neighbours", word("neighbors"), True),
     ("about three times a month", "3", word("three times"), True), ("21 people", "twenty-one", word("21 people"), True),
     ("the third time", "3", word("three times"), False), ("three times", "3rd", word("three times"), False), ("thirteen", "3", word("three times"), False),
+    ("send me a voicemail", "voice mail", word("voicemail"), True), ("leave a voice mail", "voicemail", word("voice mail"), True),
+    ("leave a voice-mail", "a voicemail", word("voice mail"), True), ("a neighbour hood", "neighborhood", word("neighbour hood"), True),
+    ("use my voice, mail is slow", "voicemail", word("voice mail"), False), ("my voice and mail", "voicemail", word("voice mail"), False),
+    ("mail voice", "voicemail", word("voice mail"), False), ("a voicemail", "voice box", word("voicemail"), False), ("room 1 4", "14", word("room 1"), False),
+    ("voicemail, no, email", "voice mail", word("email", wrong_value="voicemail"), False),
     ("the continental, please", "continental breakfast", word("continental"), False),
     ("four times, no, three times", "4 times", word("three times", wrong_value="four times"), False),
 ])
@@ -242,6 +248,23 @@ def test_an_info_finding_that_is_another_answer_changes_nothing(tmp_path, fake, 
     code, _, err = run(d)
     assert code == 0 and "重寫" not in err and len(fake.calls()) == 2
     assert not (d / "answer_fix.json").exists() and "review_blocked" not in load_meta(d)
+
+
+def test_a_complaint_about_a_listed_form_waits_for_a_person(tmp_path, fake):
+    """嫌清單收太寬：被擋的停下、不重寫；info 維持原樣（見 test_an_info_finding_that_is_another_answer_changes_nothing）。"""
+    d = ready(tmp_path)
+    queue(fake, tmp_path, review(d, WARN), {"fixes": [judged("unsure", "coursebooks", reason="the listed form is too loose")]})
+    code, _, err = run(d)
+    assert code == 1 and "「coursebooks」" in err and "too loose" in err and "重寫對話" not in err and len(fake.calls()) == 2
+
+
+@pytest.mark.parametrize("a, after, told", [(word("six times", trap="none"), "a week.", True), (word("six times", trap="none"), ".", False), (word("twice", trap="none"), "a week.", False)])
+def test_both_ai_steps_are_told_the_bare_count_is_right(tmp_path, a, after, told):
+    plan, paper, script = {"answers": [a]}, paper_of(after), {"turns": [{"id": "t1", "speaker": "A", "text": "Six times a week."}], "evidence": []}
+    (tmp_path / "script.json").write_text(json.dumps(script))
+    files = {"plan.json": plan, "paper.json": paper, "script.json": script}
+    assert (TIMES_RULE in build_ai_review_prompt(files.get, load_content(), tmp_path)) is told
+    assert (TIMES_RULE in build_prompt([], full_key(plan, paper, {}, articles=False), script, paper)) is told
 
 
 def test_a_blocked_finding_with_an_unspoken_word_stops_without_a_rewrite(tmp_path, fake):

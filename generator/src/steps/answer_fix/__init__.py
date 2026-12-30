@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 from ...core.events import logged_generate
-from ...core.answer import ARTICLE_RULE, count_words, full_key, instruction_limit, matches_answer, number_word_to_digits, read_added, read_fixes, takes_article
+from ...core.answer import ARTICLE_RULE, TIMES_RULE, count_words, full_key, instruction_limit, matches_answer, number_word_to_digits, read_added, read_fixes, takes_article, times_variants
 from ...core.jsonio import dumps, read_json
 from ...core.normalize import normalize
 from ...core.prompt_kit import fill, read_step_prompt, section_of
@@ -22,6 +22,7 @@ from ..ai_review import _form
 
 FIXABLE = "ambiguity"
 ORDINALS = ("first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth")
+LONGEST_NUMBER = 5      # nine hundred and ninety nine；不設上限的話，整段對話拆字會慢到好幾秒
 
 
 class Fixed(NamedTuple):
@@ -41,15 +42,26 @@ def _refused(form, answer, spoken, limit):
         return "不是文字"
     if answer["answer_policy"] != "exact_word":
         return "這題不是逐字比對，補寫法沒有用"
-    if answer.get("wrong_value") and _units(form) == _units(answer["wrong_value"]):
+    if answer.get("wrong_value") and "".join(_units(form)) == "".join(_units(answer["wrong_value"])):
         return "是陷阱答案"
-    if not (set(_units(form)) <= spoken or set(_canon(form)) <= spoken):
+    if not (_said(_units(form), spoken) or _said(_canon(form), spoken)):
         return "字不在錄音裡"
     return "超過字數上限" if count_words(form) > limit else None
 
 
 def _allowed(form, answer, spoken, limit):
     return _refused(form, answer, spoken, limit) is None
+
+
+def _pairs(words):
+    """緊鄰的兩個字合寫成一個字；有數字的不合（1 4 不是 14）。"""
+    return [spellings(a + b)[0] if (a + b).isalpha() else None for a, b in zip(words, words[1:])]
+
+
+def _said(words, spoken):
+    """每個字對話裡都有；分寫的兩個字，對話說的是合寫也算（voice mail、voicemail）。"""
+    joined = [False, *(p in spoken for p in _pairs(words)), False]
+    return all(w in spoken or joined[i] or joined[i + 1] for i, w in enumerate(words))
 
 
 def _canon(s):
@@ -61,7 +73,7 @@ def _units(s):
     """拆成字，英美拼法、數字的英文和阿拉伯數字都算同一個；序數不算，third 不是 3。"""
     words, out, i = _canon(s), [], 0
     while i < len(words):
-        end = next((j for j in range(len(words), i, -1) if number_word_to_digits(" ".join(words[i:j])) is not None), None)
+        end = next((j for j in range(min(len(words), i + LONGEST_NUMBER), i, -1) if number_word_to_digits(" ".join(words[i:j])) is not None), None)
         out.append(number_word_to_digits(" ".join(words[i:end])) if end else words[i])
         i = end or i + 1
     return out
@@ -87,8 +99,10 @@ def _same_answer(form, answer):
 
 
 def _spoken(script):
+    """對話裡有的字，加上同一句裡緊鄰兩個字的合寫；中間有標點或換人說話的不合。"""
     text = " ".join(t["text"] for t in script["turns"])
-    return {*_canon(text), *_units(text)}
+    chunks = [c for t in script["turns"] for c in re.split(r"[^\w\s'’-]|\s-+\s", t["text"])]
+    return {*_canon(text), *_units(text), *(p for c in chunks for p in _pairs(_canon(c)) if p)}
 
 
 def unlisted(d, findings):
@@ -121,7 +135,7 @@ def _over_limit_only(forms, answer, spoken, limit):
 
 def build_prompt(problems, plan, script, paper, section=1):
     answers = "\n".join(f"- {a['question_id']}: answer={a['answer']!r}; also accepted={a['accepted']}; marking={a['answer_policy']}"
-                        + (f"; {ARTICLE_RULE}" if takes_article(a) else "")
+                        + (f"; {ARTICLE_RULE}" if takes_article(a) else "") + (f"; {TIMES_RULE}" if times_variants(a, paper) else "")
                         + (f"; wrong value spoken first={a['wrong_value']!r}" if a.get("wrong_value") else "") for a in plan["answers"])
     listed = "\n".join(f"{n}. {f['question_id']}: {f.get('message', '')}" for n, f in enumerate(problems, 1))
     transcript = "\n".join(f"{t['id']} {t['speaker']}: {t['text']}" for t in script["turns"])
