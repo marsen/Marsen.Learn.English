@@ -1,8 +1,9 @@
 """步驟：script（AI）— 寫對話逐字稿
-讀：plan.json、paper.json（組回檔案時補收「some／my＋答案」要看題目卷）　寫：script.json
+讀：plan.json、paper.json（組回檔案時補收「some／my＋答案」要看題目卷；skeleton.json 看要不要接數字和念法的說明，#414）　寫：script.json
 以答案清單為唯一依據寫對話，並為每個答案標出證據（evidence）。給 AI 的 prompt 樣板在同資料夾的 prompt.md。
 """
 
+from ...core.amounts import amounts_note
 from ...core.answer import find_lead_forms
 from ...core.choice import is_choice, option_text, paper_text, questions_of
 from ...core.jsonio import jn
@@ -10,6 +11,7 @@ from ...core.locale import locale_of
 from ...core.notes import with_notes
 from ...core.read_as import READ_AS_NOTE, has_long_number
 from ...core.prompt_kit import fill, label_of, read_step_prompt, speakers_text
+from ...core.say_check import SAY_NOTE
 from ...core.template import show_template
 from ...errors import AssembleError
 from ..base import Step
@@ -79,9 +81,15 @@ def build_choice_script_prompt(topic, plan, profile):
     })
 
 
-def build_script_prompt(topic, plan, profile):
-    if is_choice(plan["answers"]):
-        return build_choice_script_prompt(topic, plan, profile)
+def build_script_prompt(topic, plan, profile, skeleton=None):
+    """骨架有 amounts、say_rules 的（#414），把說明接在最後面；不寫進 prompt*.md，改那些檔舊題組會過期。"""
+    skeleton = skeleton or {}
+    prompt = build_choice_script_prompt(topic, plan, profile) if is_choice(plan["answers"]) else _fill_in_prompt(topic, plan, profile)
+    notes = [n for n in (amounts_note(skeleton.get("amounts")), SAY_NOTE if skeleton.get("say_rules") else "") if n]
+    return "\n\n".join([prompt.rstrip(), *notes]) + "\n" if notes else prompt
+
+
+def _fill_in_prompt(topic, plan, profile):
     topic = with_notes(topic, plan)
     variant = next(v for v in topic["variants"] if v["id"] == plan["variant"])
     lo, hi = profile["target_words"]["value"]
@@ -153,6 +161,6 @@ def _assemble(load, input, set_id):
 
 STEP = Step(
     name="script", kind="ai", needs=["plan.json", "paper.json"], produces="script.json", stage="script", chain="script", response="script", retries=True,
-    prompt=lambda load, topic, profile: build_script_prompt(topic, load("plan.json"), profile),
+    prompt=lambda load, topic, profile: build_script_prompt(topic, load("plan.json"), profile, load("skeleton.json")),
     assemble=_assemble,
 )

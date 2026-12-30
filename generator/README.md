@@ -106,6 +106,7 @@ uv run python -m src preview results/sets/s4-coral-0001 --open   # 看題目卷�
 
 - **主題**：主題檔的 `"section": 4` 是唯一依據。14 個主題、各 2 個情境（#314），28 套完整考卷剛好每個情境用一輪；要出更多套可以再用，但每個情境出現的次數要接近（最多和最少差不超過 1），出題挑用得最少的情境。S4 的**筆記表由 AI 每套自己寫**（見下一條）；現有主題檔的 `form.rows` 是「這個情境已經問過的句子」和句型示範，新主題可以不寫（要寫的話每個欄位帶 `only_variants: [<情境 id>]`，兩個情境不共用、段標題也不同）。情境一律是大學課堂（`setting` 寫哪門課、第幾年、這堂講什麼；#284 要求開場像大學講課，不能是對民眾的公開講座），各帶自己的 `announce`（播報念的「You will hear a lecture about …」整句）。`form.title`、`title`、`about` 兩個情境共用，寫成主題層級。`speakers` 只放一位講者 A。`tests/test_topics_s4.py` 檢查這些。配方和考試設定在 `content/recipes/section4.json`、`content/exam-profile-section4.json`，Section 1 的檔案不受影響。新增主題照〈新增或替換〉的步驟。
 - **筆記表（#405）**：plan 那一步同時寫 10 句筆記、段標題和答案，存在 `plan.json` 的 `form`，題目卷從它組出來。抽題時把這個情境問過的句子和答案（主題檔的句子，加上同一個 `sets/` 裡同情境的各套）凍結在 `skeleton.json` 的 `notes.asked`，重複的（答案相同，或實詞重疊 6 成以上）擋下、自動重寫 plan。所以**同一個情境不要同時出兩套，等前一套 plan 寫好再抽下一套**；不同 worktree 的 `results` 互相看不到。考試設定的 `notes_source` 是開關；骨架沒有 `notes` 的舊題組照舊用主題檔的筆記，不會過期。
+- **講稿的大數、小數（#414）**：講稿自然帶 2–3 個大數或小數（`2.5 million visitors`、`3.7 metres`），只給人聽，不當答案。抽題時程式挑講法（millions／thousands、measure／percent，同情境用得最少的優先，抽到沒用上的也算用過），並把同一個 `sets/` 裡同**主題**各套講稿用過的大數、小數、價格凍結在 `skeleton.json` 的 `amounts`；寫稿時接在 prompt 最後面請 AI 避開，同情境重複的由 V28 擋下、自動重寫。所以**同一個主題要等前一套講稿寫好再抽下一套**；不同 worktree 的 `results` 互相看不到；這段說明在 `src/core/amounts.py`，改了題組不會標過期。骨架沒有 `amounts` 的舊題組不查、不補。
 - **看和舊的套重不重複**：`uv run python -m src notes-compare results/sets/s4-infant-0003`（只讀），逐題列出和同情境各套的句子、答案。換句話說問同一件事程式判不出來，要人看。
 - **選角**：只選一個聲音（講者 A），中年或老年，不拼字；`revoice`、`cast --recast` 也只換講者 A。
 - **AI 寫稿和審稿**：plan 用 `prompt.s4-notes.md`（筆記表由 AI 寫的題組），舊題組的 plan 和所有題組的 script、ai_review 用各自資料夾裡的 `prompt.s4.md`；盲答和補答案沿用 `prompt.md`。#284 改了 Section 1 的 `ai_review/prompt.md`（審稿指示第 6 條），現有 Section 1 題組的 AI 審稿會標過期，要重跑 AI 審稿（`run --from ai_review --force`）；Section 1 的 plan、script、盲答指示沒有動。
@@ -427,7 +428,7 @@ tests/              測試（fixtures 測試資料、golden 回歸基準；golde
 
 ### 號碼的念法（錄音前的文字處理）
 
-逐字稿照寫數字，錄音前由 `speech/common/spoken.py` 的 `prep` 改成口語念法，逐字稿、答案、`set.json` 都不動。順序：稿子寫明的念法（`read_as`）→ 拼字 → 電話（一位一位、0 念 oh、double／triple，#250）→ 年份（#313）→ 數量（#315）→ 4 位以上的號碼一位一位念 → 金額（單位念在後面，#250）。非 Kokoro 的聲音再經 `say_numbers` 把剩下的阿拉伯數字改成英文字（Kokoro 自己會念）。
+逐字稿照寫數字，錄音前由 `speech/common/spoken.py` 的 `prep` 改成口語念法，逐字稿、答案、`set.json` 都不動。順序：稿子寫明的念法（`read_as`）→ 拼字 → 電話（一位一位、0 念 oh、double／triple，#250）→ 年份（#313）→ 數量（#315）→ 4 位以上的號碼一位一位念 → 金額（單位念在後面，#250；`£2.5 million` 念 2.5 million pounds，#414）。非 Kokoro 的聲音再經 `say_numbers` 把小數（#414）和剩下的阿拉伯數字改成英文字（Kokoro 自己會念）。
 
 **稿子寫明念法（#310）**：對話拿號碼的分組說事時（"Seventeen, not seventy"、"It ends in sixteen"），那一輪在 `script.json` 加 `read_as`，錄音照分組念：
 
@@ -439,6 +440,15 @@ tests/              測試（fixtures 測試資料、golden 回歸基準；golde
 - 只能用在 4 位以上的獨立號碼，電話、金額不能寫。`read_as` 不會進 `set.json`。
 - **V26**：一輪有 4 位以上的號碼，前後各兩輪講到的兩位數（teen／ty 的字，或兩位數字）剛好是號碼的一段，這一輪就要寫 `read_as`，分組裡也要有那一段；分組接起來要等於號碼。**Section 1 擋下；Section 2～4 只警示**（不擋、不觸發重寫）：講稿常有大數字（`12000 visitors` 旁邊講 `twenty years`），很容易剛好對上。年份（#313）、看得出是數量的（#315，`12000 visitors`）不算。沒有 `ielts_section` 的舊題組當 Section 1。
 - **V27 筆記表（#405，擋）**：只查筆記表由 AI 寫的 Section 4。每句剛好一個空格、不在句首、6–16 字；3–4 段、每段至少 2 句；答案是一個小寫英文字、10 個不同、不出現在題目卷其他地方；拼法照國家。plan 收回覆時就查過（另外查和問過的重不重複），驗證再查是抓手改的 `plan.json`；它是 plan 的問題，不會自動重寫稿子。規則在 `src/core/notes.py`。
+- **V28 講稿的大數、小數（#414，擋）**：只查骨架有 `amounts` 的 Section 4。至少一個大數（1,000 以上的數量）或小數，價格（`£4.99`）不算達成；值不能和同情境的舊講稿一樣（`2.5 million` 和 `2,500,000` 算一樣）；不能在答案的證據句或講出 `wrong_value` 的句子；沒過會自動重寫稿子。規則在 `src/core/amounts.py`。
+- **V29 念法（#414，擋）**：認得的寫法才放行，認不出來的就擋、帶著改法自動重寫。只查骨架有 `say_rules` 的題組（這版以後抽的，四個 section 都查）；舊題組結果不變。規則在 `src/core/say_check.py`：
+  1. 每個含數字的片段要是認得的寫法：電話、email、拼字、`read_as`、看得出來的年份和年代、`1,450`、`3.7 metres`、`7:30`、序數、`£2.50`／`£1450`／`£2.5 million`、句尾、緊接在編號名詞後面的編號（`The number is 38165.`；`It's 38165.` 要前 4 輪提過編號）
+  2. 4 個字母以下的字、緊接數字的字要在詞表 `src/core/say_words.txt`（一行一字；大寫開頭的是人名地名）；縮寫只准清單內的（OK、UK、ID、a.m.、Mr…）。`5 km`、`200 ha`、`Sept`、`NASA`、`&`、`the 60s` 都要寫成字。常見字被擋就在詞表加一行；這一套的答案、筆記、題目裡的字不用加
+  3. 照第 1 點該念的字，要和送進語音引擎的文字完全一樣
+  - 會擋的例子：`¥500`、`£10 Million`、`£10 up to £20 million`、`3200 bridges`、`the 1987 flood`、`7.30`、`£4.99 strikes us`、`the £60 one`、`the £90 million set aside`（分不出該念 pound 還是 pounds）、`1000s of`、`The number had fallen to 4550`、`rose from 1250 to 1870`、`Call 111`、`extension 214`、`It ends in 1845`（要寫 `read_as`）
+  - 金額後面接東西：`a`／`the`＋金額＋名詞表（`say_check.py` 的 `_PRICED`，只收單數可數名詞）的字才放行，念 pound；`the` 的那種，名詞後面還要是標點、介詞、助動詞這類清單內的字。`an extra £10 fee` 一律擋，寫 `an extra fee of £10`。常見的東西被擋就加進名詞表
+  - 只保證非 Kokoro 的聲音念得對
+  - 寫稿說明（`SAY_NOTE`）由程式接在 prompt 最後面，`prompt*.md` 沒改。要加嚴時把 `SAY_RULES` 加 1、舊的照 1 跑，已抽的題組結果才不會變
 - 寫稿 prompt：答案裡有 4 位以上號碼的題組，程式在答案表後面接一段說明（`src/core/read_as.py` 的 `READ_AS_NOTE`），`prompt.md` 沒改，舊題組不會過期。AI 審稿的逐字稿在有 `read_as` 的輪次後面加 `[spoken as: …]`。
 - 舊題組補念法：手改 `script.json` 加 `read_as`（文字不動）→ `accept <set> script --note "…"` → `run <set> --from validate --force --text claude`，錄音只重念補了的那幾句；在完整考卷裡的再用 `exam` 重組。
 
@@ -460,11 +470,12 @@ tests/              測試（fixtures 測試資料、golden 回歸基準；golde
 - 4～7 位、開頭不是 0，後面緊接單位或可數名詞（people、visitors、students、members、species、years、degrees、kilometres、hectares、words…，也可以用連字號：`a 2000-word essay`）：`12000 visitors` → twelve thousand visitors
 - 4～7 位、開頭不是 0，前面緊接 about、around、approximately、roughly、nearly、almost、over、more than、less than、fewer than、up to、at least、as many as、a total of、an estimated、population of、reached、totalled：`about 12000` → about twelve thousand（`What about 1205?`、`How about 1205` 不算）
 - 範圍：後面的數有證據、用 to／and／or／連字號接、前面比後面小：`12000 to 15000 visitors`、`between 12000 and 15000 people`。兩個都是數量、中間是 `-`／`–` 的念 to：`3000-4000 species`、`2,000-3,000 people` → two thousand to three thousand people（`a 2000-word essay` 接單位的連字號不換）
-- 不算的：`It's 5218`、`Was that 12000?`、`Room 1205`、`Rooms 1205 to 1210`、`number 46182`、`zip code 90210`、`at 1430 hours`、開頭是 0 或 8 位以上的號碼、小數（`1,450.5` 不動）、後面黏字母的（`1,450kg`、`the 1,001st`、`1,000s` 不動）
+- 不算的：`It's 5218`、`Was that 12000?`、`Room 1205`、`Rooms 1205 to 1210`、`number 46182`、`zip code 90210`、`at 1430 hours`、開頭是 0 或 8 位以上的號碼、小數（`1,450.5` 照小數念，#414）、後面黏字母的（`1,450kg`、`the 1,001st`、`1,000s` 不動）
 
 1000～2099 有時間提示字的照年份念（`around 1500 people` → fifteen hundred people，`in 1990 people…` 是年份），沒有的照數量念（`1990 people` → one thousand nine hundred and ninety people）。已知會誤判成年份的數量（#313 規則先套）：`around 1847 members` → eighteen forty-seven members、`around 1450 degrees` → fourteen fifty degrees、`between 1200 and 1500 people` → twelve hundred and fifteen hundred people、`by 1850 people had left` → eighteen fifty people；`around`、`by` 本身有歧義（`around 1850 people began to…` 是年份），程式不處理，逃生口是把稿子寫成千分位（`around 1,847 members`），千分位一律照數量念。英式念法加 and：`12050` → twelve thousand and fifty。
 非 Kokoro 的聲音以前會把 `1,450` 念成 one,four hundred and fifty、`2,000` 念成 two,zero，`say_numbers` 現在把千分位當一個數（金額留下的 `1,250 pounds` 也一樣）。
 **錄音檢查**：`check.words` 先換年份、數量，再把數字接起來（Whisper 寫的 `1, 450` 接成 `1450` 後不再當數量，會照一位一位比，抓得到）。聽到的字多算一種讀法：4～7 位、開頭不是 0 的都當數量、而且先換數量再換年份（Whisper 常把 `1,450` 寫成 `1450`，`around 1450` 不能被當成年份），三種取漏字率低的。年份規則先換掉的數（稿子 `around 1500 people` 念 fifteen hundred people），Whisper 常寫 `around 1,500 people`：只有 1,000～2,099、前面緊接年份提示字的千分位，聽到的字再多一種「去掉逗號照原規則換」的讀法；`It's 5218` 聽到 `5,218`（號碼念成數量）不去逗號，照樣抓得到。英美拼法（#331）不算漏字：稿子是英式（licence、colour、centre、organise、travelled、programme…），Whisper 常寫美式，比對前兩邊都換成同一個寫法（`check.us_spelling`：幾條限制過的規則加一張字表，four／for、here／her、filled／filed 這種不是拼法變體的不會被當成同一個字）。另外稿子念到的 thousand／million／billion 聽到的字一個都不能少，少了就判「大數字沒念對」：一句 25 個字只漏一個 thousand，漏字率過不了門檻。Whisper 把念錯的數量寫回 `1,450` 時仍抓不到，要靠人聽。
+**帶量級的金額、小數（#414）**：`£2.5 million` → 2.5 million pounds、（thousand、million、billion、trillion；所有聲音）。金額形容後面的名詞時念 pound：`a £2.5 million project`、`the £10 deposit`、`£2.5-million bridge`；`the £12 applies` 這種後面是動詞、介系詞的照舊念 pounds。非 Kokoro 的聲音，小數逐位念：`3.7 metres` → three point seven metres、`2.05 per cent` → two point zero five per cent、`4.5%` → four point five per cent。要有證據才算小數：後面有單位、per cent、times、out of、量級；0 開頭、有千分位、小數 3 位以上；前面有 about、over… 而且不像時間；`from 1.4 to 3.7 metres`、`1.5 to 2 metres` 的前一個數跟著算（後一個是整數時只認 1～3 位）。沒證據的不動（`at 7.30`、`a 4.3 drawn from 2,000`、`Version 2.5.1`）。不處理 `$`、`€`、`2.5m`、`3bn`。改這裡的念法前先比對已錄音的片段：錄音文字會變就會過期，要改成寫稿時擋（V29）。錄音檢查：Whisper 把 3.7 metres 寫成 `3.7m`、`km`、`kg`、`km/h`、`2.5m`（million）時，照稿子有的單位展開再比，不算錯；聽到的字每個小數都當小數，`.5` 當 `0.5`；稿子念到的 point 少一個就判「小數沒念對」，trillion 也和 million 一樣不能少。
 已知會誤判成數量的（碰到就寫 `read_as`，最先套，蓋得過去）：提示字後面的號碼（`over 1205`、`up to 1205`）、號碼後面剛好接名詞（`Room 1205 students`）、沒有空格的列舉（`101,102`）。看不出是數量、又想念成數量的（`The figure was 12000.`），把稿子寫成千分位 `12,000`。
 
 ### 指紋鏈與過期

@@ -66,7 +66,7 @@ def reply(skeleton, rows=None):
 def script_reply(plan):
     """一份過得了驗證的講稿：每題一段，答案句彼此隔 35 個字以上。"""
     fill = "They then spent a while explaining how the work had been organised and why nobody had tried it that way in earlier projects of this kind anywhere else in the region at all."
-    turns = [{"id": "t1", "speaker": "A", "text": "Good morning, everyone. Today we carry on with our course on early speech."}]
+    turns = [{"id": "t1", "speaker": "A", "text": "Good morning, everyone. Today we carry on with our course on early speech. The archive now holds 48,500 recordings."}]
     evidence = []
     for i, a in enumerate(plan["answers"], 2):
         quote = f"What they wrote down was {a['answer']}."
