@@ -24,7 +24,7 @@ from .core.jsonio import dumps, loads, read_json
 from .core.notes import paper_from_plan
 from .core.report import VERDICT_LABEL, build_report, gate_line, write_report
 from .core.events import REVIEW_REDO, log_event
-from .core.meta import MAX_RETRIES, REVIEW_REDO_LIMIT, audio_fingerprint, check_chain, count_rewrite, drop_blocked, has_meta, load_meta, read_set, record_over_limit, record_unsure, reset_retries, retry_allowed
+from .core.meta import MAX_RETRIES, REVIEW_REDO_LIMIT, audio_fingerprint, check_chain, count_rewrite, drop_blocked, drop_unjudged, has_meta, load_meta, read_set, record_over_limit, record_unsure, reset_retries, retry_allowed
 from .errors import ProviderError, StepError
 from .runner import run_step
 from .steps import STEPS, step_by_name
@@ -375,7 +375,11 @@ def _review_gate(d, content, flags, out):
     gate = [f for f in report["gate"] if f not in pending]     # 這次審稿擋的，只有這些會自動處理
     rewritten = flags.get("review-rewritten") is True or any(flags.get(v) for v in REDO_FLAG.values())
     asked = rewritten or flags.get("review-extra") is True
-    extra = [] if asked or not is_auto(flags) or _is_choice_set(d) or _recorded(d, content) else unlisted(d, (report.get("ai") or {}).get("findings") or [])
+    can_ask = not asked and is_auto(flags) and not _is_choice_set(d) and not _recorded(d, content)
+    extra = unlisted(d, (report.get("ai") or {}).get("findings") or []) if can_ask else []
+    if can_ask and not extra:
+        drop_unjudged(d)
+        pending = build_report(d, content).get("pending") or []
     if not gate and not extra:
         return _stop_for_waiting(d, content, out) if pending else 0
 
@@ -411,9 +415,13 @@ def _review_gate(d, content, flags, out):
         talk, ruled, unsure, added = fix_answers(d, gate, flags, out, add=not final, can_rewrite=flags.get("review-rewritten") is not True, extra=extra)
     except ProviderError as e:
         out(f"    判斷問題在哪一邊時失敗：{e}")
-        if not gate:                                       # 沒有被擋的意見時，直接再跑會略過審稿，沒收的寫法就沒人看
+        if extra:                                          # 不記下來，直接再跑會略過審稿，沒收的寫法就沒人看
+            drop_unjudged(d)
+            record_unsure(d, [{**f, "unjudged": True, "message": f"{f.get('message', '')}　還沒判斷能不能收：AI 呼叫失敗，重審（run --from ai_review --force）會再判斷"} for f in extra])
             out(f"    要再判斷一次：python -m src run {d} --from ai_review --force --text claude")
         return 1
+    if extra:
+        drop_unjudged(d)
     if unsure:
         _log_redo(d, "unsure", [{"finding": x["finding"], "fix_in": "unsure", "reason": unsure_text(x)} for x in unsure])
         record_unsure(d, [{**x["finding"], "message": f"{x['finding'].get('message', '')}　拿不準：{unsure_text(x)}"} for x in unsure if x["extra"]])

@@ -53,12 +53,12 @@ def test_every_count_gets_exactly_four_forms(n, spelled):
         assert {given, *accepted(word(given))} == four
 
 
-@pytest.mark.parametrize("after", ["a week.", "per day", "each year", "every month", "A Month"])
+@pytest.mark.parametrize("after", ["a week.", "per day", "each year", "every month", "A Month", "a month, bills not included.", "a week (on average)", "a week - mostly mornings", "a month ."])
 def test_period_words_after_the_gap(after):
     assert "three" in accepted(word("three times"), paper_of(after))
 
 
-@pytest.mark.parametrize("after", ["", ".", "in total.", "a visit", "a weekend", "a week-long course", "a month's course", "a month’s course", "and a month later", "monthly"])
+@pytest.mark.parametrize("after", ["", ".", "in total.", "a visit", "a weekend", "a week-long course", "a month's course", "a month’s course", "a year ago.", "a day trip", "a week or so", "a month/year", "a school year", "a week on average", "and a month later", "monthly"])
 def test_without_a_period_right_after_the_gap_nothing_is_added(after):
     assert accepted(word("three times"), paper_of(after)) == []
 
@@ -101,6 +101,8 @@ def test_numbers_never_get_an_article():
     ("cash", word("credit card"), False), ("bank card", word("credit card"), False),
     ("three", word("three times"), True), ("3", word("three times", "3 times"), True),
     ("third", word("three times"), False), ("thirteen", word("three times"), False), ("four times", word("three times"), False), ("times", word("three times"), False),
+    ("three weeks", word("three times", "3 times", "3", "three"), False), ("3 months", word("three times", "3 times", "3", "three"), False),
+    ("three visits", word("three times", "three"), False), ("3", word("three times"), True), ("3 times", word("three times"), True), ("three people", word("three"), True),
     ("two", word("twice", "two times"), False), ("platform 4", word("platform"), False), ("floor", word("third floor"), False), ("third floor", word("floor"), False),
 ])
 def test_a_form_must_share_its_words_and_numbers_with_the_key(form, a, same):
@@ -308,11 +310,75 @@ def test_nothing_unlisted_means_no_extra_call(tmp_path, fake):
     assert run(d)[0] == 0 and len(fake.calls()) == 1
 
 
-def test_a_failed_call_says_how_to_ask_again(tmp_path, fake):
+def test_after_a_failed_call_the_same_command_still_stops_until_judged(tmp_path, fake):
     d = ready(tmp_path)
     queue(fake, tmp_path, review(d, INFO))
     code, _, err = run(d)
     assert code == 1 and "--from ai_review --force" in err
+    n = len(fake.calls())
+    code, _, err = run(d)
+    assert code == 1 and "還沒判斷" in err and len(fake.calls()) == n
+    queue(fake, tmp_path, review(d, INFO), {"fixes": [judged("answers", "books")]}, review(d))
+    assert run(d, "--from", "ai_review", "--force")[0] == 0
+    assert read_fixes(d) == {"q08": ["books"]} and "review_blocked" not in load_meta(d)
+
+
+def test_a_failed_call_can_be_followed_by_a_clean_review_or_accepted(tmp_path, fake):
+    d = ready(tmp_path)
+    queue(fake, tmp_path, review(d, INFO))
+    assert run(d)[0] == 1
+    queue(fake, tmp_path, review(d, INFO))
+    assert run(d, "--from", "ai_review", "--force")[0] == 1
+    assert len(load_meta(d)["review_blocked"]) == 1                    # 又失敗：不重複記
+    queue(fake, tmp_path, review(d))
+    assert run(d, "--from", "ai_review", "--force")[0] == 0 and "review_blocked" not in load_meta(d)
+    queue(fake, tmp_path, review(d, INFO))
+    assert run(d, "--from", "ai_review", "--force")[0] == 1
+    assert cli("accept", d, "ai_review", "--note", "不收")[0] == 0 and run(d)[0] == 0
+
+
+def test_an_info_form_with_an_unspoken_word_the_ai_accepts_waits_for_a_person(tmp_path, fake):
+    d = ready(tmp_path)
+    info = {**INFO, "question_id": "q07", "message": "'Northgate branch' would be marked wrong."}      # 對話沒說 branch
+    queue(fake, tmp_path, review(d, info), {"fixes": [judged("answers", "Northgate branch")]})
+    code, _, err = run(d)
+    assert code == 1 and "程式不補 Northgate branch：字不在錄音裡" in err and "重寫對話" not in err and len(fake.calls()) == 2
+    assert not (d / "answer_fix.json").exists() and cli("accept", d, "ai_review", "--note", "不收")[0] == 0 and run(d)[0] == 0
+
+
+def twice_set(tmp_path, answer, said, *blind):
+    d = ready(tmp_path)
+    a = word(answer, trap="none")
+    for name, body in (("plan", {"answers": [a]}), ("paper", paper_of()), ("check", {"answers": [{"question_id": "q01", "answer": blind[0], "alternatives": list(blind[1:])}]}),
+                       ("script", {"turns": [{"id": "t1", "speaker": "A", "text": said}], "evidence": []})):
+        (d / f"{name}.json").write_text(json.dumps(body))
+    return d
+
+
+@pytest.mark.parametrize("answer, said, form", [("twice", "Probably twice a month.", "two times"), ("twice", "Probably twice a month.", "2 times"),
+                                                ("once", "Just once a month.", "one time"), ("once", "Just once a month.", "1 time"), ("twice", "Twice, the last two times.", "two times")])
+@pytest.mark.parametrize("side", ["answers", "unsure"])
+def test_twice_written_as_two_times_is_asked_but_never_added(tmp_path, fake, answer, said, form, side):
+    d = twice_set(tmp_path, answer, said, form)
+    (x,) = unlisted(d, [])
+    assert repr(form) in x["message"]
+    queue(fake, tmp_path, {"fixes": [judged(side, form)]})
+    fixed = fix_answers(d, [], {"text": "claude"}, lambda m: None, extra=[x])
+    assert not fixed.added and fixed.unsure[0]["forms"] == [form] and f"錄音說的是 {answer}" in fixed.unsure[0]["reason"] and read_fixes(d) == {}
+
+
+@pytest.mark.parametrize("answer, said, forms", [("twice", "Probably twice a month.", ["three times", "two", "2", "one time", "second time"]),
+                                                 ("telephone", "By telephone.", ["phone"]), ("crops", "They grew crops.", ["crop", "plants"])])
+def test_other_unspoken_blind_forms_are_not_asked(tmp_path, answer, said, forms):
+    assert unlisted(twice_set(tmp_path, answer, said, *forms), []) == []
+
+
+def test_another_unit_is_never_added(tmp_path, fake):
+    d = twice_set(tmp_path, "three times", "Three times a month. I have been here three weeks.", "three weeks")
+    assert unlisted(d, []) == []
+    queue(fake, tmp_path, {"fixes": [judged("answers", "three weeks")]})
+    fixed = fix_answers(d, [], {"text": "claude"}, lambda m: None, extra=[{**INFO, "question_id": "q01"}])
+    assert not fixed.added and fixed.unsure == [] and read_fixes(d) == {}
 
 
 @pytest.mark.parametrize("case", ["recorded", "manual", "choice", "asked", "rewritten"])

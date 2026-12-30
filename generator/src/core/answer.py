@@ -39,8 +39,8 @@ LEAD_WORDS = ("some", "my", "your", "our", "his", "her")
 DETERMINERS = (*ARTICLES, *LEAD_WORDS, "their")
 # 答案後面接這些字，答案本身就是完整的名詞（some medicine in there）；接別的字可能還沒說完（our harbour shop），不補
 AFTER_ANSWER = ("in", "at", "on", "for", "to", "from", "with", "of", "over", "back", "here", "there", "who", "told", "said", "recommended", "went", "is", "are", "was", "were")
-# 題目句空格後面印了這種週期，次數就看得出來，times 可以省略（#421）
-_PERIOD_AFTER = re.compile(r"\s*(?:a|per|each|every)\s+(?:day|week|month|year)(?![\w'’-])", re.IGNORECASE)
+# 題目句空格後面印了這種週期，次數就看得出來，times 可以省略（#421）。週期後面要是句尾或標點，a year ago、a day trip 不是週期
+_PERIOD_AFTER = re.compile(r"\s*(?:a|per|each|every)\s+(?:day|week|month|year)\s*(?:\Z|[.,;:!?()…–—]|-\s)", re.IGNORECASE)
 ARTICLE_RULE = "a leading a/an/the is also right if the whole answer stays within the word limit"
 TIMES_RULE = "the form already prints the period, so the count alone, in words or digits, is also right by rule even if it reads less smoothly: do not report it"
 
@@ -121,12 +121,12 @@ def _count_of(s):
 
 
 def _printed_after(paper, qid):
-    """題目卷上空格後面緊接著印的字。"""
+    """題目卷上空格後面印的字；後面還有別的空格就用底線占位。"""
     for r in paper.get("rows") or []:
         parts = r.get("parts") or []
-        for p, after in zip(parts, parts[1:]):
+        for i, p in enumerate(parts, 1):
             if p.get("blank") == qid:
-                return str(after.get("text") or "")
+                return " ".join("____" if x.get("blank") else str(x.get("text") or "") for x in parts[i:])
     return ""
 
 

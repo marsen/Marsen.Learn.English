@@ -35,7 +35,16 @@ def record(meta, findings, review, basis, at):
     for f in findings:
         if any(same(f, x) for x in open_items(meta)):
             continue
-        meta.setdefault(KEY, []).append({**{k: f.get(k) for k in _FIELDS}, "at": at, "review": review, "basis": basis})
+        meta.setdefault(KEY, []).append({**{k: f.get(k) for k in _FIELDS}, "at": at, "review": review, "basis": basis, **({"unjudged": True} if f.get("unjudged") else {})})
+
+
+def drop_unjudged(meta):
+    """上次沒判斷到的寫法（AI 呼叫失敗，#421）這次判斷過了：移除那幾筆。放行過的留著。"""
+    kept = [x for x in meta.get(KEY) or [] if x.get("released") or not x.get("unjudged")]
+    if kept:
+        meta[KEY] = kept
+    else:
+        meta.pop(KEY, None)
 
 
 def drop(meta, findings, review):

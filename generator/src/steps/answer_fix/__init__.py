@@ -22,6 +22,8 @@ from ..ai_review import _form
 
 FIXABLE = "ambiguity"
 ORDINALS = ("first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth")
+UNSPOKEN = "字不在錄音裡"
+COUNTS = {("2", "times"): "twice", ("1", "time"): "once"}
 LONGEST_NUMBER = 5      # nine hundred and ninety nine；不設上限的話，整段對話拆字會慢到好幾秒
 
 
@@ -45,7 +47,7 @@ def _refused(form, answer, spoken, limit):
     if answer.get("wrong_value") and "".join(_units(form)) == "".join(_units(answer["wrong_value"])):
         return "是陷阱答案"
     if not (_said(_units(form), spoken) or _said(_canon(form), spoken)):
-        return "字不在錄音裡"
+        return UNSPOKEN
     return "超過字數上限" if count_words(form) > limit else None
 
 
@@ -91,11 +93,24 @@ def _contains(long, short):
 
 
 def _same_answer(form, answer):
-    """像不像同一個答案多寫或少寫幾個字：和某個已收的寫法一方包含另一方，數字也和標準答案一樣（#421）。"""
+    """像不像同一個答案多寫或少寫幾個字：和某個已收的寫法一方包含另一方，數字也和標準答案一樣（#421）。
+    已收的寫法只剩數字（three）時不拿來比，不然 three weeks 也算包含它；標準答案本身就是數字才比。"""
     if _numbers(form) != _numbers(answer["answer"]):
         return False
-    mine, *known = (_canon(x) for x in (form, answer["answer"], *answer["accepted"]))
-    return any(_contains(mine, k) or _contains(k, mine) for k in known)
+    known = [answer["answer"], *(x for x in answer["accepted"] if _units(x) != _numbers(x))]
+    return any(_contains(split(form), split(k)) or _contains(split(k), split(form)) for k in known for split in (_canon, _units))
+
+
+def _said_as(form, answer):
+    """two times、one time 和答案的 twice、once 同義：回傳答案的那個字，不是就 None。錄音沒這樣說，只問人，不自動補（#421）。"""
+    word = COUNTS.get(tuple(_units(form))) if isinstance(form, str) else None
+    return word if word and [word] in [_canon(x) for x in (answer["answer"], *answer["accepted"])] else None
+
+
+def _ask_person(form, answer, spoken, limit, same):
+    """只差錄音沒這樣說、要問人的寫法：two times 對 twice；same=True 時也包括像同一個答案、但有字沒說的（continental breakfast）。"""
+    rule = _refused(form, answer, spoken, limit)
+    return rule in (None, UNSPOKEN) and _said_as(form, answer) is not None or same and rule == UNSPOKEN and _same_answer(form, answer)
 
 
 def _spoken(script):
@@ -106,7 +121,7 @@ def _spoken(script):
 
 
 def unlisted(d, findings):
-    """審稿 info 級的意見，和盲答寫出、答案清單沒收而且過得了程式把關的寫法，整理成跟審稿意見一樣的格式（#421）。
+    """審稿 info 級的意見，和盲答寫出、答案清單沒收而且過得了程式把關的寫法（twice 寫成 two times 也算），整理成跟審稿意見一樣的格式（#421）。
     只看 exact_word 的題。盲答不看審稿怎麼裁決 B1、B2。"""
     d = Path(d)
     info = [f for f in findings if f.get("category") == FIXABLE and f.get("severity") == "info"]
@@ -121,7 +136,8 @@ def unlisted(d, findings):
     for b in blind:
         a = by_id.get(b.get("question_id"))
         wrote = [x.strip() for x in [b.get("answer"), *(b.get("alternatives") or [])] if isinstance(x, str)] if a else []
-        forms = [x for x in dict.fromkeys(wrote) if not matches_answer("exact_word", x, a) and _allowed(x, a, spoken, limit) and _same_answer(x, a)]
+        forms = [x for x in dict.fromkeys(wrote) if not matches_answer("exact_word", x, a)
+                 and (_allowed(x, a, spoken, limit) and _same_answer(x, a) or _ask_person(x, a, spoken, limit, same=False))]
         if forms:
             out.append({"question_id": a["question_id"], "category": FIXABLE, "severity": "info",
                         "message": f"A test taker who had not seen the key wrote {', '.join(map(repr, forms))}, which the key does not accept."})
@@ -183,10 +199,11 @@ def fix_answers(d, gate, flags, out, add=True, can_rewrite=True, extra=()):
         forms = [x.strip() if isinstance(x, str) else x for x in reply["add"]] if side in ("answers", "unsure") and isinstance(reply.get("add"), list) else []
         able = [x for x in forms if q in by_id and _allowed(x, by_id[q], spoken, limit)]
         if is_extra:
-            able = [x for x in able if _same_answer(x, by_id[q]) and not matches_answer(by_id[q]["answer_policy"], x, listed[q])]
+            forms = [x for x in forms if isinstance(x, str) and not matches_answer(by_id[q]["answer_policy"], x, listed[q])]
+            able = [x for x in forms if x in able and _same_answer(x, by_id[q]) or _ask_person(x, by_id[q], spoken, limit, same=side == "answers")]
             if not able:                                    # 沒列寫法、已經收了、程式把關不過、或判成別的答案：維持原樣
                 continue
-        good = [x for x in able if _same_answer(x, by_id[q])] if side == "answers" else []
+        good = [x for x in able if _allowed(x, by_id[q], spoken, limit) and _same_answer(x, by_id[q])] if side == "answers" else []
         doubtful = [x for x in able if x not in good]
         if good and add:
             fixes[q] = [*fixes.get(q, []), *[x for x in good if x not in fixes.get(q, [])]]
@@ -223,7 +240,7 @@ def _why(side, reply, forms, answer, spoken, limit):
     said = reply.get("reason") if side == "unsure" else None
     why = [said.strip() if isinstance(said, str) and said.strip() else "AI 沒寫原因"] if side == "unsure" else []
     for x in forms:
-        rule = _refused(x, answer, spoken, limit) or (None if _same_answer(x, answer) else "和已收的寫法用字或數字對不上")
+        rule = (f"錄音說的是 {_said_as(x, answer)}" if _said_as(x, answer) else _refused(x, answer, spoken, limit)) or (None if _same_answer(x, answer) else "和已收的寫法用字或數字對不上")
         why += [f"程式不補 {x}：{rule}"] if rule else []
     return "；".join(why) or "AI 說能收，但沒列出能用的寫法"
 

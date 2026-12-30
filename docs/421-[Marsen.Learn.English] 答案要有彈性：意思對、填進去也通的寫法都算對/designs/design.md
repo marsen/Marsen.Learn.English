@@ -27,7 +27,9 @@
 - **嫌清單收太寬的意見**：重寫對話修不到，一律當拿不準，由人決定
 - **合寫、分寫**：錄音說 voicemail，voice mail 也算有說，反過來也是；只看同一句裡緊鄰的兩個字
 - **不輕易重寫對話**：AI 明確判對話有問題（或沒回）才重寫。AI 說能收、但程式擋下的（字不在錄音裡、陷阱答案等），被擋的意見停下等人，寫出是哪一條
-- **info 和盲答不輕易停**：拿不準的要是具體、過得了把關、還沒收的寫法才停，不然維持原樣
+- **info 和盲答不輕易停**：拿不準的要是具體、過得了把關、還沒收的寫法才停，不然維持原樣。例外：AI 判能收、只差錄音沒說那個字的（continental breakfast），停下等人
+- **twice 寫成 two times、once 寫成 one time**：盲答寫了就問 AI，但錄音沒這樣說，不自動補，停下等人。別的同義詞不問
+- **判斷時 AI 呼叫失敗**：沒判斷到的寫法記成待確認，直接再跑仍會停；重審判斷完就自動拿掉
 - **只補了 info 或盲答的寫法，不佔重寫對話的那一輪**：重審若真的報出對話問題，照樣能重寫一次
 
 ## 舊題組不受影響
@@ -36,11 +38,11 @@
 
 ## 已知限制
 
-- 只認緊接在空格後面的 a／per／each／every＋day／week／month／year；daily、a fortnight、週期印在標題的都不補
+- 只認緊接在空格後面的 a／per／each／every＋day／week／month／year；而且後面要是句尾或標點（`a year ago`、`a day trip` 不算）；`a week on average`、daily、a fortnight、週期印在標題的都不補。現有題庫的次數題都符合
 - `Takes ____ a day` 這種句子，省略 times 後可能被看成數量（3 顆），程式分不出來，照補
-- 錄音沒說的字不補：題目印 Breakfast option、錄音只說 continental，continental breakfast 不自動收：審稿報 warn 就停下等人，報 info 就維持原樣
+- 錄音沒說的字不補：題目印 Breakfast option、錄音只說 continental，continental breakfast 不自動收，AI 判能收就停下等人
 - 審稿的 info 意見是一段話，程式不拆裡面的寫法：講的是已經收的寫法時，仍會多問一次 AI，但不會再補、不重審
-- 會多花 AI 額度：現有 242 套填空題組，55 套有這類意見
+- 會多花 AI 額度：現有 242 套填空題組，58 套有這類意見
 
 ## 不做
 
