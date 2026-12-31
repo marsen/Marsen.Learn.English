@@ -139,7 +139,7 @@ def to_markdown(r):
         lines += ["## 不能打包", *[f"- {gate_line(f)}" for f in r["gate"]], ""]
     if r.get("declined"):
         lines += ["## 照規則不收（不用處理）",
-                  *[f"- {x['question_id']}（標準答案 {x['answer']}）：{'、'.join(x['forms'])}　→ {x['why']}" + (f"（AI 拿不準：{x['note']}）" if x.get("note") else "") for x in r["declined"]], ""]
+                  *[f"- {x['question_id']}（標準答案 {x['answer']}）：{'、'.join(x['forms']) or x['message']}　→ {x['why']}" + (f"（AI 拿不準：{x['note']}）" if x.get("note") else "") for x in r["declined"]], ""]
     if r["reasons"]:
         lines += ["## 疑慮的原因", *[f"- {x}" for x in r["reasons"]], ""]
     if r.get("blocked"):
@@ -165,7 +165,7 @@ def to_markdown(r):
         lines += ["", "## AI 補上的可接受答案"]
         lines += [f"- {x['question_id']}：{'、'.join(x['accepted'])}" for x in r["answer_fix"]["added"]] or ["（沒有）"]
         lines += ["", "## 問題在哪一邊"]
-        lines += [f"- {x.get('question_id') or '整段對話'}：{FIX_LABEL[x['fix_in']]}" for x in r["answer_fix"]["findings"]]
+        lines += [f"- {x.get('question_id') or '整段對話'}：{FIX_LABEL[x['fix_in']]}" for x in r["answer_fix"].get("findings") or []]
     if r.get("review_redo"):
         lines += ["", "## AI 審稿擋下後的處理"]
         for e in r["review_redo"]:

@@ -247,8 +247,10 @@ def _log_redo(d, redo, located, **extra):
     log_event(d, REVIEW_REDO, 1 if redo == "stop" else 0, 0, redo=redo, findings=findings, **extra)
 
 
-def _accept_hint(d, out):
+def _accept_hint(d, out, waiting=()):
     out(f"    確認沒問題的話：python -m src accept {d} ai_review --note \"理由\"（一次放行全部）")
+    if any(x.get("category") == "ambiguity" for x in waiting) and not _is_choice_set(d):
+        out(f"    要收某個寫法的話：先別 accept，把寫法加進 {d / 'answer_fix.json'}，重審後再 accept（步驟在 generator/README.md〈答案跟聽到的一樣〉的「停下時」）")
     out(f"    確認後再跑同一行 run 會接著往下（當初用 --new 或 --force 的，改跑：python -m src run {d} --text claude）")
 
 
@@ -279,17 +281,17 @@ def _settle(d, content, flags, out, *notes):
     for n in notes:
         out(f"    {n}")
     _announce_report(d, content, out)
-    _accept_hint(d, out)
+    _accept_hint(d, out, [*gate, *pending])
     return 1
 
 
 def _list_open(d, content, out):
     """停下後沒確認就再跑 run：不重審、不修，把還沒確認的意見再列一次（含這次還在擋的）。"""
-    for x in build_report(d, content)["blocked"]:
-        if not x.get("released"):
-            out(f"      {gate_line(x)}")
+    waiting = [x for x in build_report(d, content)["blocked"] if not x.get("released")]
+    for x in waiting:
+        out(f"      {gate_line(x)}")
     _announce_report(d, content, out)
-    _accept_hint(d, out)
+    _accept_hint(d, out, waiting)
 
 
 def _rewrite_for_review(d, content, flags, out, talk, next_flags, located):
@@ -413,7 +415,8 @@ def _review_gate(d, content, flags, out):
         return 1
     if declined:
         record_declined(d, declined)
-        _log_redo(d, "declined", [{"finding": x, "fix_in": "declined", "reason": f"{x['why']}：{'、'.join(x['forms'])}"} for x in declined])
+    if refused := [x for x in declined if x["forms"]]:
+        _log_redo(d, "declined", [{"finding": x, "fix_in": "declined", "reason": f"{x['why']}：{'、'.join(x['forms'])}"} for x in refused])
     if unsure:
         _log_redo(d, "unsure", [{"finding": x["finding"], "fix_in": "unsure", "reason": unsure_text(x)} for x in unsure])
         record_unsure(d, [{**x["finding"], "message": f"{x['finding'].get('message', '')}　拿不準：{unsure_text(x)}"} for x in unsure if x["extra"]])

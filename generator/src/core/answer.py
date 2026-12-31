@@ -150,7 +150,10 @@ def times_variants(a, paper):
 def read_fixes(d):
     """answer_fix.json 裡 AI 補上的可接受答案：{題號: [寫法]}。"""
     f = Path(d) / "answer_fix.json"
-    return {x["question_id"]: x["accepted"] for x in read_json(f)["added"]} if f.exists() else {}
+    fixes = {}
+    for x in read_json(f)["added"] if f.exists() else []:                  # 人手加的可能同一題另寫一筆
+        fixes[x["question_id"]] = [*fixes.get(x["question_id"], []), *x["accepted"]]
+    return fixes
 
 
 def takes_article(a):

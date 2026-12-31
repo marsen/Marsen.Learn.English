@@ -150,6 +150,13 @@ def test_a_form_counts_as_said_only_within_one_turn(said, form, a, result):
     assert rule(said, form, a) == result
 
 
+@pytest.mark.parametrize("gb, us", [("licence", "license"), ("tyre", "tire"), ("cheque", "check"), ("practice", "practise"), ("yoghurt", "yogurt"), ("storey", "story")])
+def test_both_spellings_count_as_said(gb, us):
+    for said, form in ((gb, us), (us, gb)):
+        assert rule(f"It was my new {said}, actually.", form, word(said)) == "ok"
+        assert rule(f"It was my new {said}, actually.", f"new {form}", word(said)) == "ok"
+
+
 @pytest.mark.parametrize("said, form, a, result", [
     ("by post", "by post", word("post", "by post"), "known"), ("by post", "the post", word("post", "the post"), "known"),        # 冠詞寫法沒人說，但已經收了
     ("by post", "sent by post", word("post"), "declined"), ("by post", "?", word("post"), "never"),
@@ -438,6 +445,46 @@ def test_a_blocked_finding_with_said_and_unsaid_forms_still_waits_for_the_said_o
     assert code == 1 and "ai_review 卡住" in err and len(fake.calls()) == 2
 
 
+@pytest.mark.parametrize("blind, findings, shown", [({}, [INFO], INFO["message"]), ({"q08": {"alternatives": ["books"]}}, [], "books")])
+def test_a_form_ruled_another_answer_is_listed_with_the_reason(tmp_path, fake, blind, findings, shown):
+    d = ready(tmp_path, blind)
+    queue(fake, tmp_path, review(d, *findings), {"fixes": [judged("transcript", reason="any books is another fact")]})
+    code, _, err = run(d)
+    assert code == 0 and "停下" not in err and "個寫法，不用處理" not in err                   # 不算進「照規則不收 N 個寫法」
+    assert f"- q08（標準答案 Course books）：{shown}　→ AI 判成另一個答案，沒收：any books is another fact\n" in (d / "review-report.md").read_text(encoding="utf-8")
+    assert not (d / "events.jsonl").exists() or '"redo": "declined"' not in (d / "events.jsonl").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("finding", [INFO, WARN])
+def test_adding_a_form_by_hand_works_from_the_stop_to_the_bundle(tmp_path, fake, finding):
+    """停下 → 照 README 自己建只有 added 的 answer_fix.json → 重審 → accept → run 往下，打包讀得到。"""
+    d = ready(tmp_path, audio=True)
+    shutil.move(d / "audio", tmp_path / "audio")
+    queue(fake, tmp_path, review(d, finding), {"fixes": [judged("unsure", "books")]})
+    code, _, err = run(d)
+    assert code == 1 and "要收某個寫法的話" in err and str(d / "answer_fix.json") in err
+    assert "要收某個寫法的話" in run(d)[2]
+    (d / "answer_fix.json").write_text(json.dumps({"added": [{"question_id": "q08", "accepted": ["books"]}]}))
+    queue(fake, tmp_path, review(d))
+    code, _, err = run(d, "--from", "ai_review", "--force")
+    assert code == 1 and "這次審稿沒有再擋" in err and "Traceback" not in err
+    assert cli("accept", d, "ai_review", "--note", "books 要收")[0] == 0
+    assert run(d)[0] == 0 and read_fixes(d) == {"q08": ["books"]}
+    shutil.move(tmp_path / "audio", d / "audio")
+    code, _, err = cli("bundle", d, "--out", tmp_path / "out")
+    assert "KeyError" not in err and code == 0, err
+    q08 = next(a for a in json.loads(next((tmp_path / "out").rglob("set.json")).read_text())["answers"]["answers"] if a["question_id"] == "q08")
+    assert "books" in q08["accepted"]
+
+
+def test_a_form_added_by_hand_survives_the_next_automatic_one(tmp_path, fake):
+    d = ready(tmp_path)
+    (d / "answer_fix.json").write_text(json.dumps({"added": [{"question_id": "q08", "accepted": ["books"]}, {"question_id": "q08", "accepted": ["novels"]}]}))
+    queue(fake, tmp_path, review(d, BIOLOGY), {"fixes": [judged("answers", "biology")]}, review(d))
+    assert run(d, "--from", "ai_review", "--force")[0] == 0
+    assert read_fixes(d) == {"q08": ["books", "novels"], "q09": ["biology"]}
+
+
 def test_a_finding_next_to_a_declined_one_still_waits(tmp_path, fake):
     d = ready(tmp_path)
     other = {**WARN, "question_id": "q09", "message": "'biology' would be marked wrong."}
@@ -569,6 +616,28 @@ def test_two_times_said_about_something_else_is_asked_but_never_added(tmp_path, 
 def test_blind_forms_nobody_says_are_not_asked(tmp_path, answer, said, form):
     ask, declined = unlisted(twice_set(tmp_path, answer, said, form), [])
     assert ask == [] and [(x["forms"], x["why"]) for x in declined] == [([form], "錄音沒說過")]
+
+
+@pytest.mark.parametrize("side", ["answers", "unsure"])
+def test_the_other_spelling_of_a_spoken_word_is_added_or_waits_but_never_declined(tmp_path, fake, side):
+    d = twice_set(tmp_path, "driving licence", "I'll leave my driving licence.", "license")
+    (d / "plan.json").write_text(json.dumps({"answers": [word("driving licence", "driving license", trap="none")]}))
+    (x,), declined = unlisted(d, [])
+    assert x["form"] == "license" and declined == []                      # 盲答寫的會去問 AI，不直接列沒說過
+    blocked = {**WARN, "question_id": "q01", "message": "'licence' and 'license' would be marked wrong."}
+    queue(fake, tmp_path, {"fixes": [judged(side, "licence", "license"), judged(side, "license", problem=2)]})
+    fixed = fix_answers(d, [blocked], {"text": "claude"}, lambda m: None, extra=[x])
+    assert fixed.talk == fixed.declined == []
+    assert read_fixes(d) == ({"q01": ["licence", "license"]} if side == "answers" else {})
+    assert [y["forms"] for y in fixed.unsure] == ([] if side == "answers" else [["licence", "license"], ["license"]])
+
+
+def test_another_meaning_spelled_the_other_way_waits_for_a_person(tmp_path, fake):
+    d = twice_set(tmp_path, "story", "It's a story about a lighthouse.", "storey")
+    (x,), _ = unlisted(d, [])
+    queue(fake, tmp_path, {"fixes": [judged("unsure", "storey", reason="a storey is a floor")]})
+    fixed = fix_answers(d, [], {"text": "claude"}, lambda m: None, extra=[x])
+    assert fixed.unsure[0]["forms"] == ["storey"] and fixed.declined == [] and read_fixes(d) == {}
 
 
 def test_another_unit_is_never_added(tmp_path, fake):

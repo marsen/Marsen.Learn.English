@@ -35,11 +35,21 @@ PAIRS = [
     ("cheque", None), ("cheques", None), ("tyre", None), ("tyres", None), ("kerb", None), ("manoeuvre", "maneuver"),
     ("paediatric", "pediatric"), ("anaesthetic", "anesthetic"), ("oestrogen", "estrogen"), ("encyclopaedia", "encyclopedia"),
 ]
+# 英美拼法不同、但兩國都看得到的字：只給 answer_fix 比對「錄音有沒有說過」（same_word）。
+# 不能放進 PAIRS，不然 V23 會多擋、前導字的比對也會變。只收念法一樣的；意思會變的（story／storey）由 AI 判
+SOUND_ALIKE = [
+    *[(f"{gb}{s}", f"{us}{s}") for gb, us in (("licence", "license"), ("practice", "practise"), ("tyre", "tire"), ("cheque", "check"), ("yoghurt", "yogurt"),
+                                             ("kerb", "curb"), ("draught", "draft"), ("metre", "meter"), ("disc", "disk"), ("judgement", "judgment"),
+                                             ("doughnut", "donut"), ("instalment", "installment"), ("dialogue", "dialog"), ("jeweller", "jeweler")) for s in ("", "s")],
+    ("practiced", "practised"), ("practicing", "practising"), ("storey", "story"), ("storeys", "stories"), ("draughty", "drafty"),
+    ("ageing", "aging"), ("cosy", "cozy"), ("woollen", "woolen"), ("marvellous", "marvelous"),
+]
 # 英國寫電腦程式也用 program：同一句有這些字就不擋
 COMPUTING = {"computer", "computers", "software", "app", "apps", "code", "coding", "laptop", "install", "installed", "download",
              "downloaded", "website", "online", "spreadsheet", "programmer", "programmers", "programming", "coded"}
 _GB = {gb: us for gb, us in PAIRS}
 _US = {us: gb for gb, us in PAIRS if us}
+_ALIKE = {us: gb for gb, us in SOUND_ALIKE}
 WORD = re.compile(r"[A-Za-z]+")
 SENTENCE = re.compile(r"[^.!?]+[.!?]?")
 
@@ -55,6 +65,12 @@ def spellings(word):
     gb = _US.get(w, w)
     us = _GB.get(gb)
     return [gb, us] if us else [gb]
+
+
+def same_word(word):
+    """聽起來分不出英美拼法的字，都換成同一個寫法（含 SOUND_ALIKE）。"""
+    gb = spellings(word)[0]
+    return _ALIKE.get(gb, gb)
 
 
 def spelling_problems(texts, country):

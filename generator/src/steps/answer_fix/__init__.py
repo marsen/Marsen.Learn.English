@@ -13,7 +13,7 @@ from ...core.answer import ARTICLE_RULE, TIMES_RULE, count_words, full_key, inst
 from ...core.jsonio import dumps, read_json
 from ...core.normalize import normalize
 from ...core.prompt_kit import fill, read_step_prompt, section_of
-from ...core.spelling import spellings
+from ...core.spelling import same_word
 from ...providers.text import get_text_provider
 from ..ai_review import _form
 
@@ -84,7 +84,7 @@ def _in_a_row(form, text):
 
 def _pairs(words):
     """緊鄰的兩個字合寫成一個字；有數字的不合（1 4 不是 14）。"""
-    return [spellings(a + b)[0] if (a + b).isalpha() else None for a, b in zip(words, words[1:])]
+    return [same_word(a + b) if (a + b).isalpha() else None for a, b in zip(words, words[1:])]
 
 
 def _said(form, text):
@@ -99,7 +99,7 @@ def _said(form, text):
 
 def _canon(s):
     """拆成字，英美拼法算同一個。"""
-    return [spellings(w)[0] for w in _tokens(s)]
+    return [same_word(w) for w in _tokens(s)]
 
 
 def _units(s):
@@ -226,6 +226,8 @@ def fix_answers(d, gate, flags, out, add=True, can_rewrite=True, extra=(), add_e
         said = reply["reason"].strip() if isinstance(reply.get("reason"), str) else ""
         forms = _strings(reply["add"]) if isinstance(reply.get("add"), list) else []
         if is_extra and side == "transcript":
+            declined.append({"question_id": q, "category": f.get("category"), "message": f.get("form") or f.get("message"), "forms": [],
+                             "why": "AI 判成另一個答案，沒收" + (f"：{said}" if said else "")})
             continue
         if f.get("form") and normalize(f["form"]) not in map(normalize, forms):      # 問的是這個寫法，AI 沒回到它
             forms, side = [f["form"]], None
