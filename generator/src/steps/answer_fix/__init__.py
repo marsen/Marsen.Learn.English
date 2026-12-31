@@ -240,7 +240,8 @@ def fix_answers(d, gate, flags, out, add=True, can_rewrite=True, extra=(), add_e
         if refused:
             declined += _declined(f, {x: rules[x][1] for x in refused}, said if side == "unsure" else "")
             findings.append({"question_id": q, "fix_in": "declined", "forms": refused})
-        rest = [x for x in rules if x not in refused and not (is_extra and rules[x][0] in ("known", "never"))]
+        ignored = ("known", "never") if is_extra else ("known",) if refused and side == "answers" else ()
+        rest = [x for x in rules if x not in refused and rules[x][0] not in ignored]
         if f in talk or forms and not rest:
             continue
         if good and is_extra and not add_extra:

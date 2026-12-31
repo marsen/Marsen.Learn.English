@@ -51,6 +51,7 @@ Marsen 12/31 決定：**答案要跟聽到的一樣**。
 
 ## 已知限制
 
+- 被擋的意見提到錄音有說的寫法、AI 卻只列了沒說過的，程式看不出來，整條會列為不收；原意見仍在 `review-report.md`〈AI 發現〉看得到
 - 只認緊接在空格後面的 a／per／each／every＋day／week／month／year；而且後面要是句尾或標點（`a year ago`、`a day trip` 不算）；`a week on average`、daily、a fortnight、週期印在標題的都不補。現有題庫的次數題都符合
 - `Takes ____ a day` 這種句子，省略 times 後可能被看成數量（3 顆），程式分不出來，照補
 - 題目句印的字、錄音沒說的，也算沒說過：題目印 Breakfast option、錄音只說 continental，continental breakfast 不收

@@ -386,6 +386,23 @@ def test_a_form_nobody_says_goes_on_and_is_only_reported(tmp_path, fake, side, f
     assert "## 不能打包" not in report and run(d)[0] == 0 and len(fake.calls()) == 2
 
 
+@pytest.mark.parametrize("side, forms, code", [("answers", ["Course books", "textbooks"], 0), ("unsure", ["Course books", "textbooks"], 1), ("answers", ["Course books"], 1)])
+def test_a_listed_form_next_to_an_unsaid_one_only_stops_when_the_ai_is_unsure(tmp_path, fake, side, forms, code):
+    d = ready(tmp_path)
+    queue(fake, tmp_path, review(d, WARN), {"fixes": [judged(side, *forms)]})
+    got, _, err = run(d)
+    assert got == code and ("停下" in err) is bool(code) and "重寫" not in err and len(fake.calls()) == 2
+    assert declined_of(d) == ([("q08", ["textbooks"], "錄音沒說過")] if "textbooks" in forms else [])
+    assert WARN["message"] in (d / "review-report.md").read_text(encoding="utf-8").split("## AI 發現")[1]      # 整條不收，原意見還是看得到
+
+
+def test_the_trap_answer_next_to_an_unsaid_form_still_stops(tmp_path, fake):
+    d = ready(tmp_path)
+    queue(fake, tmp_path, review(d, {**WARN, "question_id": "q06"}), {"fixes": [judged("answers", "Tuesday", "midweek")]})
+    code, _, err = run(d)
+    assert code == 1 and "程式不補 Tuesday：是陷阱答案" in err
+
+
 def test_a_blind_form_nobody_says_is_reported_without_asking_the_ai(tmp_path, fake):
     d = ready(tmp_path, {"q08": {"alternatives": ["library books", "textbooks"]}})
     queue(fake, tmp_path, review(d))
