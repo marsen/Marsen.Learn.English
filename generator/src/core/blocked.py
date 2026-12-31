@@ -1,4 +1,5 @@
 """曾被 AI 審稿擋下的意見（#309 AC-4～7）：記在 meta.json 的 review_blocked，要人 accept ai_review 才關。
+審稿 info 級和盲答寫出沒收的寫法、AI 拿不準能不能收的，也記在這裡等人（#421）。
 這裡只有純函式：不讀寫檔案，不 import meta／report（它們會用到這裡）。
 
 每筆：question_id、category、severity、message、suggestion、at、review（那次 ai_review.json 的雜湊）、
@@ -34,11 +35,20 @@ def record(meta, findings, review, basis, at):
     for f in findings:
         if any(same(f, x) for x in open_items(meta)):
             continue
-        meta.setdefault(KEY, []).append({**{k: f.get(k) for k in _FIELDS}, "at": at, "review": review, "basis": basis})
+        meta.setdefault(KEY, []).append({**{k: f.get(k) for k in _FIELDS}, "at": at, "review": review, "basis": basis, **({"unjudged": True} if f.get("unjudged") else {})})
+
+
+def drop_unjudged(meta):
+    """上次沒判斷到的寫法（AI 呼叫失敗或中斷，#421）這次判斷過了：移除那幾筆。放行過的留著。"""
+    kept = [x for x in meta.get(KEY) or [] if x.get("released") or not x.get("unjudged")]
+    if kept:
+        meta[KEY] = kept
+    else:
+        meta.pop(KEY, None)
 
 
 def drop(meta, findings, review):
-    """這次審稿的意見判成照規則不收（超字數）：移除這次才記的那幾筆。更早就擋過的留著等人。"""
+    """這次審稿的意見判成照規則不收：移除這次才記的那幾筆。更早就擋過的留著等人。"""
     if KEY not in meta:
         return
     kept = [x for x in meta[KEY] if x.get("released") or x.get("review") != review or not any(same(x, f) for f in findings)]
@@ -62,7 +72,7 @@ def label(item, findings, gate, review, fresh):
     if not fresh:
         return "審稿已過期，還沒重審"
     if item.get("review") == review:
-        return "這次擋下"
+        return "拿不準能不能收" if item.get("severity") == "info" else "這次擋下"      # 記成 info 的只有拿不準的（#421）
     mine = [f for f in findings if f.get("question_id") == item.get("question_id")]
     alike = [f for f in mine if f.get("category") == item.get("category")]
     if any(f in gate for f in alike):
@@ -71,7 +81,9 @@ def label(item, findings, gate, review, fresh):
         top = max(alike, key=lambda f: _RANK.get(f.get("severity"), 0)).get("severity")
         if _RANK.get(top, 0) < _RANK.get(item.get("severity"), 0):
             return f"降級（{item.get('severity')} → {top}）"
-        return "照規則不收（建議的寫法超過字數上限）"      # 等級沒變卻不擋，只有這一種（over_limit）
+        if item.get("severity") == "info":
+            return "這次還是有提"
+        return "照規則不收"                                    # 等級沒變卻不擋，只有這一種（declined）
     if mine:
         return f"改類別（{item.get('category')} → {'、'.join(dict.fromkeys(str(f.get('category')) for f in mine))}）"
     return "沒再報"

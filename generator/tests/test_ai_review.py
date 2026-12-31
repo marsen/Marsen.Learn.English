@@ -203,19 +203,20 @@ def test_gate_blocks_bundle_until_released_and_new_review_resets_it(tmp_path):
     assert qgen("bundle", d, "--out", tmp_path / "o3")[0] != 0
 
 
-def test_over_limit_ruling_lets_bundle_through_until_the_next_review(tmp_path):
-    """#309：照規則不收的意見（建議的寫法只因為超字數不能補）不擋打包；只算這次審稿，重新審稿就失效。"""
-    from src.core.meta import record_over_limit
+def test_a_declined_finding_lets_bundle_through_until_the_next_review(tmp_path):
+    """#309：照規則不收的意見不擋打包；只算這次審稿，重新審稿就失效。"""
+    from src.core.meta import record_declined
+    declined = {"question_id": "q01", "category": "ambiguity", "message": "答案不唯一", "forms": ["the far end hotel"], "why": "超過字數上限（2 字）", "whole": True}
     d = stamped_fixture(tmp_path)
     bad = {**ok_response(d), "findings": [finding(), {**finding("consistency"), "question_id": "q02"}]}
     assert assemble(d, tmp_path, bad)[0] == 0
-    record_over_limit(d, [{"question_id": "q01", "category": "ambiguity", "message": "答案不唯一", "forms": ["the far end hotel"], "limit": 2}])
+    record_declined(d, [declined])
     report = build_report(d, load_content())
     assert [f["question_id"] for f in report["gate"]] == ["q02"]          # 只排除照規則不收的那一條
     assert "照規則不收" in to_markdown(report) and "the far end hotel" in to_markdown(report)
     assert qgen("accept", d, "ai_review", "--note", "q02 看過")[0] == 0      # 曾被擋的 q02 要人確認才關（#309 AC-4）
     assert assemble(d, tmp_path, {**bad, "findings": [finding()]})[0] == 0
-    record_over_limit(d, [{"question_id": "q01", "category": "ambiguity", "message": "答案不唯一", "forms": ["the far end hotel"], "limit": 2}])
+    record_declined(d, [declined])
     assert qgen("bundle", d, "--out", tmp_path / "o1")[0] == 0
     assert assemble(d, tmp_path, {**bad, "findings": [finding()], "summary": "重新審稿"})[0] == 0
     assert build_report(d, load_content())["gate"] and qgen("bundle", d, "--out", tmp_path / "o2")[0] != 0

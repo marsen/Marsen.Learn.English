@@ -8,8 +8,9 @@ import pytest
 
 from src import orchestrator
 from src.content import load_content
-from src.core.meta import drop_blocked, load_meta, record_over_limit
+from src.core.meta import load_meta, record_declined
 from src.core.report import build_report, to_markdown
+from src.steps.answer_fix import Fixed
 
 from .test_ai_review import assemble, ok_response
 from .test_auto import cli
@@ -200,10 +201,10 @@ def test_only_old_blockers_left_stops_without_any_ai(tmp_path, monkeypatch, no_a
 
 
 def fake_fix(monkeypatch, ruled=(), seen=None):
-    def fix(d, gate, flags, out, add=True, can_rewrite=True):
+    def fix(d, gate, flags, out, add=True, can_rewrite=True, extra=(), add_extra=True):
         if seen is not None:
             seen.extend(gate)
-        return [f for f in gate if f not in ruled], [{"finding": f, "forms": ["the Wittersham Road"], "limit": 2} for f in gate if f in ruled]
+        return Fixed([f for f in gate if f not in ruled], [{**f, "forms": ["the Wittersham Road"], "why": "超過字數上限（2 字）", "whole": True} for f in gate if f in ruled], [], set())
     monkeypatch.setattr(orchestrator, "fix_answers", fix)
 
 
@@ -282,9 +283,9 @@ def test_running_again_stops_before_the_recording(tmp_path, fake):
     assert fake.calls() == [] and not (d / "audio").exists()
 
 
-# ---- 照規則不收（超字數）不算曾被擋 ----
+# ---- 照規則不收不算曾被擋 ----
 
-def test_only_over_limit_goes_on_and_leaves_no_record(tmp_path, monkeypatch):
+def test_only_declined_goes_on_and_leaves_no_record(tmp_path, monkeypatch):
     fake_fix(monkeypatch, ruled=[RULED])
     d = unrecorded(tmp_path)
     review(d, tmp_path, RULED)
@@ -292,7 +293,7 @@ def test_only_over_limit_goes_on_and_leaves_no_record(tmp_path, monkeypatch):
     assert records(d) is None and report(d)["gate"] == []
 
 
-def test_over_limit_mixed_with_others_leaves_only_the_others(tmp_path, monkeypatch):
+def test_declined_mixed_with_others_leaves_only_the_others(tmp_path, monkeypatch):
     fake_fix(monkeypatch, ruled=[RULED])
     d = unrecorded(tmp_path)
     review(d, tmp_path, RULED, NEW)
@@ -300,7 +301,7 @@ def test_over_limit_mixed_with_others_leaves_only_the_others(tmp_path, monkeypat
     assert [x["question_id"] for x in records(d)] == ["q02"]
 
 
-def test_over_limit_with_an_older_blocker_still_waits(tmp_path, monkeypatch):
+def test_declined_with_an_older_blocker_still_waits(tmp_path, monkeypatch):
     fake_fix(monkeypatch, ruled=[RULED])
     d = unrecorded(tmp_path)
     review(d, tmp_path, OLD)
@@ -308,16 +309,15 @@ def test_over_limit_with_an_older_blocker_still_waits(tmp_path, monkeypatch):
     lines = []
     assert orchestrator._review_gate(d, load_content(), {"text": "claude"}, lines.append) == 1
     assert [x["question_id"] for x in records(d)] == ["q08"] and "曾被擋的 1 條等你確認" in "\n".join(lines)
-    assert [x["question_id"] for x in load_meta(d)["stages"]["ai_review"]["over_limit"]] == ["q03"]
+    assert [x["question_id"] for x in load_meta(d)["stages"]["ai_review"]["declined"]] == ["q03"]
 
 
-def test_an_older_blocker_ruled_over_limit_only_now_is_kept(tmp_path):
+def test_an_older_blocker_declined_only_now_is_kept(tmp_path):
     d = stamped_fixture(tmp_path)
     review(d, tmp_path, RULED)
     review(d, tmp_path, RULED, OTHER)
-    record_over_limit(d, [{**RULED, "forms": ["the Wittersham Road"], "limit": 2}])
-    assert [x["label"] for x in report(d)["pending"]] == ["照規則不收（建議的寫法超過字數上限）"]
-    drop_blocked(d, [RULED])
+    record_declined(d, [{**RULED, "forms": ["the Wittersham Road"], "why": "超過字數上限（2 字）", "whole": True}])
+    assert [x["label"] for x in report(d)["pending"]] == ["照規則不收"]
     assert len(records(d)) == 1
 
 

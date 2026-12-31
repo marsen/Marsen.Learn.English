@@ -1,4 +1,4 @@
-"""#257 冠詞寫法、#258 答案清單的問題只補答案、#309 只因超字數不能補的照規則不收。"""
+"""#257 冠詞寫法、#258 答案清單的問題只補答案、#309、#421 超字數或錄音沒說過的照規則不收。"""
 import json
 
 import pytest
@@ -70,17 +70,21 @@ def fix(tmp_path, monkeypatch):
         (d / f"{name}.json").write_text(json.dumps(body))
     calls = []
 
-    def run(reply, gate=GATE, add=True, ruled=None, can_rewrite=True):
+    def run(reply, gate=GATE, add=True, declined=None, can_rewrite=True, held=None):
         def generate(kind, prompt, dir):
             calls.append(prompt)
             return {"status": "done", "data": reply}
         monkeypatch.setattr("src.steps.answer_fix.get_text_provider", lambda name, model=None: {"generate": generate})
         lines = []
-        talk, out_ruled = fix_answers(d, gate, {"text": "claude"}, lines.append, add=add, can_rewrite=can_rewrite)
-        if ruled is not None:
-            ruled.extend(out_ruled)
+        talk, refused, unsure, _ = fix_answers(d, gate, {"text": "claude"}, lines.append, add=add, can_rewrite=can_rewrite)
+        if held is not None:
+            held.extend(unsure)
         else:
-            assert out_ruled == []
+            assert unsure == []
+        if declined is not None:
+            declined.extend(refused)
+        else:
+            assert refused == []
         return talk, "\n".join(lines)
     return d, run, calls
 
@@ -95,46 +99,86 @@ def test_answer_problem_only_adds_the_form(fix):
 
 
 @pytest.mark.parametrize("reply", [
-    {"fixes": [{"problem": 1, "fix_in": "answers", "add": ["around lunchtime"]}]},       # 字不在對話裡
-    {"fixes": [{"problem": 1, "fix_in": "answers", "add": ["near the bus shelter", "around lunchtime"]}]},   # 超字數之外還有別的原因
-    {"fixes": [{"problem": 1, "fix_in": "answers", "add": ["noon"]}]},                   # 陷阱答案
     {"fixes": [{"problem": 1, "fix_in": "transcript", "add": []}]},
     {"fixes": []}, {"oops": 1}, [],
     {"fixes": [{"problem": [1], "fix_in": "answers", "add": ["at lunchtime"]}]},          # 題號不是整數（#302 review 建議 1）
     {"fixes": [{"problem": {"n": 1}, "fix_in": "answers", "add": ["at lunchtime"]}]},
 ])
-def test_anything_doubtful_counts_as_a_talk_problem(fix, reply):
+def test_a_talk_ruling_or_no_usable_reply_counts_as_a_talk_problem(fix, reply):
     d, run, _ = fix
     talk, _ = run(reply)
     assert talk == GATE and read_fixes(d) == {}
 
 
-@pytest.mark.parametrize("forms", [["near the bus shelter"], ["at lunchtime, near", "the bus shelter"]])
-def test_forms_only_over_the_limit_are_ruled_out_not_sent_to_the_talk(fix, forms):
+@pytest.mark.parametrize("side", ["answers", "unsure"])
+@pytest.mark.parametrize("forms, why", [
+    (["noon"], "程式不補 noon：是陷阱答案"),
+    (["bus shelter"], "程式不補 bus shelter：和已收的寫法用字或數字對不上"),
+    (["lunchtime"], "程式不補 lunchtime：已經在答案清單裡"),
+    ([], ""),
+])
+def test_forms_the_program_refuses_wait_for_a_person_instead_of_a_rewrite(fix, side, forms, why):
     d, run, _ = fix
-    ruled = []
-    talk, text = run({"fixes": [{"problem": 1, "fix_in": "answers", "add": forms}]}, ruled=ruled)
-    assert talk == [] and ruled == [{"finding": GATE[0], "forms": forms, "limit": 2}]
-    assert "照規則不收" in text and read_fixes(d) == {}
-    assert not (d / "answer_fix.json").exists()                  # 答案沒變：不寫檔，審稿不會因此過期
+    held = []
+    talk, text = run({"fixes": [{"problem": 1, "fix_in": side, "add": forms}]}, held=held)
+    assert talk == [] and [x["forms"] for x in held] == [forms] and why in held[0]["reason"] and why in text
+    assert read_fixes(d) == {} and not (d / "answer_fix.json").exists()
 
 
-def test_over_limit_with_other_problems_records_the_split(fix):
+@pytest.mark.parametrize("side", ["answers", "unsure"])
+@pytest.mark.parametrize("forms, whys", [
+    (["near the bus shelter"], ["超過字數上限（2 字）"]), (["at lunchtime, near", "the bus shelter"], ["超過字數上限（2 字）"]),
+    (["around lunchtime"], ["錄音沒說過"]), (["midday"], ["錄音沒說過"]), (["near the bus shelter", "midday"], ["超過字數上限（2 字）", "錄音沒說過"]),
+])
+def test_forms_nobody_says_or_over_the_limit_are_declined_not_sent_to_the_talk(fix, side, forms, whys):
     d, run, _ = fix
-    ruled = []
-    talk, _ = run({"fixes": [{"problem": 1, "fix_in": "answers", "add": ["near the bus shelter"]}]}, [*GATE, CLASH], ruled=ruled)
-    assert talk == [CLASH] and [x["finding"] for x in ruled] == GATE
+    declined = []
+    talk, _ = run({"fixes": [{"problem": 1, "fix_in": side, "add": forms, "reason": "because"}]}, declined=declined)
+    assert talk == [] and [x["why"] for x in declined] == whys and sorted(f for x in declined for f in x["forms"]) == sorted(forms)
+    for x in declined:
+        assert x["whole"] is True and x["note"] == ("because" if side == "unsure" else "") and all(x[k] == GATE[0][k] for k in ("question_id", "category", "message"))
+    assert read_fixes(d) == {} and not (d / "answer_fix.json").exists()       # 答案沒變：不寫檔，審稿不會因此過期
+
+
+def test_a_talk_ruling_wins_even_if_nobody_says_the_form(fix):
+    _, run, _ = fix
+    assert run({"fixes": [{"problem": 1, "fix_in": "transcript", "add": ["midday"]}]})[0] == GATE
+
+
+@pytest.mark.parametrize("side, forms, added, held", [("answers", ["at lunchtime", "midday"], {"q01": ["at lunchtime"]}, []), ("unsure", ["at lunchtime", "midday"], {}, [["at lunchtime"]])])
+def test_a_finding_with_said_and_unsaid_forms_is_split(fix, side, forms, added, held):
+    d, run, _ = fix
+    unsure, declined = [], []
+    talk, _ = run({"fixes": [{"problem": 1, "fix_in": side, "add": forms}]}, held=unsure, declined=declined)
+    assert talk == [] and read_fixes(d) == added and [x["forms"] for x in unsure] == held
+    assert [(x["forms"], x["whole"]) for x in declined] == [(["midday"], False)]
+
+
+def test_a_name_nobody_spells_that_way_waits_for_a_person(fix):
+    """人名、地名：同音的拼法是對話沒拼清楚，不能當成照規則不收。"""
+    d, run, _ = fix
+    (d / "plan.json").write_text(json.dumps({"answers": [answer("Harlow", kind="name_spelled")]}))
+    held = []
+    run({"fixes": [{"problem": 1, "fix_in": "unsure", "add": ["Harlowe"]}]}, held=held)
+    assert "程式不補 Harlowe：錄音沒有逐字母拼出來" in held[0]["reason"]
+
+
+def test_declined_with_other_problems_records_the_split(fix):
+    d, run, _ = fix
+    declined = []
+    talk, _ = run({"fixes": [{"problem": 1, "fix_in": "answers", "add": ["near the bus shelter"]}]}, [*GATE, CLASH], declined=declined)
+    assert talk == [CLASH] and [x["question_id"] for x in declined] == ["q01"]
     findings = json.loads((d / "answer_fix.json").read_text())["findings"]
-    assert findings == [{"question_id": "q01", "fix_in": "over_limit", "forms": ["near the bus shelter"]}, {"question_id": "q02", "fix_in": "transcript"}]
+    assert findings == [{"question_id": "q01", "fix_in": "declined", "forms": ["near the bus shelter"]}, {"question_id": "q02", "fix_in": "transcript"}]
 
 
-def test_last_review_only_rules_out_and_never_adds(fix):
+def test_last_review_only_declines_and_never_adds(fix):
     d, run, _ = fix
     talk, _ = run({"fixes": [{"problem": 1, "fix_in": "answers", "add": ["at lunchtime"]}]}, add=False)
     assert talk == GATE and read_fixes(d) == {} and not (d / "answer_fix.json").exists()
-    ruled = []
-    talk, _ = run({"fixes": [{"problem": 1, "fix_in": "answers", "add": ["near the bus shelter"]}]}, add=False, ruled=ruled)
-    assert talk == [] and len(ruled) == 1
+    declined = []
+    talk, _ = run({"fixes": [{"problem": 1, "fix_in": "answers", "add": ["near the bus shelter"]}]}, add=False, declined=declined)
+    assert talk == [] and len(declined) == 1
 
 
 def test_about_to_stop_leaves_the_fixes_file_alone(fix):
@@ -158,8 +202,9 @@ def test_contradictions_never_ask_the_ai(fix):
 def test_non_word_marking_is_not_fixed_by_adding_forms(fix):
     d, run, _ = fix
     problem = {**GATE[0], "question_id": "q02"}
-    talk, _ = run({"fixes": [{"problem": 1, "fix_in": "answers", "add": ["lunchtime"]}]}, [problem])
-    assert talk == [problem] and read_fixes(d) == {}
+    held = []
+    talk, _ = run({"fixes": [{"problem": 1, "fix_in": "answers", "add": ["lunchtime"]}]}, [problem], held=held)
+    assert talk == [] and "這題不是逐字比對" in held[0]["reason"] and read_fixes(d) == {}
 
 
 def test_mixed_problems_split_and_the_report_shows_them(fix):
@@ -175,8 +220,8 @@ def test_mixed_problems_split_and_the_report_shows_them(fix):
 def test_second_round_keeps_earlier_forms(fix):
     d, run, _ = fix
     run({"fixes": [{"problem": 1, "fix_in": "answers", "add": ["at lunchtime"]}]})
-    run({"fixes": [{"problem": 1, "fix_in": "answers", "add": ["the bus"]}]})
-    assert read_fixes(d) == {"q01": ["at lunchtime", "the bus"]}
+    run({"fixes": [{"problem": 1, "fix_in": "answers", "add": ["lunchtime near"]}]})
+    assert read_fixes(d) == {"q01": ["at lunchtime", "lunchtime near"]}
 
 
 def set_of(fix_body=None):

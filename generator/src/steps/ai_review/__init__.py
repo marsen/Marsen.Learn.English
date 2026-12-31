@@ -5,7 +5,7 @@
 給 AI 的 prompt 樣板在同資料夾的 prompt.md。
 """
 
-from ...core.answer import ARTICLE_RULE, drop_over_limit, full_key, instruction_limit, note_of, read_added, takes_article
+from ...core.answer import ARTICLE_RULE, TIMES_RULE, drop_over_limit, full_key, instruction_limit, note_of, read_added, takes_article, times_variants
 from ...core.choice import option_text, paper_text, questions_of
 from ...core.jsonio import read_json
 from ...core.read_as import spoken_hint
@@ -43,7 +43,7 @@ def build_ai_review_prompt(load, content, d):
                            + (f"; writer's note: {note}" if note else ""))
         else:
             answers.append(f"- {q}: answer={a['answer']!r}; also accepted={a.get('accepted') or []}; marking={a['answer_policy']}; trap={a['trap']}"
-                           + (f"; {ARTICLE_RULE}" if takes_article(a) else "")
+                           + (f"; {ARTICLE_RULE}" if takes_article(a) else "") + (f"; {TIMES_RULE}" if times_variants(a, paper) else "")
                            + (f"; wrong value spoken first={a['wrong_value']!r}" if a.get("wrong_value") else "") + (f"; writer's note: {note}" if note else ""))
         ev_lines.append(f"- {q}: turn {e['turn']}: {e['quote']!r}" if e else f"- {q}: (no evidence recorded)")
         b = blind.get(q)

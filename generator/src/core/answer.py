@@ -39,7 +39,10 @@ LEAD_WORDS = ("some", "my", "your", "our", "his", "her")
 DETERMINERS = (*ARTICLES, *LEAD_WORDS, "their")
 # 答案後面接這些字，答案本身就是完整的名詞（some medicine in there）；接別的字可能還沒說完（our harbour shop），不補
 AFTER_ANSWER = ("in", "at", "on", "for", "to", "from", "with", "of", "over", "back", "here", "there", "who", "told", "said", "recommended", "went", "is", "are", "was", "were")
+# 題目句空格後面印了這種週期，次數就看得出來，times 可以省略（#421）。週期後面要是句尾或標點，a year ago、a day trip 不是週期
+_PERIOD_AFTER = re.compile(r"\s*(?:a|per|each|every)\s+(?:day|week|month|year)\s*(?:\Z|[.,;:!?()…–—]|-\s)", re.IGNORECASE)
 ARTICLE_RULE = "a leading a/an/the is also right if the whole answer stays within the word limit"
+TIMES_RULE = "the form already prints the period, so the count alone, in words or digits, is also right by rule even if it reads less smoothly: do not report it"
 
 
 def instruction_limit(paper):
@@ -103,7 +106,7 @@ def article_variants(answer, limit):
     words = answer.split()
     if not words or words[0].lower() in DETERMINERS or count_words(answer) + 1 > limit:
         return []
-    if answer[0].isupper() or re.search(r"[0-9]", answer) or answer.lower() in NOT_NOUNS:
+    if answer[0].isupper() or re.search(r"[0-9]", answer) or answer.lower() in NOT_NOUNS or _count_of(answer) is not None:
         return []
     out = [f"the {answer}"]
     if not answer.lower().endswith("s"):
@@ -111,10 +114,46 @@ def article_variants(answer, limit):
     return out
 
 
+def _count_of(s):
+    """次數的數值：three times、3 times、three、3 都是 3；不是整個寫成次數就是 None。"""
+    n = number_word_to_digits(re.sub(r"\s+times\Z", "", normalize(s)))
+    return None if n is None else int(n)
+
+
+def _printed_after(paper, qid):
+    """題目卷上空格後面印的字；後面還有別的空格就用底線占位。"""
+    for r in paper.get("rows") or []:
+        parts = r.get("parts") or []
+        for i, p in enumerate(parts, 1):
+            if p.get("blank") == qid:
+                return " ".join("____" if x.get("blank") else str(x.get("text") or "") for x in parts[i:])
+    return ""
+
+
+def times_variants(a, paper):
+    """答案是「數字＋times」、空格後面印了週期（____ a month）：英文或阿拉伯數字、帶不帶 times 都算對（#421）。
+    只從標準答案推；twice、once 不推。"""
+    answer = normalize(a["answer"])
+    n = _count_of(answer)
+    if a["answer_policy"] != "exact_word" or n is None or not answer.endswith(" times") or not _PERIOD_AFTER.match(_printed_after(paper, a["question_id"])):
+        return []
+    if a.get("wrong_value") and _count_of(a["wrong_value"]) == n:
+        return []
+    tens = {v: k for k, v in TENS.items()}
+    words = next((w for w, v in NUMBER_WORDS.items() if v == n), None) or (tens.get(n) or f"{tens[n // 10 * 10]}-{list(NUMBER_WORDS)[n % 10]}" if n < 100 else None)
+    given = answer.removesuffix(" times")
+    spelled = words or (given if re.search(r"[a-z]", given) else None)
+    limit = instruction_limit(paper)
+    return [x for w in (str(n), spelled) if w for x in (f"{w} times", w) if count_words(x) <= limit]
+
+
 def read_fixes(d):
     """answer_fix.json 裡 AI 補上的可接受答案：{題號: [寫法]}。"""
     f = Path(d) / "answer_fix.json"
-    return {x["question_id"]: x["accepted"] for x in read_json(f)["added"]} if f.exists() else {}
+    fixes = {}
+    for x in read_json(f)["added"] if f.exists() else []:                  # 人手加的可能同一題另寫一筆
+        fixes[x["question_id"]] = [*fixes.get(x["question_id"], []), *x["accepted"]]
+    return fixes
 
 
 def takes_article(a):
@@ -207,7 +246,7 @@ def read_added(d):
 
 
 def full_key(plan, paper, fixes, articles=True):
-    """完整的答案清單：plan 的可接受答案，加上補收的（fixes，見 read_added），再加上一般文字答案的冠詞寫法。不改動傳進來的 plan。
+    """完整的答案清單：plan 的可接受答案，加上補收的（fixes，見 read_added），再加上一般文字答案的冠詞寫法、次數省略 times 的寫法。不改動傳進來的 plan。
     articles=False 給 AI 看：冠詞用一句規則說明就好，一條條列出來它會去挑 `a posture` 這種寫法的毛病。"""
     limit = instruction_limit(paper)
     answers = []
@@ -215,6 +254,7 @@ def full_key(plan, paper, fixes, articles=True):
         accepted = [*(a.get("accepted") or []), *fixes.get(a["question_id"], [])]
         if articles and takes_article(a):
             accepted += [v for c in [a["answer"], *accepted] for v in article_variants(c, limit)]
+        accepted += times_variants(a, paper)
         known, unique = {normalize(a["answer"])}, []
         for x in accepted:
             if normalize(x) not in known:
