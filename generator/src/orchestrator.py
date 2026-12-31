@@ -9,6 +9,7 @@
 順序只在 steps/__init__.py 的 STEPS 定義，STAGES 由它衍生。
 """
 import contextlib
+import functools
 import io
 import re
 import sys
@@ -24,7 +25,7 @@ from .core.jsonio import dumps, loads, read_json
 from .core.notes import paper_from_plan
 from .core.report import VERDICT_LABEL, build_report, gate_line, write_report
 from .core.events import REVIEW_REDO, log_event
-from .core.meta import MAX_RETRIES, REVIEW_REDO_LIMIT, audio_fingerprint, check_chain, count_rewrite, drop_blocked, drop_unjudged, has_meta, load_meta, read_set, record_over_limit, record_unsure, reset_retries, retry_allowed
+from .core.meta import MAX_RETRIES, REVIEW_REDO_LIMIT, audio_fingerprint, check_chain, count_rewrite, has_meta, load_meta, read_set, record_declined, record_unsure, reset_retries, retry_allowed, set_unjudged
 from .errors import ProviderError, StepError
 from .runner import run_step
 from .steps import STEPS, step_by_name
@@ -246,28 +247,37 @@ def _log_redo(d, redo, located, **extra):
     log_event(d, REVIEW_REDO, 1 if redo == "stop" else 0, 0, redo=redo, findings=findings, **extra)
 
 
-def _rule_out_over_limit(d, ruled, out):
-    """被擋的意見全部是「建議的寫法超過字數上限」（#309）：照規則本來就不算對，不重寫對話也不重審。
-    記在 meta.json 的 ai_review（報告的 gate 依此排除，重新審稿就失效，跟 accept 一樣）和 events.jsonl 的 review_redo。
-    更早就被擋、還沒有人確認的意見不受影響，由呼叫的人決定往下走還是停。"""
-    record_over_limit(d, [{"question_id": x["finding"].get("question_id"), "category": x["finding"].get("category"),
-                           "message": x["finding"].get("message"), "forms": x["forms"], "limit": x["limit"]} for x in ruled])
-    _log_redo(d, "over_limit", [{"finding": x["finding"], "fix_in": "over_limit", "reason": f"over the {x['limit']}-word limit: {', '.join(x['forms'])}"} for x in ruled])
-    out(f"    {len(ruled)} 條意見只是建議了超過字數上限的寫法，照規則不收，不擋")
-
-
 def _accept_hint(d, out):
     out(f"    確認沒問題的話：python -m src accept {d} ai_review --note \"理由\"（一次放行全部）")
     out(f"    確認後再跑同一行 run 會接著往下（當初用 --new 或 --force 的，改跑：python -m src run {d} --text claude）")
 
 
-def _stop_for_waiting(d, content, out):
-    """這次審稿沒有新的問題，只剩曾被擋、還沒有人確認的意見（#309）：先寫報告，逐條列出，停下來等人。不呼叫 AI。"""
-    waiting = build_report(d, content)["pending"]
-    kind = "曾被擋或拿不準的" if any(x.get("severity") == "info" for x in waiting) else "曾被擋的"
-    out(f"    這次審稿沒有再擋，但{kind} {len(waiting)} 條等你確認：")
-    for x in waiting:
-        out(f"      {gate_line(x)}")
+def _split_gate(report):
+    """報告裡會擋的意見分成 (這次審稿擋的, 更早被擋或拿不準、還沒有人確認的)。"""
+    pending = report.get("pending") or []
+    return [f for f in report["gate"] if f not in pending], pending
+
+
+def _settle(d, content, flags, out, *notes):
+    """重讀報告決定：還有會擋的就寫報告、逐條列出、停下來等人；都沒有就通過。不呼叫 AI。回傳結束碼。"""
+    report = build_report(d, content)
+    gate, pending = _split_gate(report)
+    if not gate and not pending:
+        if report.get("declined"):
+            _announce_report(d, content, out)
+        return 0
+    if gate:
+        redone = flags.get("review-rewritten") is True or any(flags.get(v) for v in REDO_FLAG.values())
+        out("    自動處理後 AI 審稿還是有問題，不能打包，停下來等你處理：" if redone else "    AI 審稿有問題，不能打包，停下來等你處理：")
+        for f in gate:                                     # 有紀錄的寫出是「這次擋下」還是「這次還是擋」
+            out(f"      {gate_line(next((x for x in report.get('blocked') or [] if not x.get('released') and same(x, f)), f))}")
+    if pending:
+        kind = "曾被擋或拿不準的" if any(x.get("severity") == "info" for x in pending) else "曾被擋的"
+        out(f"    另外，更早被擋的 {len(pending)} 條也等你確認（這次審稿的狀態寫在每條後面）：" if gate else f"    這次審稿沒有再擋，但{kind} {len(pending)} 條等你確認：")
+        for x in pending:
+            out(f"      {gate_line(x)}")
+    for n in notes:
+        out(f"    {n}")
     _announce_report(d, content, out)
     _accept_hint(d, out)
     return 1
@@ -367,92 +377,58 @@ def _review_gate(d, content, flags, out):
     """AI 審稿完：報出答案或對話問題就不往下走。自動模式先處理再審。
     填空題：答案清單的問題補答案，對話的問題重寫對話。對話只重寫 1 次；重寫後再審報出的答案清單問題還能補 1 次，補完一定要再審過。
     選擇題：見 _choice_gate（#302）。
-    審稿 info 級和盲答寫出、清單沒收的寫法（unlisted，#421）也在同一次問 AI：能收就補、重審；不是同一個答案就維持原樣；其他記下來等人。每次審稿後都問，但只自動補一次。
+    審稿 info 級和盲答寫出、清單沒收的寫法（unlisted，#421）：錄音沒說過的只列報告；其他在同一次問 AI。每次審稿後都問，但只自動補一次。
     已錄音的題組（_recorded）不自動處理，停下來只印意見和 accept 指令（#375）。
     更早被擋、還沒確認的舊意見（pending，#309；內容和這次擋的一字不差的算這次的）不送去自動處理；這次沒有新的問題時，還有舊意見就停下來等人確認。回傳結束碼。"""
     report = build_report(d, content)
-    pending = report.get("pending") or []
-    gate = [f for f in report["gate"] if f not in pending]     # 這次審稿擋的，只有這些會自動處理
-    rewritten = flags.get("review-rewritten") is True or any(flags.get(v) for v in REDO_FLAG.values())
-    can_ask = is_auto(flags) and not _is_choice_set(d) and not _recorded(d, content)
-    extra = unlisted(d, (report.get("ai") or {}).get("findings") or []) if can_ask else []
-    waiting = [x for x in pending if not x.get("unjudged")]
-    extra = [f for f in extra if not any(x.get("question_id") == f["question_id"] and str(x.get("message")).startswith(f"{f['message']}　") for x in waiting)]   # 已經在等人的不再問
-    if can_ask and not extra:
-        drop_unjudged(d)
-        pending = build_report(d, content).get("pending") or []
-    if not gate and not extra:
-        return _stop_for_waiting(d, content, out) if pending else 0
-
-    def stop(*notes):
-        report = build_report(d, content)                  # 這一輪可能又記下照規則不收、拿不準的
-        pending = report.get("pending") or []
-        gate = [f for f in report["gate"] if f not in pending]
-        out("    自動處理後 AI 審稿還是有問題，不能打包，停下來等你處理：" if rewritten else "    AI 審稿有問題，不能打包，停下來等你處理：")
-        for f in gate:                                     # 有紀錄的寫出是「這次擋下」還是「這次還是擋」
-            out(f"      {gate_line(next((x for x in report.get('blocked') or [] if not x.get('released') and same(x, f)), f))}")
-        if pending:
-            out(f"    另外，更早被擋的 {len(pending)} 條也等你確認（這次審稿的狀態寫在每條後面）：")
-            for x in pending:
-                out(f"      {gate_line(x)}")
-        for n in notes:
-            out(f"    {n}")
-        _announce_report(d, content, out)
-        _accept_hint(d, out)
-        return 1
-
-    if not is_auto(flags):
-        return stop()                                      # 手動模式本來就不自動處理，不算到上限
-    if _recorded(d, content):                              # 已錄音：自動補答案、改稿、重抽都會讓成品和錄音／考卷對不上（#375）
+    gate, pending = _split_gate(report)                    # 只有這次審稿擋的會自動處理
+    stop = functools.partial(_settle, d, content, flags, out)
+    recorded, choice = _recorded(d, content), _is_choice_set(d)
+    extra = []
+    if is_auto(flags) and not choice and not recorded:
+        ask, declined = unlisted(d, (report.get("ai") or {}).get("findings") or [])
+        record_declined(d, declined)
+        waiting = [x for x in pending if not x.get("unjudged")]
+        extra = [f for f in ask if not any(x.get("question_id") == f["question_id"] and str(x.get("message")).startswith(f"{f['message']}　") for x in waiting)]   # 已經在等人的不再問
+        set_unjudged(d, [{**f, "message": f"{f['message']}　還沒判斷能不能收，重審（run --from ai_review --force）會再判斷"} for f in extra])
+    if not gate and not extra or not is_auto(flags):       # 手動模式本來就不自動處理，不算到上限
+        return stop()
+    if recorded:                                           # 已錄音：自動補答案、改稿、重抽都會讓成品和錄音／考卷對不上（#375）
         return stop("題組已錄音，不自動補答案、改稿或重抽",
                     f"真的要改稿：python -m src run {d} --from script --force --text claude（錄音會過期，要重錄）")
-    if _is_choice_set(d):
+    if choice:
         if flags.get("review-final") is True:
             _log_redo(d, "stop", [{"finding": f, "fix_in": None, "reason": ""} for f in gate], limit="all")
             return stop()
         return _choice_gate(d, content, flags, out, gate, stop)
-    final = flags.get("review-final") is True              # 填空題補完答案的最後一次審稿：只認照規則不收的，不再補、不再重寫
-    if extra:                                              # 先記再問：問到一半中斷的話，再跑同一行會略過審稿，沒收的寫法就沒人看
-        drop_unjudged(d)
-        record_unsure(d, [{**f, "unjudged": True, "message": f"{f.get('message', '')}　還沒判斷能不能收，重審（run --from ai_review --force）會再判斷"} for f in extra])
+    final = flags.get("review-final") is True              # 填空題補完答案的最後一次審稿：不再補、不再重寫
+    rewritten = flags.get("review-rewritten") is True
     try:
-        talk, ruled, unsure, added = fix_answers(d, gate, flags, out, add=not final, can_rewrite=flags.get("review-rewritten") is not True,
-                                                  extra=extra, add_extra=not final and flags.get("review-extra") is not True)
+        talk, declined, unsure, added = fix_answers(d, gate, flags, out, add=not final, can_rewrite=not rewritten,
+                                                    extra=extra, add_extra=not final and flags.get("review-extra") is not True)
     except ProviderError as e:
         out(f"    判斷問題在哪一邊時失敗：{e}")
         if extra:
             out(f"    要再判斷一次：python -m src run {d} --from ai_review --force --text claude")
         return 1
+    if declined:
+        record_declined(d, declined)
+        _log_redo(d, "declined", [{"finding": x, "fix_in": "declined", "reason": f"{x['why']}：{'、'.join(x['forms'])}"} for x in declined])
     if unsure:
         _log_redo(d, "unsure", [{"finding": x["finding"], "fix_in": "unsure", "reason": unsure_text(x)} for x in unsure])
         record_unsure(d, [{**x["finding"], "message": f"{x['finding'].get('message', '')}　拿不準：{unsure_text(x)}"} for x in unsure if x["extra"]])
-    if extra:
-        drop_unjudged(d)
-    if gate and len(ruled) == len(gate) and not added:
-        _rule_out_over_limit(d, ruled, out)
-        if build_report(d, content).get("pending"):
-            return _stop_for_waiting(d, content, out)
-        _announce_report(d, content, out)
-        return 0
-    drop_blocked(d, [x["finding"] for x in ruled])         # 混著其他意見時，照規則不收的也不留成曾被擋的意見
-    if final and talk:
-        _log_redo(d, "stop", [{"finding": f, "fix_in": None, "reason": ""} for f in gate], limit="all")
-        return stop()
+    set_unjudged(d, [])
     flags = {**flags, "force": True, **({"review-extra": True} if "extra" in added else {})}
-    if added and not talk:                                 # 只補了 extra：不佔被擋時的那一輪
-        once = {"review-rewritten": True, "review-final": flags.get("review-rewritten") is True} if gate else {}
-        return run_stages(d, content, "ai_review", "ai_review", {**flags, **once}, out=out)
-    if not talk:
-        if gate:                                           # 被擋的意見只剩拿不準的（和照規則不收的）
-            if ruled:
-                _rule_out_over_limit(d, ruled, out)
+    if talk:
+        located = [{"finding": f, "fix_in": TRANSCRIPT, "reason": ""} for f in talk]
+        if rewritten:                                      # 對話已經重寫過 1 次（#302 review 建議 2：填空題停下也記）
+            _log_redo(d, "stop", located, limit="all" if final else "script")
             return stop()
-        return _stop_for_waiting(d, content, out) if build_report(d, content).get("pending") else 0
-    located = [{"finding": f, "fix_in": TRANSCRIPT, "reason": ""} for f in talk]
-    if flags.get("review-rewritten") is True:
-        _log_redo(d, "stop", located, limit="script")      # 對話已經重寫過 1 次（#302 review 建議 2：填空題停下也記）
-        return stop()
-    return _rewrite_for_review(d, content, flags, out, talk, {**flags, "review-rewritten": True}, located)
+        return _rewrite_for_review(d, content, flags, out, talk, {**flags, "review-rewritten": True}, located)
+    if added:                                              # 只補了 extra：不佔被擋時的那一輪
+        once = {"review-rewritten": True, "review-final": rewritten} if gate else {}
+        return run_stages(d, content, "ai_review", "ai_review", {**flags, **once}, out=out)
+    return stop()
 
 
 def _auto_replan(d, content, flags, out):
@@ -487,7 +463,8 @@ def _announce_report(d, content, out):
     """審稿前一定先產出報告，並把示警數講出來（示警不能只躺在 validate／compare 的輸出裡沒人看）。"""
     r = write_report(d, content)
     if r:
-        out(f"  審稿報告：{d / 'review-report.md'}　示警 {len(r['warnings'])} 條　結論：{VERDICT_LABEL[r['verdict']]}")
+        n = sum(len(x["forms"]) for x in r["declined"])
+        out(f"  審稿報告：{d / 'review-report.md'}　示警 {len(r['warnings'])} 條　結論：{VERDICT_LABEL[r['verdict']]}" + (f"　照規則不收 {n} 個寫法，不用處理" if n else ""))
 
 
 def run_stages(set_dir, content, frm=None, until=None, flags=None, dry_run=False, out=print, info=None):

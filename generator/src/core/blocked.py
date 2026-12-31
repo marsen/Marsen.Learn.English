@@ -48,7 +48,7 @@ def drop_unjudged(meta):
 
 
 def drop(meta, findings, review):
-    """這次審稿的意見判成照規則不收（超字數）：移除這次才記的那幾筆。更早就擋過的留著等人。"""
+    """這次審稿的意見判成照規則不收：移除這次才記的那幾筆。更早就擋過的留著等人。"""
     if KEY not in meta:
         return
     kept = [x for x in meta[KEY] if x.get("released") or x.get("review") != review or not any(same(x, f) for f in findings)]
@@ -83,7 +83,7 @@ def label(item, findings, gate, review, fresh):
             return f"降級（{item.get('severity')} → {top}）"
         if item.get("severity") == "info":
             return "這次還是有提"
-        return "照規則不收（建議的寫法超過字數上限）"      # 等級沒變卻不擋，只有這一種（over_limit）
+        return "照規則不收"                                    # 等級沒變卻不擋，只有這一種（declined）
     if mine:
         return f"改類別（{item.get('category')} → {'、'.join(dict.fromkeys(str(f.get('category')) for f in mine))}）"
     return "沒再報"

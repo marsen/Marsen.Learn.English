@@ -8,6 +8,7 @@ import sys
 import pytest
 
 from src import orchestrator
+from src.core.report import gate_findings
 from src.errors import ProviderError
 from src.providers.text import get_text_provider
 from src.providers.text.claude_cli import SYSTEM_PROMPT, extract_json
@@ -351,16 +352,16 @@ def gate(tmp_path, monkeypatch):
         seen["stages"].append((frm, until, flags))
         return 0
 
-    monkeypatch.setattr(orchestrator, "build_report", lambda d, content: {"gate": seen.get("gate", GATE)})
+    monkeypatch.setattr(orchestrator, "build_report", lambda d, content: {"gate": gate_findings({"findings": seen.get("gate", GATE)}, seen.get("declined", [])), "declined": seen.get("declined")})
     monkeypatch.setattr(orchestrator, "run_step", fake_generate)
     monkeypatch.setattr(orchestrator, "run_stages", fake_stages)
     def fake_fix(d, gate, flags, out, add=True, can_rewrite=True, extra=(), add_extra=True):
         seen.setdefault("fix_add", []).append(add)
-        ruled = [{"finding": f, "forms": ["the far end hotel"], "limit": 2} for f in seen.get("ruled", [])]
+        ruled = [{"question_id": f["question_id"], "category": f["category"], "message": f["message"], "forms": ["the far end hotel"], "why": "超過字數上限（2 字）", "whole": True} for f in seen.get("ruled", [])]
         talk = seen.get("talk", [f for f in gate if f not in seen.get("ruled", [])])
         return Fixed(talk, ruled, [], {"gate"} if add and not talk and not ruled else set())
     monkeypatch.setattr(orchestrator, "fix_answers", fake_fix)
-    monkeypatch.setattr(orchestrator, "record_over_limit", lambda d, entries: seen.__setitem__("over_limit", entries))
+    monkeypatch.setattr(orchestrator, "record_declined", lambda d, entries: seen.setdefault("declined", []).extend(entries))
     monkeypatch.setattr(orchestrator, "_announce_report", lambda d, content, out: None)
     monkeypatch.setattr(orchestrator, "_is_choice_set", lambda d: seen.get("choice", False))
 
@@ -431,37 +432,37 @@ def test_gate_lets_clean_review_through(gate):
     assert seen["prompts"] == []
 
 
-# ---- #309：AI 建議的寫法只因為超字數不能補，照規則不收、放行 ----
+# ---- #309、#421：照規則不收的寫法不重審、不重寫，直接放行 ----
 
 def _redo_events(d):
     return [json.loads(x) for x in (d / "events.jsonl").read_text(encoding="utf-8").splitlines() if '"review_redo"' in x]
 
 
-def test_gate_lets_findings_only_over_the_limit_through(gate):
+def test_gate_lets_declined_findings_through(gate):
     d, seen = gate
     (d / "meta.json").write_text("{}")                           # 有 meta.json 才記 events.jsonl
     seen["ruled"] = GATE
     lines = []
     assert orchestrator._review_gate(d, {}, {"text": "claude"}, lines.append) == 0
     assert seen["stages"] == [] and seen["prompts"] == []        # 不重審、不重寫對話
-    assert seen["over_limit"] == [{"question_id": "q01", "category": "ambiguity", "message": "two answers fit", "forms": ["the far end hotel"], "limit": 2}]
+    assert [x["forms"] for x in seen["declined"]] == [["the far end hotel"]]
     (e,) = _redo_events(d)
-    assert e["redo"] == "over_limit" and e["findings"][0]["fix_in"] == "over_limit" and "照規則不收" in "\n".join(lines)
+    assert e["redo"] == "declined" and e["findings"][0]["fix_in"] == "declined" and "停下" not in "\n".join(lines)
 
 
-def test_gate_over_the_limit_on_the_last_review_still_passes(gate):
+def test_gate_declined_on_the_last_review_still_passes(gate):
     d, seen = gate
     seen["ruled"] = GATE
     assert orchestrator._review_gate(d, {}, {"text": "claude", "review-rewritten": True, "review-final": True}, lambda m: None) == 0
     assert seen["fix_add"] == [False] and seen["stages"] == []
 
 
-def test_gate_over_the_limit_with_a_talk_problem_still_rewrites(gate):
+def test_gate_declined_with_a_talk_problem_still_rewrites(gate):
     d, seen = gate
     talk = {**GATE[0], "question_id": "q02"}
     seen.update(gate=[*GATE, talk], ruled=GATE)
     assert orchestrator._review_gate(d, {}, {"text": "claude"}, lambda m: None) == 0
-    assert "over_limit" not in seen and len(seen["prompts"]) == 1
+    assert len(seen["prompts"]) == 1
     (prompt,) = seen["prompts"]
     assert "q02" in prompt and "q01" not in prompt
 

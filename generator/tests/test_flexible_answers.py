@@ -1,4 +1,4 @@
-"""#421：意思一樣的寫法要收。次數由程式補；審稿 info 級、盲答寫出沒收的寫法問 AI，拿不準就停下等人。"""
+"""#421：意思一樣的寫法要收。次數由程式補；審稿 info 級、盲答寫出沒收的寫法問 AI，錄音沒說過的只列報告，拿不準就停下等人。"""
 import json
 import shutil
 
@@ -10,7 +10,7 @@ from src.core.answer import NUMBER_WORDS, TIMES_RULE, article_variants, full_key
 from src.core.meta import load_meta
 from src.core.report import build_report
 from src.steps.ai_review import build_ai_review_prompt
-from src.steps.answer_fix import _doubts, _heard, _never, _numbers, _same_answer, _spoken, build_prompt, fix_answers, read_fixes, unlisted
+from src.steps.answer_fix import _doubts, _numbers, _rule, _same_answer, build_prompt, fix_answers, read_fixes, unlisted
 
 from .test_ai_review import ok_response
 from .test_auto import cli
@@ -114,34 +114,61 @@ def test_numbers_are_compared_by_value():
     assert _numbers("one hundred and six") == ["106"] and _numbers("3rd floor") == ["3rd"] and _numbers("twice") == []
 
 
-@pytest.mark.parametrize("said, form, a, ok", [
-    ("my neighbours told me", "my neighbors", word("neighbours"), True),          # s1-library-0012
-    ("my neighbors told me", "my neighbours", word("neighbors"), True),
-    ("about three times a month", "3", word("three times"), True), ("21 people", "twenty-one", word("21 people"), True),
-    ("the third time", "3", word("three times"), False), ("three times", "3rd", word("three times"), False), ("thirteen", "3", word("three times"), False),
-    ("send me a voicemail", "voice mail", word("voicemail"), True), ("leave a voice mail", "voicemail", word("voice mail"), True),
-    ("leave a voice-mail", "a voicemail", word("voice mail"), True), ("a neighbour hood", "neighborhood", word("neighbour hood"), True),
-    ("use my voice, mail is slow", "voicemail", word("voice mail"), False), ("my voice and mail", "voicemail", word("voice mail"), False),
-    ("mail voice", "voicemail", word("voice mail"), False), ("a voicemail", "voice box", word("voicemail"), False), ("room 1 4", "14", word("room 1"), False),
-    ("voicemail, no, email", "voice mail", word("email", wrong_value="voicemail"), False),
-    ("the continental, please", "continental breakfast", word("continental"), False),
-    ("four times, no, three times", "4 times", word("three times", wrong_value="four times"), False),
-])
-def test_spelling_and_digits_count_as_spoken(said, form, a, ok):
-    assert (_never(form, a, 2) is None and _heard(form, _spoken({"turns": [{"text": said}]}))) is ok
+def rule(said, form, a, limit=2):
+    return _rule(form, a, {"turns": [{"text": x} for x in ([said] if isinstance(said, str) else said)]}, limit)[0]
 
 
-@pytest.mark.parametrize("said, form, a, why", [
-    ("by credit card, not my debit card", "card", word("credit card", wrong_value="debit card"), "陷阱答案也可以這樣寫"),
-    ("Monday morning, not Monday afternoon", "Monday", word("Monday morning", wrong_value="Monday afternoon"), "陷阱答案也可以這樣寫"),
-    ("not vegetarian any more, vegetarian", "not vegetarian", word("vegetarian"), "多了否定的字"),
-    ("I don't smoke", "don't smoke", word("smoke"), "多了否定的字"),
-    ("about ten kilos", "ten", word("ten kilos"), "只剩數字，少了單位"), ("half past three", "three", word("half past three"), "只剩數字，少了單位"), ("three times", "3", word("three times"), "只剩數字，少了單位"),
-    ("twice, the last two times", "two times", word("twice"), "和已收的寫法用字或數字對不上"),
+@pytest.mark.parametrize("said, form, a, result", [
+    ("my neighbours told me", "my neighbors", word("neighbours"), "ok"),          # s1-library-0012
+    ("my neighbors told me", "my neighbours", word("neighbors"), "ok"),
+    ("about three times a month", "3 times", word("three times"), "ok"), ("21 people", "twenty-one people", word("people"), "doubt"),
+    ("the third time", "3", word("three times"), "declined"), ("three times", "3rd", word("three times"), "declined"), ("thirteen", "3", word("three times"), "declined"),
+    ("send me a voicemail", "voice mail", word("voicemail"), "ok"), ("leave a voice mail", "voicemail", word("voice mail"), "ok"),
+    ("leave a voice-mail", "a voicemail", word("voice mail"), "ok"), ("a neighbour hood", "neighborhood", word("neighbour hood"), "ok"),
+    ("use my voice, mail is slow", "voicemail", word("voice mail"), "declined"), ("my voice and mail", "voicemail", word("voice mail"), "declined"),
+    ("mail voice", "voicemail", word("voice mail"), "declined"), ("a voicemail", "voice box", word("voicemail"), "declined"), ("room 1 4", "14", word("room 1"), "declined"),
+    ("voicemail, no, email", "voice mail", word("email", wrong_value="voicemail"), "never"),
+    ("the continental, please", "continental breakfast", word("continental"), "declined"),
+    ("four times, no, three times", "4 times", word("three times", wrong_value="four times"), "never"),
 ])
-def test_forms_that_could_be_wrong_are_never_added_by_the_program(said, form, a, why):
-    spoken = _spoken({"turns": [{"text": said}]})
-    assert why in _doubts(form, a, spoken) and _doubts(a["answer"], a, spoken) == []
+def test_spelling_and_digits_count_as_spoken(said, form, a, result):
+    assert rule(said, form, a) == result
+
+
+@pytest.mark.parametrize("said, form, a, result", [
+    ("Probably twice a month.", "two times", word("twice"), "declined"), ("Just once.", "one time", word("once"), "declined"), ("I enjoy cookery.", "cooking", word("cookery"), "declined"),
+    ("By post, please.", "mail", word("post"), "declined"),
+    ("Just once, at one of the desks, every time.", "one time", word("once"), "declined"),       # 同一輪各說過，沒連在一起
+    (["Just once.", "One moment.", "Next time."], "one time", word("once"), "declined"),        # 在別輪各說過
+    ("Twice. I came at two. Times have changed.", "two times", word("twice"), "declined"),       # 換句了
+    ("Twice, the last two times.", "two times", word("twice"), "doubt"), (["Twice.", "The last two times?"], "2 times", word("twice"), "doubt"),
+    ("Twice, for 2 weeks.", "2", word("twice"), "declined"), ("Once, on platform 1.", "1", word("once"), "declined"),       # 只有數字：說過 2 不等於說過次數
+    ("I'm a tutor, a few evenings, online.", "online tutor", word("tutor"), "ok"), (["I'm a tutor.", "Is that online?"], "online tutor", word("tutor"), "declined"),
+    ("A large, comfortable room.", "large comfortable", word("quiet"), "doubt"),
+])
+def test_a_form_counts_as_said_only_within_one_turn(said, form, a, result):
+    assert rule(said, form, a) == result
+
+
+@pytest.mark.parametrize("said, form, a, result", [
+    ("by post", "by post", word("post", "by post"), "known"), ("by post", "the post", word("post", "the post"), "known"),        # 冠詞寫法沒人說，但已經收了
+    ("by post", "sent by post", word("post"), "declined"), ("by post", "?", word("post"), "never"),
+    ("Harlow", "Harlowe", word("Harlow", type="name_spelled"), "doubt"), ("Kenwick", "Kenwick Road Station", word("Kenwick", type="place"), "doubt"),
+    ("37 pounds", "37", {**word("37"), "answer_policy": "digits_only"}, "never"),
+])
+def test_what_is_never_declined(said, form, a, result):
+    assert rule(said, form, a) == result
+
+
+@pytest.mark.parametrize("form, a, why", [
+    ("card", word("credit card", wrong_value="debit card"), "陷阱答案也可以這樣寫"),
+    ("Monday", word("Monday morning", wrong_value="Monday afternoon"), "陷阱答案也可以這樣寫"),
+    ("not vegetarian", word("vegetarian"), "多了否定的字"), ("don't smoke", word("smoke"), "多了否定的字"),
+    ("ten", word("ten kilos"), "只剩數字，少了單位"), ("three", word("half past three"), "只剩數字，少了單位"), ("3", word("three times"), "只剩數字，少了單位"),
+    ("two times", word("twice"), "和已收的寫法用字或數字對不上"),
+])
+def test_forms_that_could_be_wrong_are_never_added_by_the_program(form, a, why):
+    assert why in _doubts(form, a) and _doubts(a["answer"], a) == []
 
 
 # ---- 收集審稿和盲答寫出、清單沒收的寫法 ----
@@ -168,16 +195,17 @@ def ready(tmp_path, blind=None, audio=False):
 def test_every_unlisted_form_that_could_be_right_is_collected(tmp_path):
     d = ready(tmp_path, {"q08": {"answer": "books", "alternatives": ["course books", "the coursebooks", "novels", "library books", "mostly course books", 3]},
                          "q06": {"alternatives": ["Tuesday"]}, "q02": {"alternatives": ["62"]}})
-    found = unlisted(d, [])
-    assert {x["question_id"] for x in found} == {"q08"} and [x["message"].split("'")[1] for x in found] == ["books", "novels", "library books"]   # 一個寫法一條
+    found, declined = unlisted(d, [])
+    assert [(x["question_id"], x["form"]) for x in found] == [("q08", "books"), ("q08", "novels")]                      # 一個寫法一條
+    assert [(x["forms"], x["why"]) for x in declined] == [(["library books"], "錄音沒說過"), (["mostly course books"], "超過字數上限（2 字）")]      # 不用問 AI
     others = [{**INFO, "question_id": "q02"}, {**INFO, "category": "naturalness"}, WARN]
-    assert unlisted(d, [INFO, *others]) == [INFO, *found]                 # 數字題、別的類別、warn 以上（本來就會處理）不收
+    assert unlisted(d, [INFO, *others])[0] == [INFO, *found]              # 數字題、別的類別、warn 以上（本來就會處理）不收
 
 
 def test_forms_already_in_the_key_are_not_sent_again(tmp_path):
     d = ready(tmp_path, {"q08": {"alternatives": ["books"]}, "q10": {"alternatives": ["the email", "e-mail"]}})
     (d / "answer_fix.json").write_text(json.dumps({"added": [{"question_id": "q08", "accepted": ["books"]}], "findings": []}))
-    assert unlisted(d, []) == []
+    assert unlisted(d, []) == ([], [])
 
 
 # ---- 整段：審稿 → 判斷 → 重審／停下 ----
@@ -340,13 +368,73 @@ def test_both_ai_steps_are_told_the_bare_count_is_right(tmp_path, a, after, told
     assert (TIMES_RULE in build_prompt([], full_key(plan, paper, {}, articles=False), script, paper)) is told
 
 
-def test_a_blocked_finding_with_an_unspoken_word_stops_without_a_rewrite(tmp_path, fake):
+def declined_of(d):
+    return [(x["question_id"], x["forms"], x["why"]) for x in load_meta(d)["stages"]["ai_review"].get("declined") or []]
+
+
+@pytest.mark.parametrize("side", ["answers", "unsure"])
+@pytest.mark.parametrize("finding", [INFO, WARN])
+def test_a_form_nobody_says_goes_on_and_is_only_reported(tmp_path, fake, side, finding):
     d = ready(tmp_path)
-    queue(fake, tmp_path, review(d, WARN), {"fixes": [judged("answers", "library book")]})
+    queue(fake, tmp_path, review(d, finding), {"fixes": [judged(side, "library book", "textbooks")]})
     code, _, err = run(d)
-    assert code == 1 and "程式不補 library book：字不在錄音裡" in err and "重寫對話" not in err and len(fake.calls()) == 2
-    assert cli("accept", d, "ai_review", "--note", "不收")[0] == 0
-    assert run(d)[0] == 0 and len(fake.calls()) == 2
+    assert code == 0 and "停下" not in err and "重寫" not in err and "照規則不收 2 個寫法，不用處理" in err and len(fake.calls()) == 2
+    assert declined_of(d) == [("q08", ["library book", "textbooks"], "錄音沒說過")] and "review_blocked" not in load_meta(d) and read_fixes(d) == {}
+    report = (d / "review-report.md").read_text(encoding="utf-8")
+    (line,) = report.split("## 照規則不收（不用處理）\n")[1].split("\n\n")[0].splitlines()
+    assert line == "- q08（標準答案 Course books）：library book、textbooks　→ 錄音沒說過" + ("（AI 拿不準：why it is hard）" if side == "unsure" else "")
+    assert "## 不能打包" not in report and run(d)[0] == 0 and len(fake.calls()) == 2
+
+
+def test_a_blind_form_nobody_says_is_reported_without_asking_the_ai(tmp_path, fake):
+    d = ready(tmp_path, {"q08": {"alternatives": ["library books", "textbooks"]}})
+    queue(fake, tmp_path, review(d))
+    code, _, err = run(d)
+    assert code == 0 and "照規則不收 2 個寫法" in err and len(fake.calls()) == 1
+    assert declined_of(d) == [("q08", ["library books"], "錄音沒說過"), ("q08", ["textbooks"], "錄音沒說過")]
+
+
+def test_declined_blind_forms_stay_when_the_ai_adds_more(tmp_path, fake):
+    d = ready(tmp_path, {"q08": {"alternatives": ["library books"]}})
+    queue(fake, tmp_path, review(d, WARN), {"fixes": [judged("answers", "textbooks")]})
+    assert run(d)[0] == 0 and [x[1] for x in declined_of(d)] == [["library books"], ["textbooks"]]
+
+
+def test_a_talk_problem_is_rewritten_even_if_nobody_says_the_form(tmp_path, fake, monkeypatch):
+    d = ready(tmp_path)
+    rewritten = []
+    monkeypatch.setattr(orchestrator, "_rewrite_for_review", lambda d, content, flags, out, talk, next_flags, located: rewritten.append(talk) or 0)
+    (tmp_path / "review.json").write_text(json.dumps(review(d, WARN)))
+    assert cli("assemble", "ai_review", d, tmp_path / "review.json")[0] == 0
+    queue(fake, tmp_path, {"fixes": [judged("transcript", "textbooks")]})
+    assert orchestrator._review_gate(d, load_content(), {"text": "claude"}, lambda m: None) == 0
+    assert rewritten == [[WARN]] and declined_of(d) == [] and len(load_meta(d)["review_blocked"]) == 1
+
+
+def test_a_blocked_finding_with_said_and_unsaid_forms_still_waits_for_the_said_one(tmp_path, fake):
+    d = ready(tmp_path)
+    queue(fake, tmp_path, review(d, WARN), {"fixes": [judged("unsure", "books", "textbooks")]})
+    code, _, err = run(d)
+    assert code == 1 and "「books」" in err and "「books、textbooks」" not in err and declined_of(d) == [("q08", ["textbooks"], "錄音沒說過")]
+    assert [f["question_id"] for f in build_report(d, load_content())["gate"]] == ["q08"] and len(load_meta(d)["review_blocked"]) == 1
+    code, _, err = run(d)
+    assert code == 1 and "ai_review 卡住" in err and len(fake.calls()) == 2
+
+
+def test_a_finding_next_to_a_declined_one_still_waits(tmp_path, fake):
+    d = ready(tmp_path)
+    other = {**WARN, "question_id": "q09", "message": "'biology' would be marked wrong."}
+    queue(fake, tmp_path, review(d, WARN, other), {"fixes": [judged("answers", "textbooks"), judged("unsure", "biology", problem=2)]})
+    assert run(d)[0] == 1 and [x["question_id"] for x in load_meta(d)["review_blocked"]] == ["q09"]
+
+
+@pytest.mark.parametrize("fixes", [[], [judged("answers")], [judged("unsure")], [judged("maybe", "textbooks")], [judged("unsure", "textbooks")]])
+def test_a_blind_form_the_ai_did_not_answer_is_never_let_through(tmp_path, fake, fixes):
+    """問的是 books，AI 沒回到這個寫法（包括只列了別的、沒人說的寫法）：停下等人。"""
+    d = ready(tmp_path, {"q08": {"alternatives": ["books"]}})
+    queue(fake, tmp_path, review(d), {"fixes": fixes})
+    code, _, err = run(d)
+    assert code == 1 and "「books」（AI 沒有給有效的判斷）" in err and declined_of(d) == []
 
 
 def test_one_form_added_and_another_unsure_reviews_again_then_waits(tmp_path, fake):
@@ -382,10 +470,10 @@ def test_nothing_unlisted_means_no_extra_call(tmp_path, fake):
 
 
 def test_after_a_failed_call_the_same_command_still_stops_until_judged(tmp_path, fake):
-    d = ready(tmp_path)
+    d = ready(tmp_path, {"q08": {"alternatives": ["textbooks"]}})
     queue(fake, tmp_path, review(d, INFO))
     code, _, err = run(d)
-    assert code == 1 and "--from ai_review --force" in err
+    assert code == 1 and "--from ai_review --force" in err and declined_of(d) == [("q08", ["textbooks"], "錄音沒說過")]
     n = len(fake.calls())
     code, _, err = run(d)
     assert code == 1 and "還沒判斷" in err and len(fake.calls()) == n
@@ -424,7 +512,7 @@ def test_a_failed_call_can_be_followed_by_a_clean_review_or_accepted(tmp_path, f
 
 
 @pytest.mark.parametrize("side", ["answers", "unsure"])
-@pytest.mark.parametrize("q, form, why", [("q07", "Northgate branch", "字不在錄音裡"), ("q08", "library book", "字不在錄音裡、和已收的寫法用字或數字對不上"), ("q08", "novels", "和已收的寫法用字或數字對不上")])
+@pytest.mark.parametrize("q, form, why", [("q03", "Wittershem", "錄音沒說過"), ("q08", "novels", "和已收的寫法用字或數字對不上")])
 def test_an_info_form_the_program_refuses_waits_for_a_person(tmp_path, fake, side, q, form, why):
     d = ready(tmp_path)
     info = {**INFO, "question_id": q, "message": f"'{form}' would be marked wrong."}
@@ -450,22 +538,20 @@ def twice_set(tmp_path, answer, said, *blind):
     return d
 
 
-@pytest.mark.parametrize("answer, said, form", [("twice", "Probably twice a month.", "two times"), ("twice", "Probably twice a month.", "2 times"),
-                                                ("once", "Just once a month.", "one time"), ("once", "Just once a month.", "1 time"), ("twice", "Twice, the last two times.", "two times")])
-@pytest.mark.parametrize("side", ["answers", "unsure"])
-def test_twice_written_as_two_times_is_asked_but_never_added(tmp_path, fake, answer, said, form, side):
-    d = twice_set(tmp_path, answer, said, form)
-    (x,) = unlisted(d, [])
-    assert repr(form) in x["message"]
-    queue(fake, tmp_path, {"fixes": [judged(side, form)]})
+def test_two_times_said_about_something_else_is_asked_but_never_added(tmp_path, fake):
+    d = twice_set(tmp_path, "twice", "Twice, the last two times.", "two times", "2", "2 times a month")
+    (x,), declined = unlisted(d, [])
+    assert x["form"] == "two times" and [y["forms"] for y in declined] == [["2"], ["2 times a month"]]
+    queue(fake, tmp_path, {"fixes": [judged("answers", "two times")]})
     fixed = fix_answers(d, [], {"text": "claude"}, lambda m: None, extra=[x])
-    assert not fixed.added and fixed.unsure[0]["forms"] == [form] and "對不上" in fixed.unsure[0]["reason"] and read_fixes(d) == {}
+    assert not fixed.added and fixed.unsure[0]["forms"] == ["two times"] and "對不上" in fixed.unsure[0]["reason"] and read_fixes(d) == {}
 
 
-@pytest.mark.parametrize("answer, said, form", [("twice", "Probably twice a month.", "2"), ("text", "By text, please.", "text message"), ("continental", "The continental, please.", "continental breakfast")])
-def test_blind_forms_nobody_says_are_asked_too(tmp_path, answer, said, form):
-    (x,) = unlisted(twice_set(tmp_path, answer, said, form), [])
-    assert repr(form) in x["message"]
+@pytest.mark.parametrize("answer, said, form", [("twice", "Probably twice a month.", "two times"), ("once", "Just once. One at a time.", "one time"), ("cookery", "I love cookery.", "cooking"),
+                                                ("post", "By post, please.", "mail"), ("text", "By text, please.", "text message"), ("continental", "The continental, please.", "continental breakfast")])
+def test_blind_forms_nobody_says_are_not_asked(tmp_path, answer, said, form):
+    ask, declined = unlisted(twice_set(tmp_path, answer, said, form), [])
+    assert ask == [] and [(x["forms"], x["why"]) for x in declined] == [([form], "錄音沒說過")]
 
 
 def test_another_unit_is_never_added(tmp_path, fake):
@@ -503,4 +589,4 @@ def test_over_limit_forms_are_ruled_out_even_when_the_ai_is_unsure(tmp_path, fak
     (d / "prompts").mkdir(exist_ok=True)
     (d / "responses").mkdir(exist_ok=True)
     fixed = fix_answers(d, [WARN], {"text": "claude"}, lambda m: None)
-    assert fixed.unsure == fixed.talk == [] and fixed.ruled[0]["forms"] == ["mostly course books"] and not fixed.added
+    assert fixed.unsure == fixed.talk == [] and fixed.declined[0]["forms"] == ["mostly course books"] and not fixed.added

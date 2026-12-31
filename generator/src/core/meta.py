@@ -126,41 +126,36 @@ def count_rewrite(d, stage):
     meta_path(d).write_text(dumps(meta) + "\n", encoding="utf-8")
 
 
-def record_over_limit(d, entries):
-    """記下照規則不收的審稿意見（#309：AI 建議的寫法只因為超字數不能補）。報告的 gate 依此排除這幾條；
-    記在這次審稿的紀錄裡，重新審稿時 stamp 會換掉這筆，跟 accept ai_review 的 released 一樣。不算曾被擋下。不重算進度。"""
-    meta = load_meta(d)
-    record = meta["stages"]["ai_review"]
-    record["over_limit"] = entries
-    blocked.drop(meta, entries, record.get("hash"))
-    meta_path(d).write_text(dumps(meta) + "\n", encoding="utf-8")
-
-
-def drop_blocked(d, findings):
-    """混著其他意見時，照規則不收的那幾條也不留成曾被擋的意見（#309）。只動 review_blocked，不重算進度。"""
-    if not findings or not has_meta(d):
+def record_declined(d, entries):
+    """記下照規則不收的寫法（錄音沒說過、超過字數上限，#309、#421），只給報告列出。
+    整條意見都不收的（whole），報告的 gate 會排除，也不算曾被擋下。
+    記在這次審稿的紀錄裡，重新審稿時 stamp 會換掉。不重算進度。"""
+    if not entries:
         return
     meta = load_meta(d)
-    blocked.drop(meta, findings, ((meta.get("stages") or {}).get("ai_review") or {}).get("hash"))
+    record = meta["stages"]["ai_review"]
+    record["declined"] = [*(record.get("declined") or []), *entries]
+    blocked.drop(meta, [x for x in entries if x.get("whole")], record.get("hash"))
     meta_path(d).write_text(dumps(meta) + "\n", encoding="utf-8")
 
 
 def record_unsure(d, findings):
     """審稿 info 級、盲答寫出的寫法拿不準能不能收：跟被擋的意見一樣記著等人確認（#421）。不重算進度。"""
-    if not findings or not has_meta(d):
+    if not findings:
         return
     meta = load_meta(d)
-    review = ((meta.get("stages") or {}).get("ai_review") or {}).get("hash")
+    review = meta["stages"]["ai_review"].get("hash")
     blocked.record(meta, findings, review, blocked.basis_of(read_set(d)), iso())
     meta_path(d).write_text(dumps(meta) + "\n", encoding="utf-8")
 
 
-def drop_unjudged(d):
-    """這次審稿的寫法都判斷過了，上次呼叫失敗或中斷留下的不用再等人（#421）。不重算進度。"""
-    if not has_meta(d) or not any(x.get("unjudged") for x in blocked.open_items(load_meta(d))):
+def set_unjudged(d, findings):
+    """還沒判斷到的寫法換成這幾條；問 AI 之前先記，中斷後再跑才不會無聲放行（#421）。不重算進度。"""
+    meta = load_meta(d) if has_meta(d) else {}
+    if not findings and not any(x.get("unjudged") for x in blocked.open_items(meta)):
         return
-    meta = load_meta(d)
     blocked.drop_unjudged(meta)
+    blocked.record(meta, [{**f, "unjudged": True} for f in findings], meta["stages"]["ai_review"].get("hash"), blocked.basis_of(read_set(d)), iso())
     meta_path(d).write_text(dumps(meta) + "\n", encoding="utf-8")
 
 

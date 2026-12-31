@@ -1,6 +1,6 @@
 # Task: decide where each reviewer problem should be fixed (IELTS-style listening test, form completion)
 
-This test was reviewed. For each problem below, decide whether it is fixed by accepting more written forms of the SAME answer, only by changing the conversation, or whether a person has to decide.
+This test was reviewed. For each problem below, decide whether it is about another written form of the SAME answer, whether the conversation has to change, or whether you cannot tell.
 
 ## Form the candidate sees
 {{FORM}}
@@ -20,15 +20,12 @@ An exact_word answer must equal the answer or a listed variant. Capital letters,
 ## How to decide
 Some problems come from the reviewer, some from a test taker who had not seen the key. Judge every one yourself, whatever the reviewer says about how serious it is.
 
-- "answers": the form is the SAME answer, only written differently. All four must be true:
-  1. The speaker really says it, or it only leaves out words that the printed sentence already makes clear ("three" for "three times" in "Visits ____ a month").
-  2. It reads correctly in the gap, together with the printed words around it.
-  3. The meaning is exactly the same: not wider, not narrower, the same number, the same unit.
-  4. It stays within the word limit in the instruction.
-  List those forms in "add".
-- "transcript": you are sure the form is a different answer (other words with a different, wider or narrower meaning, or a wrong answer), or the conversation itself really has a problem (it contradicts itself, or it leaves the answer open).
-- "unsure": anything else. If you hesitate about any of the four points, or between the other two choices, choose "unsure" and a person will decide. Always list those forms in "add". A form with the same meaning in words that nobody says in the transcript is always "unsure", never "transcript": list it. If the complaint is that a form already in the answer key is too loose or does not fit, choose "unsure" and list that form: changing the conversation cannot fix the key. Any other problem that is not about a written form belongs under "transcript".
-- For "answers", only list forms made of words spoken in the transcript (British or American spelling, and a spoken number written in digits, both count as spoken). Never list a wrong value, or a form that gives the trap answer.
+Judge the meaning only. Whether the speakers really say a form, and whether it stays within the word limit, is checked by a program afterwards: never let that change your choice.
+
+- "answers": the form means the same as the answer (the same thing, the same number, the same unit) and reads correctly in the gap, together with the printed words around it. This includes a form in words that nobody says in the transcript.
+- "transcript": a careful listener could choose a DIFFERENT fact as the answer (another person, place, time, number or thing that the conversation also supports, or a name that is never spelled out and could be written another way), or the conversation itself has a problem (it contradicts itself, or it leaves the answer open). A form that only uses other words, or is a little wider or narrower, and that nobody says, is NOT "transcript".
+- "unsure": anything else, or you hesitate between the two. If the complaint is that a form already in the answer key is too loose or does not fit, choose "unsure" and list that form: changing the conversation cannot fix the key.
+- For "answers" and "unsure", always list in "add" every written form the problem is about, exactly as the problem writes it. If the problem says what a test taker wrote, list that form. Never leave "add" empty, and never list a wrong value or a form that gives the trap answer.
 
 ## What you must produce
 Reply with ONE JSON object and nothing else (no code fences, no commentary):

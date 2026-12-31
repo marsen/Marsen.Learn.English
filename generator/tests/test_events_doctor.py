@@ -61,10 +61,11 @@ def test_summary_counts_what_happened_after_the_ai_review_blocked(tmp_path):
     log_event(d, "review_redo", 0, 0, redo="plan", findings=finding)
     log_event(d, "review_redo", 0, 0, redo="script", findings=finding)
     log_event(d, "review_redo", 1, 0, redo="stop", limit="script", findings=finding)
+    log_event(d, "review_redo", 0, 0, redo="declined", findings=finding)
     s = summarize(sets)
-    assert (s["review_replans"], s["review_rewrites"], s["review_stops"]) == (1, 1, 1)
+    assert (s["review_replans"], s["review_rewrites"], s["review_stops"], s["review_declined"]) == (1, 1, 1, 1)
     assert "review_redo" not in s["steps"]
-    assert "AI 審稿擋下後：重抽 plan 1 次、重寫逐字稿 1 次、到上限停下 1 次" in format_summary(s)
+    assert "AI 審稿擋下後：重抽 plan 1 次、重寫逐字稿 1 次、到上限停下 1 次、照規則不收 1 次" in format_summary(s)
 
 
 def test_doctor_reports_missing_optional_tools_as_warnings(tmp_path):
