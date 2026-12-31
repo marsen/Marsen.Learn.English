@@ -365,7 +365,7 @@ plan 回覆有超字數的可接受答案時：標準答案本身在上限內（
 **答案跟聽到的一樣（#421）**：錄音有說、意思一樣的寫法都收；錄音沒說過的一律不收。
 
 - **次數由程式補**：標準答案是「數字＋times」，而且題目句空格後面緊接 `a`／`per`／`each`／`every`＋`day`／`week`／`month`／`year`（`Visits about ____ a month`，週期後面要是句尾或標點），就收 `three times`、`3 times`、`three`、`3` 四種（`core/answer.py` 的 `times_variants`）。空格後面沒印週期、超過字數、或陷阱答案只差 `times` 的不收；`twice`、`once` 不補。算答案清單時才加，不存檔，舊題組重新打包就會有，題目、錄音、審稿都不會過期
-- **錄音有沒有說過由程式判**（`steps/answer_fix` 的 `_heard`）：符合一種就算有說。英美拼法、數字的英文和阿拉伯數字、合寫分寫都算同一個
+- **錄音有沒有說過由程式判**（`steps/answer_fix` 的 `_heard`）：符合一種就算有說。英美拼法（含 licence／license、tyre／tire 這類兩國都看得到的，表在 `core/spelling.py` 的 `SOUND_ALIKE`，只用在這裡）、數字的英文和阿拉伯數字、合寫分寫都算同一個。換了拼法會變成另一個意思的（story／storey）由 AI 判成拿不準，停下等人
   - 字都在同一輪話裡，而且是已收的寫法多寫或少寫幾個字（`I'm a tutor, … online` 的 `online tutor`）
   - 整個寫法在同一句裡連著說（`the last two times` 的 `two times`）；只有數字的不算
 - **審稿和盲答寫出沒收的寫法**：自動模式、填空題、還沒錄音時，每次 AI 審稿後處理審稿 info 級的 `ambiguity` 意見和盲答寫的。盲答的程式先判，沒說過的不問 AI；其他跟被擋的意見一起問一次 AI（`answer_fix`），AI 只判意思
@@ -375,7 +375,7 @@ plan 回覆有超字數的可接受答案時：標準答案本身在上限內（
 | 錄音沒說過（once→one time、cookery→cooking、post→mail）、或超過字數上限 | 不收、不停、不重寫，列在 `review-report.md`〈照規則不收（不用處理）〉 |
 | 有說、意思一樣，過得了程式把關 | 補進 `answer_fix.json` 再重審。info 和盲答的一次 `run` 只自動補一次，之後還有就停下等人 |
 | 有說，但 AI 拿不準或過不了把關 | 停下等人，列出是哪個寫法、為什麼 |
-| 學生可能選到另一個事實，或對話有問題（`transcript`） | 被擋的重寫對話 1 次，再有就停；info 和盲答的維持原樣。沒說過的也一樣 |
+| 學生可能選到另一個事實，或對話有問題（`transcript`） | 被擋的重寫對話 1 次，再有就停（只有被擋的才會重寫）；info 和盲答的不收、不停，列在同一節，標「AI 判成另一個答案，沒收」和理由。沒說過的也一樣 |
 | AI 沒回、格式錯 | 被擋的當對話問題；info 和盲答的停下等人 |
 | AI 說能收或拿不準，但沒列寫法 | 停下等人 |
 | 嫌已收的寫法太寬、陷阱答案 | 被擋的停下等人（AI 判意思一樣、又列了沒說過的，已收的那幾個略過，不停）；info 和盲答的維持原樣 |
@@ -383,7 +383,12 @@ plan 回覆有超字數的可接受答案時：標準答案本身在上限內（
 - 一條意見混著有說和沒說過的：有說的照表處理，沒說過的另外列在報告
 - 只有一般文字答案（`type` 是 `word`）會因為沒說過而不收。人名、地名停下等人：同音的拼法是對話沒拼清楚；日期、數字本來就不逐字比
 - **程式把關**：自動補還要全部符合：不是陷阱答案、字不是也全在陷阱答案裡、沒多出 not／no 這類字、不是只剩數字（ten kilos 的 ten；次數規則自動收的不受影響）、和某個已收的寫法一方包含另一方、數字和標準答案一樣
-- **停下時**：不收就 `accept <set> ai_review --note "理由"`，再跑同一行 `run` 會往下走。要收（錄音有說的才收）就先把寫法加進 `answer_fix.json` 的 `added`（格式 `{"question_id": "q08", "accepted": ["books"]}`，沒有這個檔就自己建），跑 `run <set> --from ai_review --force --text claude` 重審，再 `accept`
+- **停下時**（訊息會列出是哪個寫法）：
+  - 不收：`uv run python -m src accept <set> ai_review --note "理由"`，再跑 `uv run python -m src run <set> --text claude` 往下
+  - 要收（錄音有說的才收），先不要 `accept`：
+    1. 在題組資料夾的 `answer_fix.json` 的 `added` 加一筆，已有的別刪。沒有這個檔就自己建，內容只要 `{"added": [{"question_id": "q08", "accepted": ["books"]}]}`
+    2. 重審：`uv run python -m src run <set> --from ai_review --force --text claude`。會再停一次，因為原本那條意見還要人確認
+    3. `uv run python -m src accept <set> ai_review --note "理由"`，再跑 `uv run python -m src run <set> --text claude` 往下（這套以前篩選過意見的，會停在 `review_filter` 過期，照印出的指令重做再 `run`）。之後自動補答案不會蓋掉手加的
 - **照規則不收的紀錄**：`meta.json` 的 `stages.ai_review.declined`，每筆有題號、類別、意見、寫法、原因（`why`）；重新審稿就換掉。AI 判過的另記在 `events.jsonl` 的 `review_redo`（`redo: declined`）
 - AI 呼叫失敗或中途中斷：info 和盲答的記成待確認，直接再跑仍會停，重審判斷完就自動拿掉
 - 只有 `run` 自己做的審稿才會問：手動跑 `generate ai_review` 之後再 `run`，審稿已是最新會略過；要問就 `run <set> --from ai_review --force --text claude`
