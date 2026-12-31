@@ -9,11 +9,11 @@ from typing import NamedTuple
 
 from ...core.blocked import same
 from ...core.events import logged_generate
-from ...core.answer import ARTICLE_RULE, TIMES_RULE, count_words, full_key, instruction_limit, matches_answer, number_word_to_digits, read_added, read_fixes, takes_article, times_variants
+from ...core.answer import ARTICLE_RULE, TIMES_RULE, count_words, find_spelled, full_key, instruction_limit, matches_answer, number_word_to_digits, read_added, read_fixes, takes_article, times_variants
 from ...core.jsonio import dumps, read_json
 from ...core.normalize import normalize
 from ...core.prompt_kit import fill, read_step_prompt, section_of
-from ...core.spelling import same_word
+from ...core.spelling import same_word, spellings
 from ...providers.text import get_text_provider
 from ..ai_review import _form
 
@@ -44,18 +44,34 @@ def _rule(form, answer, script, limit):
         return "never", "不是文字"
     if answer["answer_policy"] != "exact_word":
         return "never", "這題不是逐字比對，補寫法沒有用"
-    if answer.get("wrong_value") and "".join(_units(form)) == "".join(_units(answer["wrong_value"])):
+    if answer.get("wrong_value") and "".join(_units(form, _strict)) == "".join(_units(answer["wrong_value"], _strict)):
         return "never", "是陷阱答案"
     heard = _heard(form, answer, script)
-    refuse = "declined" if heard or takes_article(answer) else "doubt"      # 人名、地名沒說過的寫法可能是同音拼法，是對話沒拼清楚
+    refuse = "declined" if heard or takes_article(answer) else "doubt"
     if count_words(form) > limit:
         return refuse, f"超過字數上限（{limit} 字）"
     if matches_answer("exact_word", form, answer):
         return "known", "已經在答案清單裡"
+    if not takes_article(answer) and (other := _other_name(form, answer, script)):
+        return other
     if not heard:
         return refuse, UNSAID
     doubts = _doubts(form, answer)
     return ("doubt", "、".join(doubts)) if doubts else ("ok", "")
+
+
+def _other_name(form, answer, script):
+    """人名、地名換了拼法：沒寫對的字，錄音都逐字母拼過就不收，不然等人。只是多寫、少寫、分開寫的不算，回傳 None。"""
+    words, known = _tokens(form), [_tokens(x) for x in (answer["answer"], *answer["accepted"])]
+    new, missing = set(words) - {w for k in known for w in k}, set(known[0]) - set(words)
+    if not new or not missing or "".join(words) in ["".join(k) for k in known]:
+        return None
+    text = " ".join(t["text"] for t in script["turns"])
+    if new <= set(_tokens(text)):                          # 對話裡的另一個名字，不是拼錯
+        return "doubt", "是錄音說的另一個名字"
+    if missing <= {x["letters"] for x in find_spelled(text)}:
+        return "declined", "錄音有拼出來，拼法不同"
+    return "doubt", "錄音沒有逐字母拼出來，可能是另一種拼法"
 
 
 def _doubts(form, answer):
@@ -97,17 +113,21 @@ def _said(form, text):
     return all_in(_units(form)) or all_in(_canon(form))
 
 
+def _strict(word):
+    return spellings(word)[0]
+
+
 def _canon(s):
     """拆成字，英美拼法算同一個。"""
     return [same_word(w) for w in _tokens(s)]
 
 
-def _units(s):
+def _units(s, fold=same_word):
     """拆成字，英美拼法、數字的英文和阿拉伯數字都算同一個；序數不算，third 不是 3。"""
-    words, out, i = _canon(s), [], 0
+    words, out, i = _tokens(s), [], 0
     while i < len(words):
         end = next((j for j in range(min(len(words), i + LONGEST_NUMBER), i, -1) if number_word_to_digits(" ".join(words[i:j])) is not None), None)
-        out.append(number_word_to_digits(" ".join(words[i:end])) if end else words[i])
+        out.append(number_word_to_digits(" ".join(words[i:end])) if end else fold(words[i]))
         i = end or i + 1
     return out
 
@@ -242,7 +262,7 @@ def fix_answers(d, gate, flags, out, add=True, can_rewrite=True, extra=(), add_e
         if refused:
             declined += _declined(f, {x: rules[x][1] for x in refused}, said if side == "unsure" else "")
             findings.append({"question_id": q, "fix_in": "declined", "forms": refused})
-        ignored = ("known", "never") if is_extra else ("known",) if refused and side == "answers" else ()
+        ignored = ("known", "never") if is_extra else ("known",) if side == "answers" and (refused or good) else ()
         rest = [x for x in rules if x not in refused and rules[x][0] not in ignored]
         if f in talk or forms and not rest:
             continue

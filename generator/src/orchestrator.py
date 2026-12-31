@@ -503,7 +503,7 @@ def run_stages(set_dir, content, frm=None, until=None, flags=None, dry_run=False
             if action == "blocked" and name == "ai_review":
                 _list_open(d, content, out)
             if action == "stale":
-                out(f"    要重做：python -m src run {d} --from {name} --until {name} --force")
+                out(f"    要重做：python -m src run {d} --from {name} --until {name} --force" + (f" --text {flags['text']}" if stage["kind"] == "ai" and is_auto(flags) else ""))
             return 3 if action == "human" else 1
         out(f"▶ {name}  {reason}")
         if stage["kind"] == "ai":

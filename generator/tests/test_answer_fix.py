@@ -160,7 +160,7 @@ def test_a_name_nobody_spells_that_way_waits_for_a_person(fix):
     (d / "plan.json").write_text(json.dumps({"answers": [answer("Harlow", kind="name_spelled")]}))
     held = []
     run({"fixes": [{"problem": 1, "fix_in": "unsure", "add": ["Harlowe"]}]}, held=held)
-    assert "程式不補 Harlowe：錄音沒說過" in held[0]["reason"]
+    assert "程式不補 Harlowe：錄音沒有逐字母拼出來" in held[0]["reason"]
 
 
 def test_declined_with_other_problems_records_the_split(fix):

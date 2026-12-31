@@ -3,6 +3,7 @@
 只收「另一國幾乎不用」的字形，逐字列出（不用字尾規則，免得誤中 size、prize、meter 這類字）。
 兩國都通的不收：license（英國當動詞）、practice（名詞）、meter（儀表）、tire（動詞）、check、judgment、aging、learned。
 """
+import functools
 import re
 
 # (英式, 美式)
@@ -35,21 +36,19 @@ PAIRS = [
     ("cheque", None), ("cheques", None), ("tyre", None), ("tyres", None), ("kerb", None), ("manoeuvre", "maneuver"),
     ("paediatric", "pediatric"), ("anaesthetic", "anesthetic"), ("oestrogen", "estrogen"), ("encyclopaedia", "encyclopedia"),
 ]
-# 英美拼法不同、但兩國都看得到的字：只給 answer_fix 比對「錄音有沒有說過」（same_word）。
-# 不能放進 PAIRS，不然 V23 會多擋、前導字的比對也會變。只收念法一樣的；意思會變的（story／storey）由 AI 判
-SOUND_ALIKE = [
-    *[(f"{gb}{s}", f"{us}{s}") for gb, us in (("licence", "license"), ("practice", "practise"), ("tyre", "tire"), ("cheque", "check"), ("yoghurt", "yogurt"),
-                                             ("kerb", "curb"), ("draught", "draft"), ("metre", "meter"), ("disc", "disk"), ("judgement", "judgment"),
-                                             ("doughnut", "donut"), ("instalment", "installment"), ("dialogue", "dialog"), ("jeweller", "jeweler")) for s in ("", "s")],
-    ("practiced", "practised"), ("practicing", "practising"), ("storey", "story"), ("storeys", "stories"), ("draughty", "drafty"),
-    ("ageing", "aging"), ("cosy", "cozy"), ("woollen", "woolen"), ("marvellous", "marvelous"),
-]
+# 把英美拼法換成同一個寫法：只給 answer_fix 比對「錄音有沒有說過」（same_word），結果不是真的字。
+# 寧可寬：認錯只是多問一次 AI，漏認會說成「錄音沒說過」。V23、批改、前導字要準，不能用
+LOOSE_RULES = [(re.compile(a), b) for a, b in (
+    (r"(?<=..)our", "or"), (r"([bt])(?:re|er)", r"\1r"), (r"([iy])z(?=[aei])", r"\1s"), (r"ae(?=..)|oe(?=...)", "e"), (r"ogue(?=s?$)", "og"), ("ph", "f"),
+    ("ll", "l"), (r"tte(?=s?$)", "t"), (r"mme(?=s?$)", "m"), (r"(licen|practi|defen|offen|preten)c", r"\1s"),
+    ("tyre", "tire"), ("cheque", "check"), ("kerb", "curb"), ("draught", "draft"), ("yogh", "yog"), ("storey|stori(?=es)", "story"), ("storyes", "storys"), ("moul", "mol"),
+    ("moust", "must"), ("artef", "artif"), ("disc(?=s?$)", "disk"), ("dgem", "dgm"), ("doughnut", "donut"), ("ageing", "aging"), ("coz(?=[iy])", "cos"), ("plough", "plow"), ("grey", "gray"),
+)]
 # 英國寫電腦程式也用 program：同一句有這些字就不擋
 COMPUTING = {"computer", "computers", "software", "app", "apps", "code", "coding", "laptop", "install", "installed", "download",
              "downloaded", "website", "online", "spreadsheet", "programmer", "programmers", "programming", "coded"}
 _GB = {gb: us for gb, us in PAIRS}
 _US = {us: gb for gb, us in PAIRS if us}
-_ALIKE = {us: gb for gb, us in SOUND_ALIKE}
 WORD = re.compile(r"[A-Za-z]+")
 SENTENCE = re.compile(r"[^.!?]+[.!?]?")
 
@@ -67,10 +66,13 @@ def spellings(word):
     return [gb, us] if us else [gb]
 
 
+@functools.lru_cache(maxsize=None)
 def same_word(word):
-    """聽起來分不出英美拼法的字，都換成同一個寫法（含 SOUND_ALIKE）。"""
-    gb = spellings(word)[0]
-    return _ALIKE.get(gb, gb)
+    """英美拼法換成同一個寫法（見 LOOSE_RULES）。"""
+    w = spellings(word)[0]
+    for rule, to in LOOSE_RULES:
+        w = rule.sub(to, w)
+    return w
 
 
 def spelling_problems(texts, country):

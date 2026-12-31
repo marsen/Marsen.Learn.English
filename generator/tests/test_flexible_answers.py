@@ -150,11 +150,38 @@ def test_a_form_counts_as_said_only_within_one_turn(said, form, a, result):
     assert rule(said, form, a) == result
 
 
-@pytest.mark.parametrize("gb, us", [("licence", "license"), ("tyre", "tire"), ("cheque", "check"), ("practice", "practise"), ("yoghurt", "yogurt"), ("storey", "story")])
-def test_both_spellings_count_as_said(gb, us):
+SPELLINGS = """licence license, licensed licenced, tyre tire, cheque check, chequebook checkbook, practice practise, yoghurt yogurt, storey story, storeys stories, kerbside curbside,
+draught draft, socialising socializing, hospitalised hospitalized, urbanisation urbanization, fertiliser fertilizer, moustache mustache, chilli chili, artefact artifact, sulphur sulfur,
+archaeology archeology, omelette omelet, moulding molding, flavouring flavoring, watercolours watercolors, councillor councilor, harbourside harborside, fibreglass fiberglass,
+centrepiece centerpiece, catalogue catalog, metre meter, disc disk, judgement judgment, doughnut donut, instalment installment, jeweller jeweler, ageing aging, cosy cozy, woollen woolen"""
+
+
+@pytest.mark.parametrize("pair", SPELLINGS.replace("\n", " ").split(", "))
+def test_both_spellings_count_as_said(pair):
+    gb, us = pair.split()
     for said, form in ((gb, us), (us, gb)):
         assert rule(f"It was my new {said}, actually.", form, word(said)) == "ok"
         assert rule(f"It was my new {said}, actually.", f"new {form}", word(said)) == "ok"
+
+
+def test_the_other_spelling_of_the_trap_is_not_dropped_silently():
+    assert rule("Not by cheque, by cash.", "check", word("cash", wrong_value="cheque")) == "doubt"
+    assert rule("Not by cheque, by cash.", "cheque", word("cash", wrong_value="cheque")) == "never"
+
+
+NAME = "It's Harlow, H-A-R-L-O-W. Harlow Road. My first name is Philip."
+
+
+@pytest.mark.parametrize("said, form, a, result", [
+    (NAME, "Harlowe", word("Harlow", type="name_spelled"), "declined"), (NAME, "Harlowe Road", word("Harlow Road", type="place"), "declined"),
+    (NAME.replace("H-A-R-L-O-W", "right"), "Harlowe", word("Harlow", type="name_spelled"), "doubt"),                      # 沒拼
+    (NAME, "Phillip Harlow", word("Philip Harlow", type="name_spelled"), "doubt"), (NAME, "Phillip", word("Philip", type="name_spelled"), "doubt"),      # 只拼了姓
+    (NAME, "Harlow Rode", word("Harlow Road", type="place"), "doubt"), (NAME, "Harlowe Street", word("Harlow Road", type="place"), "doubt"),            # Road 沒拼
+    (NAME, "Harlow", word("Harlow Road", type="place"), "ok"), (NAME, "Har low", word("Harlow", type="name_spelled"), "ok"),                         # 少寫、分開寫：照舊
+    (NAME + " Not Marlow.", "Marlow", word("Harlow", type="name_spelled"), "doubt"),                                                          # 對話裡的另一個名字
+])
+def test_another_spelling_of_a_name_is_wrong_once_it_is_spelled_out(said, form, a, result):
+    assert rule(said, form, a) == result
 
 
 @pytest.mark.parametrize("said, form, a, result", [
@@ -393,6 +420,28 @@ def test_a_form_nobody_says_goes_on_and_is_only_reported(tmp_path, fake, side, f
     assert "## 不能打包" not in report and run(d)[0] == 0 and len(fake.calls()) == 2
 
 
+@pytest.mark.parametrize("side, waits", [("answers", False), ("unsure", True)])
+def test_a_listed_form_next_to_one_that_can_be_added_is_ignored(tmp_path, fake, side, waits):
+    d = ready(tmp_path)
+    queue(fake, tmp_path, review(d, INFO), {"fixes": [judged(side, "Course books", "books")]}, review(d))
+    code, _, err = run(d)
+    assert code == int(waits) and ("已經在答案清單裡" in err) is False and read_fixes(d) == ({} if waits else {"q08": ["books"]})
+
+
+@pytest.mark.parametrize("side", ["answers", "unsure"])
+def test_a_blocked_listed_form_waits_only_when_the_ai_is_unsure(tmp_path, fake, side):
+    d = ready(tmp_path)
+    queue(fake, tmp_path, {"fixes": [judged(side, "Course books", "books")]})
+    fixed = fix_answers(d, [WARN], {"text": "claude"}, lambda m: None)
+    assert [x["forms"] for x in fixed.unsure] == ([] if side == "answers" else [["Course books", "books"]])
+
+
+def test_a_blind_misspelling_of_a_spelled_name_is_only_reported(tmp_path, fake):
+    d = ready(tmp_path, {"q03": {"alternatives": ["Wittershem"]}})
+    queue(fake, tmp_path, review(d))
+    assert run(d)[0] == 0 and len(fake.calls()) == 1 and declined_of(d) == [("q03", ["Wittershem"], "錄音有拼出來，拼法不同")]
+
+
 @pytest.mark.parametrize("side, forms, code", [("answers", ["Course books", "textbooks"], 0), ("unsure", ["Course books", "textbooks"], 1), ("answers", ["Course books"], 1)])
 def test_a_listed_form_next_to_an_unsaid_one_only_stops_when_the_ai_is_unsure(tmp_path, fake, side, forms, code):
     d = ready(tmp_path)
@@ -576,7 +625,7 @@ def test_a_failed_call_can_be_followed_by_a_clean_review_or_accepted(tmp_path, f
 
 
 @pytest.mark.parametrize("side", ["answers", "unsure"])
-@pytest.mark.parametrize("q, form, why", [("q03", "Wittershem", "錄音沒說過"), ("q08", "novels", "和已收的寫法用字或數字對不上")])
+@pytest.mark.parametrize("q, form, why", [("q03", "Wittersham Street", "錄音沒說過"), ("q08", "novels", "和已收的寫法用字或數字對不上")])
 def test_an_info_form_the_program_refuses_waits_for_a_person(tmp_path, fake, side, q, form, why):
     d = ready(tmp_path)
     info = {**INFO, "question_id": q, "message": f"'{form}' would be marked wrong."}
@@ -676,3 +725,12 @@ def test_over_limit_forms_are_ruled_out_even_when_the_ai_is_unsure(tmp_path, fak
     (d / "responses").mkdir(exist_ok=True)
     fixed = fix_answers(d, [WARN], {"text": "claude"}, lambda m: None)
     assert fixed.unsure == fixed.talk == [] and fixed.declined[0]["forms"] == ["mostly course books"] and not fixed.added
+
+
+@pytest.mark.parametrize("flags, tail", [({"text": "claude"}, "--force --text claude"), ({}, "--force")])
+def test_the_printed_redo_command_can_be_copied_as_is(tmp_path, monkeypatch, flags, tail):
+    d = ready(tmp_path)
+    monkeypatch.setattr(orchestrator, "decide", lambda d, stage, content, flags: ("stale", "上游已變：ai_review"))
+    lines = []
+    assert orchestrator.run_stages(d, load_content(), "review_filter", "review_filter", flags, out=lines.append) == 1
+    assert lines[-1].endswith(f"--from review_filter --until review_filter {tail}")
