@@ -39,6 +39,8 @@ PAIRS = [
 # 把英美拼法換成同一個寫法：只給 answer_fix 比對「錄音有沒有說過」（same_word），結果不是真的字。
 # 寧可寬：認錯只是多問一次 AI，漏認會說成「錄音沒說過」。V23、批改、前導字要準，不能用
 LOOSE_RULES = [(re.compile(a), b) for a, b in (
+    ("enquir", "inquir"), ("mollusc", "mollusk"), ("sceptic", "skeptic"), ("pyjama", "pajama"), ("chequer", "checker"), ("^axe$", "ax"), ("liquorice", "licorice"),
+    ("whisk(?:ey|ie(?=s))", "whisky"), ("(och|meag)(?:re|er)", r"\1r"), ("man(?:oeuvr|euver)e?(?=[sd]?$|ing$)", "maneuvr"),
     (r"(?<=..)our", "or"), (r"([bt])(?:re|er)", r"\1r"), (r"([iy])z(?=[aei])", r"\1s"), (r"ae(?=..)|oe(?=...)", "e"), (r"ogue(?=s?$)", "og"), ("ph", "f"),
     ("ll", "l"), (r"tte(?=s?$)", "t"), (r"mme(?=s?$)", "m"), (r"(licen|practi|defen|offen|preten)c", r"\1s"),
     ("tyre", "tire"), ("cheque", "check"), ("kerb", "curb"), ("draught", "draft"), ("yogh", "yog"), ("storey|stori(?=es)", "story"), ("storyes", "storys"), ("moul", "mol"),

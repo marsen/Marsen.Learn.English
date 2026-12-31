@@ -153,7 +153,9 @@ def test_a_form_counts_as_said_only_within_one_turn(said, form, a, result):
 SPELLINGS = """licence license, licensed licenced, tyre tire, cheque check, chequebook checkbook, practice practise, yoghurt yogurt, storey story, storeys stories, kerbside curbside,
 draught draft, socialising socializing, hospitalised hospitalized, urbanisation urbanization, fertiliser fertilizer, moustache mustache, chilli chili, artefact artifact, sulphur sulfur,
 archaeology archeology, omelette omelet, moulding molding, flavouring flavoring, watercolours watercolors, councillor councilor, harbourside harborside, fibreglass fiberglass,
-centrepiece centerpiece, catalogue catalog, metre meter, disc disk, judgement judgment, doughnut donut, instalment installment, jeweller jeweler, ageing aging, cosy cozy, woollen woolen"""
+centrepiece centerpiece, catalogue catalog, metre meter, disc disk, judgement judgment, doughnut donut, instalment installment, jeweller jeweler, ageing aging, cosy cozy, woollen woolen,
+enquiry inquiry, enquiries inquiries, mollusc mollusk, sceptic skeptic, sceptical skeptical, pyjama pajama, manoeuvre maneuver, manoeuvres maneuvers, chequer checker, chequered checkered,
+axe ax, liquorice licorice, whisky whiskey, whiskies whiskeys, ochre ocher, meagre meager"""
 
 
 @pytest.mark.parametrize("pair", SPELLINGS.replace("\n", " ").split(", "))
